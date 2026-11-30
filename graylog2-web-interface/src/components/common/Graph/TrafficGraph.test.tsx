@@ -51,4 +51,28 @@ describe('TrafficGraph', () => {
 
     expect(layout.xaxis.title).toEqual({ text: 'Date (UTC)' });
   });
+
+  it('explains the traffic limit line in a legend instead of a label next to it', () => {
+    const trafficLimit = 8192;
+
+    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={trafficLimit} />);
+
+    const { chartData, layout } = asMock(GenericPlot).mock.lastCall[0];
+
+    expect(layout.showlegend).toBe(true);
+    expect(layout.annotations).toBeUndefined();
+    expect(layout.shapes).toEqual([
+      expect.objectContaining({ name: 'Licensed traffic limit', showlegend: true, y0: trafficLimit, y1: trafficLimit }),
+    ]);
+    expect(chartData).toEqual([expect.objectContaining({ type: 'bar', showlegend: false })]);
+  });
+
+  it('does not show a legend without a traffic limit', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} />);
+
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
+
+    expect(layout.showlegend).toBe(false);
+    expect(layout.shapes).toBeUndefined();
+  });
 });

@@ -47,6 +47,22 @@ type GeneratedLayout = {
   ticktext: Array<string>;
 };
 
+// Depending on the traffic, a label next to the traffic limit line overlaps the bars or the Zoom/Reset button, or
+// gets cut off at the top of the graph. A legend below the graph explains the line instead.
+const trafficLimitLegend: Partial<PlotLayout> = {
+  showlegend: true,
+  legend: {
+    // Below the x-axis title, which the default position overlaps on narrow screens.
+    yref: 'container',
+    y: 0,
+    yanchor: 'bottom',
+    x: 0.5,
+    xanchor: 'center',
+    itemclick: false,
+    itemdoubleclick: false,
+  },
+};
+
 const getMaxDailyValue = (arr: Array<number>) => arr.reduce((a, b) => Math.max(a, b), 0);
 
 const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
@@ -61,6 +77,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
         type: 'bar',
         x: Object.keys(traffic),
         y: yValues,
+        showlegend: false,
         ...getHoverTemplateSettings({
           convertedValues: yValues,
           unit: FieldUnit.fromJSON({ abbrev: 'b', unit_type: 'binary_size' }),
@@ -72,27 +89,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
 
   const maxDailyValue = useMemo(() => getMaxDailyValue(yValues), [yValues]);
 
-  const trafficLimitAnnotation: Partial<PlotLayout> = useMemo(
-    () => ({
-      annotations: [
-        {
-          showarrow: false,
-          text: '<b>Licensed traffic limit</b>',
-          align: 'right',
-          x: 1,
-          xref: 'paper',
-          xanchor: 'right',
-          y: trafficLimit,
-          yanchor: 'bottom',
-          font: {
-            color: theme.colors.variant.danger,
-          },
-        },
-      ],
-    }),
-    [theme.colors.variant.danger, trafficLimit],
-  );
-
   const trafficLimitAnnotationShape: Partial<PlotLayout> = useMemo(
     () => ({
       shapes: [
@@ -102,7 +98,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           x1: 1,
           y0: trafficLimit,
           y1: trafficLimit,
-          name: 'Traffic Limit',
+          name: 'Licensed traffic limit',
+          showlegend: true,
           xref: 'paper',
           yref: 'y',
           line: {
@@ -206,10 +203,10 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
   );
 
   const trafficLayout = useMemo(() => {
-    const layoutWithTrafficLimit = { ...layout, ...trafficLimitAnnotation, ...trafficLimitAnnotationShape };
+    const layoutWithTrafficLimit = { ...layout, ...trafficLimitLegend, ...trafficLimitAnnotationShape };
 
     return trafficLimit ? layoutWithTrafficLimit : layout;
-  }, [layout, trafficLimit, trafficLimitAnnotation, trafficLimitAnnotationShape]);
+  }, [layout, trafficLimit, trafficLimitAnnotationShape]);
 
   return (
     <GraphWrapper $width={width}>
