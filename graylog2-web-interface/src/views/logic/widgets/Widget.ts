@@ -36,6 +36,7 @@ export type WidgetState = {
   stream_categories: Array<string>;
   description?: string;
   context?: string;
+  empty_state?: string;
 };
 
 interface DeserializesWidgets {
@@ -61,6 +62,7 @@ class Widget {
     filters?: FiltersType | Array<SearchFilter>,
     description?: string,
     context?: string,
+    emptyState?: string,
   ) {
     this._value = {
       id,
@@ -74,6 +76,7 @@ class Widget {
       stream_categories: streamCategories,
       description,
       context,
+      empty_state: emptyState,
     };
   }
 
@@ -125,6 +128,14 @@ class Widget {
     return this._value.context;
   }
 
+  get emptyState(): string | undefined {
+    return this._value.empty_state;
+  }
+
+  withEmptyState(emptyState: string | undefined) {
+    return this.toBuilder().emptyState(emptyState).build();
+  }
+
   // eslint-disable-next-line class-methods-use-this
   get isExportable() {
     return false;
@@ -154,7 +165,8 @@ class Widget {
       isDeepEqual(this.streams, other.streams) &&
       isDeepEqual(this.streamCategories, other.streamCategories) &&
       isDeepEqual(this.description, other.description) &&
-      isDeepEqual(this.context, other.context)
+      isDeepEqual(this.context, other.context) &&
+      isDeepEqual(this.emptyState, other.emptyState)
     );
   }
 
@@ -163,18 +175,55 @@ class Widget {
   }
 
   toBuilder(): Builder {
-    const { id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context } =
-      this._value;
+    const {
+      id,
+      type,
+      config,
+      filter,
+      filters,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return new Builder(
-      Map({ id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context }),
+      Map({
+        id,
+        type,
+        config,
+        filter,
+        filters,
+        timerange,
+        query,
+        streams,
+        stream_categories,
+        description,
+        context,
+        empty_state,
+      }),
     );
   }
 
   toJSON() {
-    const { id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context } =
-      this._value;
+    const {
+      id,
+      type,
+      config,
+      filter,
+      filters,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     return {
       id,
@@ -188,12 +237,25 @@ class Widget {
       stream_categories,
       description,
       context,
+      empty_state,
     };
   }
 
   static fromJSON(value: WidgetState): Widget {
-    const { id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context } =
-      value;
+    const {
+      id,
+      type,
+      config,
+      filter,
+      filters,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      description,
+      context,
+      empty_state,
+    } = value;
     const implementingClass = Widget.__registrations[type.toLowerCase()];
 
     if (implementingClass) {
@@ -212,6 +274,7 @@ class Widget {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 
@@ -310,6 +373,12 @@ class Builder {
     return this;
   }
 
+  emptyState(value: string | undefined) {
+    this.value = this.value.set('empty_state', value);
+
+    return this;
+  }
+
   build(): Widget {
     const {
       id,
@@ -323,6 +392,7 @@ class Builder {
       stream_categories: streamCategories,
       description,
       context,
+      empty_state,
     } = this.value.toObject();
 
     return new Widget(
@@ -337,6 +407,7 @@ class Builder {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 }
