@@ -22,7 +22,9 @@ import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
+import org.bouncycastle.openssl.jcajce.JcaMiscPEMGenerator;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
+import org.bouncycastle.openssl.jcajce.JcePEMEncryptorBuilder;
 import org.graylog.security.certutil.CertRequest;
 import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
@@ -107,6 +109,19 @@ class OAuth2ClientAssertionTest {
     void readsEncryptedPrivateKey() throws Exception {
         final ClientCertificate client = ClientCertificate.write(tempDir);
         final Path encryptedKey = KeyUtil.generatePKCS8FromPrivateKey(tempDir, "secret".toCharArray(), client.keyPair().privateKey()).toPath();
+
+        final String assertion = clientAssertion.create("the-client-id", TOKEN_URL, client.certificateFile(), encryptedKey, "secret");
+
+        assertThat(claims(assertion, client).getIssuer()).isEqualTo("the-client-id");
+    }
+
+    @Test
+    void readsEncryptedPkcs1PrivateKey() throws Exception {
+        final ClientCertificate client = ClientCertificate.write(tempDir);
+        final Path encryptedKey = tempDir.resolve("encrypted-pkcs1.key");
+        Files.writeString(encryptedKey, pem(new JcaMiscPEMGenerator(client.keyPair().privateKey(),
+                new JcePEMEncryptorBuilder("AES-256-CBC").setProvider("BC").build("secret".toCharArray()))));
+        assertThat(Files.readString(encryptedKey)).contains("Proc-Type: 4,ENCRYPTED");
 
         final String assertion = clientAssertion.create("the-client-id", TOKEN_URL, client.certificateFile(), encryptedKey, "secret");
 

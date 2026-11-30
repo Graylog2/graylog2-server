@@ -93,12 +93,15 @@ public class EmailConfiguration {
             The certificate must be registered with the OAuth 2.0 client (e.g. uploaded to the Microsoft Entra app
             registration). Requires transport_email_auth_oauth2_client_private_key_file.
             The files are read for every token request, so a renewed certificate is used without a restart.
+            The client assertion is signed with PS256 and identifies the certificate by its SHA-256 thumbprint
+            (x5t#S256 header), as Microsoft Entra ID requires. Providers that only accept RS256 or need a "kid" header
+            (e.g. Okta) reject it.
             """)
     @Parameter(value = "transport_email_auth_oauth2_client_certificate_file", validators = FilePathReadableValidator.class)
     private Path oauth2ClientCertificateFile;
 
     @Documentation("""
-            RSA private key file in PEM format (PKCS#8, optionally encrypted, or PKCS#1) belonging to
+            RSA private key file in PEM format (PKCS#8 or PKCS#1, optionally encrypted) belonging to
             transport_email_auth_oauth2_client_certificate_file.
             """)
     @Parameter(value = "transport_email_auth_oauth2_client_private_key_file", validators = FilePathReadableValidator.class)
