@@ -55,6 +55,8 @@ import org.graylog2.indexer.retention.strategies.NoopRetentionStrategy;
 import org.graylog2.indexer.retention.strategies.NoopRetentionStrategyConfig;
 import org.graylog2.indexer.rotation.strategies.MessageCountRotationStrategy;
 import org.graylog2.indexer.rotation.strategies.MessageCountRotationStrategyConfig;
+import org.graylog2.indexer.template.IgnoreIndexTemplate;
+import org.graylog2.indexer.template.IndexMappingFactory;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.rest.models.SortOrder;
 import org.graylog2.rest.models.system.indices.DataTieringStatusService;
@@ -154,6 +156,8 @@ public class IndexSetsResourceTest {
     private KeptFieldsCollector keptFieldsCollector;
     @Mock
     private MongoIndexSet.Factory mongoIndexSetFactory;
+    @Mock
+    private IndexMappingFactory indexMappingFactory;
 
     public IndexSetsResourceTest() {
         GuiceInjectorHolder.createInjector(Collections.emptyList());
@@ -166,6 +170,7 @@ public class IndexSetsResourceTest {
     @BeforeEach
     public void setUp() throws Exception {
         this.permissionCheck = permission -> true;
+        when(mongoIndexSetFactory.create(any())).thenReturn(mock(IndexSet.class));
         this.indexSetsResource = createIndexSetsResource(Set.of(), Set.of());
         when(indexSetRestrictionsService.createIndexSetConfig(any(), anyBoolean())).then(invocationOnMock -> {
             IndexSetCreationRequest request = invocationOnMock.getArgument(0);
@@ -430,13 +435,40 @@ public class IndexSetsResourceTest {
         final IndexSetConfig newConfig = oldConfig.toBuilder().fieldLimit(1500).build();
         final IndexSet indexSet = mock(IndexSet.class);
         when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
-        when(indexSetService.save(any())).then(invocation -> invocation.getArgument(0));
+        when(indexSetService.save(any())).then(invocation -> invocation.<IndexSetConfig>getArgument(0).toBuilder().title("saved").build());
         when(mongoIndexSetFactory.create(any())).thenReturn(indexSet);
 
         indexSetsResource.update(oldConfig.id(), true, IndexSetTestUtils.toUpdateRequest(newConfig));
 
-        verify(mongoIndexSetFactory).create(argThat(config -> Integer.valueOf(1500).equals(config.fieldLimit())));
+        verify(mongoIndexSetFactory).create(argThat(config -> "saved".equals(config.title())));
         verify(indexSet).cycle();
+    }
+
+    @Test
+    public void updateRejectsFieldLimitChangeWithoutIndexTemplate() {
+        final IndexSetConfig oldConfig = createIndexSetConfig();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().fieldLimit(1500).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexMappingFactory.createIndexMapping(any())).thenThrow(
+                new IgnoreIndexTemplate(true, "No enabled pack", "prefix", "template", "type"));
+
+        final BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig)));
+
+        assertThat(exception.getMessage()).contains("No enabled pack");
+        verify(indexSetService, never()).save(any());
+    }
+
+    @Test
+    public void updateChecksIndexTemplateOnlyWhenFieldLimitOrDynamicMappingChanges() {
+        final IndexSetConfig oldConfig = createIndexSetConfig().toBuilder().fieldLimit(1500).dynamicMappingDisabled(true).build();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().replicas(oldConfig.replicas() + 1).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetService.save(any())).then(invocation -> invocation.getArgument(0));
+
+        indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig));
+
+        verifyNoInteractions(indexMappingFactory);
     }
 
     @Test
@@ -1150,7 +1182,7 @@ public class IndexSetsResourceTest {
         return new TestResource(indices, indexSetService, indexSetRegistry, indexSetValidator, indexSetCleanupJobFactory,
                 indexSetStatsCreator, clusterConfigService, systemJobManager, permission -> permissionCheck.test(permission), openIndexSetFilterFactories,
                 attributeProviders, indexSetRestrictionsService, lockServiceFactory, paginatedIndexSetService, streamService, entityPermissionsUtils,
-                keptFieldsCollector, mongoIndexSetFactory);
+                keptFieldsCollector, mongoIndexSetFactory, indexMappingFactory);
     }
 
     private static class TestResource extends IndexSetsResource {
@@ -1165,12 +1197,13 @@ public class IndexSetsResourceTest {
                      Set<IndexSetOverviewAttributeProvider> attributeProviders, IndexSetRestrictionsService indexSetRestrictionsService,
                      RefreshingLockService.Factory lockServiceFactory, PaginatedIndexSetService paginatedIndexSetService,
                      StreamService streamService, EntityPermissionsUtils entityPermissionsUtils,
-                     KeptFieldsCollector keptFieldsCollector, MongoIndexSet.Factory mongoIndexSetFactory) {
+                     KeptFieldsCollector keptFieldsCollector, MongoIndexSet.Factory mongoIndexSetFactory,
+                     IndexMappingFactory indexMappingFactory) {
             super(indices, indexSetService, indexSetRegistry, indexSetValidator, indexSetCleanupJobFactory,
                     indexSetStatsCreator, clusterConfigService, systemJobManager, mock(DataTieringStatusService.class),
                     openIndexSetFilterFactories, attributeProviders, indexSetRestrictionsService,
                     mock(EventBus.class), lockServiceFactory, paginatedIndexSetService, streamService, entityPermissionsUtils,
-                    keptFieldsCollector, mongoIndexSetFactory);
+                    keptFieldsCollector, mongoIndexSetFactory, indexMappingFactory);
             this.permissionCheck = permissionCheck;
         }
 
