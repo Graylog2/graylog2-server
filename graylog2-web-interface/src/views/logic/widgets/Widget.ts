@@ -62,7 +62,7 @@ class Widget {
     filters?: FiltersType | Array<SearchFilter>,
     description?: string,
     context?: string,
-    emptyState?: string,
+    emptyState?: string | null,
   ) {
     this._value = {
       id,
@@ -76,7 +76,8 @@ class Widget {
       stream_categories: streamCategories,
       description,
       context,
-      empty_state: emptyState,
+      // The server sends `null` for a missing empty state, new widgets have `undefined`.
+      empty_state: emptyState ?? undefined,
     };
   }
 

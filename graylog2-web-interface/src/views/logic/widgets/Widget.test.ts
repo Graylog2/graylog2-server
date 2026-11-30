@@ -37,4 +37,16 @@ describe('Widget empty state', () => {
   it('toBuilderKeepsEmptyState', () => {
     expect(widget.withEmptyState('x').toBuilder().build().emptyState).toBe('x');
   });
+
+  it('normalizesNullEmptyStateToUndefined', () => {
+    const fromServer = Widget.fromJSON({ ...state, empty_state: null });
+
+    expect(fromServer.emptyState).toBeUndefined();
+    expect(fromServer.toJSON().empty_state).toBeUndefined();
+    expect(fromServer.toBuilder().build().emptyState).toBeUndefined();
+  });
+
+  it('equalsTreatsNullAndUndefinedEmptyStateAlike', () => {
+    expect(Widget.fromJSON({ ...state, empty_state: null }).equals(widget.withEmptyState(undefined))).toBe(true);
+  });
 });
