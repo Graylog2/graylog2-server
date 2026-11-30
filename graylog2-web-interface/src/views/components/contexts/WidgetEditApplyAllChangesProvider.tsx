@@ -38,6 +38,7 @@ const useApplyAllWidgetChanges = (
   widget: Widget,
   applySearchControlsChanges: React.RefObject<(widget: Widget) => Widget>,
   applyElementConfigurationChanges: React.RefObject<(widgetConfig: WidgetConfig) => WidgetConfig>,
+  applyEmptyStateChanges: React.RefObject<(widget: Widget) => Widget | undefined>,
   onSubmit: (newWidget: Widget, hasChanges: boolean) => Promise<void>,
 ) => {
   const { setDisabled } = useContext(DisableSubmissionStateContext);
@@ -68,6 +69,15 @@ const useApplyAllWidgetChanges = (
       }
     }
 
+    if (applyEmptyStateChanges.current) {
+      const updatedWidget = applyEmptyStateChanges.current(newWidget);
+
+      if (updatedWidget) {
+        newWidget = updatedWidget;
+        hasChanges = true;
+      }
+    }
+
     setDisableWidgetEditSubmit(true);
 
     return onSubmit(newWidget, hasChanges)
@@ -77,7 +87,14 @@ const useApplyAllWidgetChanges = (
         return error;
       })
       .finally(() => setDisableWidgetEditSubmit(false));
-  }, [widget, applySearchControlsChanges, applyElementConfigurationChanges, setDisableWidgetEditSubmit, onSubmit]);
+  }, [
+    widget,
+    applySearchControlsChanges,
+    applyElementConfigurationChanges,
+    applyEmptyStateChanges,
+    setDisableWidgetEditSubmit,
+    onSubmit,
+  ]);
 };
 
 type Props = {
@@ -91,10 +108,13 @@ const WidgetEditApplyAllChangesProvider = ({ children, widget, onSubmit }: Props
     useBindApplyChanges();
   const { applyChangesRef: applyElementConfigurationChanges, bindApplyChanges: bindApplyElementConfigurationChanges } =
     useBindApplyChanges();
+  const { applyChangesRef: applyEmptyStateChanges, bindApplyChanges: bindApplyEmptyStateChanges } =
+    useBindApplyChanges();
   const applyAllWidgetChanges = useApplyAllWidgetChanges(
     widget,
     applySearchControlsChanges,
     applyElementConfigurationChanges,
+    applyEmptyStateChanges,
     onSubmit,
   );
 
@@ -103,8 +123,14 @@ const WidgetEditApplyAllChangesProvider = ({ children, widget, onSubmit }: Props
       applyAllWidgetChanges,
       bindApplyElementConfigurationChanges,
       bindApplySearchControlsChanges,
+      bindApplyEmptyStateChanges,
     }),
-    [applyAllWidgetChanges, bindApplyElementConfigurationChanges, bindApplySearchControlsChanges],
+    [
+      applyAllWidgetChanges,
+      bindApplyElementConfigurationChanges,
+      bindApplySearchControlsChanges,
+      bindApplyEmptyStateChanges,
+    ],
   );
 
   return (

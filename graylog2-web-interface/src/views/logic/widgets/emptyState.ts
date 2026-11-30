@@ -22,5 +22,8 @@ This widget returned no results for the query and selected time range.`;
 
 export const EMPTY_STATE_EDITOR_FEATURE = 'widget_empty_state_editor';
 
+// Must match `WidgetDTO.MAX_EMPTY_STATE_LENGTH` in the backend, both count UTF-16 code units.
+export const EMPTY_STATE_MAX_LENGTH = 4000;
+
 export const resolveEmptyState = (widget: Pick<Widget, 'emptyState'>): string =>
   widget.emptyState?.trim() ? widget.emptyState : DEFAULT_EMPTY_STATE_MARKDOWN;

@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { DEFAULT_EMPTY_STATE_MARKDOWN, resolveEmptyState } from './emptyState';
+import { DEFAULT_EMPTY_STATE_MARKDOWN, EMPTY_STATE_MAX_LENGTH, resolveEmptyState } from './emptyState';
 
 describe('DEFAULT_EMPTY_STATE_MARKDOWN', () => {
   it('separates the title and the sentence with a blank line', () => {
@@ -39,5 +39,11 @@ describe('resolveEmptyState', () => {
 
   it('returns a custom text unchanged, including surrounding whitespace', () => {
     expect(resolveEmptyState({ emptyState: ' **custom**\n' })).toBe(' **custom**\n');
+  });
+});
+
+describe('EMPTY_STATE_MAX_LENGTH', () => {
+  it('matches the limit of the backend', () => {
+    expect(EMPTY_STATE_MAX_LENGTH).toBe(4000);
   });
 });
