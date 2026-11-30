@@ -24,6 +24,9 @@ import QueryEditModeContext from 'views/components/contexts/QueryEditModeContext
 import SaveOrCancelButtons from 'views/components/widgets/SaveOrCancelButtons';
 import WidgetEditApplyAllChangesProvider from 'views/components/contexts/WidgetEditApplyAllChangesProvider';
 import type Widget from 'views/logic/widgets/Widget';
+import IfFeatureEnabled from 'components/features/IfFeatureEnabled';
+import EmptyStateConfiguration from 'views/components/widgets/EmptyStateConfiguration';
+import { EMPTY_STATE_EDITOR_FEATURE } from 'views/logic/widgets/emptyState';
 
 import WidgetQueryControls from '../WidgetQueryControls';
 import WidgetOverrideElements from '../WidgetOverrideElements';
@@ -81,6 +84,9 @@ const EditWidgetFrame = ({
               </QueryEditModeContext.Provider>
             </QueryControls>
           )}
+          <IfFeatureEnabled name={EMPTY_STATE_EDITOR_FEATURE}>
+            <EmptyStateConfiguration />
+          </IfFeatureEnabled>
           <Visualization role="presentation">
             <ContainerComponent>{children}</ContainerComponent>
           </Visualization>

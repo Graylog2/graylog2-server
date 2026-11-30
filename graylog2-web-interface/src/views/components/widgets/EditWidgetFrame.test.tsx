@@ -27,6 +27,8 @@ import { updateWidget } from 'views/logic/slices/widgetActions';
 import { executeActiveQuery } from 'views/logic/slices/viewSlice';
 import StreamsContext from 'contexts/StreamsContext';
 import type { Stream } from 'logic/streams/types';
+import useFeature from 'hooks/useFeature';
+import { asMock } from 'helpers/mocking';
 
 import EditWidgetFrame from './EditWidgetFrame';
 
@@ -34,6 +36,7 @@ import WidgetContext from '../contexts/WidgetContext';
 
 jest.mock('views/logic/fieldtypes/useFieldTypes');
 jest.mock('hooks/useHotkey', () => jest.fn());
+jest.mock('hooks/useFeature', () => jest.fn(() => false));
 
 const streams = [
   { title: 'PFLog', id: '5c2e27d6ba33a9681ad62775' },
@@ -112,6 +115,22 @@ describe('EditWidgetFrame', () => {
           }),
         ),
       );
+    });
+
+    it('does not show the empty state configuration when the feature is off', async () => {
+      asMock(useFeature).mockReturnValue(false);
+      renderSUT();
+
+      await screen.findByText(/hello world/i);
+
+      expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+    });
+
+    it('shows the empty state configuration when the feature is on', async () => {
+      asMock(useFeature).mockImplementation((name) => name === 'widget_empty_state_editor');
+      renderSUT();
+
+      await screen.findByText('Empty State Configuration');
     });
 
     it('calls onSubmit', async () => {
