@@ -72,7 +72,12 @@ const buildEntries = (
     return [{ ...sources, columns: 12, height: CHART_HEIGHT }];
   }
 
-  const messages = numberWidget({ title: 'Messages Today', timeRange, link: messagesTodayLink(timeRange) });
+  const messages = numberWidget({
+    title: 'Messages Today',
+    timeRange,
+    link: messagesTodayLink(timeRange),
+    emptyState: OPEN_WELCOME_EMPTY_STATE,
+  });
 
   if (permittedAlertsEventsStreams.length === 0) {
     return [
@@ -86,6 +91,7 @@ const buildEntries = (
     numberWidget({
       title: 'Alerts Today',
       timeRange,
+      emptyState: OPEN_WELCOME_EMPTY_STATE,
       link: alertsOrEventsLink(timeRange, true),
       queryString: 'alert:true',
       streams: permittedAlertsEventsStreams,
@@ -93,6 +99,7 @@ const buildEntries = (
     numberWidget({
       title: 'Events Today',
       timeRange,
+      emptyState: OPEN_WELCOME_EMPTY_STATE,
       link: alertsOrEventsLink(timeRange, false),
       queryString: 'alert:false',
       streams: permittedAlertsEventsStreams,

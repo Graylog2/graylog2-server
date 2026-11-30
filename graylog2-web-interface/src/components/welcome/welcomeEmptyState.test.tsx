@@ -50,10 +50,10 @@ describe('Open welcome empty state', () => {
     expect(OPEN_WELCOME_EMPTY_STATE).toMatch(/^\*\*No data available\*\*\n\nNo data has been found/);
   });
 
-  it('is set on number widgets', () => {
+  it('is not set on plain number widgets, so users of the shared builder (e.g. security) get the default text', () => {
     const { widget } = numberWidget({ title: 'Messages Today', timeRange: { type: 'relative', from: 86400 } });
 
-    expect(widget.emptyState).toBe(OPEN_WELCOME_EMPTY_STATE);
+    expect(widget.emptyState).toBeUndefined();
   });
 
   it.each([false, true])('is set on all general metrics widgets (topSourcesOnly: %s)', (topSourcesOnly) => {
@@ -67,7 +67,11 @@ describe('Open welcome empty state', () => {
   });
 
   it('renders the text with links to the inputs and collectors pages', async () => {
-    const { widget } = numberWidget({ title: 'Messages Today', timeRange: { type: 'relative', from: 86400 } });
+    const { widget } = numberWidget({
+      title: 'Messages Today',
+      timeRange: { type: 'relative', from: 86400 },
+      emptyState: OPEN_WELCOME_EMPTY_STATE,
+    });
 
     render(<EmptyWidgetState widget={widget} />);
 

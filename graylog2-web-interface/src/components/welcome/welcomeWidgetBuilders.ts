@@ -64,12 +64,15 @@ export const numberWidget = ({
   queryString = '',
   streams = [],
   link,
+  emptyState = undefined,
 }: {
   title: string;
   timeRange: RelativeTimeRangeWithEnd;
   queryString?: string;
   streams?: Array<string>;
   link?: string;
+  /** Markdown shown when the widget has no data; the default text is used when omitted. */
+  emptyState?: string;
 }): { title: string; widget: Widget } => ({
   title,
   widget: AggregationWidget.builder()
@@ -78,7 +81,7 @@ export const numberWidget = ({
     .context(link)
     .query(createElasticsearchQueryString(queryString))
     .streams(streams)
-    .emptyState(OPEN_WELCOME_EMPTY_STATE)
+    .emptyState(emptyState)
     .config(
       AggregationWidgetConfig.builder()
         .series([Series.forFunction('count()')])
