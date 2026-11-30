@@ -18,11 +18,11 @@ package org.graylog.events.rest;
 
 
 import com.codahale.metrics.annotation.Timed;
-import com.mongodb.client.model.Filters;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
+import com.mongodb.client.model.Filters;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -53,9 +53,9 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang.StringUtils;
-import org.bson.conversions.Bson;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
+import org.bson.conversions.Bson;
 import org.graylog.events.audit.EventsAuditEventTypes;
 import org.graylog.events.context.EventDefinitionContextService;
 import org.graylog.events.processor.DBEventDefinitionService;
@@ -83,6 +83,7 @@ import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.database.PaginatedList;
 import org.graylog2.database.entities.NonDeletableSystemScope;
 import org.graylog2.database.entities.source.DBEntitySourceService;
+import org.graylog2.database.filtering.DbQueryCreator;
 import org.graylog2.database.utils.SourcedMongoEntityUtils;
 import org.graylog2.plugin.rest.PluginRestResource;
 import org.graylog2.plugin.rest.ValidationFailureException;
@@ -97,7 +98,6 @@ import org.graylog2.rest.models.SortOrder;
 import org.graylog2.rest.models.tools.responses.PageListResponse;
 import org.graylog2.rest.resources.entities.EntityAttribute;
 import org.graylog2.rest.resources.entities.EntityDefaults;
-import org.graylog2.database.filtering.DbQueryCreator;
 import org.graylog2.rest.resources.entities.FilterOption;
 import org.graylog2.rest.resources.entities.Sorting;
 import org.graylog2.search.SearchQueryField;
@@ -203,8 +203,8 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         // without exposing it as a default column on the Event Definitions list (gated to enterprise UI).
         this.dbQueryCreator = new DbQueryCreator(EventDefinitionDto.FIELD_TITLE, attributes,
                 Map.of("id", SearchQueryField.create("_id", SearchQueryField.Type.OBJECT_ID),
-                       EventDefinitionDto.FIELD_TAGS, SearchQueryField.create(EventDefinitionDto.FIELD_TAGS),
-                       EventDefinitionDto.FIELD_TACTICS_TECHNIQUES, SearchQueryField.create(EventDefinitionDto.FIELD_TACTICS_TECHNIQUES)));
+                        EventDefinitionDto.FIELD_TAGS, SearchQueryField.create(EventDefinitionDto.FIELD_TAGS),
+                        EventDefinitionDto.FIELD_TACTICS_TECHNIQUES, SearchQueryField.create(EventDefinitionDto.FIELD_TACTICS_TECHNIQUES)));
         this.recentActivityService = recentActivityService;
         this.bulkDeletionExecutor = new SequentialBulkExecutor<>(this::delete, auditEventSender, objectMapper);
         this.bulkScheduleExecutor = new SequentialBulkExecutor<>(this::schedule, auditEventSender, objectMapper);
@@ -224,9 +224,9 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                                                         @Parameter(name = "query") @QueryParam("query") @DefaultValue("") String query,
                                                         @Parameter(name = "filters") @QueryParam("filters") List<String> filters,
                                                         @Parameter(name = "sort",
-                                                                  description = "The field to sort the result on",
-                                                                  required = true,
-                                                                  schema = @Schema(allowableValues = {"title", "description", "priority", "status"}))
+                                                                   description = "The field to sort the result on",
+                                                                   required = true,
+                                                                   schema = @Schema(allowableValues = {"title", "description", "priority", "status"}))
                                                         @DefaultValue(DEFAULT_SORT_FIELD) @QueryParam("sort") String sort,
                                                         @Parameter(name = "order", description = "The sort direction",
                                                                    schema = @Schema(allowableValues = {"asc", "desc"}))
@@ -311,7 +311,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         return new TagSuggestionsResponse(dbService.suggestTags(query, boundedLimit, permittedIds));
     }
 
-    public record TagSuggestionsResponse(@JsonProperty("tags") List<String> tags) { }
+    public record TagSuggestionsResponse(@JsonProperty("tags") List<String> tags) {}
 
     private static boolean isFilterFor(String filter, String field) {
         return filter.startsWith(field + ":");
@@ -384,7 +384,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Create new event definition")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Event definition created successfully",
-                    content = @Content(schema = @Schema(implementation = EventDefinitionDto.class)))
+                         content = @Content(schema = @Schema(implementation = EventDefinitionDto.class)))
     })
     @AuditEvent(type = EventsAuditEventTypes.EVENT_DEFINITION_CREATE)
     @RequiresPermissions(RestPermissions.EVENT_DEFINITIONS_CREATE)
@@ -395,6 +395,9 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
 
         final ValidationResult result = dto.validate(null, eventDefinitionConfiguration, userContext);
         tacticsTechniquesValidator.validate(dto, result);
+        if (dto.id() != null) {
+            result.addError("id", "Event definition ID must not be set when creating an event definition");
+        }
         if (result.failed()) {
             return Response.status(Response.Status.BAD_REQUEST).entity(result).build();
         }
@@ -414,7 +417,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Update existing event definition")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Event definition updated successfully",
-                    content = @Content(schema = @Schema(implementation = EventDefinitionDto.class)))
+                         content = @Content(schema = @Schema(implementation = EventDefinitionDto.class)))
     })
     @AuditEvent(type = EventsAuditEventTypes.EVENT_DEFINITION_UPDATE)
     public Response update(@Parameter(name = "definitionId") @PathParam("definitionId") @NotBlank String definitionId,
@@ -484,7 +487,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Delete multiple event definitions")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Bulk deletion completed",
-                    content = @Content(schema = @Schema(implementation = BulkOperationResponse.class)))
+                         content = @Content(schema = @Schema(implementation = BulkOperationResponse.class)))
     })
     @NoAuditEvent("Audit events triggered manually")
     public BulkOperationResponse bulkDelete(@Parameter(name = "Entities to remove", required = true) final BulkOperationRequest bulkOperationRequest,
@@ -516,7 +519,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Enable multiple event definitions")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Bulk enable completed",
-                    content = @Content(schema = @Schema(implementation = BulkOperationResponse.class)))
+                         content = @Content(schema = @Schema(implementation = BulkOperationResponse.class)))
     })
     @NoAuditEvent("Audit events triggered manually")
     public BulkOperationResponse bulkSchedule(@Parameter(name = "Event definitions to enable", required = true) final BulkOperationRequest bulkOperationRequest,
@@ -547,7 +550,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Disable multiple event definitions")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Disable multiple event definitions retrieved successfully",
-                    content = @Content(schema = @Schema(implementation = BulkOperationResponse.class)))
+                         content = @Content(schema = @Schema(implementation = BulkOperationResponse.class)))
     })
     @NoAuditEvent("Audit events triggered manually")
     public BulkOperationResponse bulkUnschedule(@Parameter(name = "Event definitions to disable", required = true) final BulkOperationRequest bulkOperationRequest,
@@ -606,8 +609,8 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Validate an event definition")
     @RequiresPermissions(RestPermissions.EVENT_DEFINITIONS_CREATE)
     public ValidationResult validateEventDefinition(@RequestBody(required = true)
-                                         @Valid @NotNull EventDefinitionDto toValidate,
-                                     @Context UserContext userContext) {
+                                                    @Valid @NotNull EventDefinitionDto toValidate,
+                                                    @Context UserContext userContext) {
         EventProcessorConfig oldConfig = dbService.get(toValidate.id()).map(EventDefinition::config).orElse(null);
         ValidationResult validationResult = toValidate.config().validate(userContext);
         validationResult.addAll(toValidate.config().validate(userContext, oldConfig, eventDefinitionConfiguration));
@@ -621,7 +624,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     @Operation(summary = "Validate a cron expression")
     @RequiresPermissions(RestPermissions.EVENT_DEFINITIONS_READ)
     public CronValidationResponse validateEventDefinitionCronExpression(@RequestBody(required = true)
-                                           @Valid @NotNull CronValidationRequest toValidate) {
+                                                                        @Valid @NotNull CronValidationRequest toValidate) {
         try {
             CronUtils.validateExpression(toValidate.expression());
             return new CronValidationResponse(null, CronUtils.describeExpression(toValidate.expression()));

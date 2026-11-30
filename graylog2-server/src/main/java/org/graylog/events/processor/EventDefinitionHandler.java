@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
 /**
@@ -303,6 +304,7 @@ public class EventDefinitionHandler {
     }
 
     private EventDefinitionDto createEventDefinition(EventDefinitionDto unsavedEventDefinition, Optional<User> user) {
+        checkArgument(unsavedEventDefinition.id() == null, "Event definition ID must not be set when creating an event definition");
         EventDefinitionDto eventDefinition;
         if (user.isPresent()) {
             eventDefinition = eventDefinitionService.saveWithOwnership(unsavedEventDefinition, user.get());

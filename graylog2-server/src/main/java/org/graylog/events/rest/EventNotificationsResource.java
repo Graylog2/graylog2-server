@@ -142,9 +142,9 @@ public class EventNotificationsResource extends RestResource implements PluginRe
                                                      @Parameter(name = "per_page") @QueryParam("per_page") @DefaultValue("50") int perPage,
                                                      @Parameter(name = "query") @QueryParam("query") @DefaultValue("") String query,
                                                      @Parameter(name = "sort",
-                                                               description = "The field to sort the result on",
-                                                               required = true,
-                                                               schema = @Schema(allowableValues = {"title", "description", "type"}))
+                                                                description = "The field to sort the result on",
+                                                                required = true,
+                                                                schema = @Schema(allowableValues = {"title", "description", "type"}))
                                                      @DefaultValue(DEFAULT_SORT_FIELD) @QueryParam("sort") String sort,
                                                      @Parameter(name = "order", description = "The sort direction",
                                                                 schema = @Schema(allowableValues = {"asc", "desc"}))
@@ -190,6 +190,9 @@ public class EventNotificationsResource extends RestResource implements PluginRe
     @RequiresPermissions(RestPermissions.EVENT_NOTIFICATIONS_CREATE)
     public Response create(@Parameter(name = "JSON Body") CreateEntityRequest<NotificationDto> createEntityRequest, @Context UserContext userContext) {
         final NotificationDto dto = createEntityRequest.entity();
+        if (dto.id() != null) {
+            throw new BadRequestException("Notification ID must not be set when creating a notification");
+        }
         final ValidationResult validationResult = dto.validate();
         validateEmailConfiguration(dto, validationResult);
         if (validationResult.failed()) {
