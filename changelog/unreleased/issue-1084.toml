@@ -2,4 +2,4 @@ type = "f"
 message = "Pie charts keep the row sort order configured in the widget."
 
 issues = ["Graylog2/graylog-plugin-enterprise#1084"]
-pulls = []
+pulls = ["28384"]
