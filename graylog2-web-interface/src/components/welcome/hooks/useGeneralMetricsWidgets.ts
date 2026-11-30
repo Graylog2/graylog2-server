@@ -30,6 +30,7 @@ import { TIMESTAMP_FIELD } from 'views/Constants';
 import {
   numberWidget,
   messagesTodayLink,
+  OPEN_WELCOME_EMPTY_STATE,
   alertsOrEventsLink,
   type WelcomeWidgetEntry,
 } from 'components/welcome/welcomeWidgetBuilders';
@@ -46,6 +47,7 @@ const topSourcesWidget = (timeRange: RelativeTimeRangeWithEnd) => ({
     .id(generateId())
     .timerange(timeRange)
     .query(createElasticsearchQueryString(''))
+    .emptyState(OPEN_WELCOME_EMPTY_STATE)
     .config(
       AggregationWidgetConfig.builder()
         .rowPivots([pivotForField(TIMESTAMP_FIELD, new FieldType('date', [], []))])
