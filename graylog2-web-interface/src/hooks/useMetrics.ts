@@ -32,8 +32,10 @@ const useMetricsContext = () => {
   return context;
 };
 
-export const useMetrics = (metricNames: string[]): { data: ClusterMetric; isLoading: boolean } => {
-  const { metrics, isLoading, subscribe, unsubscribe } = useMetricsContext();
+export const useMetrics = (
+  metricNames: string[],
+): { data: ClusterMetric; isLoading: boolean; isComplete: boolean; isCurrent: boolean } => {
+  const { metrics, isLoading, isComplete, isError, fetchedNames, subscribe, unsubscribe } = useMetricsContext();
 
   const sortedNames = useMemo(
     () => [...metricNames].sort(),
@@ -51,7 +53,9 @@ export const useMetrics = (metricNames: string[]): { data: ClusterMetric; isLoad
     };
   }, [sortedNames, subscribe, unsubscribe]);
 
-  return { data: metrics, isLoading };
+  const isCurrent = sortedNames.every((name) => fetchedNames.includes(name));
+
+  return { data: metrics, isLoading, isComplete: isCurrent ? isComplete : !isError, isCurrent };
 };
 
 export const useNodeMetrics = (
