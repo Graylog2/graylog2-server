@@ -157,6 +157,19 @@ class JobExecutionEngineTest {
         verify(jobTriggerService, never()).releaseTrigger(any(), any());
     }
 
+    @Test
+    void triggerUpdateErrorAfterLockDoesNotReleaseTriggerAgain() {
+        given(jobSchedulerConfig.concurrencyLimits()).willReturn(Map.of("slow-type", 1));
+        given(jobDefinitionLookup.lookup(any())).willReturn(Optional.empty());
+        final JobTriggerDto trigger = trigger("slow-type", 0);
+        willThrow(new IllegalStateException("MongoDB is gone")).given(jobTriggerService).setTriggerError(trigger);
+        runOnWorker(trigger);
+
+        verify(jobTriggerService).setTriggerError(trigger);
+        verify(jobTriggerService, never()).releaseTrigger(any(), any());
+        verify(refreshingLockService).close();
+    }
+
     private void runOnWorker(JobTriggerDto trigger) {
         given(refreshingLockServiceFactory.create()).willReturn(refreshingLockService);
         given(workerPool.hasFreeSlots()).willReturn(true);

@@ -232,35 +232,53 @@ public class JobExecutionEngine {
 
     private void handleTriggerWithConcurrencyLimit(JobTriggerDto trigger) {
         final int maxTypeConcurrency = concurrencyLimits.getOrDefault(trigger.jobDefinitionType(), 0);
-        if (maxTypeConcurrency > 0) {
-            boolean handled = false;
-            try (final RefreshingLockService refreshingLockService = refreshingLockServiceFactory.create()) {
-                try {
-                    refreshingLockService.acquireAndKeepLock(trigger.jobDefinitionType(), maxTypeConcurrency);
-                } catch (AlreadyLockedException e) {
-                    final DateTime nextTime = DateTime.now(DateTimeZone.UTC).plus(jittered(slidingBackoff(trigger)));
-                    jobTriggerService.releaseTrigger(trigger, JobTriggerUpdate.withConcurrencyReschedule(nextTime));
-                    executionDenied.mark();
-                    executionRescheduled.mark();
-                    return;
-                }
-                handled = true;
-                handleTrigger(trigger);
-            } catch (Exception e) {
-                if (handled) {
-                    // handleTrigger released the trigger, and this node may already run it again. Only the type
-                    // lock is left, and it expires on its own because its refresh was stopped.
-                    LOG.error("Couldn't release the concurrency lock of trigger {}", trigger.id(), e);
-                } else {
-                    // Without a release the trigger stays RUNNING and locked by this node, and the lock heartbeat
-                    // keeps it that way until a restart, because updateLockedJobs refreshes its lock time.
-                    final DateTime nextTime = DateTime.now(DateTimeZone.UTC).plusSeconds(5);
-                    LOG.error("Couldn't handle trigger {} with concurrency limit - retrying at {}", trigger.id(), nextTime, e);
-                    jobTriggerService.releaseTrigger(trigger, JobTriggerUpdate.withNextTime(nextTime));
-                }
-            }
-        } else {
+        if (maxTypeConcurrency <= 0) {
             handleTrigger(trigger);
+            return;
+        }
+
+        boolean triggerHandled = false;
+        try (final RefreshingLockService refreshingLockService = refreshingLockServiceFactory.create()) {
+            try {
+                refreshingLockService.acquireAndKeepLock(trigger.jobDefinitionType(), maxTypeConcurrency);
+            } catch (AlreadyLockedException e) {
+                rescheduleForConcurrency(trigger);
+                return;
+            }
+            triggerHandled = true;
+            handleTriggerWithoutRethrow(trigger);
+        } catch (Exception e) {
+            if (triggerHandled) {
+                // Only closing the type lock can fail here. handleTrigger released the trigger, and this node may
+                // already run it again. The type lock expires on its own because its refresh was stopped.
+                LOG.error("Couldn't release the concurrency lock of trigger {}", trigger.id(), e);
+            } else {
+                // Without a release the trigger stays RUNNING and locked by this node, and the lock heartbeat
+                // keeps it that way while this node runs other jobs, because updateLockedJobs refreshes its lock time.
+                final DateTime nextTime = DateTime.now(DateTimeZone.UTC).plusSeconds(5);
+                LOG.error("Couldn't handle trigger {} with concurrency limit - retrying at {}", trigger.id(), nextTime, e);
+                jobTriggerService.releaseTrigger(trigger, JobTriggerUpdate.withNextTime(nextTime));
+            }
+        }
+    }
+
+    private void rescheduleForConcurrency(JobTriggerDto trigger) {
+        final DateTime nextTime = DateTime.now(DateTimeZone.UTC).plus(jittered(slidingBackoff(trigger)));
+        jobTriggerService.releaseTrigger(trigger, JobTriggerUpdate.withConcurrencyReschedule(nextTime));
+        executionDenied.mark();
+        executionRescheduled.mark();
+    }
+
+    /**
+     * Runs {@link #handleTrigger} and only logs when its own trigger update fails. It must not release the trigger
+     * again: the failed write may have gone through, and this node may already have locked the trigger for a new run,
+     * which a second release would free.
+     */
+    private void handleTriggerWithoutRethrow(JobTriggerDto trigger) {
+        try {
+            handleTrigger(trigger);
+        } catch (Exception e) {
+            LOG.error("Couldn't release trigger {} - it may stay locked by this node", trigger.id(), e);
         }
     }
 
