@@ -27,6 +27,7 @@ import useViewsPlugin from 'views/test/testViewsPlugin';
 import useExternalValueActions from 'views/hooks/useExternalValueActions';
 import asMock from 'helpers/mocking/AsMock';
 import TestFieldTypesContextProvider from 'views/components/contexts/TestFieldTypesContextProvider';
+import GenericPlot from 'views/components/visualizations/GenericPlot';
 
 import { oneRowPivotOneColumnPivot, oneRowPivot } from './fixtures';
 
@@ -39,6 +40,9 @@ const effectiveTimerange = {
 } as const;
 
 jest.mock('views/hooks/useExternalValueActions');
+jest.mock('../../GenericPlot', () =>
+  jest.fn(jest.requireActual('helpers/mocking/MockComponent').default('GenericPlot')),
+);
 const SimplePieVisualization = (props: Pick<React.ComponentProps<typeof PieVisualization>, 'config' | 'data'>) => (
   <TestStoreProvider>
     <TestFieldTypesContextProvider>
@@ -70,6 +74,28 @@ describe('PieVisualization', () => {
       externalValueActions: [],
       isError: false,
     });
+    asMock(GenericPlot).mockClear();
+  });
+
+  it('keeps the row order provided by the backend instead of sorting slices by value', () => {
+    const config = AggregationWidgetConfig.builder()
+      .rowPivots([Pivot.createValues(['action'])])
+      .series([Series.forFunction('count()')])
+      .build();
+    render(<SimplePieVisualization config={config} data={oneRowPivot} />);
+
+    expect(GenericPlot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chartData: [
+          expect.objectContaining({
+            sort: false,
+            direction: 'clockwise',
+            labels: ['index', 'show', 'login', 'edit'],
+          }),
+        ],
+      }),
+      expect.anything(),
+    );
   });
 
   it('should use correct field in legend for aggregations with one row pivot', async () => {
