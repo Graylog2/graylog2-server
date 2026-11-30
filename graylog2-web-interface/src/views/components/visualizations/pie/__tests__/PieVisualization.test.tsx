@@ -22,6 +22,8 @@ import * as Immutable from 'immutable';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import Series from 'views/logic/aggregationbuilder/Series';
 import Pivot from 'views/logic/aggregationbuilder/Pivot';
+import SortConfig from 'views/logic/aggregationbuilder/SortConfig';
+import Direction from 'views/logic/aggregationbuilder/Direction';
 import TestStoreProvider from 'views/test/TestStoreProvider';
 import useViewsPlugin from 'views/test/testViewsPlugin';
 import useExternalValueActions from 'views/hooks/useExternalValueActions';
@@ -77,10 +79,11 @@ describe('PieVisualization', () => {
     asMock(GenericPlot).mockClear();
   });
 
-  it('keeps the row order provided by the backend instead of sorting slices by value', () => {
+  it('keeps the row order provided by the backend when a sort is configured', () => {
     const config = AggregationWidgetConfig.builder()
       .rowPivots([Pivot.createValues(['action'])])
       .series([Series.forFunction('count()')])
+      .sort([new SortConfig(SortConfig.PIVOT_TYPE, 'action', Direction.Ascending)])
       .build();
     render(<SimplePieVisualization config={config} data={oneRowPivot} />);
 
@@ -96,6 +99,19 @@ describe('PieVisualization', () => {
       }),
       expect.anything(),
     );
+  });
+
+  it('leaves slice order to plotly when no sort is configured', () => {
+    const config = AggregationWidgetConfig.builder()
+      .rowPivots([Pivot.createValues(['action'])])
+      .series([Series.forFunction('count()')])
+      .build();
+    render(<SimplePieVisualization config={config} data={oneRowPivot} />);
+
+    const [{ chartData }] = asMock(GenericPlot).mock.calls.at(-1);
+
+    expect(chartData[0]).not.toHaveProperty('sort');
+    expect(chartData[0]).not.toHaveProperty('direction');
   });
 
   it('should use correct field in legend for aggregations with one row pivot', async () => {
