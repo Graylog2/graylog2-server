@@ -27,6 +27,7 @@ import type Widget from 'views/logic/widgets/Widget';
 import IfFeatureEnabled from 'components/features/IfFeatureEnabled';
 import EmptyStateConfiguration from 'views/components/widgets/EmptyStateConfiguration';
 import { EMPTY_STATE_EDITOR_FEATURE } from 'views/logic/widgets/emptyState';
+import { widgetDefinition } from 'views/logic/Widgets';
 
 import WidgetQueryControls from '../WidgetQueryControls';
 import WidgetOverrideElements from '../WidgetOverrideElements';
@@ -73,6 +74,9 @@ const EditWidgetFrame = ({
     return <Spinner text="Loading widget ..." />;
   }
 
+  // Only widget types which can detect an empty result ever show the empty state.
+  const supportsEmptyState = !!widgetDefinition(widget.type).isEmptyResult;
+
   return (
     <WidgetEditApplyAllChangesProvider widget={widget} onSubmit={onSubmit}>
       <DisableSubmissionStateProvider>
@@ -84,9 +88,11 @@ const EditWidgetFrame = ({
               </QueryEditModeContext.Provider>
             </QueryControls>
           )}
-          <IfFeatureEnabled name={EMPTY_STATE_EDITOR_FEATURE}>
-            <EmptyStateConfiguration />
-          </IfFeatureEnabled>
+          {supportsEmptyState && (
+            <IfFeatureEnabled name={EMPTY_STATE_EDITOR_FEATURE}>
+              <EmptyStateConfiguration />
+            </IfFeatureEnabled>
+          )}
           <Visualization role="presentation">
             <ContainerComponent>{children}</ContainerComponent>
           </Visualization>

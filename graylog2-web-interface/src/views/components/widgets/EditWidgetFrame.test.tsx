@@ -68,11 +68,11 @@ describe('EditWidgetFrame', () => {
       .timerange({ type: 'relative', from: 300 })
       .config({})
       .build();
-    const renderSUT = (props?: Partial<React.ComponentProps<typeof EditWidgetFrame>>) =>
+    const renderSUT = (props?: Partial<React.ComponentProps<typeof EditWidgetFrame>>, sutWidget: Widget = widget) =>
       render(
         <TestStoreProvider>
           <StreamsContext.Provider value={streams}>
-            <WidgetContext.Provider value={widget}>
+            <WidgetContext.Provider value={sutWidget}>
               <EditWidgetFrame onCancel={() => {}} onSubmit={() => Promise.resolve()} {...props}>
                 Hello World! These are some buttons!
               </EditWidgetFrame>
@@ -117,20 +117,50 @@ describe('EditWidgetFrame', () => {
       );
     });
 
-    it('does not show the empty state configuration when the feature is off', async () => {
-      asMock(useFeature).mockReturnValue(false);
-      renderSUT();
+    describe('empty state configuration', () => {
+      // `AGGREGATION` defines `isEmptyResult` in the views bindings, `TEXT` does not.
+      const aggregationWidget = widget.toBuilder().type('AGGREGATION').build();
+      const textWidget = widget.toBuilder().type('TEXT').build();
+      const enableEmptyStateEditor = () =>
+        asMock(useFeature).mockImplementation((name) => name === 'widget_empty_state_editor');
 
-      await screen.findByText(/hello world/i);
+      afterEach(() => {
+        asMock(useFeature).mockReturnValue(false);
+      });
 
-      expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
-    });
+      it('is not shown when the feature is off', async () => {
+        asMock(useFeature).mockReturnValue(false);
+        renderSUT({}, aggregationWidget);
 
-    it('shows the empty state configuration when the feature is on', async () => {
-      asMock(useFeature).mockImplementation((name) => name === 'widget_empty_state_editor');
-      renderSUT();
+        await screen.findByText(/hello world/i);
 
-      await screen.findByText('Empty State Configuration');
+        expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+      });
+
+      it('is shown when the feature is on and the widget type supports empty states', async () => {
+        enableEmptyStateEditor();
+        renderSUT({}, aggregationWidget);
+
+        await screen.findByText('Empty State Configuration');
+      });
+
+      it('is not shown for widget types without an empty result check', async () => {
+        enableEmptyStateEditor();
+        renderSUT({}, textWidget);
+
+        await screen.findByText(/hello world/i);
+
+        expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+      });
+
+      it('is not shown for unknown widget types', async () => {
+        enableEmptyStateEditor();
+        renderSUT();
+
+        await screen.findByText(/hello world/i);
+
+        expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+      });
     });
 
     it('calls onSubmit', async () => {
