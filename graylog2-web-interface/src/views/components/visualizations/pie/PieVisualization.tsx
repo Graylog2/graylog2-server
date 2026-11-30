@@ -75,6 +75,8 @@ const _generateSeries =
       ),
       originalLabels: labels,
       values,
+      sort: false,
+      direction: 'clockwise',
       automargin: true,
       textposition: 'inside',
       domain: {
