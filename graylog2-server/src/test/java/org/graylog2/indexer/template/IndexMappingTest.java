@@ -123,6 +123,8 @@ class IndexMappingTest {
         assertFalse(mappings.at("/dynamic").asBoolean(true));
         assertEquals("keyword", mappings.at("/properties/gl2_source_input/type").asText());
         assertEquals("keyword", mappings.at("/properties/gl2_source_node/type").asText());
+        assertEquals("keyword", mappings.at("/properties/gl2_source_cluster_id/type").asText());
+        assertEquals("keyword", mappings.at("/properties/gl2_source_node_id/type").asText());
         assertEquals("long", mappings.at("/properties/gl2_remote_port/type").asText());
         assertEquals("keyword", mappings.at("/properties/gl2_message_id/type").asText());
     }

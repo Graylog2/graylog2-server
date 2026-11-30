@@ -45,6 +45,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import static org.graylog2.shared.utilities.StringUtils.f;
+
 public class FieldTypeMappingsService {
 
     private static final Logger LOG = LoggerFactory.getLogger(FieldTypeMappingsService.class);
@@ -334,7 +336,7 @@ public class FieldTypeMappingsService {
     }
 
     private static String profileNeededMessage(final List<IndexSetConfig> indexSetConfigs) {
-        return "Unable to remove the profile, dynamic mapping is disabled in index sets: " + indexSetConfigs.stream().map(IndexSetConfig::title).toList();
+        return f("Unable to remove the profile, dynamic mapping is disabled in index sets: %s", indexSetConfigs.stream().map(IndexSetConfig::title).collect(Collectors.joining(", ")));
     }
 
     private List<IndexSetConfig> filterOutIndicesThatCannotHaveFieldTypeChanged(final Set<String> indexSetsIds) {

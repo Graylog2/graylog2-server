@@ -217,6 +217,16 @@ public class Message implements Messages, Indexable, Acknowledgeable {
     public static final String FIELD_GL2_FORWARDER_INPUT = "gl2_forwarder_input";
 
     /**
+     * Will be set to the ID of the cluster that forwarded the message.
+     */
+    public static final String FIELD_GL2_SOURCE_CLUSTER_ID = "gl2_source_cluster_id";
+
+    /**
+     * Will be set to the ID of the node that forwarded the message.
+     */
+    public static final String FIELD_GL2_SOURCE_NODE_ID = "gl2_source_node_id";
+
+    /**
      * Will be set to the ID of the node that received the message.
      */
     public static final String FIELD_GL2_SOURCE_NODE = "gl2_source_node";

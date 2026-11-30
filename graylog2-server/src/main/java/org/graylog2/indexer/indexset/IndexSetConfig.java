@@ -106,10 +106,10 @@ public abstract class IndexSetConfig implements
             CollectorLogsIndexTemplateProvider.COLLECTOR_LOGS_TEMPLATE_TYPE
     );
 
-    private static final Set<String> TEMPLATE_TYPES_IGNORING_FIELD_LIMIT_AND_DYNAMIC_MAPPING = Set.of(
-            EVENT_TEMPLATE_TYPE,
-            IndexTemplateProvider.FAILURE_TEMPLATE_TYPE,
-            CollectorLogsIndexTemplateProvider.COLLECTOR_LOGS_TEMPLATE_TYPE
+    // Only the templates of these types apply the field limit and dynamic mapping settings.
+    private static final Set<String> TEMPLATE_TYPES_WITH_FIELD_LIMIT_AND_DYNAMIC_MAPPING = Set.of(
+            DEFAULT_INDEX_TEMPLATE_TYPE,
+            IndexTemplateProvider.ILLUMINATE_INDEX_TEMPLATE_TYPE
     );
 
     @JsonCreator
@@ -304,7 +304,8 @@ public abstract class IndexSetConfig implements
 
     @JsonIgnore
     public boolean canHaveFieldLimitAndDynamicMapping() {
-        return !this.indexTemplateType().map(TEMPLATE_TYPES_IGNORING_FIELD_LIMIT_AND_DYNAMIC_MAPPING::contains).orElse(false);
+        // Old index sets have no template type stored; they are message index sets.
+        return TEMPLATE_TYPES_WITH_FIELD_LIMIT_AND_DYNAMIC_MAPPING.contains(indexTemplateType().orElse(DEFAULT_INDEX_TEMPLATE_TYPE));
     }
 
     @Override

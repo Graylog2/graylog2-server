@@ -318,7 +318,15 @@ class IndexSetValidatorTest {
         this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).fieldLimit(1500).build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
-                assertThat(v.message()).contains("A field limit cannot be set for events, failures and collector logs index sets"));
+                assertThat(v.message()).contains("A field limit can only be set for message index sets"));
+
+        // A type whose template ignores the field limit.
+        config = testIndexSetConfig().toBuilder().indexTemplateType("asset-history").fieldLimit(1500).build();
+        assertThat(validator.validate(config)).isPresent();
+
+        // Old index sets have no template type stored.
+        config = testIndexSetConfig().toBuilder().indexTemplateType(null).fieldLimit(1500).build();
+        assertThat(validator.validate(config)).isEmpty();
 
         config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).fieldLimit(null).build();
         assertThat(validator.validate(config)).isEmpty();
@@ -339,7 +347,7 @@ class IndexSetValidatorTest {
         this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).dynamicMappingDisabled(true).build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
-                assertThat(v.message()).contains("Dynamic mapping cannot be disabled for events, failures and collector logs index sets"));
+                assertThat(v.message()).contains("Dynamic mapping can only be disabled for message index sets"));
 
         config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).dynamicMappingDisabled(false).build();
         assertThat(validator.validate(config)).isEmpty();

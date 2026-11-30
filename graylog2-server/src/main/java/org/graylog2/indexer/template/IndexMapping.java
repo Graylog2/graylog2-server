@@ -132,6 +132,8 @@ public abstract class IndexMapping extends AbstractMapping {
                 .put(Message.FIELD_GL2_SOURCE_INPUT, notAnalyzedString())
                 .put(Message.FIELD_GL2_SOURCE_NODE, notAnalyzedString())
                 .put(Message.FIELD_GL2_FORWARDER_INPUT, notAnalyzedString())
+                .put(Message.FIELD_GL2_SOURCE_CLUSTER_ID, notAnalyzedString())
+                .put(Message.FIELD_GL2_SOURCE_NODE_ID, notAnalyzedString())
                 .build();
     }
 

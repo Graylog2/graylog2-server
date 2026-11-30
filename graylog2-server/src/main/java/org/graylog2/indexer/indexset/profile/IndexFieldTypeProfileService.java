@@ -32,7 +32,6 @@ import org.graylog2.database.PaginatedList;
 import org.graylog2.database.filtering.DbQueryCreator;
 import org.graylog2.database.utils.MongoUtils;
 import org.graylog2.indexer.fieldtypes.mapping.CustomMappingValidation;
-import org.graylog2.indexer.indexset.IndexSetConfig;
 import org.graylog2.indexer.indexset.IndexSetService;
 import org.graylog2.rest.models.tools.responses.PageListResponse;
 import org.graylog2.rest.resources.entities.EntityAttribute;
@@ -56,6 +55,7 @@ import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.CUSTOM
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.DESCRIPTION_FIELD_NAME;
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.ID_FIELD_NAME;
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.NAME_FIELD_NAME;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 
 public class IndexFieldTypeProfileService {
@@ -150,14 +150,12 @@ public class IndexFieldTypeProfileService {
     }
 
     private void checkNoIndexSetNeedsProfile(final String profileId) {
-        final List<String> titles = indexSetService.findMany(Filters.and(
+        final long indexSetsWithoutDynamicMapping = indexSetService.findMany(Filters.and(
                         Filters.eq(FIELD_PROFILE_ID, profileId),
                         Filters.eq(FIELD_DYNAMIC_MAPPING_DISABLED, true)))
-                .stream()
-                .map(IndexSetConfig::title)
-                .toList();
-        if (!titles.isEmpty()) {
-            throw new BadRequestException("Unable to delete the profile, dynamic mapping is disabled in index sets: " + titles);
+                .size();
+        if (indexSetsWithoutDynamicMapping > 0) {
+            throw new BadRequestException(f("Unable to delete the profile, dynamic mapping is disabled in index sets that use it: %d", indexSetsWithoutDynamicMapping));
         }
     }
 

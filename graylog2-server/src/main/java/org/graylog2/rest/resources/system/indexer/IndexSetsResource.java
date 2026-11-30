@@ -65,6 +65,7 @@ import org.graylog2.indexer.indexset.IndexSetConfig;
 import org.graylog2.indexer.indexset.IndexSetService;
 import org.graylog2.indexer.indexset.IndexSetStatsCreator;
 import org.graylog2.indexer.indexset.KeptFieldsCollector;
+import org.graylog2.indexer.indexset.MongoIndexSet;
 import org.graylog2.indexer.indexset.MongoIndexSetService;
 import org.graylog2.indexer.indexset.PaginatedIndexSetService;
 import org.graylog2.indexer.indexset.RotationModel;
@@ -169,6 +170,7 @@ public class IndexSetsResource extends RestResource {
     private final StreamService streamService;
     private final EntityPermissionsUtils entityPermissionsUtils;
     private final KeptFieldsCollector keptFieldsCollector;
+    private final MongoIndexSet.Factory mongoIndexSetFactory;
 
     @Inject
     public IndexSetsResource(final Indices indices,
@@ -188,7 +190,8 @@ public class IndexSetsResource extends RestResource {
                              final PaginatedIndexSetService paginatedIndexSetService,
                              final StreamService streamService,
                              final EntityPermissionsUtils entityPermissionsUtils,
-                             final KeptFieldsCollector keptFieldsCollector) {
+                             final KeptFieldsCollector keptFieldsCollector,
+                             final MongoIndexSet.Factory mongoIndexSetFactory) {
         this.indices = requireNonNull(indices);
         this.indexSetService = requireNonNull(indexSetService);
         this.indexSetRegistry = indexSetRegistry;
@@ -207,6 +210,7 @@ public class IndexSetsResource extends RestResource {
         this.streamService = requireNonNull(streamService);
         this.entityPermissionsUtils = requireNonNull(entityPermissionsUtils);
         this.keptFieldsCollector = requireNonNull(keptFieldsCollector);
+        this.mongoIndexSetFactory = requireNonNull(mongoIndexSetFactory);
     }
 
     @GET
@@ -470,9 +474,14 @@ public class IndexSetsResource extends RestResource {
     })
     public IndexSetResponse update(@Parameter(name = "id", required = true)
                                    @PathParam("id") String id,
+                                   @Parameter(name = "rotate", description = "Rotate the index set after saving, so its new write index uses the saved configuration")
+                                   @QueryParam("rotate") @DefaultValue("false") boolean rotate,
                                    @Parameter(name = "Index set configuration", required = true)
                                    @Valid @NotNull IndexSetUpdateRequest updateRequest) {
         checkPermission(RestPermissions.INDEXSETS_EDIT, id);
+        if (rotate) {
+            checkPermission(RestPermissions.DEFLECTOR_CYCLE);
+        }
 
         final IndexSetConfig oldConfig = indexSetService.get(id)
                 .orElseThrow(() -> new NotFoundException("Index set <" + id + "> not found"));
@@ -490,6 +499,10 @@ public class IndexSetsResource extends RestResource {
                 isPermitted(RestPermissions.INDEXSETS_FIELD_RESTRICTIONS_EDIT), isPermitted("*"));
 
         final IndexSetConfig savedObject = validateAndSaveWithRepositoryLock(indexSetConfig, config -> withKeptFields(oldConfig, config));
+        if (rotate) {
+            // The index set registry may not know the saved config yet, so the rotation uses it directly.
+            mongoIndexSetFactory.create(savedObject).cycle();
+        }
 
         return IndexSetResponse.fromIndexSetConfig(savedObject, isDefaultSet, null);
     }

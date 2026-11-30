@@ -86,7 +86,7 @@ public class IndexSetRestrictionsService {
      */
     public void checkFieldLimitChange(@Nullable Integer before, @Nullable Integer after, boolean isAdmin) {
         if (isCloud && !isAdmin && !Objects.equals(before, after)) {
-            throw new ForbiddenException("Only admins can change the field limit on Graylog Cloud.");
+            throw new ForbiddenException("Only admins can change the field limit in this cloud installation.");
         }
     }
 }

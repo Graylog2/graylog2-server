@@ -286,7 +286,8 @@ public class IndexFieldTypeProfileServiceTest {
         final BadRequestException exception = assertThrows(BadRequestException.class,
                 () -> toTest.delete("123400000000000000000001"));
 
-        assertTrue(exception.getMessage().contains("Relies on profile"));
+        assertTrue(exception.getMessage().contains("disabled in index sets that use it: 1"));
+        assertFalse(exception.getMessage().contains("Relies on profile"));
         assertTrue(toTest.get("123400000000000000000001").isPresent());
         verifyHasProfile("000000000000000000000001", "123400000000000000000001");
         verifyHasProfile("000000000000000000000011", "123400000000000000000001");

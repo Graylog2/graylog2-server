@@ -159,11 +159,11 @@ public class IndexSetValidator {
             return Violation.create("Custom field mappings cannot be set for events and failures index sets");
         }
         if (!config.canHaveFieldLimitAndDynamicMapping() && config.fieldLimit() != null) {
-            return Violation.create("A field limit cannot be set for events, failures and collector logs index sets");
+            return Violation.create("A field limit can only be set for message index sets");
         }
         if (Boolean.TRUE.equals(config.dynamicMappingDisabled())) {
             if (!config.canHaveFieldLimitAndDynamicMapping()) {
-                return Violation.create("Dynamic mapping cannot be disabled for events, failures and collector logs index sets");
+                return Violation.create("Dynamic mapping can only be disabled for message index sets");
             }
             // Illuminate index sets can't have a profile; their fixed field types count as one.
             final boolean isIlluminate = config.indexTemplateType().map(ILLUMINATE_INDEX_TEMPLATE_TYPE::equals).orElse(false);
