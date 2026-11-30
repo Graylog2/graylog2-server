@@ -1,0 +1,8 @@
+type = "c"
+message = "Stop returning the encrypted value and salt of encrypted input settings in `GET /api/system/inputs`."
+
+details.user = """
+`GET /api/system/inputs` returned encrypted input settings, such as passwords, as the encrypted value and its salt. It now returns each encrypted input setting as an object with an `is_set` field, like `GET /api/system/inputs/{inputId}` already did. Scripts that read the encrypted value or salt from `GET /api/system/inputs` no longer get them.
+"""
+
+pulls = ["28388"]
