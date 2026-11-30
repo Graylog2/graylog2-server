@@ -1011,7 +1011,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>versions-maven-plugin</artifactId>
-                    <version>2.25.2</version>
+                    <version>2.25.3</version>
                     <configuration>
                         <!-- versions:set (used by the release script) would otherwise replace the
                              ${maven.build.timestamp} reference in project.build.outputTimestamp with a fixed date -->
