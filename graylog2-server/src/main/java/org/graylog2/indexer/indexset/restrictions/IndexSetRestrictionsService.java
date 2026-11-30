@@ -54,7 +54,7 @@ public class IndexSetRestrictionsService {
     }
 
 
-    public IndexSetConfig createIndexSetConfig(IndexSetCreationRequest creationRequest, boolean skipRestrictionCheck, boolean isAdmin) {
+    public IndexSetConfig createIndexSetConfig(IndexSetCreationRequest creationRequest, boolean skipRestrictionCheck) {
         IndexSetTemplateConfig indexSetTemplateConfig = indexSetConfigTransformer.transform(
                 Optional.ofNullable(creationRequest.indexSetTemplateId())
                         .flatMap(templateService::get)
@@ -62,7 +62,7 @@ public class IndexSetRestrictionsService {
                         .orElse(indexSetDefaultTemplateService.getOrCreateDefaultConfig()));
 
         final IndexSetConfig newConfig = creationRequest.toIndexSetConfig(true, indexSetTemplateConfig.fieldRestrictions());
-        checkFieldLimitChange(indexSetTemplateConfig.fieldLimit(), newConfig.fieldLimit(), isAdmin);
+        checkFieldLimitChange(indexSetTemplateConfig.fieldLimit(), newConfig.fieldLimit(), skipRestrictionCheck);
         if (!skipRestrictionCheck) {
             fieldRestrictionService.checkRestrictions(indexSetTemplateConfig.fieldRestrictions(), newConfig, indexSetTemplateConfig);
         }
@@ -71,10 +71,9 @@ public class IndexSetRestrictionsService {
 
     public IndexSetConfig updateIndexSetConfig(IndexSetUpdateRequest updateRequest,
                                                IndexSetConfig oldConfig,
-                                               boolean skipRestrictionCheck,
-                                               boolean isAdmin) {
+                                               boolean skipRestrictionCheck) {
         final IndexSetConfig newConfig = updateRequest.toIndexSetConfig(oldConfig);
-        checkFieldLimitChange(oldConfig.fieldLimit(), newConfig.fieldLimit(), isAdmin);
+        checkFieldLimitChange(oldConfig.fieldLimit(), newConfig.fieldLimit(), skipRestrictionCheck);
         if (!skipRestrictionCheck) {
             fieldRestrictionService.checkRestrictions(oldConfig.fieldRestrictions(), newConfig, indexSetConfigTransformer.transform(oldConfig));
         }
@@ -82,10 +81,11 @@ public class IndexSetRestrictionsService {
     }
 
     /**
-     * On Graylog Cloud, only admins may change the field limit. Keeping the current or the template's limit is allowed.
+     * On Graylog Cloud, only users who may edit the field restrictions may change the field limit.
+     * Keeping the current or the template's limit is allowed.
      */
-    public void checkFieldLimitChange(@Nullable Integer before, @Nullable Integer after, boolean isAdmin) {
-        if (isCloud && !isAdmin && !Objects.equals(before, after)) {
+    public void checkFieldLimitChange(@Nullable Integer before, @Nullable Integer after, boolean skipRestrictionCheck) {
+        if (isCloud && !skipRestrictionCheck && !Objects.equals(before, after)) {
             throw new ForbiddenException("Only admins can change the field limit in this cloud installation.");
         }
     }

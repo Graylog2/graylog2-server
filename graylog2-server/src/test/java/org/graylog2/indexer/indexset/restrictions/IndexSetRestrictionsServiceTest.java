@@ -89,7 +89,7 @@ public class IndexSetRestrictionsServiceTest {
                 .build();
         when(templateService.get(indexSetTemplate.id())).thenReturn(Optional.of(indexSetTemplate));
 
-        IndexSetConfig created = underTest.createIndexSetConfig(request, false, true);
+        IndexSetConfig created = underTest.createIndexSetConfig(request, false);
 
         assertThat(created).isEqualTo(indexSetConfig);
     }
@@ -109,7 +109,7 @@ public class IndexSetRestrictionsServiceTest {
         when(templateService.get(indexSetTemplate.id())).thenReturn(Optional.of(indexSetTemplate));
 
         final BadRequestException exception = assertThrows(BadRequestException.class, () ->
-                underTest.createIndexSetConfig(request, false, true));
+                underTest.createIndexSetConfig(request, false));
         for (Map.Entry<String, Set<IndexSetFieldRestriction>> entry : FIELD_RESTRICTION.entrySet()) {
             assertThat(exception.getMessage()).contains(f("%s : %s", entry.getKey(), ImmutableIndexSetField.TYPE_NAME));
         }
@@ -127,7 +127,7 @@ public class IndexSetRestrictionsServiceTest {
                 .build();
         when(templateService.get(indexSetTemplate.id())).thenReturn(Optional.of(indexSetTemplate));
 
-        IndexSetConfig created = underTest.createIndexSetConfig(request, true, true);
+        IndexSetConfig created = underTest.createIndexSetConfig(request, true);
 
         assertThat(created).isEqualTo(indexSetConfig.toBuilder()
                 .shards(request.shards())
@@ -143,7 +143,7 @@ public class IndexSetRestrictionsServiceTest {
                 .replicas(1)
                 .build();
 
-        IndexSetConfig created = underTest.updateIndexSetConfig(request, indexSetConfig, false, true);
+        IndexSetConfig created = underTest.updateIndexSetConfig(request, indexSetConfig, false);
 
         assertThat(created).isEqualTo(indexSetConfig.toBuilder()
                 .replicas(request.replicas())
@@ -163,7 +163,7 @@ public class IndexSetRestrictionsServiceTest {
                 .build();
 
         final BadRequestException exception = assertThrows(BadRequestException.class, () ->
-                underTest.updateIndexSetConfig(request, indexSetConfig, false, true));
+                underTest.updateIndexSetConfig(request, indexSetConfig, false));
         for (Map.Entry<String, Set<IndexSetFieldRestriction>> entry : FIELD_RESTRICTION.entrySet()) {
             assertThat(exception.getMessage()).contains(f("%s : %s", entry.getKey(), ImmutableIndexSetField.TYPE_NAME));
         }
@@ -178,7 +178,7 @@ public class IndexSetRestrictionsServiceTest {
                 .fieldRestrictions(null)
                 .build();
 
-        assertThatThrownBy(() -> underTest.updateIndexSetConfig(request, indexSetConfig, false, true))
+        assertThatThrownBy(() -> underTest.updateIndexSetConfig(request, indexSetConfig, false))
                 .hasMessageContaining(RestPermissions.INDEXSETS_FIELD_RESTRICTIONS_EDIT);
     }
 
@@ -191,7 +191,7 @@ public class IndexSetRestrictionsServiceTest {
                 .shards(indexSetConfig.shards() + 1)
                 .build();
 
-        IndexSetConfig created = underTest.updateIndexSetConfig(request, indexSetConfig, true, true);
+        IndexSetConfig created = underTest.updateIndexSetConfig(request, indexSetConfig, true);
 
         assertThat(created).isEqualTo(indexSetConfig.toBuilder()
                 .shards(request.shards())
@@ -199,7 +199,7 @@ public class IndexSetRestrictionsServiceTest {
     }
 
     @Test
-    void onCloudNonAdminCreatesIndexSetWithTheTemplatesFieldLimit() {
+    void onCloudCreatesIndexSetWithTheTemplatesFieldLimitWithoutPermission() {
         final IndexSetConfig indexSetConfig = createIndexSetConfig(null, "title").toBuilder().fieldLimit(1500).build();
         final IndexSetTemplate indexSetTemplate = createIndexSetTemplate(indexSetConfig);
         final IndexSetCreationRequest request = toCreationRequest(indexSetConfig).toBuilder()
@@ -207,28 +207,28 @@ public class IndexSetRestrictionsServiceTest {
                 .build();
         when(templateService.get(indexSetTemplate.id())).thenReturn(Optional.of(indexSetTemplate));
 
-        assertThat(service(true).createIndexSetConfig(request, true, false).fieldLimit()).isEqualTo(1500);
+        assertThat(service(true).createIndexSetConfig(request, false).fieldLimit()).isEqualTo(1500);
     }
 
     @Test
-    void onCloudNonAdminCannotChangeFieldLimit() {
+    void onCloudCannotChangeFieldLimitWithoutPermission() {
         assertThatThrownBy(() -> changeFieldLimit(service(true), false)).isInstanceOf(ForbiddenException.class);
     }
 
     @Test
-    void onCloudAdminCanChangeFieldLimit() {
+    void onCloudCanChangeFieldLimitWithPermission() {
         assertThat(changeFieldLimit(service(true), true).fieldLimit()).isEqualTo(1500);
     }
 
     @Test
-    void outsideCloudNonAdminCanChangeFieldLimit() {
+    void outsideCloudCanChangeFieldLimitWithoutPermission() {
         assertThat(changeFieldLimit(underTest, false).fieldLimit()).isEqualTo(1500);
     }
 
-    private static IndexSetConfig changeFieldLimit(IndexSetRestrictionsService service, boolean isAdmin) {
+    private static IndexSetConfig changeFieldLimit(IndexSetRestrictionsService service, boolean skipRestrictionCheck) {
         final IndexSetConfig oldConfig = createIndexSetConfig("1", "title");
         final IndexSetUpdateRequest request = toUpdateRequest(oldConfig.toBuilder().fieldLimit(1500).build());
-        return service.updateIndexSetConfig(request, oldConfig, true, isAdmin);
+        return service.updateIndexSetConfig(request, oldConfig, skipRestrictionCheck);
     }
 
     public static IndexSetTemplate createIndexSetTemplate(IndexSetConfig indexSetConfig) {

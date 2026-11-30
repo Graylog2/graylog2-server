@@ -36,6 +36,7 @@ import org.graylog2.indexer.indexset.template.requirement.IndexSetTemplateRequir
 import org.graylog2.indexer.indexset.validation.IndexSetValidator;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
+import org.graylog2.shared.security.RestPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -140,9 +141,9 @@ public class IndexSetTemplateResourceTest {
     }
 
     @Test
-    public void onCloudNonAdminCannotCreateTemplateWithFieldLimit() {
+    public void onCloudCannotCreateTemplateWithFieldLimitWithoutPermission() {
         when(indexSetConfig.fieldLimit()).thenReturn(1500);
-        resource.admin = false;
+        resource.mayEditRestrictions = false;
 
         assertThrows(ForbiddenException.class,
                 () -> resource.create(new IndexSetTemplateRequest("title", "description", indexSetConfig)));
@@ -150,13 +151,13 @@ public class IndexSetTemplateResourceTest {
     }
 
     @Test
-    public void onCloudNonAdminCannotChangeTemplateFieldLimit() {
+    public void onCloudCannotChangeTemplateFieldLimitWithoutPermission() {
         final IndexSetTemplateConfig changedConfig = mock(IndexSetTemplateConfig.class);
         when(changedConfig.fieldLimit()).thenReturn(2000);
         when(indexSetConfig.fieldLimit()).thenReturn(1500);
         when(templateService.get("template-id")).thenReturn(Optional.of(template()));
         when(indexSetTemplateRequirementsChecker.check(any())).thenReturn(new IndexSetTemplateRequirement.Result(true, ""));
-        resource.admin = false;
+        resource.mayEditRestrictions = false;
 
         assertThrows(ForbiddenException.class,
                 () -> resource.update("template-id", new IndexSetTemplateRequest("title", "description", changedConfig)));
@@ -174,7 +175,7 @@ public class IndexSetTemplateResourceTest {
     }
 
     private static class TestResource extends IndexSetTemplateResource {
-        boolean admin = true;
+        boolean mayEditRestrictions = true;
 
         TestResource(IndexSetValidator indexSetValidator, Validator validator, IndexSetTemplateService templateService,
                      IndexSetDefaultTemplateService indexSetDefaultTemplateService,
@@ -189,7 +190,7 @@ public class IndexSetTemplateResourceTest {
         protected Subject getSubject() {
             final Subject mockSubject = mock(Subject.class);
             lenient().when(mockSubject.isPermitted(anyString())).thenReturn(true);
-            lenient().when(mockSubject.isPermitted("*")).thenReturn(admin);
+            lenient().when(mockSubject.isPermitted(RestPermissions.INDEXSETS_FIELD_RESTRICTIONS_EDIT)).thenReturn(mayEditRestrictions);
             lenient().when(mockSubject.getPrincipal()).thenReturn("test-user");
             return mockSubject;
         }

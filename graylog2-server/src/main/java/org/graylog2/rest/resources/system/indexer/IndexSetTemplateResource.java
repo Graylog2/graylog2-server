@@ -157,7 +157,7 @@ public class IndexSetTemplateResource extends RestResource {
     @ApiResponse(responseCode = "409", description = "A concurrent operation holds the selected repository's lock")
     public IndexSetTemplateResponse create(@Parameter(name = "request") IndexSetTemplateRequest templateData) {
         checkPermission(RestPermissions.INDEX_SET_TEMPLATES_CREATE);
-        indexSetRestrictionsService.checkFieldLimitChange(null, templateData.indexSetConfig().fieldLimit(), isPermitted("*"));
+        indexSetRestrictionsService.checkFieldLimitChange(null, templateData.indexSetConfig().fieldLimit(), isPermitted(RestPermissions.INDEXSETS_FIELD_RESTRICTIONS_EDIT));
 
         return toResponse(validateAndPersistWithRepositoryLock(templateData.indexSetConfig(),
                 () -> templateService.save(new IndexSetTemplate(templateData))));
@@ -176,7 +176,7 @@ public class IndexSetTemplateResource extends RestResource {
         checkPermission(RestPermissions.INDEX_SET_TEMPLATES_EDIT, id);
         final IndexSetTemplateResponse existing = getIndexSetTemplate(id);
         checkReadOnly(existing);
-        indexSetRestrictionsService.checkFieldLimitChange(existing.indexSetConfig().fieldLimit(), template.indexSetConfig().fieldLimit(), isPermitted("*"));
+        indexSetRestrictionsService.checkFieldLimitChange(existing.indexSetConfig().fieldLimit(), template.indexSetConfig().fieldLimit(), isPermitted(RestPermissions.INDEXSETS_FIELD_RESTRICTIONS_EDIT));
 
         final boolean updated = validateAndPersistWithRepositoryLock(template.indexSetConfig(),
                 () -> templateService.update(id, new IndexSetTemplate(template)));
