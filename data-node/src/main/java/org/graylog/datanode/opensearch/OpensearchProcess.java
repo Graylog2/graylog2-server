@@ -31,6 +31,13 @@ public interface OpensearchProcess extends ManagableProcess<OpensearchConfigurat
     OpensearchInfo processInfo();
 
     Optional<OfficialOpensearchClient> openSearchClient();
+
+    /**
+     * Client authenticated with the transport certificate of this node, which is registered as an admin DN.
+     * Present only if opensearch runs with security enabled. Use it only for operations requiring the admin
+     * identity, like modifications of the security configuration.
+     */
+    Optional<OfficialOpensearchClient> adminClient();
     List<String> stdOutLogs();
     List<String> stdErrLogs();
 

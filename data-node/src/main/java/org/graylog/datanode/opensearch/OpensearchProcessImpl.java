@@ -32,6 +32,7 @@ import org.apache.commons.io.FileUtils;
 import org.graylog.datanode.Configuration;
 import org.graylog.datanode.configuration.DatanodeConfiguration;
 import org.graylog.datanode.configuration.DatanodeKeystore;
+import org.graylog.datanode.configuration.variants.OpensearchCertificates;
 import org.graylog.datanode.opensearch.cli.OpensearchCommandLineProcess;
 import org.graylog.datanode.opensearch.configuration.OpensearchConfiguration;
 import org.graylog.datanode.opensearch.statemachine.OpensearchEvent;
@@ -43,6 +44,9 @@ import org.graylog.datanode.process.ProcessListener;
 import org.graylog.storage.opensearch3.ClusterAdapterOS;
 import org.graylog.storage.opensearch3.OfficialOpensearchClient;
 import org.graylog.storage.opensearch3.OfficialOpensearchClientProvider;
+import org.graylog.storage.opensearch3.OfficialOpensearchClientProvider.TransportConfig;
+import org.graylog.storage.opensearch3.client.CustomAsyncOpenSearchClient;
+import org.graylog.storage.opensearch3.client.CustomOpenSearchClient;
 import org.graylog2.configuration.ElasticsearchClientConfiguration;
 import org.graylog2.datanode.DataNodeLifecycleEvent;
 import org.graylog2.datanode.DataNodeLifecycleTrigger;
@@ -55,6 +59,7 @@ import org.graylog2.security.TrustManagerAggregator;
 import org.graylog2.security.TrustManagerAndSocketFactoryProvider;
 import org.opensearch.client.opensearch.generic.Request;
 import org.opensearch.client.opensearch.generic.Requests;
+import org.opensearch.client.transport.OpenSearchTransport;
 import org.opensearch.client.transport.httpclient5.ResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,11 +67,13 @@ import oshi.SystemInfo;
 import oshi.hardware.GlobalMemory;
 
 import javax.annotation.Nonnull;
+import javax.net.ssl.SSLContext;
 import javax.net.ssl.X509TrustManager;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.util.List;
 import java.util.Locale;
@@ -92,6 +99,8 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
     private Optional<OpensearchConfiguration> opensearchConfiguration = Optional.empty();
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private Optional<OfficialOpensearchClient> openSearchClient = Optional.empty();
+    @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+    private Optional<OfficialOpensearchClient> adminClient = Optional.empty();
     private ClusterAdapterOS clusterAdapter;
 
     private final OpensearchStateMachine processState;
@@ -162,6 +171,11 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
 
     public Optional<OfficialOpensearchClient> openSearchClient() {
         return openSearchClient;
+    }
+
+    @Override
+    public Optional<OfficialOpensearchClient> adminClient() {
+        return adminClient;
     }
 
     public OpensearchInfo processInfo() {
@@ -373,11 +387,10 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
     private void createOpenSearchClient(OpensearchConfiguration config) {
         URI host = config.getRestBaseUrl();
         ElasticsearchClientConfiguration clientConfiguration = new ElasticsearchClientConfiguration();
+        final X509TrustManager aggregatedTrustManager = createAggregatedTrustManager(config.trustStore());
         TrustManagerAndSocketFactoryProvider tmProvider;
         try {
-            tmProvider = new TrustManagerAndSocketFactoryProvider(
-                    createAggregatedTrustManager(config.trustStore())
-            );
+            tmProvider = new TrustManagerAndSocketFactoryProvider(aggregatedTrustManager);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -392,6 +405,17 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
         );
         this.openSearchClient = Optional.of(provider.get());
         this.clusterAdapter = new ClusterAdapterOS(openSearchClient.get(), Duration.seconds(CLUSTER_REQUEST_TIMEOUT));
+        this.adminClient = config.certificates().map(certificates -> createAdminClient(provider, host, certificates, aggregatedTrustManager));
+    }
+
+    private OfficialOpensearchClient createAdminClient(OfficialOpensearchClientProvider provider, URI host, OpensearchCertificates certificates, X509TrustManager trustManager) {
+        try {
+            final SSLContext sslContext = certificates.createTransportClientSslContext(trustManager);
+            final OpenSearchTransport transport = provider.buildTransport(List.of(host), TransportConfig.clientCertAuth(sslContext));
+            return new OfficialOpensearchClient(new CustomOpenSearchClient(transport), new CustomAsyncOpenSearchClient(transport), objectMapper);
+        } catch (GeneralSecurityException e) {
+            throw new RuntimeException("Failed to create opensearch admin client", e);
+        }
     }
 
     /**
@@ -416,6 +440,7 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
 
     private void stopClient() {
         openSearchClient().ifPresent(OfficialOpensearchClient::close);
+        adminClient().ifPresent(OfficialOpensearchClient::close);
     }
 
     private void stopProcess() {
