@@ -17,10 +17,13 @@
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
+import asMock from 'helpers/mocking/AsMock';
 import Widget from 'views/logic/widgets/Widget';
+import useRenderCompletionCallback from 'views/components/widgets/useRenderCompletionCallback';
 
 import EmptyWidgetState from './EmptyWidgetState';
 
+jest.mock('views/components/widgets/useRenderCompletionCallback');
 jest.mock('mermaid', () => ({
   __esModule: true,
   default: { initialize: jest.fn(), render: jest.fn() },
@@ -28,6 +31,10 @@ jest.mock('mermaid', () => ({
 
 describe('EmptyWidgetState', () => {
   const widget = Widget.builder().id('w1').type('dummy').config({}).build();
+
+  beforeEach(() => {
+    asMock(useRenderCompletionCallback).mockReturnValue(() => {});
+  });
 
   it('renders the default text when the widget has no empty state', async () => {
     render(<EmptyWidgetState widget={widget} />);
@@ -75,5 +82,17 @@ describe('EmptyWidgetState', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
     expect(container.querySelector('[aria-busy]')).toBeNull();
+  });
+
+  it('reports that it rendered, so exports do not wait for it', async () => {
+    const onRenderComplete = jest.fn();
+
+    asMock(useRenderCompletionCallback).mockReturnValue(onRenderComplete);
+
+    render(<EmptyWidgetState widget={widget} />);
+
+    await screen.findByText('No data found');
+
+    expect(onRenderComplete).toHaveBeenCalled();
   });
 });

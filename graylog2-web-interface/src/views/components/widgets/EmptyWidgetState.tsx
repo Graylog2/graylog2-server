@@ -21,6 +21,7 @@ import { Markdown } from 'components/common';
 import type Widget from 'views/logic/widgets/Widget';
 import { resolveEmptyState } from 'views/logic/widgets/emptyState';
 import WidgetContentSkeleton from 'views/components/widgets/WidgetContentSkeleton';
+import useReportRenderComplete from 'views/components/widgets/useReportRenderComplete';
 
 const Container = styled.div`
   position: relative;
@@ -51,15 +52,20 @@ type Props = {
   visualization?: string;
 };
 
-const EmptyWidgetState = ({ widget, visualization = undefined }: Props) => (
-  <Container>
-    <WidgetContentSkeleton visualization={visualization} static />
-    <Overlay data-testid="empty-widget-state">
-      <Content>
-        <Markdown text={resolveEmptyState(widget)} />
-      </Content>
-    </Overlay>
-  </Container>
-);
+const EmptyWidgetState = ({ widget, visualization = undefined }: Props) => {
+  // Exports wait for every widget to render, including those without data.
+  useReportRenderComplete();
+
+  return (
+    <Container>
+      <WidgetContentSkeleton visualization={visualization} static />
+      <Overlay data-testid="empty-widget-state">
+        <Content>
+          <Markdown text={resolveEmptyState(widget)} />
+        </Content>
+      </Overlay>
+    </Container>
+  );
+};
 
 export default EmptyWidgetState;
