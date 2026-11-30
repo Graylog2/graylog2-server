@@ -21,6 +21,7 @@ import { render, screen } from 'wrappedTestingLibrary';
 import asMock from 'helpers/mocking/AsMock';
 import Widget from 'views/logic/widgets/Widget';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
+import Series from 'views/logic/aggregationbuilder/Series';
 import SearchError from 'views/logic/SearchError';
 import useWidgetResults from 'views/components/useWidgetResults';
 import { usePluginExports } from 'views/test/testPlugins';
@@ -63,7 +64,12 @@ describe('WidgetVisualization', () => {
     Widget.builder()
       .id('widget-id')
       .type('aggregation')
-      .config(AggregationWidgetConfig.builder().visualization(visualization).build())
+      .config(
+        AggregationWidgetConfig.builder()
+          .series([Series.forFunction('count()')])
+          .visualization(visualization)
+          .build(),
+      )
       .build();
   const textWidget = Widget.builder().id('widget-id').type('text').config({}).build();
 
@@ -161,6 +167,17 @@ describe('WidgetVisualization', () => {
     renderSUT(aggregationWidget(), true);
 
     expect(await screen.findByText('No data found')).toBeInTheDocument();
+  });
+
+  it('renders the visualization instead of the empty state when the aggregation is not configured yet', async () => {
+    mockResults(emptyData);
+
+    renderSUT(
+      Widget.builder().id('widget-id').type('aggregation').config(AggregationWidgetConfig.builder().build()).build(),
+    );
+
+    expect(await screen.findByText('visualization-component')).toBeInTheDocument();
+    expect(screen.queryByText('No data found')).not.toBeInTheDocument();
   });
 
   describe('number visualization', () => {

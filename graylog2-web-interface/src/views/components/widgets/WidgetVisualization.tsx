@@ -62,7 +62,10 @@ const WidgetVisualization = ({
 
   const visualization = widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined;
 
-  if (data && widgetDefinition(widget.type).isEmptyResult?.(data)) {
+  // An aggregation without metrics or groupings renders its own prompt to configure it, even without results.
+  const isUnconfiguredAggregation = widget.config instanceof AggregationWidgetConfig && widget.config.isEmpty;
+
+  if (data && !isUnconfiguredAggregation && widgetDefinition(widget.type).isEmptyResult?.(data)) {
     return <EmptyWidgetState widget={widget} visualization={visualization} />;
   }
 
