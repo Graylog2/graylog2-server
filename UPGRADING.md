@@ -39,11 +39,18 @@ following locations where they are displayed:
 
 - REST resources that return an empty `Optional` now respond with `404 Not Found` instead of `204 No Content`.
   To keep the previous behavior, return a `204 No Content` response explicitly.
+- `Transport.Config` has two new default methods, `withNewInputDefaults()` and `withStoredInputDefaults()`.
+  A transport can use them to add a setting whose default for new inputs differs from the value that applies to
+  existing inputs without the setting. `InputServiceImpl` applies `withNewInputDefaults()` when it saves a new input
+  and `withStoredInputDefaults()` when it reads an input. The stored input in the database doesn't change.
+- `InputService#all()`, `InputService#findForThisNode()` and `InputService#findForThisNodeOrGlobal()` now return
+  encrypted configuration fields as `EncryptedValue` instead of a `Map`, like the other read methods of `InputService`.
 
 ## REST API Endpoint Changes
 
 The following REST API changes have been made.
 
-| Endpoint                     | Description                                                                    |
-|------------------------------|--------------------------------------------------------------------------------|
-| `GET /events/{event_id}`     | Responds with `404 Not Found` instead of `204 No Content` for a missing event. |
+| Endpoint                 | Description                                                                                                                                    |
+|--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET /events/{event_id}` | Responds with `404 Not Found` instead of `204 No Content` for a missing event.                                                                 |
+| `GET /system/inputs`     | Returns encrypted input configuration fields as an `is_set` flag instead of the encrypted value and salt, like `GET /system/inputs/{inputId}`. |
