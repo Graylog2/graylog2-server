@@ -16,6 +16,14 @@
  */
 import { DEFAULT_EMPTY_STATE_MARKDOWN, resolveEmptyState } from './emptyState';
 
+describe('DEFAULT_EMPTY_STATE_MARKDOWN', () => {
+  it('separates the title and the sentence with a blank line', () => {
+    expect(DEFAULT_EMPTY_STATE_MARKDOWN).toBe(
+      '**No data found**\n\nThis widget returned no results for the query and selected time range.',
+    );
+  });
+});
+
 describe('resolveEmptyState', () => {
   it('returns the default text when the empty state is undefined', () => {
     expect(resolveEmptyState({ emptyState: undefined })).toBe(DEFAULT_EMPTY_STATE_MARKDOWN);

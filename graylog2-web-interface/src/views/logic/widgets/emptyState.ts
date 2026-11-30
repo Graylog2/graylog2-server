@@ -17,6 +17,7 @@
 import type Widget from './Widget';
 
 export const DEFAULT_EMPTY_STATE_MARKDOWN = `**No data found**
+
 This widget returned no results for the query and selected time range.`;
 
 export const EMPTY_STATE_EDITOR_FEATURE = 'widget_empty_state_editor';
