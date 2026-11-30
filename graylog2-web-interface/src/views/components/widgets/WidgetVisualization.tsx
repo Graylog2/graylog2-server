@@ -28,6 +28,7 @@ import type WidgetType from 'views/logic/widgets/Widget';
 
 import LoadingWidget from './LoadingWidget';
 import ErrorWidget from './ErrorWidget';
+import EmptyWidgetState from './EmptyWidgetState';
 
 type Props = {
   id: string;
@@ -59,6 +60,12 @@ const WidgetVisualization = ({
     return <ErrorWidget errors={errors} />;
   }
 
+  const visualization = widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined;
+
+  if (data && widgetDefinition(widget.type).isEmptyResult?.(data)) {
+    return <EmptyWidgetState widget={widget} visualization={visualization} />;
+  }
+
   if (data) {
     const { config, filter } = widget;
 
@@ -86,11 +93,7 @@ const WidgetVisualization = ({
     );
   }
 
-  return (
-    <LoadingWidget
-      visualization={widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined}
-    />
-  );
+  return <LoadingWidget visualization={visualization} />;
 };
 
 export default WidgetVisualization;
