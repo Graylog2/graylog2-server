@@ -56,7 +56,7 @@ const WidgetVisualization = ({
 }: Props) => {
   const VisComponent = useMemo(() => widgetDefinition(widget.type).visualizationComponent, [widget.type]);
   const { error: errors, widgetData: data } = useWidgetResults(id);
-  const { active: emptyStatePreviewActive } = useContext(EmptyStatePreviewContext);
+  const { text: emptyStatePreviewText } = useContext(EmptyStatePreviewContext);
 
   if (errors && errors.length > 0) {
     return <ErrorWidget errors={errors} />;
@@ -96,12 +96,12 @@ const WidgetVisualization = ({
     <LoadingWidget visualization={visualization} />
   );
 
-  // While the empty state editor is open, the text is previewed on top of the widget.
-  if (emptyStatePreviewActive && widget.emptyState?.trim()) {
+  // While the empty state is edited, the draft is previewed on top of the widget.
+  if (emptyStatePreviewText?.trim()) {
     return (
       <PreviewContainer>
         {content}
-        <EmptyStateOverlay text={widget.emptyState} backdrop />
+        <EmptyStateOverlay text={emptyStatePreviewText} backdrop />
       </PreviewContainer>
     );
   }

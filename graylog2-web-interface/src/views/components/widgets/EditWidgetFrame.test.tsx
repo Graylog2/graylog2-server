@@ -27,8 +27,6 @@ import { updateWidget } from 'views/logic/slices/widgetActions';
 import { executeActiveQuery } from 'views/logic/slices/viewSlice';
 import StreamsContext from 'contexts/StreamsContext';
 import type { Stream } from 'logic/streams/types';
-import useFeature from 'hooks/useFeature';
-import { asMock } from 'helpers/mocking';
 
 import EditWidgetFrame from './EditWidgetFrame';
 
@@ -36,7 +34,6 @@ import WidgetContext from '../contexts/WidgetContext';
 
 jest.mock('views/logic/fieldtypes/useFieldTypes');
 jest.mock('hooks/useHotkey', () => jest.fn());
-jest.mock('hooks/useFeature', () => jest.fn(() => false));
 
 const streams = [
   { title: 'PFLog', id: '5c2e27d6ba33a9681ad62775' },
@@ -68,11 +65,11 @@ describe('EditWidgetFrame', () => {
       .timerange({ type: 'relative', from: 300 })
       .config({})
       .build();
-    const renderSUT = (props?: Partial<React.ComponentProps<typeof EditWidgetFrame>>, sutWidget: Widget = widget) =>
+    const renderSUT = (props?: Partial<React.ComponentProps<typeof EditWidgetFrame>>) =>
       render(
         <TestStoreProvider>
           <StreamsContext.Provider value={streams}>
-            <WidgetContext.Provider value={sutWidget}>
+            <WidgetContext.Provider value={widget}>
               <EditWidgetFrame onCancel={() => {}} onSubmit={() => Promise.resolve()} {...props}>
                 Hello World! These are some buttons!
               </EditWidgetFrame>
@@ -115,63 +112,6 @@ describe('EditWidgetFrame', () => {
           }),
         ),
       );
-    });
-
-    describe('empty state configuration', () => {
-      // `MESSAGES` defines `isEmptyResult` in the views bindings, `TEXT` does not. The aggregation wizard renders the
-      // section itself.
-      const messagesWidget = widget.toBuilder().type('MESSAGES').build();
-      const aggregationWidget = widget.toBuilder().type('AGGREGATION').build();
-      const textWidget = widget.toBuilder().type('TEXT').build();
-      const enableEmptyStateEditor = () =>
-        asMock(useFeature).mockImplementation((name) => name === 'widget_empty_state_editor');
-
-      afterEach(() => {
-        asMock(useFeature).mockReturnValue(false);
-      });
-
-      it('is not shown when the feature is off', async () => {
-        asMock(useFeature).mockReturnValue(false);
-        renderSUT({}, messagesWidget);
-
-        await screen.findByText(/hello world/i);
-
-        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
-      });
-
-      it('is shown when the feature is on and the widget type supports empty states', async () => {
-        enableEmptyStateEditor();
-        renderSUT({}, messagesWidget);
-
-        await screen.findByText('Empty State');
-      });
-
-      it('is left to the aggregation wizard for aggregation widgets', async () => {
-        enableEmptyStateEditor();
-        renderSUT({}, aggregationWidget);
-
-        await screen.findByText(/hello world/i);
-
-        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
-      });
-
-      it('is not shown for widget types without an empty result check', async () => {
-        enableEmptyStateEditor();
-        renderSUT({}, textWidget);
-
-        await screen.findByText(/hello world/i);
-
-        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
-      });
-
-      it('is not shown for unknown widget types', async () => {
-        enableEmptyStateEditor();
-        renderSUT();
-
-        await screen.findByText(/hello world/i);
-
-        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
-      });
     });
 
     it('calls onSubmit', async () => {

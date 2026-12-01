@@ -15,18 +15,26 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useMemo, useState } from 'react';
 
 import { singleton } from 'logic/singleton';
 
 export type EmptyStatePreview = {
-  // True while the empty state editor of the edited widget is open.
-  active: boolean;
-  setActive: (active: boolean) => void;
+  // The markdown shown on top of the widget while the empty state is edited, `undefined` when it is not edited.
+  text: string | undefined;
+  setText: (text: string | undefined) => void;
 };
 
 const EmptyStatePreviewContext = React.createContext<EmptyStatePreview>({
-  active: false,
-  setActive: () => {},
+  text: undefined,
+  setText: () => {},
 });
+
+export const EmptyStatePreviewProvider = ({ children }: React.PropsWithChildren) => {
+  const [text, setText] = useState<string | undefined>(undefined);
+  const value = useMemo(() => ({ text, setText }), [text]);
+
+  return <EmptyStatePreviewContext.Provider value={value}>{children}</EmptyStatePreviewContext.Provider>;
+};
 
 export default singleton('contexts.EmptyStatePreview', () => EmptyStatePreviewContext);

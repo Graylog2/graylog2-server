@@ -71,14 +71,16 @@ const VisualizationWithTitle = () => {
 
 type Props = {
   widgetId: string;
+  /** Shown instead of the empty state of the widget. */
+  emptyState?: string;
 };
 
 /**
  * Shows the results of a widget of the enclosing `StandaloneWidgetGroup`, without a frame.
  * `StandaloneWidgetCard` adds its title and time range.
  */
-const StandaloneWidgetContent = ({ widgetId }: Props) => (
-  <StandaloneWidgetContextProvider widgetId={widgetId}>
+const StandaloneWidgetContent = ({ widgetId, emptyState = undefined }: Props) => (
+  <StandaloneWidgetContextProvider widgetId={widgetId} emptyState={emptyState}>
     <WidgetColorContext id={widgetId}>
       <VisualizationWithTitle />
     </WidgetColorContext>

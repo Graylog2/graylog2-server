@@ -1,0 +1,115 @@
+/*
+ * Copyright (C) 2020 Graylog, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the Server Side Public License, version 1,
+ * as published by MongoDB, Inc.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * Server Side Public License for more details.
+ *
+ * You should have received a copy of the Server Side Public License
+ * along with this program. If not, see
+ * <http://www.mongodb.com/licensing/server-side-public-license>.
+ */
+import * as React from 'react';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
+
+import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
+import { EMPTY_STATE_MAX_LENGTH } from 'views/logic/widgets/emptyState';
+
+import EmptyStateModal from './EmptyStateModal';
+
+// The real editor is backed by Ace, which does not expose its document through a textbox in jsdom.
+jest.mock('components/common/MarkdownEditor', () => ({
+  ...jest.requireActual('components/common/MarkdownEditor'),
+  MarkdownEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+    <textarea aria-label="Empty state markdown" value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+
+describe('EmptyStateModal', () => {
+  const setText = jest.fn();
+  const renderSUT = ({ initialText = undefined, onSave = jest.fn(async () => {}), onClose = jest.fn() } = {}) => {
+    render(
+      <EmptyStatePreviewContext.Provider value={{ text: undefined, setText }}>
+        <EmptyStateModal initialText={initialText} onSave={onSave} onClose={onClose} />
+      </EmptyStatePreviewContext.Provider>,
+    );
+
+    return { onSave, onClose };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('shows the current text in the editor', async () => {
+    renderSUT({ initialText: 'Nothing *here*' });
+
+    expect(await screen.findByLabelText('Empty state markdown')).toHaveValue('Nothing *here*');
+  });
+
+  it('previews the draft on top of the widget while it is edited', async () => {
+    renderSUT({ initialText: 'Old' });
+
+    await waitFor(() => expect(setText).toHaveBeenLastCalledWith('Old'));
+
+    await userEvent.type(await screen.findByLabelText('Empty state markdown'), '!');
+
+    await waitFor(() => expect(setText).toHaveBeenLastCalledWith('Old!'));
+  });
+
+  it('removes the preview when the modal is closed', async () => {
+    const { unmount } = render(
+      <EmptyStatePreviewContext.Provider value={{ text: undefined, setText }}>
+        <EmptyStateModal initialText="Old" onSave={jest.fn()} onClose={jest.fn()} />
+      </EmptyStatePreviewContext.Provider>,
+    );
+
+    await screen.findByLabelText('Empty state markdown');
+    unmount();
+
+    expect(setText).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('saves the text and closes', async () => {
+    const { onSave, onClose } = renderSUT({ initialText: 'Old' });
+
+    await userEvent.type(await screen.findByLabelText('Empty state markdown'), '!');
+    await userEvent.click(await screen.findByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('Old!'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('saves a blank text as undefined, which restores the default message', async () => {
+    const { onSave } = renderSUT({ initialText: '   ' });
+
+    await userEvent.click(await screen.findByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(undefined));
+  });
+
+  it('shows the error and stays open when saving fails', async () => {
+    const onSave = jest.fn(async () => {
+      throw new Error('Saving failed');
+    });
+    const { onClose } = renderSUT({ initialText: 'Old', onSave });
+
+    await userEvent.click(await screen.findByRole('button', { name: /save/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saving failed');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not allow saving a text which is too long', async () => {
+    renderSUT({ initialText: 'a'.repeat(EMPTY_STATE_MAX_LENGTH + 1) });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/must not be longer than 4000 characters/i);
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
+  });
+});

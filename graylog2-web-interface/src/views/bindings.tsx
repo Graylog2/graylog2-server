@@ -116,6 +116,7 @@ import eventsAttributes from 'views/components/widgets/events/eventsAttributes';
 import WarmTierQueryValidation from 'views/components/searchbar/queryvalidation/WarmTierQueryValidation';
 import ExportMessageWidgetAction from 'views/components/widgets/ExportWidgetAction/ExportMessageWidgetAction';
 import ExportWidgetAction from 'views/components/widgets/ExportWidgetAction/ExportWidgetAction';
+import EditEmptyStateWidgetAction from 'views/components/widgets/emptystate/EditEmptyStateWidgetAction';
 import FieldTypeValueRenderer from 'views/components/fieldtypes/FieldTypeValueRenderer';
 import CoreKeyMappers from 'views/components/visualizations/keyMappers/CoreKeyMappers';
 import AddTextWidget, { CreateTextWidget } from 'views/logic/creatoractions/AddTextWidget';
@@ -514,7 +515,7 @@ const exports: PluginExports = {
   'sidebar.components': [{ key: 'replay-search-sidebar', component: ReplaySearchSidebar }],
   'views.reducers': viewsReducers,
   'views.elements.validationErrorExplanation': [WarmTierQueryValidation],
-  'views.widgets.actions': [ExportMessageWidgetAction, ExportWidgetAction],
+  'views.widgets.actions': [ExportMessageWidgetAction, ExportWidgetAction, EditEmptyStateWidgetAction],
 };
 
 export default exports;

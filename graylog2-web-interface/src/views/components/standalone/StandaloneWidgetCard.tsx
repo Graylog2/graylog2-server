@@ -21,6 +21,7 @@ import WidgetCard from 'views/components/widgets/WidgetCard';
 import TimerangeInfo from 'views/components/widgets/TimerangeInfo';
 import useWidget from 'views/hooks/useWidget';
 import useActiveQueryId from 'views/hooks/useActiveQueryId';
+import { EmptyStatePreviewProvider } from 'views/components/contexts/EmptyStatePreviewContext';
 
 import StandaloneWidgetContent from './StandaloneWidgetContent';
 import useWidgetTitle from './useWidgetTitle';
@@ -39,6 +40,8 @@ const Footer = styled.div`
 type Props = {
   widgetId: string;
   actions?: React.ReactNode;
+  /** Shown instead of the empty state of the widget. */
+  emptyState?: string;
   className?: string;
 };
 
@@ -46,20 +49,22 @@ type Props = {
  * Shows a widget of the enclosing `StandaloneWidgetGroup` in a card with its title and time range,
  * like the widgets of a dashboard, without their controls.
  */
-const StandaloneWidgetCard = ({ widgetId, actions = undefined, className = undefined }: Props) => {
+const StandaloneWidgetCard = ({ widgetId, actions = undefined, emptyState = undefined, className = undefined }: Props) => {
   const widget = useWidget(widgetId);
   const title = useWidgetTitle(widget);
   const activeQuery = useActiveQueryId();
 
   return (
-    <WidgetCard headline={title} actions={actions} className={className}>
-      <Content>
-        <StandaloneWidgetContent widgetId={widgetId} />
-      </Content>
-      <Footer>
-        <TimerangeInfo widget={widget} activeQuery={activeQuery} widgetId={widgetId} />
-      </Footer>
-    </WidgetCard>
+    <EmptyStatePreviewProvider>
+      <WidgetCard headline={title} actions={actions} className={className}>
+        <Content>
+          <StandaloneWidgetContent widgetId={widgetId} emptyState={emptyState} />
+        </Content>
+        <Footer>
+          <TimerangeInfo widget={widget} activeQuery={activeQuery} widgetId={widgetId} />
+        </Footer>
+      </WidgetCard>
+    </EmptyStatePreviewProvider>
   );
 };
 

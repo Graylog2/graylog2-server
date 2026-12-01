@@ -45,6 +45,7 @@ import useGlobalOverride from 'views/hooks/useGlobalOverride';
 import { setGlobalOverrideTimerange, setGlobalOverrideQuery } from 'views/logic/slices/searchExecutionSlice';
 import type GlobalOverride from 'views/logic/search/GlobalOverride';
 import useQueryFieldTypes from 'views/hooks/useQueryFieldTypes';
+import { EmptyStatePreviewProvider } from 'views/components/contexts/EmptyStatePreviewContext';
 
 import WidgetFrame from './WidgetFrame';
 import WidgetHeader from './WidgetHeader';
@@ -207,62 +208,64 @@ const Widget = ({ id, editing = false, widget, title, position, onPositionsChang
 
   return (
     <WidgetColorContext id={id}>
-      <WidgetFrame widgetId={id}>
-        <WidgetHeader
-          description={widget.description}
-          title={title}
-          titleIcon={titleIcon}
-          hideDragHandle={!interactive || isFocused}
-          loading={loading}
-          editing={editing}
-          onRename={onRenameWidget}
-          onUpdateDescription={onUpdateDescription}>
-          {!editing ? (
-            <WidgetActionsMenu
-              isFocused={isFocused}
-              toggleEdit={onToggleEdit}
-              title={title}
-              position={position}
-              onPositionsChange={onPositionsChange}
-            />
-          ) : null}
-        </WidgetHeader>
-        <WidgetEditWrapper
-          onSubmit={onSubmitEdit}
-          onCancelEdit={onCancelEdit}
-          showQueryControls={isDashboard}
-          onWidgetConfigChange={onWidgetConfigChange}
-          config={config}
-          editing={editing}
-          fields={fields}
-          id={id}
-          type={widget.type}>
-          <WidgetErrorBoundary>
-            <WidgetVisualization
-              id={id}
-              editing={editing}
-              queryId={activeQuery}
-              widget={widget}
-              fields={fields}
-              title={title}
-              setLoadingState={setLoading}
-              onToggleEdit={onToggleEdit}
-              onWidgetConfigChange={onWidgetConfigChange}
-            />
-          </WidgetErrorBoundary>
-        </WidgetEditWrapper>
-        <WidgetFooter>
-          {interactive ? <span /> : <WidgetDescription text={widget.description} />}
-          {(widget.returnsAllRecords || isDashboard) && !editing && (
-            <TimerangeInfo
-              widget={widget}
-              activeQuery={activeQuery}
-              widgetId={id}
-              returnsAllRecords={widget.returnsAllRecords}
-            />
-          )}
-        </WidgetFooter>
-      </WidgetFrame>
+      <EmptyStatePreviewProvider>
+        <WidgetFrame widgetId={id}>
+          <WidgetHeader
+            description={widget.description}
+            title={title}
+            titleIcon={titleIcon}
+            hideDragHandle={!interactive || isFocused}
+            loading={loading}
+            editing={editing}
+            onRename={onRenameWidget}
+            onUpdateDescription={onUpdateDescription}>
+            {!editing ? (
+              <WidgetActionsMenu
+                isFocused={isFocused}
+                toggleEdit={onToggleEdit}
+                title={title}
+                position={position}
+                onPositionsChange={onPositionsChange}
+              />
+            ) : null}
+          </WidgetHeader>
+          <WidgetEditWrapper
+            onSubmit={onSubmitEdit}
+            onCancelEdit={onCancelEdit}
+            showQueryControls={isDashboard}
+            onWidgetConfigChange={onWidgetConfigChange}
+            config={config}
+            editing={editing}
+            fields={fields}
+            id={id}
+            type={widget.type}>
+            <WidgetErrorBoundary>
+              <WidgetVisualization
+                id={id}
+                editing={editing}
+                queryId={activeQuery}
+                widget={widget}
+                fields={fields}
+                title={title}
+                setLoadingState={setLoading}
+                onToggleEdit={onToggleEdit}
+                onWidgetConfigChange={onWidgetConfigChange}
+              />
+            </WidgetErrorBoundary>
+          </WidgetEditWrapper>
+          <WidgetFooter>
+            {interactive ? <span /> : <WidgetDescription text={widget.description} />}
+            {(widget.returnsAllRecords || isDashboard) && !editing && (
+              <TimerangeInfo
+                widget={widget}
+                activeQuery={activeQuery}
+                widgetId={id}
+                returnsAllRecords={widget.returnsAllRecords}
+              />
+            )}
+          </WidgetFooter>
+        </WidgetFrame>
+      </EmptyStatePreviewProvider>
     </WidgetColorContext>
   );
 };

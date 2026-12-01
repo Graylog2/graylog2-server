@@ -16,6 +16,21 @@
  */
 package org.graylog2.configuration;
 
-public record WelcomePageConfiguration(boolean disableMetrics) {
-    public static final WelcomePageConfiguration DEFAULT = new WelcomePageConfiguration(false);
+import com.google.common.collect.ImmutableMap;
+
+import java.util.Map;
+
+/**
+ * Cluster configuration of the welcome page.
+ *
+ * @param disableMetrics whether the metrics widgets are hidden
+ * @param emptyStates    markdown shown by welcome page widgets without results, keyed by the title of the widget
+ */
+public record WelcomePageConfiguration(boolean disableMetrics, Map<String, String> emptyStates) {
+    public static final WelcomePageConfiguration DEFAULT = new WelcomePageConfiguration(false, Map.of());
+
+    public WelcomePageConfiguration {
+        // Configurations stored before empty states existed do not have them.
+        emptyStates = emptyStates == null ? Map.of() : ImmutableMap.copyOf(emptyStates);
+    }
 }

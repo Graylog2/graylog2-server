@@ -16,4 +16,4 @@
  */
 import type { WelcomePageConfigType } from 'components/common/types';
 
-export const DEFAULT_WELCOME_PAGE_CONFIG: WelcomePageConfigType = { disable_metrics: false };
+export const DEFAULT_WELCOME_PAGE_CONFIG: WelcomePageConfigType = { disable_metrics: false, empty_states: {} };

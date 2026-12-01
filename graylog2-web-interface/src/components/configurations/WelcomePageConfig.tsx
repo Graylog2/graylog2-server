@@ -76,7 +76,8 @@ const WelcomePageConfig = () => {
       app_action_value: 'configuration-save',
     });
 
-    ConfigurationsActions.update(configType, { disable_metrics: !values.metrics_enabled }).then(() => {
+    // Keeps the other settings, e.g. the empty states of the widgets.
+    ConfigurationsActions.update(configType, { ...viewConfig, disable_metrics: !values.metrics_enabled }).then(() => {
       setShowModal(false);
     });
   };

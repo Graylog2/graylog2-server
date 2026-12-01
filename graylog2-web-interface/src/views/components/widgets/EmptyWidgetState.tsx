@@ -15,10 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useContext } from 'react';
 import styled, { css } from 'styled-components';
 
 import { Markdown } from 'components/common';
 import type Widget from 'views/logic/widgets/Widget';
+import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 import { resolveEmptyState } from 'views/logic/widgets/emptyState';
 import WidgetContentSkeleton from 'views/components/widgets/WidgetContentSkeleton';
 import useReportRenderComplete from 'views/components/widgets/useReportRenderComplete';
@@ -71,11 +73,14 @@ type Props = {
 const EmptyWidgetState = ({ widget, visualization = undefined }: Props) => {
   // Exports wait for every widget to render, including those without data.
   useReportRenderComplete();
+  // While the empty state is edited, the draft replaces the saved text, a blank draft shows the default.
+  const { text: previewText } = useContext(EmptyStatePreviewContext);
+  const text = previewText === undefined ? resolveEmptyState(widget) : resolveEmptyState({ emptyState: previewText });
 
   return (
     <Container>
       <WidgetContentSkeleton visualization={visualization} static />
-      <EmptyStateOverlay text={resolveEmptyState(widget)} />
+      <EmptyStateOverlay text={text} />
     </Container>
   );
 };

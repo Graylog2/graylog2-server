@@ -23,20 +23,17 @@ import { singleton } from 'logic/singleton';
 
 type ApplySearchControlsChanges = (widget: Widget) => Widget | undefined;
 type ApplyElementConfigurationChanges = (widgetConfig: WidgetConfig) => WidgetConfig | undefined;
-type ApplyEmptyStateChanges = (widget: Widget) => Widget | undefined;
 
 type WidgetEditApplyAllChangesContextValue = {
   applyAllWidgetChanges: () => Promise<Widgets | void>;
   bindApplyElementConfigurationChanges: (updateFn: ApplyElementConfigurationChanges) => void;
   bindApplySearchControlsChanges: (updateFn: ApplySearchControlsChanges) => void;
-  bindApplyEmptyStateChanges: (updateFn: ApplyEmptyStateChanges | undefined) => void;
 };
 
 const WidgetEditApplyAllChangesContext = React.createContext<WidgetEditApplyAllChangesContextValue>({
   applyAllWidgetChanges: () => Promise.resolve(),
   bindApplyElementConfigurationChanges: () => {},
   bindApplySearchControlsChanges: () => {},
-  bindApplyEmptyStateChanges: () => {},
 });
 
 export default singleton('contexts.WidgetEditApplyAllChangesContext', () => WidgetEditApplyAllChangesContext);

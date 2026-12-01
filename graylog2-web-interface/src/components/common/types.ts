@@ -24,4 +24,6 @@ export type MarkdownConfigType = {
 
 export type WelcomePageConfigType = {
   disable_metrics: boolean;
+  /** Markdown shown by welcome page widgets without results, keyed by the title of the widget. */
+  empty_states?: { [widgetTitle: string]: string };
 };

@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useMemo } from 'react';
 
 import WidgetContext from 'views/components/contexts/WidgetContext';
 import { AdditionalContext } from 'views/logic/ActionContext';
@@ -23,14 +24,20 @@ import useWidget from 'views/hooks/useWidget';
 
 type Props = React.PropsWithChildren<{
   widgetId: string;
+  /** Shown instead of the empty state of the widget, without changing the widget the search is based on. */
+  emptyState?: string;
 }>;
 
 /**
  * Provides a widget of the enclosing `StandaloneWidgetGroup` and the contexts widget components need,
  * like the search page does for each of its widgets.
  */
-const StandaloneWidgetContextProvider = ({ widgetId, children = undefined }: Props) => {
-  const widget = useWidget(widgetId);
+const StandaloneWidgetContextProvider = ({ widgetId, emptyState = undefined, children = undefined }: Props) => {
+  const storedWidget = useWidget(widgetId);
+  const widget = useMemo(
+    () => (emptyState && storedWidget ? storedWidget.withEmptyState(emptyState) : storedWidget),
+    [emptyState, storedWidget],
+  );
 
   return (
     <WidgetContext.Provider value={widget}>

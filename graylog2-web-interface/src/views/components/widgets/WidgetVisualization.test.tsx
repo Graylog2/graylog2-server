@@ -182,9 +182,9 @@ describe('WidgetVisualization', () => {
   });
 
   describe('empty state preview', () => {
-    const renderWithPreview = (widget: Widget, active: boolean) =>
+    const renderWithPreview = (widget: Widget, previewText: string | undefined) =>
       render(
-        <EmptyStatePreviewContext.Provider value={{ active, setActive: () => {} }}>
+        <EmptyStatePreviewContext.Provider value={{ text: previewText, setText: () => {} }}>
           <WidgetVisualization
             id="widget-id"
             widget={widget}
@@ -199,28 +199,28 @@ describe('WidgetVisualization', () => {
         </EmptyStatePreviewContext.Provider>,
       );
 
-    it('renders the text on top of the visualization while the editor is active', async () => {
+    it('renders the text on top of the visualization while the empty state is edited', async () => {
       mockResults(dataWithRows);
 
-      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), true);
+      renderWithPreview(aggregationWidget(), 'Custom *text*');
 
       expect(await screen.findByText('visualization-component')).toBeInTheDocument();
       expect(screen.getByText('text')).toBeInTheDocument();
     });
 
-    it('does not render the text on top of the visualization when the editor is not active', async () => {
+    it('does not render a text on top of the visualization when nothing is edited', async () => {
       mockResults(dataWithRows);
 
-      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), false);
+      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), undefined);
 
       expect(await screen.findByText('visualization-component')).toBeInTheDocument();
       expect(screen.queryByText('text')).not.toBeInTheDocument();
     });
 
-    it('does not preview the default message when no text is configured', async () => {
+    it('does not preview the default message when the draft is blank', async () => {
       mockResults(dataWithRows);
 
-      renderWithPreview(aggregationWidget(), true);
+      renderWithPreview(aggregationWidget(), '  ');
 
       expect(await screen.findByText('visualization-component')).toBeInTheDocument();
       expect(screen.queryByText('No data found')).not.toBeInTheDocument();
@@ -229,9 +229,26 @@ describe('WidgetVisualization', () => {
     it('renders the text only once when the widget has no results', async () => {
       mockResults(emptyData);
 
-      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), true);
+      renderWithPreview(aggregationWidget(), 'Custom *text*');
 
       expect(await screen.findAllByText('text')).toHaveLength(1);
+    });
+
+    it('previews the draft instead of the saved text when the widget has no results', async () => {
+      mockResults(emptyData);
+
+      renderWithPreview(aggregationWidget().toBuilder().emptyState('Saved').build(), 'Draft');
+
+      expect(await screen.findByText('Draft')).toBeInTheDocument();
+      expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    });
+
+    it('shows the default message when the draft is blank and the widget has no results', async () => {
+      mockResults(emptyData);
+
+      renderWithPreview(aggregationWidget().toBuilder().emptyState('Saved').build(), '');
+
+      expect(await screen.findByText('No data found')).toBeInTheDocument();
     });
   });
 

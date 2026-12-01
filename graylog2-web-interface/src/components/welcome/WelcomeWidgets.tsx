@@ -16,10 +16,9 @@
  */
 import * as React from 'react';
 
-import { ReplaySearchButtonComponent } from 'views/components/widgets/ReplaySearchButton';
 import StandaloneWidgetGroup from 'views/components/standalone/StandaloneWidgetGroup';
-import StandaloneWidgetCard from 'views/components/standalone/StandaloneWidgetCard';
 
+import WelcomeWidgetCard from './WelcomeWidgetCard';
 import WelcomeWidgetsGrid from './WelcomeWidgetsGrid';
 import WelcomeWidgetsSkeleton from './WelcomeWidgetsSkeleton';
 import type { WelcomeWidgetEntry } from './welcomeWidgetBuilders';
@@ -39,12 +38,7 @@ const WelcomeWidgets = ({ entries }: Props) => (
     loadingPlaceholder={<WelcomeWidgetsSkeleton entries={entries} />}>
     <WelcomeWidgetsGrid
       entries={entries}
-      renderWidget={({ widget }) => (
-        <StandaloneWidgetCard
-          widgetId={widget.id}
-          actions={widget.context && <ReplaySearchButtonComponent searchLink={widget.context} />}
-        />
-      )}
+      renderWidget={({ widget, title }) => <WelcomeWidgetCard widget={widget} title={title} />}
     />
   </StandaloneWidgetGroup>
 );
