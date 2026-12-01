@@ -1,0 +1,5 @@
+type = "c"
+message = "Return REST API timestamps of collectors and data node rolling restarts in RFC 3339 format."
+
+issues = ["25639"]
+pulls = []

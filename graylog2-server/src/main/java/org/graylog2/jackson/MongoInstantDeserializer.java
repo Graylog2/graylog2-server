@@ -24,6 +24,11 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.Date;
 
+/**
+ * @deprecated Not needed anymore. MongoJack always registers its own {@code Instant} deserializer on the MongoDB
+ * object mapper, which reads BSON dates as well as ISO-8601 strings. Will be removed in Graylog 8.0.
+ */
+@Deprecated(since = "7.3", forRemoval = true)
 public final class MongoInstantDeserializer extends StdScalarDeserializer<Instant> {
     public MongoInstantDeserializer() {
         super(Instant.class);

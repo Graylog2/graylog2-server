@@ -22,7 +22,7 @@ import InstanceHealthSection from './InstanceHealthSection';
 import type { CollectorHealth } from '../types';
 
 const health = (healthy: boolean, lastError?: string): CollectorHealth => ({
-  healthy_changed_at: '2026-07-31T10:00:00.000+0000',
+  healthy_changed_at: '2026-07-31T10:00:00.000Z',
   component_health: { healthy, ...(lastError === undefined ? {} : { last_error: lastError }) },
 });
 

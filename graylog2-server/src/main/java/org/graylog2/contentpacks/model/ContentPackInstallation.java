@@ -17,6 +17,7 @@
 package org.graylog2.contentpacks.model;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
@@ -61,6 +62,8 @@ public abstract class ContentPackInstallation {
     @JsonProperty(FIELD_COMMENT)
     public abstract String comment();
 
+    // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @JsonProperty(FIELD_CREATED_AT)
     public abstract Instant createdAt();
 

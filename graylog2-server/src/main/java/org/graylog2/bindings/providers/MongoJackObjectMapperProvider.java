@@ -33,6 +33,7 @@ import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import org.graylog.plugins.views.search.views.MongoIgnore;
 import org.graylog2.indexer.retention.strategies.UnknownRetentionStrategyConfig;
+import org.graylog2.jackson.MongoInstantSerializer;
 import org.graylog2.jackson.MongoJodaDateTimeDeserializer;
 import org.graylog2.jackson.MongoJodaDateTimeSerializer;
 import org.graylog2.jackson.MongoZonedDateTimeDeserializer;
@@ -43,6 +44,7 @@ import org.joda.time.DateTime;
 import org.mongojack.internal.MongoJackModule;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -75,6 +77,9 @@ public class MongoJackObjectMapperProvider implements Provider<ObjectMapper> {
 
     private SimpleModule serializationModule() {
         return new SimpleModule("JSR-310-MongoJack")
+                // No deserializer needed: MongoJackModule always registers MongoJackInstantDeserializer,
+                // which reads BSON dates as well as legacy ISO-8601 strings.
+                .addSerializer(Instant.class, new MongoInstantSerializer())
                 .addSerializer(ZonedDateTime.class, new MongoZonedDateTimeSerializer())
                 .addDeserializer(ZonedDateTime.class, new MongoZonedDateTimeDeserializer())
                 .addSerializer(DateTime.class, new MongoJodaDateTimeSerializer())
