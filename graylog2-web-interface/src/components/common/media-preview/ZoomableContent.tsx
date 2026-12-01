@@ -21,11 +21,16 @@ import styled, { css } from 'styled-components';
 import { Button } from 'components/bootstrap';
 import IconButton from 'components/common/IconButton';
 import useElementDimensions from 'hooks/useElementDimensions';
+import useDragToScroll from 'components/common/media-preview/useDragToScroll';
 import type { Anchor } from 'components/common/media-preview/zoom';
 import {
+  ARROW_KEY_MOVES,
+  TEXT_SELECTOR,
   ZOOM_LEVELS,
   anchorAt,
+  isOverText,
   scrollPositionFor,
+  zoomByDoubleClick,
   zoomByWheel,
   zoomIn,
   zoomOut,
@@ -41,13 +46,26 @@ const Toolbar = styled.div(
   `,
 );
 
-const Viewport = styled.div(
-  ({ theme }) => css`
+const cursorFor = (zoomed: boolean, dragging: boolean) => {
+  if (dragging) {
+    return 'grabbing';
+  }
+
+  return zoomed ? 'grab' : 'zoom-in';
+};
+
+const Viewport = styled.div<{ $zoomed: boolean; $dragging: boolean }>(
+  ({ theme, $zoomed, $dragging }) => css`
     max-width: 85vw;
     max-height: 78vh;
     overflow: auto;
     padding: ${theme.spacings.md};
     text-align: center;
+    cursor: ${cursorFor($zoomed, $dragging)};
+
+    ${TEXT_SELECTOR} {
+      cursor: text;
+    }
   `,
 );
 
@@ -79,6 +97,8 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
   const scaledRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<Anchor>(undefined);
   const { width, height } = useElementDimensions(scaledRef, 0);
+  const zoomed = zoom > ZOOM_LEVELS[0];
+  const { dragging, dragHandlers } = useDragToScroll(viewportRef, zoomed);
 
   const changeZoom = (next: (current: number) => number, point?: { clientX: number; clientY: number }) => {
     if (viewportRef.current) {
@@ -103,10 +123,18 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const action = KEY_ACTIONS[event.key];
+      const move = ARROW_KEY_MOVES[event.key];
 
-      if (action && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        event.preventDefault();
+      if ((!action && !move) || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (action) {
         changeZoom(action);
+      } else {
+        viewportRef.current?.scrollBy(move);
       }
     };
 
@@ -130,6 +158,12 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
 
     return () => viewport?.removeEventListener('wheel', onWheel);
   }, []);
+
+  const onDoubleClick = (event: React.MouseEvent) => {
+    if (!isOverText(event.target)) {
+      changeZoom(zoomByDoubleClick, event);
+    }
+  };
 
   return (
     <>
@@ -158,8 +192,8 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
-      <Viewport ref={viewportRef}>
-        <Sizer style={zoom === 1 ? undefined : { width: width * zoom, height: height * zoom }}>
+      <Viewport ref={viewportRef} $zoomed={zoomed} $dragging={dragging} onDoubleClick={onDoubleClick} {...dragHandlers}>
+        <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}
           </Scaled>

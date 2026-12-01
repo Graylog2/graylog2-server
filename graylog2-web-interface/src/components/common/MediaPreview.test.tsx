@@ -21,6 +21,10 @@ import userEvent from '@testing-library/user-event';
 import MediaPreview from './MediaPreview';
 
 describe('MediaPreview', () => {
+  beforeAll(() => {
+    HTMLElement.prototype.setPointerCapture = jest.fn();
+  });
+
   it('shows the preview in an overlay on click and closes it with Escape', async () => {
     render(
       <MediaPreview title="chart" preview={<span>Large chart</span>}>
@@ -66,6 +70,35 @@ describe('MediaPreview', () => {
 
     expect(reset).toHaveTextContent('400%');
     expect(zoomIn).toBeDisabled();
+  });
+
+  it('zooms in and resets by double-click, but keeps double-clicks on text for selecting it', async () => {
+    render(
+      <MediaPreview
+        title="chart"
+        preview={
+          <div>
+            <span>Large chart</span>
+            <svg>
+              <text>Label</text>
+            </svg>
+          </div>
+        }>
+        <span>Small chart</span>
+      </MediaPreview>,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Enlarge chart' }));
+    const reset = await screen.findByRole('button', { name: 'Reset zoom' });
+
+    await userEvent.dblClick(await screen.findByText('Large chart'));
+    expect(reset).toHaveTextContent('200%');
+
+    await userEvent.dblClick(await screen.findByText('Label'));
+    expect(reset).toHaveTextContent('200%');
+
+    await userEvent.dblClick(await screen.findByText('Large chart'));
+    expect(reset).toHaveTextContent('100%');
   });
 
   it('closes the overlay with its close button', async () => {
