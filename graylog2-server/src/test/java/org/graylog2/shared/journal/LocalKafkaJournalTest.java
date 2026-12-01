@@ -22,6 +22,7 @@ import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import com.google.common.eventbus.EventBus;
 import com.google.common.primitives.Ints;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.graylog.shaded.kafka09.common.KafkaException;
 import org.graylog.shaded.kafka09.log.LogSegment;
 import org.graylog.shaded.kafka09.message.Message;
@@ -70,7 +71,6 @@ import static org.apache.commons.io.filefilter.FileFilterUtils.directoryFileFilt
 import static org.apache.commons.io.filefilter.FileFilterUtils.fileFileFilter;
 import static org.apache.commons.io.filefilter.FileFilterUtils.nameFileFilter;
 import static org.apache.commons.io.filefilter.FileFilterUtils.suffixFileFilter;
-import static org.apache.commons.lang.RandomStringUtils.randomAlphanumeric;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -247,16 +247,16 @@ public class LocalKafkaJournalTest {
         long maxSize = segmentSize.toBytes();
         final List<Journal.Entry> list = Lists.newArrayList();
 
-        final String largeMessage1 = randomAlphanumeric(Ints.saturatedCast(segmentSize.toBytes() * 2));
-        list.add(journal.createEntry(randomAlphanumeric(6).getBytes(UTF_8), largeMessage1.getBytes(UTF_8)));
+        final String largeMessage1 = RandomStringUtils.insecure().nextAlphanumeric(Ints.saturatedCast(segmentSize.toBytes() * 2));
+        list.add(journal.createEntry(RandomStringUtils.insecure().nextAlphanumeric(6).getBytes(UTF_8), largeMessage1.getBytes(UTF_8)));
 
-        final byte[] idBytes0 = randomAlphanumeric(6).getBytes(UTF_8);
+        final byte[] idBytes0 = RandomStringUtils.insecure().nextAlphanumeric(6).getBytes(UTF_8);
         // Build a message that has exactly the max segment size
-        final String largeMessage2 = randomAlphanumeric(Ints.saturatedCast(segmentSize.toBytes() - MessageSet.LogOverhead() - Message.MessageOverhead() - idBytes0.length));
+        final String largeMessage2 = RandomStringUtils.insecure().nextAlphanumeric(Ints.saturatedCast(segmentSize.toBytes() - MessageSet.LogOverhead() - Message.MessageOverhead() - idBytes0.length));
         list.add(journal.createEntry(idBytes0, largeMessage2.getBytes(UTF_8)));
 
         while (size <= maxSize) {
-            final byte[] idBytes = randomAlphanumeric(6).getBytes(UTF_8);
+            final byte[] idBytes = RandomStringUtils.insecure().nextAlphanumeric(6).getBytes(UTF_8);
             final byte[] messageBytes = "the-message".getBytes(UTF_8);
 
             size += idBytes.length + messageBytes.length;
