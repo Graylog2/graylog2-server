@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,8 +44,12 @@ class SystemMessageServiceImplTest {
     }
 
     private void save(String caller, String content, DateTime timestamp) {
+        save("node-1", caller, content, timestamp);
+    }
+
+    private void save(String nodeId, String caller, String content, DateTime timestamp) {
         service.saveWithoutValidation(service.create(Map.of("caller", caller, "content", content,
-                "timestamp", timestamp, "node_id", "node-1")));
+                "timestamp", timestamp, "node_id", nodeId)));
     }
 
     private static List<String> contents(PaginatedList<SystemMessage> messages) {
@@ -56,7 +61,7 @@ class SystemMessageServiceImplTest {
         save("InputSetupService", "Started input", NOW.minusMinutes(2));
         save("IndexRotationThread", "Rotated index", NOW.minusMinutes(1));
 
-        final PaginatedList<SystemMessage> found = service.find("", null, 1);
+        final PaginatedList<SystemMessage> found = service.find("", Set.of(), null, 1);
 
         assertThat(contents(found)).containsExactly("Rotated index", "Started input");
         assertThat(found.pagination().total()).isEqualTo(2);
@@ -68,9 +73,10 @@ class SystemMessageServiceImplTest {
         save("IndexRotationThread", "Rotated index graylog_1", NOW.minusMinutes(2));
         save("Other", "Input <Beats> failed", NOW.minusMinutes(1));
 
-        assertThat(contents(service.find("INPUT", null, 1)))
+        assertThat(contents(service.find("INPUT", Set.of(), null, 1)))
                 .containsExactly("Input <Beats> failed", "Started input <Syslog>");
-        assertThat(contents(service.find("rotationthread", null, 1))).containsExactly("Rotated index graylog_1");
+        assertThat(contents(service.find("rotationthread", Set.of(), null, 1)))
+                .containsExactly("Rotated index graylog_1");
     }
 
     @Test
@@ -78,8 +84,8 @@ class SystemMessageServiceImplTest {
         save("Caller", "Rotated index graylog_1", NOW.minusMinutes(2));
         save("Caller", "Value (a+b)", NOW.minusMinutes(1));
 
-        assertThat(contents(service.find("(a+b)", null, 1))).containsExactly("Value (a+b)");
-        assertThat(contents(service.find(".*", null, 1))).isEmpty();
+        assertThat(contents(service.find("(a+b)", Set.of(), null, 1))).containsExactly("Value (a+b)");
+        assertThat(contents(service.find(".*", Set.of(), null, 1))).isEmpty();
     }
 
     @Test
@@ -87,10 +93,22 @@ class SystemMessageServiceImplTest {
         save("Caller", "Old", NOW.minusHours(2));
         save("Caller", "New", NOW.minusMinutes(5));
 
-        final PaginatedList<SystemMessage> found = service.find("", NOW.minusHours(1), 1);
+        final PaginatedList<SystemMessage> found = service.find("", Set.of(), NOW.minusHours(1), 1);
 
         assertThat(contents(found)).containsExactly("New");
         assertThat(found.pagination().total()).isEqualTo(1);
+    }
+
+    @Test
+    void limitsToTheGivenNodes() {
+        save("node-1", "InputSetupService", "Started on one", NOW);
+        save("node-2", "InputSetupService", "Started on two", NOW.minusMinutes(1));
+        save("node-3", "InputSetupService", "Started on three", NOW.minusMinutes(2));
+
+        assertThat(contents(service.find("", Set.of("node-1", "node-3"), null, 1)))
+                .containsExactly("Started on one", "Started on three");
+        assertThat(service.find("started", Set.of("node-2"), null, 1).pagination().total()).isEqualTo(1);
+        assertThat(contents(service.find("", Set.of("gone"), null, 1))).isEmpty();
     }
 
     @Test
@@ -99,7 +117,7 @@ class SystemMessageServiceImplTest {
             save("Caller", "Message " + i, NOW.plusSeconds(i));
         }
 
-        final PaginatedList<SystemMessage> second = service.find("message", null, 2);
+        final PaginatedList<SystemMessage> second = service.find("message", Set.of(), null, 2);
 
         assertThat(contents(second)).containsExactly("Message 4", "Message 3", "Message 2", "Message 1", "Message 0");
         assertThat(second.pagination().total()).isEqualTo(35);
@@ -108,6 +126,6 @@ class SystemMessageServiceImplTest {
 
     @Test
     void rejectsPagesBelowOne() {
-        assertThatThrownBy(() -> service.find("", null, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.find("", Set.of(), null, 0)).isInstanceOf(IllegalArgumentException.class);
     }
 }

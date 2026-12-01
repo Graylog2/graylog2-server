@@ -21,6 +21,7 @@ import org.graylog2.database.PaginatedList;
 import org.graylog2.plugin.database.PersistedService;
 import org.joda.time.DateTime;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -34,10 +35,11 @@ public interface SystemMessageService extends PersistedService {
     /**
      * The messages whose content or caller contains the query, ignoring case, newest first.
      *
-     * @param query plain text, not a search query; empty matches every message
-     * @param since only messages at or after this time, if given
-     * @param page  the page of 30 messages, starting at 1
+     * @param query   plain text, not a search query; empty matches every message
+     * @param nodeIds only messages of these nodes, if any are given
+     * @param since   only messages at or after this time, if given
+     * @param page    the page of 30 messages, starting at 1
      */
-    PaginatedList<SystemMessage> find(String query, @Nullable DateTime since, int page);
+    PaginatedList<SystemMessage> find(String query, Collection<String> nodeIds, @Nullable DateTime since, int page);
     SystemMessage create(Map<String, Object> fields);
 }
