@@ -14,7 +14,21 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { extractFieldLimitErrors } from './fieldLimit';
+import { extractFieldLimitErrors, isFieldLimitAllowed } from './fieldLimit';
+
+describe('isFieldLimitAllowed', () => {
+  it('allows message and Illuminate index sets, and old index sets without a type', () => {
+    expect(isFieldLimitAllowed('messages')).toBe(true);
+    expect(isFieldLimitAllowed('illuminate_content')).toBe(true);
+    expect(isFieldLimitAllowed(undefined)).toBe(true);
+    expect(isFieldLimitAllowed(null)).toBe(true);
+  });
+
+  it('rejects all other index set types', () => {
+    expect(isFieldLimitAllowed('events')).toBe(false);
+    expect(isFieldLimitAllowed('asset-history')).toBe(false);
+  });
+});
 
 describe('extractFieldLimitErrors', () => {
   it('reads the path and message list of the index set endpoints', () => {

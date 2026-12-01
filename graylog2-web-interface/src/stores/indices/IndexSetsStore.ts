@@ -127,8 +127,8 @@ export const createIndexSet = (indexSet: IndexSet): Promise<IndexSet> => {
   );
 };
 
-export const updateIndexSet = (indexSet: IndexSet): Promise<IndexSet> => {
-  const url = qualifyUrl(ApiRoutes.IndexSetsApiController.get(indexSet.id).url);
+export const updateIndexSet = (indexSet: IndexSet, rotate: boolean = false): Promise<IndexSet> => {
+  const url = qualifyUrl(`${ApiRoutes.IndexSetsApiController.get(indexSet.id).url}${rotate ? '?rotate=true' : ''}`);
 
   return fetch('PUT', url, indexSet).then(
     (response: IndexSet) => {

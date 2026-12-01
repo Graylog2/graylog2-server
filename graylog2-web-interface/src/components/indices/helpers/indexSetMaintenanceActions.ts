@@ -35,7 +35,7 @@ export const cycleActiveWriteIndex = (indexSetId: string) =>
     'Cycling deflector failed',
   );
 
-export const saveIndexSetFieldLimit = (indexSet: IndexSet, fieldLimit: number) =>
+export const saveFieldLimitAndRotate = (indexSet: IndexSet, fieldLimit: number) =>
   updateIndexSet({
     ...omit(indexSet, [
       'index_prefix',
@@ -46,4 +46,4 @@ export const saveIndexSetFieldLimit = (indexSet: IndexSet, fieldLimit: number) =
       'kept_fields_count',
     ]),
     field_limit: fieldLimit,
-  } as IndexSet);
+  } as IndexSet, true,);

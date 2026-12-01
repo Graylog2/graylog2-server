@@ -22,7 +22,7 @@ import asMock from 'helpers/mocking/AsMock';
 import usePermissions from 'hooks/usePermissions';
 import AppConfig from 'util/AppConfig';
 import type { IndexSet } from 'stores/indices/IndexSetsStore';
-import { cycleActiveWriteIndex, saveIndexSetFieldLimit } from 'components/indices/helpers/indexSetMaintenanceActions';
+import { cycleActiveWriteIndex, saveFieldLimitAndRotate } from 'components/indices/helpers/indexSetMaintenanceActions';
 
 import IndicesMaintenanceDropdown from './IndicesMaintenanceDropdown';
 
@@ -30,7 +30,7 @@ jest.mock('hooks/usePermissions');
 jest.mock('components/indices/helpers/indexSetMaintenanceActions', () => ({
   recalculateIndexRanges: jest.fn(),
   cycleActiveWriteIndex: jest.fn(),
-  saveIndexSetFieldLimit: jest.fn(),
+  saveFieldLimitAndRotate: jest.fn(),
 }));
 
 const indexSet = { id: 'index-set-id', title: 'Index set', writable: true, field_limit: 1000 } as IndexSet;
@@ -52,7 +52,7 @@ describe('IndicesMaintenanceDropdown raise max field count', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPermissions(['indexsets:edit:index-set-id', 'deflector:cycle']);
-    asMock(saveIndexSetFieldLimit).mockResolvedValue(indexSet);
+    asMock(saveFieldLimitAndRotate).mockResolvedValue(indexSet);
     asMock(cycleActiveWriteIndex).mockResolvedValue(undefined);
   });
 
@@ -90,7 +90,7 @@ describe('IndicesMaintenanceDropdown raise max field count', () => {
     isCloud.mockRestore();
   });
 
-  it('saves the limit, then rotates', async () => {
+  it('saves the limit and rotates in one request', async () => {
     render(<IndicesMaintenanceDropdown indexSet={indexSet} indexSetId={indexSet.id} />);
 
     await userEvent.click(await openItem());
@@ -105,12 +105,12 @@ describe('IndicesMaintenanceDropdown raise max field count', () => {
 
     await screen.findByRole('button', { name: /maintenance/i });
 
-    expect(saveIndexSetFieldLimit).toHaveBeenCalledWith(indexSet, 1500);
-    expect(cycleActiveWriteIndex).toHaveBeenCalledWith('index-set-id');
+    expect(saveFieldLimitAndRotate).toHaveBeenCalledWith(indexSet, 1500);
+    expect(cycleActiveWriteIndex).not.toHaveBeenCalled();
   });
 
-  it('does not rotate when saving fails', async () => {
-    asMock(saveIndexSetFieldLimit).mockRejectedValue({
+  it('shows the field error when the limit is rejected', async () => {
+    asMock(saveFieldLimitAndRotate).mockRejectedValue({
       additional: { body: [{ path: 'field_limit', message: 'must be between 1000 and 2000' }] },
     });
     render(<IndicesMaintenanceDropdown indexSet={indexSet} indexSetId={indexSet.id} />);
@@ -120,29 +120,25 @@ describe('IndicesMaintenanceDropdown raise max field count', () => {
 
     expect(await screen.findByText(/must be between 1000 and 2000/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save and rotate/i })).toBeDisabled();
-    expect(cycleActiveWriteIndex).not.toHaveBeenCalled();
 
     await userEvent.type(screen.getByRole('spinbutton', { name: /max field count/i }), '0');
 
     expect(screen.getByRole('button', { name: /save and rotate/i })).toBeEnabled();
   });
 
-  it('keeps the saved limit and offers a retry when the rotation fails', async () => {
-    asMock(cycleActiveWriteIndex).mockRejectedValueOnce(new Error('rotation failed'));
+  it('offers to try again when the request fails otherwise', async () => {
+    asMock(saveFieldLimitAndRotate).mockRejectedValueOnce(new Error('rotation failed'));
     render(<IndicesMaintenanceDropdown indexSet={indexSet} indexSetId={indexSet.id} />);
 
     await userEvent.click(await openItem());
     await userEvent.click(await screen.findByRole('button', { name: /save and rotate/i }));
 
-    expect(
-      await screen.findByText(/max field count is saved, but the index set could not be rotated/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/index set could not be rotated\. try again/i)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /retry rotation/i }));
+    await userEvent.click(screen.getByRole('button', { name: /save and rotate/i }));
 
     await screen.findByRole('button', { name: /maintenance/i });
 
-    expect(saveIndexSetFieldLimit).toHaveBeenCalledTimes(1);
-    expect(cycleActiveWriteIndex).toHaveBeenCalledTimes(2);
+    expect(saveFieldLimitAndRotate).toHaveBeenCalledTimes(2);
   });
 });

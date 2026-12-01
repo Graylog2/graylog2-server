@@ -21,7 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Input } from 'components/bootstrap';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import type { IndexSet } from 'stores/indices/IndexSetsStore';
-import { cycleActiveWriteIndex, saveIndexSetFieldLimit } from 'components/indices/helpers/indexSetMaintenanceActions';
+import { saveFieldLimitAndRotate } from 'components/indices/helpers/indexSetMaintenanceActions';
 import { FieldLimitWarning } from 'components/indices/FieldLimitSettings';
 import { DEFAULT_FIELD_LIMIT, MAX_FIELD_LIMIT, extractFieldLimitErrors } from 'components/indices/helpers/fieldLimit';
 
@@ -33,34 +33,28 @@ type Props = {
 const IncreaseFieldLimitDialog = ({ indexSet, onClose }: Props) => {
   const queryClient = useQueryClient();
   const [fieldLimit, setFieldLimit] = useState<string>(String(indexSet.field_limit ?? DEFAULT_FIELD_LIMIT));
-  const [limitSaved, setLimitSaved] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [rotationFailed, setRotationFailed] = useState(false);
+  const [requestFailed, setRequestFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onSubmit = async () => {
     setFieldError(null);
-    setRotationFailed(false);
+    setRequestFailed(false);
     setIsSubmitting(true);
 
     try {
-      if (!limitSaved) {
-        await saveIndexSetFieldLimit(indexSet, Number(fieldLimit));
-        setLimitSaved(true);
-        queryClient.invalidateQueries({ queryKey: ['indexSet'] });
-      }
-    } catch (saveError) {
-      setFieldError(extractFieldLimitErrors(saveError).field_limit ?? 'The max field count could not be saved.');
-      setIsSubmitting(false);
-
-      return;
-    }
-
-    try {
-      await cycleActiveWriteIndex(indexSet.id);
+      await saveFieldLimitAndRotate(indexSet, Number(fieldLimit));
+      await queryClient.invalidateQueries({queryKey: ['indexSet']});
       onClose();
-    } catch (_rotationError) {
-      setRotationFailed(true);
+    } catch (error) {
+      await queryClient.invalidateQueries({queryKey: ['indexSet']});
+      const limitError = extractFieldLimitErrors(error).field_limit;
+
+      if (limitError) {
+        setFieldError(limitError);
+      } else {
+        setRequestFailed(true);
+      }
     }
 
     setIsSubmitting(false);
@@ -70,7 +64,7 @@ const IncreaseFieldLimitDialog = ({ indexSet, onClose }: Props) => {
     <BootstrapModalForm
       show
       title="Raise max field count and rotate"
-      submitButtonText={limitSaved ? 'Retry rotation' : 'Save and rotate'}
+      submitButtonText="Save and rotate"
       submitButtonDisabled={isSubmitting || !!fieldError}
       onCancel={onClose}
       onSubmitForm={onSubmit}>
@@ -79,7 +73,6 @@ const IncreaseFieldLimitDialog = ({ indexSet, onClose }: Props) => {
         type="number"
         label="Max field count"
         value={fieldLimit}
-        disabled={limitSaved}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
           setFieldLimit(event.target.value);
           setFieldError(null);
@@ -94,9 +87,9 @@ const IncreaseFieldLimitDialog = ({ indexSet, onClose }: Props) => {
         Confirming saves the new max field count and rotates the active write index of this index set right away. Lower
         the limit again once the cause of the field growth is fixed.
       </Alert>
-      {rotationFailed && (
+      {requestFailed && (
         <Alert bsStyle="danger">
-          The max field count is saved, but the index set could not be rotated. Retry the rotation.
+          The max field count could not be saved, or the index set could not be rotated. Try again.
         </Alert>
       )}
     </BootstrapModalForm>

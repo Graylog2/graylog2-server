@@ -18,7 +18,7 @@
 export const DEFAULT_FIELD_LIMIT = 1000;
 export const MAX_FIELD_LIMIT = 2000;
 
-const TEMPLATE_TYPES_WITHOUT_FIELD_LIMIT = ['failures', 'events', 'collector_logs'];
+const TEMPLATE_TYPES_WITH_FIELD_LIMIT = [undefined, null, 'messages', 'illuminate_content'];
 
 export type FieldLimitErrors = {
   field_limit?: string;
@@ -31,8 +31,7 @@ type FieldLimitValues = {
   kept_fields_count?: number | null;
 };
 
-export const isFieldLimitAllowed = (templateType?: string) =>
-  !TEMPLATE_TYPES_WITHOUT_FIELD_LIMIT.includes(templateType);
+export const isFieldLimitAllowed = (templateType?: string | null) => TEMPLATE_TYPES_WITH_FIELD_LIMIT.includes(templateType);
 
 export const isIlluminateTemplateType = (templateType?: string) => templateType === 'illuminate_content';
 
