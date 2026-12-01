@@ -20,6 +20,7 @@ import styled, { createGlobalStyle, css, useTheme } from 'styled-components';
 import DOMPurify from 'dompurify';
 
 import Spinner from 'components/common/Spinner';
+import MediaPreview from 'components/common/MediaPreview';
 import { COLOR_SCHEME_DARK } from 'theme/sawmill';
 import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
 
@@ -31,6 +32,31 @@ const Diagram = styled.div(
     text-align: center;
   `,
 );
+
+const DiagramPreview = styled(MediaPreview)`
+  display: block;
+  width: 100%;
+`;
+
+// Vector diagrams stay sharp when enlarged; beyond twice their size, small diagrams would look oversized.
+const MAX_PREVIEW_SCALE = 2;
+
+const EnlargedDiagram = styled.div<{ $naturalWidth: number | undefined }>(
+  ({ $naturalWidth }) => css`
+    svg {
+      width: ${$naturalWidth ? `min(80vw, ${$naturalWidth * MAX_PREVIEW_SCALE}px)` : '80vw'};
+      max-width: none !important;
+      height: auto;
+      max-height: 80vh;
+    }
+  `,
+);
+
+const naturalWidthOf = (svg: string) => {
+  const width = svg.match(/viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/)?.[1];
+
+  return width ? Number(width) : undefined;
+};
 
 const ID_PREFIX = 'mermaid-';
 const GANTT_WIDTH = 800;
@@ -171,7 +197,18 @@ const MermaidDiagram = ({ source }: Props) => {
   return (
     <>
       <LabelReset />
-      <Diagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
+      <DiagramPreview
+        title="diagram"
+        preview={
+          <EnlargedDiagram
+            $naturalWidth={naturalWidthOf(result.svg)}
+            role="img"
+            aria-label="Diagram"
+            dangerouslySetInnerHTML={{ __html: result.svg }}
+          />
+        }>
+        <Diagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
+      </DiagramPreview>
     </>
   );
 };

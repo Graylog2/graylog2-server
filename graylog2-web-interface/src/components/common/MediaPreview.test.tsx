@@ -1,0 +1,52 @@
+/*
+ * Copyright (C) 2020 Graylog, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the Server Side Public License, version 1,
+ * as published by MongoDB, Inc.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * Server Side Public License for more details.
+ *
+ * You should have received a copy of the Server Side Public License
+ * along with this program. If not, see
+ * <http://www.mongodb.com/licensing/server-side-public-license>.
+ */
+import * as React from 'react';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
+
+import MediaPreview from './MediaPreview';
+
+describe('MediaPreview', () => {
+  it('shows the preview in an overlay on click and closes it with Escape', async () => {
+    render(
+      <MediaPreview title="chart" preview={<span>Large chart</span>}>
+        <span>Small chart</span>
+      </MediaPreview>,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Enlarge chart' }));
+
+    await screen.findByText('Large chart');
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByText('Large chart')).not.toBeInTheDocument());
+  });
+
+  it('closes the overlay with its close button', async () => {
+    render(
+      <MediaPreview title="chart">
+        <span>Chart</span>
+      </MediaPreview>,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Enlarge chart' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Close preview' }));
+
+    await waitFor(() => expect(screen.getAllByText('Chart')).toHaveLength(1));
+  });
+});
