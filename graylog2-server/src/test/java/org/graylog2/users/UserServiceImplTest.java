@@ -118,6 +118,22 @@ public class UserServiceImplTest {
 
     @Test
     @MongoDBFixtures("UserServiceImplTest.json")
+    public void testLoadWithoutDirectPermissions() {
+        // user1: no "permissions" field, user2: explicit null, external-user1: empty list
+        for (final String username : List.of("user1", "user2", "external-user1")) {
+            assertThat(userService.load(username).getPermissions())
+                    .as("permissions of %s", username)
+                    .containsExactlyInAnyOrder(
+                            "users:read:" + username,
+                            "users:edit:" + username,
+                            "users:passwordchange:" + username,
+                            "users:tokenlist:" + username,
+                            "users:tokenremove:" + username);
+        }
+    }
+
+    @Test
+    @MongoDBFixtures("UserServiceImplTest.json")
     public void testLoadByUserId() {
         final User user = userService.loadById("54e3deadbeefdeadbeef0001");
         assertThat(user).isNotNull();
