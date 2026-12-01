@@ -1,0 +1,5 @@
+type = "changed"
+message = "Use a dedicated truststore for the TLS layers of the Data Node's OpenSearch, containing only the node certificate chains and the Graylog CA."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16519"]
+pulls = ["28402"]
