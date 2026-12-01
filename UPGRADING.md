@@ -42,7 +42,9 @@ following locations where they are displayed:
 - `Transport.Config` has two new default methods, `withNewInputDefaults()` and `withStoredInputDefaults()`.
   A transport can use them to add a setting whose default for new inputs differs from the value that applies to
   existing inputs without the setting. `InputServiceImpl` applies `withNewInputDefaults()` when it saves a new input
-  and `withStoredInputDefaults()` when it reads an input. The stored input in the database doesn't change.
+  and `withStoredInputDefaults()` when it reads an input. Reading an input doesn't change the stored input in the
+  database, but saving an input that was read through `InputService` (e.g., when updating an input) persists the
+  applied defaults.
 - `InputService#all()`, `InputService#findForThisNode()` and `InputService#findForThisNodeOrGlobal()` now return
   encrypted configuration fields as `EncryptedValue` instead of a `Map`, like the other read methods of `InputService`.
 
