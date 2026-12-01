@@ -733,7 +733,7 @@ public class InputServiceImpl implements InputService {
             return null;
         }
         final Map<String, Object> originalConfig = input.getConfiguration();
-        if (originalConfig == null || originalConfig.isEmpty()) {
+        if (originalConfig == null) {
             return input;
         }
         final Optional<MessageInput.Config> inputConfig = messageInputFactory.getConfig(input.getType());
@@ -741,8 +741,19 @@ public class InputServiceImpl implements InputService {
             return input;
         }
 
-        final Map<String, Object> newConfig = inputConfig.get().withStoredInputDefaults(
-                withEncryptedValues(input.getId(), originalConfig, EncryptedInputConfigs.getEncryptedFields(inputConfig.get())));
+        // Don't let a broken input type configuration fail reads of all other inputs.
+        final Set<String> encryptedFields;
+        try {
+            encryptedFields = EncryptedInputConfigs.getEncryptedFields(inputConfig.get());
+        } catch (RuntimeException e) {
+            LOG.warn("Failed to get encrypted fields of input <{}> of type <{}>", input.getId(), input.getType(), e);
+            return input;
+        }
+        // Convert encrypted values even if applying the defaults fails, so callers never get the raw encrypted
+        // value and salt. (e.g., REST responses and the encrypted value merging when updating an input)
+        final Map<String, Object> configWithEncryptedValues = withEncryptedValues(input.getId(), originalConfig, encryptedFields);
+        final Map<String, Object> newConfig = InputConfigDefaults.withStoredInputDefaults(
+                inputConfig.get(), input.getId(), input.getType(), configWithEncryptedValues);
         return newConfig == originalConfig ? input : input.toBuilder().setConfiguration(newConfig).build();
     }
 
