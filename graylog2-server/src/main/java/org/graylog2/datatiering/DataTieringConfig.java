@@ -51,6 +51,11 @@ public interface DataTieringConfig {
     Period indexLifetimeMax();
 
     /**
+     * A copy of this config with other index lifetimes, keeping the type's other settings.
+     */
+    DataTieringConfig withIndexLifetimes(Period indexLifetimeMin, Period indexLifetimeMax);
+
+    /**
      * The lock id for the repository this config selects, or empty when it selects none. Selecting
      * means the tier is enabled and names a repository, a leftover name on a disabled tier neither
      * locks nor counts as a repository reference.
