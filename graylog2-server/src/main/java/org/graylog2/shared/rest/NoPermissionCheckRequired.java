@@ -29,6 +29,9 @@ import java.lang.annotation.Target;
  * explains it for this method. If the method checks a permission, use {@code @RequiresPermissions},
  * {@link InlinePermissionCheck}, {@link DelegatedPermissionCheck} or {@link ProxiedPermissionCheck} instead.
  * <p>
+ * It must be the only declaration of the method, and the class must not have {@code @RequiresPermissions}, which
+ * Shiro checks for every method of the class. {@link PermissionCoverage} reports such a combination as a conflict.
+ * <p>
  * The annotation only documents the decision and changes nothing at runtime. Tests and static analysis can
  * compare the declaration with the code.
  */

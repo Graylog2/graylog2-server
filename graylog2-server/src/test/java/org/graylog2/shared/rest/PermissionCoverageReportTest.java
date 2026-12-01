@@ -56,8 +56,9 @@ class PermissionCoverageReportTest {
                 LOG.warn("Permission coverage report is empty: the scan of the main classes found no REST endpoints");
             }
             final long declared = endpoints.stream().filter(Endpoint::isDeclared).count();
-            LOG.info("Permission coverage: {} of {} endpoints declared. Report: {}",
-                    declared, endpoints.size(), REPORT.toAbsolutePath());
+            final long conflicts = endpoints.stream().filter(Endpoint::isConflict).count();
+            LOG.info("Permission coverage: {} of {} endpoints declared, {} conflicts. Report: {}",
+                    declared, endpoints.size(), conflicts, REPORT.toAbsolutePath());
         } catch (Exception e) {
             LOG.warn("Could not write the permission coverage report", e);
         }

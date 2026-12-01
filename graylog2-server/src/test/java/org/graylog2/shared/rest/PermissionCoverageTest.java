@@ -94,7 +94,28 @@ class PermissionCoverageTest {
         assertThat(endpoints).hasSize(2).allSatisfy(endpoint -> assertThat(endpoint.isDeclared()).isTrue());
         assertThat(endpoint(endpoints, "list").declarationSummary()).isEqualTo("RequiresPermissions(class)");
         assertThat(endpoint(endpoints, "create").declarationSummary())
-                .isEqualTo("RequiresPermissions(class)+NoPermissionCheckRequired");
+                .isEqualTo("RequiresPermissions(class)+InlinePermissionCheck");
+    }
+
+    @Test
+    void reportsNoPermissionCheckRequiredWithAnotherDeclarationAsConflict() {
+        final List<Endpoint> endpoints = endpointsOf(ConflictFixture.class);
+
+        assertThat(endpoints).hasSize(2).allSatisfy(endpoint -> {
+            assertThat(endpoint.isConflict()).isTrue();
+            assertThat(endpoint.isDeclared()).isFalse();
+        });
+        assertThat(endpoint(endpoints, "withClassPermission").declarationSummary())
+                .isEqualTo("conflict:RequiresPermissions(class)+NoPermissionCheckRequired");
+        assertThat(endpoint(endpoints, "withMethodCheck").declarationSummary())
+                .isEqualTo("conflict:RequiresPermissions(class)+InlinePermissionCheck+NoPermissionCheckRequired");
+    }
+
+    @Test
+    void doesNotReportOtherCombinationsAsConflict() {
+        assertThat(endpointsOf(DoubleFixture.class)).singleElement()
+                .satisfies(endpoint -> assertThat(endpoint.isConflict()).isFalse());
+        assertThat(endpointsOf(DeclaredFixture.class)).noneMatch(Endpoint::isConflict);
     }
 
     @Test
@@ -210,8 +231,27 @@ class PermissionCoverageTest {
 
         @POST
         @NoAuditEvent("Test")
-        @NoPermissionCheckRequired(value = Exemption.ANY_AUTHENTICATED_USER, reason = "Returns static data.")
+        @InlinePermissionCheck(value = "fixture:create")
         public String create() {
+            return "";
+        }
+    }
+
+    @Path("/fixture/conflict")
+    @RequiresPermissions("fixture:read")
+    public static class ConflictFixture {
+        @GET
+        @Path("class")
+        @NoPermissionCheckRequired(value = Exemption.ANY_AUTHENTICATED_USER, reason = "Returns static data.")
+        public String withClassPermission() {
+            return "";
+        }
+
+        @GET
+        @Path("method")
+        @InlinePermissionCheck("fixture:read")
+        @NoPermissionCheckRequired(value = Exemption.ANY_AUTHENTICATED_USER, reason = "Returns static data.")
+        public String withMethodCheck() {
             return "";
         }
     }

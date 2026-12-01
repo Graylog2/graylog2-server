@@ -44,6 +44,9 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * {@code @RequiresGuest} is not a declaration. It only turns off authentication and does not say why the method needs
  * no permission. Such a method needs {@link NoPermissionCheckRequired} with {@link Exemption#UNAUTHENTICATED}.
  * <p>
+ * {@link NoPermissionCheckRequired} together with any other declaration, including a {@link RequiresPermissions} on
+ * the class, contradicts itself. Such an endpoint is a conflict and counts as undeclared.
+ * <p>
  * Pass the models of the resource classes that the server registers. Annotations are read from the handler class of
  * the model, so a model built from an interface or abstract class misses the annotations of its implementations.
  * <p>
@@ -117,8 +120,20 @@ public final class PermissionCoverage {
      */
     public record Endpoint(String httpMethod, String path, Class<?> resourceClass, Method method,
                            List<Declaration> declarations) {
+        /**
+         * {@code true} if the endpoint has at least one declaration and they do not conflict.
+         */
         public boolean isDeclared() {
-            return !declarations.isEmpty();
+            return !declarations.isEmpty() && !isConflict();
+        }
+
+        /**
+         * {@code true} if the endpoint has {@link NoPermissionCheckRequired} and another declaration. The exemption
+         * then contradicts the permission check that the other declaration states.
+         */
+        public boolean isConflict() {
+            return declarations.size() > 1
+                    && declarations.stream().anyMatch(d -> d.type().equals(NoPermissionCheckRequired.class));
         }
 
         /**
@@ -129,14 +144,16 @@ public final class PermissionCoverage {
         }
 
         /**
-         * The declarations as text, for example {@code RequiresPermissions(class)+NoPermissionCheckRequired}, or
-         * {@code none} if the endpoint has no declaration.
+         * The declarations as text, for example {@code RequiresPermissions(class)+InlinePermissionCheck}, or
+         * {@code none} if the endpoint has no declaration. A conflict starts with {@code conflict:}, for example
+         * {@code conflict:RequiresPermissions(class)+NoPermissionCheckRequired}.
          */
         public String declarationSummary() {
             if (declarations.isEmpty()) {
                 return "none";
             }
-            return declarations.stream().map(Declaration::toString).collect(Collectors.joining("+"));
+            final String summary = declarations.stream().map(Declaration::toString).collect(Collectors.joining("+"));
+            return isConflict() ? f("conflict:%s", summary) : summary;
         }
     }
 
