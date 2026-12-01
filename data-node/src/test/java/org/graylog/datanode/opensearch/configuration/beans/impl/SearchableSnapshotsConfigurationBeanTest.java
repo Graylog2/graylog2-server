@@ -378,7 +378,7 @@ class SearchableSnapshotsConfigurationBeanTest {
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
 
-        Assertions.assertThat(configurationPart.properties().get("path.repo").split(","))
+        Assertions.assertThat(((String) configurationPart.properties().get("path.repo")).split(","))
                 .containsExactlyInAnyOrder(first.toString(), second.toString(), third.toString());
     }
 
