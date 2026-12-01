@@ -66,11 +66,10 @@ class OpensearchSecurityConfigSyncTest {
     }
 
     @Test
-    void replacesSecurityConfigOnManagerNode() throws Exception {
+    void replacesSecurityConfig() throws Exception {
         final OpenSearchGenericClient generic = adminClient(200);
-        when(process.isManagerNode()).thenReturn(true);
 
-        becomeAvailable();
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
 
         final ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
         verify(generic).execute(captor.capture());
@@ -88,82 +87,67 @@ class OpensearchSecurityConfigSyncTest {
     @Test
     void synchronizesOnlyOncePerProcessStart() throws Exception {
         final OpenSearchGenericClient generic = adminClient(200);
-        when(process.isManagerNode()).thenReturn(true);
 
-        becomeAvailable();
-        becomeAvailable();
-        becomeAvailable();
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
         verify(generic, times(1)).execute(any());
 
         sync.transition(OpensearchEvent.PROCESS_STARTED, OpensearchState.AVAILABLE, OpensearchState.STARTING);
-        becomeAvailable();
-        becomeAvailable();
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
         verify(generic, times(2)).execute(any());
     }
 
     @Test
-    void synchronizesOnceNodeBecomesManager() throws Exception {
+    void synchronizesWhileHealthChecksFail() throws Exception {
+        // e.g. a changed JWT signing key, which the health check can't authenticate with until the update
         final OpenSearchGenericClient generic = adminClient(200);
-        when(process.isManagerNode()).thenReturn(false);
 
-        becomeAvailable();
-        verify(generic, never()).execute(any());
-
-        when(process.isManagerNode()).thenReturn(true);
-        becomeAvailable();
+        healthCheck(OpensearchEvent.HEALTH_CHECK_FAILED);
         verify(generic, times(1)).execute(any());
     }
 
     @Test
-    void retriesAfterFailure() throws Exception {
-        final OpenSearchGenericClient generic = adminClient(403);
-        when(process.isManagerNode()).thenReturn(true);
+    void synchronizesOnEveryNode() throws Exception {
+        final OpenSearchGenericClient generic = adminClient(200);
 
-        becomeAvailable();
-        becomeAvailable();
-        verify(generic, times(2)).execute(any());
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
+        verify(generic, times(1)).execute(any());
+        verify(process, never()).isManagerNode();
     }
 
     @Test
-    void ignoresOtherStates() throws Exception {
-        final OpenSearchGenericClient generic = adminClient(200);
-        when(process.isManagerNode()).thenReturn(true);
+    void retriesWithNewClientAfterFailure() throws Exception {
+        final OpenSearchGenericClient generic = adminClient(403);
 
-        sync.transition(OpensearchEvent.PROCESS_STARTED, OpensearchState.PREPARED, OpensearchState.STARTING);
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
+        healthCheck(OpensearchEvent.HEALTH_CHECK_FAILED);
+        verify(generic, times(2)).execute(any());
+        verify(process, times(2)).createAdminClient();
+        verify(client, times(2)).close();
+    }
+
+    @Test
+    void ignoresOtherEvents() throws Exception {
+        final OpenSearchGenericClient generic = adminClient(200);
+
+        sync.trigger(OpensearchEvent.PROCESS_STARTED);
+        sync.trigger(OpensearchEvent.CERTIFICATES_RELOAD);
         verify(generic, never()).execute(any());
     }
 
     @Test
     void doesNothingWithoutSecurity() {
         when(process.createAdminClient()).thenReturn(Optional.empty());
-        when(process.isManagerNode()).thenReturn(true);
 
-        becomeAvailable();
-        becomeAvailable();
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
+        healthCheck(OpensearchEvent.HEALTH_CHECK_OK);
         verify(process, times(1)).createAdminClient();
     }
 
-    @Test
-    void createsAndClosesClientForEachAttempt() throws Exception {
-        adminClient(403);
-        when(process.isManagerNode()).thenReturn(true);
-
-        becomeAvailable();
-        becomeAvailable();
-        verify(process, times(2)).createAdminClient();
-        verify(client, times(2)).close();
-    }
-
-    @Test
-    void doesNotCreateClientOnOtherNodes() {
-        when(process.isManagerNode()).thenReturn(false);
-
-        becomeAvailable();
-        verify(process, never()).createAdminClient();
-    }
-
-    private void becomeAvailable() {
-        sync.transition(OpensearchEvent.HEALTH_CHECK_OK, OpensearchState.AVAILABLE, OpensearchState.AVAILABLE);
+    private void healthCheck(OpensearchEvent result) {
+        sync.trigger(result);
     }
 
     private OpenSearchGenericClient adminClient(int responseStatus) throws IOException {

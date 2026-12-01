@@ -34,9 +34,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
@@ -44,11 +46,15 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * Opensearch reads the security config.yml only once, when the security index is initialized. Later changes of the
  * file (e.g. a new JWT signing key) or a security index taken over from a previous opensearch installation
  * (e.g. with basic auth enabled) would otherwise never be fixed. This tracer overwrites the security configuration
- * in the index with the content of the file, once per opensearch process start, from the cluster manager node.
+ * in the index with the content of the file, once per opensearch process start.
+ * <p>
+ * The update uses only the admin client, authenticated by the transport certificate. It doesn't depend on the JWT
+ * authentication or on the health of the node, which may be exactly what the update is supposed to fix. Every health
+ * check, successful or not, triggers a new attempt until the update succeeds.
  * <p>
  * The whole configuration is replaced, without comparing it to the current state first. The security plugin fills
  * in defaults for everything missing in the file, so a reliable comparison isn't possible. The update causes a
- * security configuration reload on all nodes, which is cheap and happens only once per manager process start.
+ * security configuration reload on all nodes, which is cheap and happens only once per node process start.
  * <p>
  * Only the config.yml is synchronized. Other security configuration types, like roles mapping, are modified at
  * runtime and must not be overwritten.
@@ -59,15 +65,19 @@ public class OpensearchSecurityConfigSync implements StateMachineTracer<Opensear
 
     static final String SECURITY_CONFIG_ENDPOINT = "/_plugins/_security/api/securityconfig/config";
 
+    /**
+     * Failed attempts are expected while opensearch is starting, report them only if they persist.
+     */
+    static final int SILENT_ATTEMPTS = 6;
+
     private final OpensearchProcess process;
     private final JwtSecret jwtSecret;
     private final Configuration configuration;
     private final ObjectMapper objectMapper;
 
-    /**
-     * Reset with each process start, the AVAILABLE state is re-entered with every successful health check.
-     */
+    // both reset with each process start
     private final AtomicBoolean synchronizedProcess = new AtomicBoolean(false);
+    private final AtomicInteger failedAttempts = new AtomicInteger(0);
 
     @Inject
     public OpensearchSecurityConfigSync(OpensearchProcess process, JwtSecret jwtSecret, Configuration configuration, ObjectMapper objectMapper) {
@@ -77,18 +87,22 @@ public class OpensearchSecurityConfigSync implements StateMachineTracer<Opensear
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Health check events are fired periodically for a running process, in every state. Events ignored by the
+     * current state, like a failed health check of a FAILED process, are still delivered here.
+     */
     @Override
     public void trigger(OpensearchEvent trigger) {
+        if ((trigger == OpensearchEvent.HEALTH_CHECK_OK || trigger == OpensearchEvent.HEALTH_CHECK_FAILED) && !synchronizedProcess.get()) {
+            synchronize();
+        }
     }
 
     @Override
     public void transition(OpensearchEvent trigger, OpensearchState source, OpensearchState destination) {
-        if (destination == OpensearchState.STARTING) {
+        if (trigger == OpensearchEvent.PROCESS_STARTED) {
             synchronizedProcess.set(false);
-        }
-        // not a manager now doesn't mean never, the manager may change later or not be elected yet
-        if (destination == OpensearchState.AVAILABLE && !synchronizedProcess.get() && process.isManagerNode()) {
-            synchronize();
+            failedAttempts.set(0);
         }
     }
 
@@ -109,9 +123,12 @@ public class OpensearchSecurityConfigSync implements StateMachineTracer<Opensear
             synchronizedProcess.set(true);
             LOG.info("Opensearch security configuration updated from the configuration file");
         } catch (Exception e) {
-            // The next AVAILABLE health-check reentry retries. Don't rethrow - this shouldn't be treated
-            // as an opensearch process health failure.
-            LOG.error("Failed to update opensearch security configuration, will retry", e);
+            // Don't rethrow - this shouldn't be treated as an opensearch process health failure.
+            if (failedAttempts.incrementAndGet() > SILENT_ATTEMPTS) {
+                LOG.warn("Failed to update opensearch security configuration, will retry", e);
+            } else {
+                LOG.debug("Failed to update opensearch security configuration, will retry", e);
+            }
         }
     }
 
@@ -127,7 +144,9 @@ public class OpensearchSecurityConfigSync implements StateMachineTracer<Opensear
                 .build();
 
         try (Response response = client.sync().generic().execute(request)) {
-            if (response.getStatus() >= 300) {
+            // the config entry always exists, it's created with the security index, so an update returns 200 OK.
+            // Anything else, including a 201 Created, means the request didn't do what we expect.
+            if (response.getStatus() != HttpURLConnection.HTTP_OK) {
                 final String responseBody = response.getBody().map(Body::bodyAsString).orElse("");
                 throw new IllegalStateException(f("Unexpected response status %d: %s", response.getStatus(), responseBody));
             }
