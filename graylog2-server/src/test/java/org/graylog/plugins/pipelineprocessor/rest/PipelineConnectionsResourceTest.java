@@ -20,6 +20,7 @@ import org.apache.shiro.subject.Subject;
 import org.graylog.plugins.pipelineprocessor.db.PipelineDao;
 import org.graylog.plugins.pipelineprocessor.db.PipelineService;
 import org.graylog.plugins.pipelineprocessor.db.PipelineStreamConnectionsService;
+import org.graylog2.database.NotFoundException;
 import org.graylog2.database.entities.DefaultEntityScope;
 import org.graylog2.database.entities.EntityScopeService;
 import org.graylog2.plugin.streams.Stream;
@@ -117,6 +118,24 @@ class PipelineConnectionsResourceTest {
 
         assertThat(visibleConnection.pipelineIds()).doesNotContain(PIPELINE_ID);
         verify(connectionsService).save(visibleConnection);
+    }
+
+    @Test
+    void connectPipelinesCreatesConnectionsWhenNoneExist() throws Exception {
+        givenPipelineExists(VISIBLE_PIPELINE);
+
+        final Stream visibleStream = stream(VISIBLE_STREAM);
+        when(streamService.load(VISIBLE_STREAM)).thenReturn(visibleStream);
+        when(connectionsService.load(VISIBLE_STREAM)).thenThrow(new NotFoundException());
+
+        final PipelineConnections result = resource.connectPipelines(
+                PipelineConnections.create(null, VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE))
+        );
+
+        final ArgumentCaptor<PipelineConnections> savedConnection = ArgumentCaptor.forClass(PipelineConnections.class);
+        verify(connectionsService).save(savedConnection.capture());
+        assertThat(savedConnection.getValue().pipelineIds()).containsExactlyInAnyOrder(VISIBLE_PIPELINE);
+        assertThat(result.pipelineIds()).containsExactlyInAnyOrder(VISIBLE_PIPELINE);
     }
 
     @Test
