@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static java.util.Objects.requireNonNull;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
  * Helpers to apply an input type's configuration defaults to input configurations.
@@ -32,6 +33,29 @@ public final class InputConfigDefaults {
     private static final Logger LOG = LoggerFactory.getLogger(InputConfigDefaults.class);
 
     private InputConfigDefaults() {
+    }
+
+    /**
+     * Applies the input type's defaults for new inputs to the configuration of a new input.
+     * <p>
+     * A failing input type fails the creation of the input.
+     *
+     * @param inputConfig   the configuration of the input's type
+     * @param inputType     the input's type, used in the error message
+     * @param configuration the configuration of the new input, is not modified
+     * @return the configuration to persist
+     * @throws IllegalStateException if the input type fails to apply its defaults
+     * @see MessageInput.Config#withNewInputDefaults(Map)
+     */
+    public static Map<String, Object> withNewInputDefaults(MessageInput.Config inputConfig,
+                                                           String inputType,
+                                                           Map<String, Object> configuration) {
+        try {
+            return requireNonNull(inputConfig.withNewInputDefaults(configuration),
+                    "withNewInputDefaults() must not return null");
+        } catch (RuntimeException e) {
+            throw new IllegalStateException(f("Failed to apply new input defaults for input type <%s>", inputType), e);
+        }
     }
 
     /**

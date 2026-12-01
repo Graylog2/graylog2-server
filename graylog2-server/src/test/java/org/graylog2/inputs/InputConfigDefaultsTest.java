@@ -22,12 +22,41 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class InputConfigDefaultsTest {
     private final MessageInput.Config inputConfig = mock(MessageInput.Config.class);
+
+    @Test
+    void appliesNewInputDefaults() {
+        when(inputConfig.withNewInputDefaults(any())).thenReturn(Map.of("setting", 1, "added", "new-default"));
+
+        assertThat(InputConfigDefaults.withNewInputDefaults(inputConfig, "type", Map.of("setting", 1)))
+                .containsOnly(Map.entry("setting", 1), Map.entry("added", "new-default"));
+    }
+
+    @Test
+    void failsWithInputTypeIfNewInputDefaultsFail() {
+        final IllegalArgumentException cause = new IllegalArgumentException("broken");
+        when(inputConfig.withNewInputDefaults(any())).thenThrow(cause);
+
+        assertThatThrownBy(() -> InputConfigDefaults.withNewInputDefaults(inputConfig, "the-type", Map.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("the-type")
+                .hasCause(cause);
+    }
+
+    @Test
+    void failsWithInputTypeIfNewInputDefaultsReturnNull() {
+        when(inputConfig.withNewInputDefaults(any())).thenReturn(null);
+
+        assertThatThrownBy(() -> InputConfigDefaults.withNewInputDefaults(inputConfig, "the-type", Map.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("the-type");
+    }
 
     @Test
     void returnsGivenConfigurationIfUnchanged() {

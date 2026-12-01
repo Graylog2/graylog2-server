@@ -46,6 +46,7 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +54,7 @@ import static org.mockito.Mockito.when;
 class InputServiceImplConfigDefaultsTest {
     private static final String TYPE_WITH_DEFAULTS = "org.graylog.test.InputWithDefaults";
     private static final String TYPE_WITHOUT_CONFIG = "org.graylog.test.UnknownInput";
+    private static final String BROKEN_TYPE = "org.graylog.test.BrokenInput";
     private static final String NODE_ID = "cd03ee44-b2a7-cafe-babe-0000deadbeef";
     private static final String SETTING = "setting";
 
@@ -66,6 +68,8 @@ class InputServiceImplConfigDefaultsTest {
         when(messageInputFactory.getConfig(TYPE_WITH_DEFAULTS)).thenReturn(Optional.of(
                 new MessageInput.Config(new TransportConfigWithDefaults(), new RawCodec.Config()) {}));
         when(messageInputFactory.getConfig(TYPE_WITHOUT_CONFIG)).thenReturn(Optional.empty());
+        when(messageInputFactory.getConfig(BROKEN_TYPE)).thenReturn(Optional.of(
+                new MessageInput.Config(new BrokenTransportConfig(), new RawCodec.Config()) {}));
 
         inputService = new InputServiceImpl(
                 mongoCollections,
@@ -150,6 +154,42 @@ class InputServiceImplConfigDefaultsTest {
         assertThat(inputService.find(id).getConfiguration()).doesNotContainKey(SETTING);
     }
 
+    @Test
+    void newInputWithBrokenNewInputDefaultsFailsWithInputType() {
+        assertThatThrownBy(() -> inputService.save(newInput(BROKEN_TYPE, Map.of("other", 1))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(BROKEN_TYPE);
+        assertThat(rawCollection.countDocuments()).isZero();
+    }
+
+    @Test
+    void singleInputReadsFailForBrokenInputType() {
+        final String id = insertStoredInput(BROKEN_TYPE);
+
+        assertThatThrownBy(() -> inputService.find(id))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(id)
+                .hasMessageContaining(BROKEN_TYPE);
+        assertThatThrownBy(() -> inputService.findForThisNode(NODE_ID, id)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> inputService.findForThisNodeOrGlobal(NODE_ID, id)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void multipleInputReadsSkipDefaultsForBrokenInputType() {
+        final String brokenId = insertStoredInput(BROKEN_TYPE);
+        final String id = insertStoredInput(TYPE_WITH_DEFAULTS);
+
+        assertThat(inputService.all()).extracting(Input::getId).containsExactlyInAnyOrder(brokenId, id);
+        assertThat(inputService.all()).filteredOn(input -> input.getId().equals(id))
+                .singleElement().satisfies(this::assertStoredDefault);
+        assertThat(inputService.allOfThisNode(NODE_ID)).hasSize(2);
+        assertThat(inputService.allByType(BROKEN_TYPE)).singleElement()
+                .satisfies(input -> assertThat(input.getConfiguration()).isEqualTo(Map.of("other", 1)));
+        assertThat(inputService.findByIds(Set.of(brokenId, id))).hasSize(2);
+        assertThat(inputService.paginated(Filters.empty(), input -> true, SortOrder.ASCENDING, InputImpl.FIELD_TITLE, 1, 10))
+                .hasSize(2);
+    }
+
     private void assertStoredDefault(Input input) {
         assertThat(input.getConfiguration()).containsEntry(SETTING, "stored-default");
     }
@@ -182,6 +222,18 @@ class InputServiceImplConfigDefaultsTest {
                 .setCreatedAt(new DateTime(DateTimeZone.UTC))
                 .setConfiguration(configuration)
                 .build();
+    }
+
+    private static class BrokenTransportConfig implements Transport.Config {
+        @Override
+        public ConfigurationRequest getRequestedConfiguration() {
+            throw new IllegalStateException("broken requested configuration");
+        }
+
+        @Override
+        public Map<String, Object> withNewInputDefaults(Map<String, Object> configuration) {
+            throw new IllegalStateException("broken new input defaults");
+        }
     }
 
     private static class TransportConfigWithDefaults implements Transport.Config {

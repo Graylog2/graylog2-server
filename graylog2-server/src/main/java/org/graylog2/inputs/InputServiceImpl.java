@@ -87,6 +87,7 @@ import static com.mongodb.client.model.Filters.eq;
 import static com.mongodb.client.model.Filters.or;
 import static com.mongodb.client.model.Filters.regex;
 import static org.graylog2.inputs.InputImpl.FIELD_CREATED_AT;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class InputServiceImpl implements InputService {
     private static final Logger LOG = LoggerFactory.getLogger(InputServiceImpl.class);
@@ -304,7 +305,7 @@ public class InputServiceImpl implements InputService {
 
         final InputImpl input = mongoUtils.getById(id)
                 .orElseThrow(() -> new NotFoundException("Couldn't find input " + id));
-        return withStoredInputDefaults(input);
+        return withStoredInputDefaultsOrThrow(input);
     }
 
     @Override
@@ -312,7 +313,7 @@ public class InputServiceImpl implements InputService {
         final Bson forThisNodeOrGlobal = or(eq(MessageInput.FIELD_NODE_ID, nodeId), eq(MessageInput.FIELD_GLOBAL, true));
         final Bson query = and(eq(InputImpl.FIELD_ID, new ObjectId(id)), forThisNodeOrGlobal);
 
-        return withStoredInputDefaults(collection.find(query).first());
+        return withStoredInputDefaultsOrThrow(collection.find(query).first());
     }
 
     @Override
@@ -323,7 +324,7 @@ public class InputServiceImpl implements InputService {
         if (input == null) {
             throw new NotFoundException("Couldn't find input " + id + " on node " + nodeId);
         } else {
-            return withStoredInputDefaults(input);
+            return withStoredInputDefaultsOrThrow(input);
         }
     }
 
@@ -716,9 +717,31 @@ public class InputServiceImpl implements InputService {
             return input;
         }
         final Map<String, Object> newConfig = messageInputFactory.getConfig(input.getType())
-                .map(config -> config.withNewInputDefaults(originalConfig))
+                .map(config -> InputConfigDefaults.withNewInputDefaults(config, input.getType(), originalConfig))
                 .orElse(originalConfig);
         return newConfig == originalConfig ? input : input.toBuilder().setConfiguration(newConfig).build();
+    }
+
+    /**
+     * Prepares the configuration of a persisted input for reads of multiple inputs.
+     * If the input type's configuration is broken, the input is returned unchanged, so that reads of all other
+     * inputs keep working. (e.g., loading extractors and static fields at startup)
+     *
+     * @see #withStoredInputDefaults(InputImpl, boolean)
+     */
+    private InputImpl withStoredInputDefaults(InputImpl input) {
+        return withStoredInputDefaults(input, false);
+    }
+
+    /**
+     * Prepares the configuration of a persisted input for reads of a single input.
+     * If the input type's configuration is broken, the read fails, so that callers never get the raw encrypted
+     * value and salt. (e.g., REST responses and the encrypted value merging when updating an input)
+     *
+     * @see #withStoredInputDefaults(InputImpl, boolean)
+     */
+    private InputImpl withStoredInputDefaultsOrThrow(InputImpl input) {
+        return withStoredInputDefaults(input, true);
     }
 
     /**
@@ -728,7 +751,7 @@ public class InputServiceImpl implements InputService {
      *
      * @see MessageInput.Config#withStoredInputDefaults(Map)
      */
-    private InputImpl withStoredInputDefaults(InputImpl input) {
+    private InputImpl withStoredInputDefaults(InputImpl input, boolean failOnBrokenInputType) {
         if (input == null) {
             return null;
         }
@@ -741,11 +764,14 @@ public class InputServiceImpl implements InputService {
             return input;
         }
 
-        // Don't let a broken input type configuration fail reads of all other inputs.
         final Set<String> encryptedFields;
         try {
             encryptedFields = EncryptedInputConfigs.getEncryptedFields(inputConfig.get());
         } catch (RuntimeException e) {
+            if (failOnBrokenInputType) {
+                throw new IllegalStateException(f("Failed to get encrypted fields of input <%s> of type <%s>",
+                        input.getId(), input.getType()), e);
+            }
             LOG.warn("Failed to get encrypted fields of input <{}> of type <{}>", input.getId(), input.getType(), e);
             return input;
         }
