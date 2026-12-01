@@ -16,21 +16,23 @@
  */
 package org.graylog2.inputs;
 
+import com.swrve.ratelimitedlogger.RateLimitedLog;
 import org.graylog2.plugin.inputs.MessageInput;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
 
 import static java.util.Objects.requireNonNull;
+import static org.graylog2.plugin.utilities.ratelimitedlog.RateLimitedLogFactory.createDefaultRateLimitedLog;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
  * Helpers to apply an input type's configuration defaults to input configurations.
  */
 public final class InputConfigDefaults {
-    private static final Logger LOG = LoggerFactory.getLogger(InputConfigDefaults.class);
+    // Rate limited, because a failing input type fails on every read of each of its inputs. The rate limit applies
+    // per message pattern, so the input type is part of the pattern to log failures of every input type.
+    private static final RateLimitedLog LOG = createDefaultRateLimitedLog(InputConfigDefaults.class);
 
     private InputConfigDefaults() {
     }
@@ -80,7 +82,7 @@ public final class InputConfigDefaults {
             newConfig = requireNonNull(inputConfig.withStoredInputDefaults(configuration),
                     "withStoredInputDefaults() must not return null");
         } catch (RuntimeException e) {
-            LOG.warn("Failed to apply stored input defaults to input <{}> of type <{}>", inputId, inputType, e);
+            LOG.warn(f("Failed to apply stored input defaults to input <{}> of type <%s>", inputType), inputId, e);
             return configuration;
         }
         // Callers (e.g., migrations) modify the returned configuration, so it must be mutable.

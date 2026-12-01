@@ -25,6 +25,7 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.result.UpdateResult;
+import com.swrve.ratelimitedlogger.RateLimitedLog;
 import jakarta.annotation.Nonnull;
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.StringUtils;
@@ -87,10 +88,14 @@ import static com.mongodb.client.model.Filters.eq;
 import static com.mongodb.client.model.Filters.or;
 import static com.mongodb.client.model.Filters.regex;
 import static org.graylog2.inputs.InputImpl.FIELD_CREATED_AT;
+import static org.graylog2.plugin.utilities.ratelimitedlog.RateLimitedLogFactory.createDefaultRateLimitedLog;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class InputServiceImpl implements InputService {
     private static final Logger LOG = LoggerFactory.getLogger(InputServiceImpl.class);
+    // For failures that repeat on every read of an input, so that a broken input type doesn't flood the log.
+    // The rate limit applies per message pattern, so include the input type in the pattern where it is known.
+    private static final RateLimitedLog RATE_LIMITED_LOG = createDefaultRateLimitedLog(InputServiceImpl.class);
     public static final String COLLECTION_NAME = "inputs";
 
     private final ExtractorFactory extractorFactory;
@@ -735,8 +740,11 @@ public class InputServiceImpl implements InputService {
 
     /**
      * Prepares the configuration of a persisted input for reads of a single input.
-     * If the input type's configuration is broken, the read fails, so that callers never get the raw encrypted
-     * value and salt. (e.g., REST responses and the encrypted value merging when updating an input)
+     * If the input type's configuration is broken, the read fails, so that callers don't get the raw encrypted
+     * values and salts of the input. (e.g., REST responses and the encrypted value merging when updating an input)
+     * <p>
+     * A single stored value that can't be converted to an {@link EncryptedValue} doesn't fail the read. It is
+     * logged and returned as stored. (e.g., a plain string that was stored before the field was marked as encrypted)
      *
      * @see #withStoredInputDefaults(InputImpl, boolean)
      */
@@ -772,7 +780,7 @@ public class InputServiceImpl implements InputService {
                 throw new IllegalStateException(f("Failed to get encrypted fields of input <%s> of type <%s>",
                         input.getId(), input.getType()), e);
             }
-            LOG.warn("Failed to get encrypted fields of input <{}> of type <{}>", input.getId(), input.getType(), e);
+            RATE_LIMITED_LOG.warn(f("Failed to get encrypted fields of input <{}> of type <%s>", input.getType()), input.getId(), e);
             return input;
         }
         // Convert encrypted values even if applying the defaults fails, so callers never get the raw encrypted
@@ -798,7 +806,7 @@ public class InputServiceImpl implements InputService {
                     newConfig.put(field, ev);
                     modified = true;
                 } catch (IllegalArgumentException e) {
-                    LOG.warn("Failed to convert field '{}' to EncryptedValue for input '{}': {}", field, inputId, e.getMessage());
+                    RATE_LIMITED_LOG.warn("Failed to convert field '{}' to EncryptedValue for input '{}': {}", field, inputId, e.getMessage());
                 }
             }
         }
