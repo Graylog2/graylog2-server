@@ -58,4 +58,13 @@ class InputConfigDefaultsTest {
         assertThat(InputConfigDefaults.withStoredInputDefaults(inputConfig, "id", "type", configuration))
                 .isSameAs(configuration);
     }
+
+    @Test
+    void returnsGivenConfigurationIfInputTypeReturnsNull() {
+        final Map<String, Object> configuration = Map.of("setting", 1);
+        when(inputConfig.withStoredInputDefaults(any())).thenReturn(null);
+
+        assertThat(InputConfigDefaults.withStoredInputDefaults(inputConfig, "id", "type", configuration))
+                .isSameAs(configuration);
+    }
 }

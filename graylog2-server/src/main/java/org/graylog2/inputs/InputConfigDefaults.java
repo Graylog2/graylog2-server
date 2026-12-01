@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.Map;
 
+import static java.util.Objects.requireNonNull;
+
 /**
  * Helpers to apply an input type's configuration defaults to input configurations.
  */
@@ -51,7 +53,8 @@ public final class InputConfigDefaults {
                                                               Map<String, Object> configuration) {
         final Map<String, Object> newConfig;
         try {
-            newConfig = inputConfig.withStoredInputDefaults(configuration);
+            newConfig = requireNonNull(inputConfig.withStoredInputDefaults(configuration),
+                    "withStoredInputDefaults() must not return null");
         } catch (RuntimeException e) {
             LOG.warn("Failed to apply stored input defaults to input <{}> of type <{}>", inputId, inputType, e);
             return configuration;
