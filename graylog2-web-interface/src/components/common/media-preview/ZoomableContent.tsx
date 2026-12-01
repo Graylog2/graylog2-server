@@ -15,14 +15,21 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import { Button } from 'components/bootstrap';
 import IconButton from 'components/common/IconButton';
 import useElementDimensions from 'hooks/useElementDimensions';
-
-export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4];
+import type { Anchor } from 'components/common/media-preview/zoom';
+import {
+  ZOOM_LEVELS,
+  anchorAt,
+  scrollPositionFor,
+  zoomByWheel,
+  zoomIn,
+  zoomOut,
+} from 'components/common/media-preview/zoom';
 
 const Toolbar = styled.div(
   ({ theme }) => css`
@@ -55,60 +62,99 @@ const Scaled = styled.div`
   transform-origin: 0 0;
 `;
 
-type Center = { x: number; y: number };
-
-const centerOf = (element: HTMLElement): Center => ({
-  x: (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
-  y: (element.scrollTop + element.clientHeight / 2) / element.scrollHeight,
-});
+const KEY_ACTIONS: Record<string, (zoom: number) => number> = {
+  '+': zoomIn,
+  '=': zoomIn,
+  '-': zoomOut,
+  '0': () => ZOOM_LEVELS[0],
+};
 
 type Props = React.PropsWithChildren<{
   onClose: () => void;
 }>;
 
 const ZoomableContent = ({ children = undefined, onClose }: Props) => {
-  const [levelIndex, setLevelIndex] = useState(0);
+  const [zoom, setZoom] = useState(ZOOM_LEVELS[0]);
   const viewportRef = useRef<HTMLDivElement>(null);
   const scaledRef = useRef<HTMLDivElement>(null);
-  const center = useRef<Center>(undefined);
+  const anchor = useRef<Anchor>(undefined);
   const { width, height } = useElementDimensions(scaledRef, 0);
-  const zoom = ZOOM_LEVELS[levelIndex];
 
-  const changeLevel = (nextIndex: number) => {
+  const changeZoom = (next: (current: number) => number, point?: { clientX: number; clientY: number }) => {
     if (viewportRef.current) {
-      center.current = centerOf(viewportRef.current);
+      anchor.current = anchorAt(viewportRef.current, point);
     }
 
-    setLevelIndex(nextIndex);
+    setZoom(next);
   };
 
-  // Zooming keeps the part in the middle of the viewport in place.
+  // Zooming keeps the point under the cursor, or the middle of the viewport, in place.
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
 
-    if (viewport && center.current) {
-      viewport.scrollLeft = center.current.x * viewport.scrollWidth - viewport.clientWidth / 2;
-      viewport.scrollTop = center.current.y * viewport.scrollHeight - viewport.clientHeight / 2;
+    if (viewport && anchor.current) {
+      const { scrollLeft, scrollTop } = scrollPositionFor(viewport, anchor.current);
+      viewport.scrollLeft = scrollLeft;
+      viewport.scrollTop = scrollTop;
     }
   }, [zoom]);
+
+  // Without modifiers, so the browser's own zoom shortcuts keep working.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = KEY_ACTIONS[event.key];
+
+      if (action && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        changeZoom(action);
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Trackpad pinches arrive as wheel events with the ctrl key. React's wheel listener is passive and can't prevent
+  // the browser from zooming the page.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        changeZoom((current) => zoomByWheel(current, event), event);
+      }
+    };
+
+    viewport?.addEventListener('wheel', onWheel, { passive: false });
+
+    return () => viewport?.removeEventListener('wheel', onWheel);
+  }, []);
 
   return (
     <>
       <Toolbar>
         <IconButton
           name="zoom_out"
-          title="Zoom out"
-          disabled={levelIndex === 0}
-          onClick={() => changeLevel(levelIndex - 1)}
+          title="Zoom out (-)"
+          ariaLabel="Zoom out"
+          disabled={zoom === ZOOM_LEVELS[0]}
+          onClick={() => changeZoom(zoomOut)}
         />
-        <Button bsStyle="transparent" bsSize="xs" title="Reset zoom" onClick={() => changeLevel(0)}>
+        <Button
+          bsStyle="transparent"
+          bsSize="xs"
+          title="Reset zoom (0)"
+          aria-label="Reset zoom"
+          onClick={() => changeZoom(KEY_ACTIONS['0'])}>
           {`${Math.round(zoom * 100)}%`}
         </Button>
         <IconButton
           name="zoom_in"
-          title="Zoom in"
-          disabled={levelIndex === ZOOM_LEVELS.length - 1}
-          onClick={() => changeLevel(levelIndex + 1)}
+          title="Zoom in (+)"
+          ariaLabel="Zoom in"
+          disabled={zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
+          onClick={() => changeZoom(zoomIn)}
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>

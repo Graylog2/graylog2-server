@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import { fireEvent, render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import MediaPreview from './MediaPreview';
@@ -37,25 +37,29 @@ describe('MediaPreview', () => {
     await waitFor(() => expect(screen.queryByText('Large chart')).not.toBeInTheDocument());
   });
 
-  it('zooms in up to the largest level and resets the zoom', async () => {
+  it('zooms with the toolbar, the keyboard and ctrl + wheel', async () => {
     render(
-      <MediaPreview title="chart">
-        <span>Chart</span>
+      <MediaPreview title="chart" preview={<span>Large chart</span>}>
+        <span>Small chart</span>
       </MediaPreview>,
     );
 
     await userEvent.click(await screen.findByRole('button', { name: 'Enlarge chart' }));
     const zoomIn = await screen.findByRole('button', { name: 'Zoom in' });
-
     const reset = await screen.findByRole('button', { name: 'Reset zoom' });
 
     await userEvent.click(zoomIn);
     expect(reset).toHaveTextContent('150%');
 
-    await userEvent.click(reset);
+    await userEvent.keyboard('+');
+    expect(reset).toHaveTextContent('200%');
+
+    await userEvent.keyboard('0');
     expect(reset).toHaveTextContent('100%');
 
-    await userEvent.click(zoomIn);
+    fireEvent.wheel(await screen.findByText('Large chart'), { deltaY: -50, ctrlKey: true });
+    expect(reset).toHaveTextContent('165%');
+
     await userEvent.click(zoomIn);
     await userEvent.click(zoomIn);
     await userEvent.click(zoomIn);
