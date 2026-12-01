@@ -21,6 +21,7 @@ import userEvent from '@testing-library/user-event';
 import { asMock } from 'helpers/mocking';
 import Widget from 'views/logic/widgets/Widget';
 import WidgetContext from 'views/components/contexts/WidgetContext';
+import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 import WidgetEditApplyAllChangesProvider from 'views/components/contexts/WidgetEditApplyAllChangesProvider';
 import DisableSubmissionStateProvider from 'views/components/contexts/DisableSubmissionStateProvider';
 import SaveOrCancelButtons from 'views/components/widgets/SaveOrCancelButtons';
@@ -33,7 +34,6 @@ import EmptyStateConfiguration from './EmptyStateConfiguration';
 jest.mock('views/stores/useViewsDispatch');
 
 // The real editor is backed by Ace, which does not expose its document through a textbox in jsdom.
-// The real preview is kept so that markdown rendering is genuinely exercised.
 jest.mock('components/common/MarkdownEditor', () => ({
   ...jest.requireActual('components/common/MarkdownEditor'),
   MarkdownEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
@@ -68,57 +68,87 @@ describe('EmptyStateConfiguration', () => {
   const renderSUT = (w: Widget = widget, onSubmit: OnSubmit = jest.fn(() => Promise.resolve())) =>
     render(tree(w, onSubmit));
 
-  const expand = async () => userEvent.click(await screen.findByRole('button', { name: /empty state configuration/i }));
+  const noTextWidget = widget.withEmptyState(undefined);
+  const addSection = async () => userEvent.click(await screen.findByTitle('Add a Custom Empty State'));
 
   beforeEach(() => {
     jest.clearAllMocks();
     asMock(useViewsDispatch).mockReturnValue(dispatch);
   });
 
-  it('shows the heading and is collapsed by default', async () => {
-    renderSUT();
+  it('is collapsed and offers to add the section when no text is configured', async () => {
+    renderSUT(noTextWidget);
 
-    await screen.findByText('Empty State Configuration');
+    await screen.findByText('Empty State');
+    await screen.findByTitle('Add a Custom Empty State');
 
     expect(screen.queryByLabelText('Empty state markdown')).not.toBeInTheDocument();
   });
 
-  it('shows the current text in the editor', async () => {
+  it('shows the editor after the section was added', async () => {
+    renderSUT(noTextWidget);
+    await addSection();
+
+    expect(await screen.findByLabelText('Empty state markdown')).toHaveValue('');
+    expect(screen.queryByTitle('Add a Custom Empty State')).not.toBeInTheDocument();
+  });
+
+  it('shows the editor with the current text when a text is configured', async () => {
     renderSUT();
-    await expand();
 
     expect(await screen.findByLabelText('Empty state markdown')).toHaveValue('Nothing *here*');
+    expect(screen.queryByTitle('Add a Custom Empty State')).not.toBeInTheDocument();
   });
 
-  it('shows the default message as help text', async () => {
+  it('shows neither help text nor a default message preview', async () => {
     renderSUT();
-    await expand();
 
-    const help = await screen.findByTestId('default-empty-state');
+    await screen.findByLabelText('Empty state markdown');
 
-    expect(help).toHaveTextContent('No data found');
-    expect(help).toHaveTextContent('This widget returned no results for the query and selected time range.');
+    expect(screen.queryByText(/no data found/i)).not.toBeInTheDocument();
   });
 
-  it('renders the default message as markdown preview', async () => {
+  it('collapses and clears the text when the section is removed', async () => {
     renderSUT();
-    await expand();
+    await userEvent.click(await screen.findByTitle('Remove Custom Empty State'));
 
-    const bold = await screen.findByText('No data found');
+    await screen.findByTitle('Add a Custom Empty State');
 
-    expect(bold.tagName).toBe('STRONG');
+    expect(screen.queryByLabelText('Empty state markdown')).not.toBeInTheDocument();
+  });
+
+  it('activates the preview while the editor is open', async () => {
+    const setActive = jest.fn();
+
+    render(
+      <EmptyStatePreviewContext.Provider value={{ active: false, setActive }}>{tree(widget, jest.fn())}</EmptyStatePreviewContext.Provider>,
+    );
+
+    await screen.findByLabelText('Empty state markdown');
+
+    expect(setActive).toHaveBeenLastCalledWith(true);
+  });
+
+  it('does not activate the preview while the section is collapsed', async () => {
+    const setActive = jest.fn();
+
+    render(
+      <EmptyStatePreviewContext.Provider value={{ active: false, setActive }}>{tree(noTextWidget, jest.fn())}</EmptyStatePreviewContext.Provider>,
+    );
+
+    await screen.findByTitle('Add a Custom Empty State');
+
+    expect(setActive).toHaveBeenLastCalledWith(false);
   });
 
   it('shows the number of characters', async () => {
     renderSUT();
-    await expand();
 
     await screen.findByText(`14 / ${EMPTY_STATE_MAX_LENGTH}`);
   });
 
   describe('while typing', () => {
     /* eslint-disable testing-library/prefer-user-event */
-    const expandSync = () => fireEvent.click(screen.getByRole('button', { name: /empty state configuration/i }));
     const editor = () => screen.getByLabelText('Empty state markdown');
     const type = (text: string) => fireEvent.change(editor(), { target: { value: text } });
     const finishDebounce = () =>
@@ -142,7 +172,6 @@ describe('EmptyStateConfiguration', () => {
 
     it('dispatches the final text once after the debounce', () => {
       renderSUT();
-      expandSync();
 
       type('New');
       type('New text');
@@ -158,7 +187,6 @@ describe('EmptyStateConfiguration', () => {
 
     it('keeps whitespace-only text in the editor when the stored empty state is cleared', () => {
       const { rerender } = renderSUT();
-      expandSync();
 
       type('   ');
       finishDebounce();
@@ -173,7 +201,6 @@ describe('EmptyStateConfiguration', () => {
 
     it('takes over the stored text when a different widget is edited', () => {
       const { rerender } = renderSUT();
-      expandSync();
 
       type('Unsaved');
 
@@ -185,7 +212,6 @@ describe('EmptyStateConfiguration', () => {
 
     it('does not dispatch a pending change after the editor is closed', () => {
       const { unmount } = renderSUT();
-      expandSync();
 
       type('Discarded text');
       unmount();
@@ -198,7 +224,6 @@ describe('EmptyStateConfiguration', () => {
     it('applies a pending change when the widget is submitted before the debounce', async () => {
       const onSubmit = jest.fn((_newWidget: Widget, _hasChanges: boolean) => Promise.resolve());
       renderSUT(widget, onSubmit);
-      expandSync();
 
       type('Quick text');
       await submit();
@@ -218,7 +243,6 @@ describe('EmptyStateConfiguration', () => {
     it('does not report changes on submit when the change was already dispatched', async () => {
       const onSubmit = jest.fn((_newWidget: Widget, _hasChanges: boolean) => Promise.resolve());
       renderSUT(widget, onSubmit);
-      expandSync();
 
       type('Dispatched text');
       finishDebounce();
@@ -229,7 +253,6 @@ describe('EmptyStateConfiguration', () => {
 
     it('shows an error and disables submission while the text is too long', () => {
       renderSUT();
-      expandSync();
 
       type('a'.repeat(EMPTY_STATE_MAX_LENGTH));
 
@@ -251,7 +274,6 @@ describe('EmptyStateConfiguration', () => {
 
     it('does not dispatch text which is too long', () => {
       renderSUT();
-      expandSync();
 
       type('a'.repeat(EMPTY_STATE_MAX_LENGTH + 1));
       finishDebounce();

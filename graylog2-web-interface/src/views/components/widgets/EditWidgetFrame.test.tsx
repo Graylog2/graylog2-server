@@ -118,7 +118,9 @@ describe('EditWidgetFrame', () => {
     });
 
     describe('empty state configuration', () => {
-      // `AGGREGATION` defines `isEmptyResult` in the views bindings, `TEXT` does not.
+      // `MESSAGES` defines `isEmptyResult` in the views bindings, `TEXT` does not. The aggregation wizard renders the
+      // section itself.
+      const messagesWidget = widget.toBuilder().type('MESSAGES').build();
       const aggregationWidget = widget.toBuilder().type('AGGREGATION').build();
       const textWidget = widget.toBuilder().type('TEXT').build();
       const enableEmptyStateEditor = () =>
@@ -130,18 +132,27 @@ describe('EditWidgetFrame', () => {
 
       it('is not shown when the feature is off', async () => {
         asMock(useFeature).mockReturnValue(false);
-        renderSUT({}, aggregationWidget);
+        renderSUT({}, messagesWidget);
 
         await screen.findByText(/hello world/i);
 
-        expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
       });
 
       it('is shown when the feature is on and the widget type supports empty states', async () => {
         enableEmptyStateEditor();
+        renderSUT({}, messagesWidget);
+
+        await screen.findByText('Empty State');
+      });
+
+      it('is left to the aggregation wizard for aggregation widgets', async () => {
+        enableEmptyStateEditor();
         renderSUT({}, aggregationWidget);
 
-        await screen.findByText('Empty State Configuration');
+        await screen.findByText(/hello world/i);
+
+        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
       });
 
       it('is not shown for widget types without an empty result check', async () => {
@@ -150,7 +161,7 @@ describe('EditWidgetFrame', () => {
 
         await screen.findByText(/hello world/i);
 
-        expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
       });
 
       it('is not shown for unknown widget types', async () => {
@@ -159,7 +170,7 @@ describe('EditWidgetFrame', () => {
 
         await screen.findByText(/hello world/i);
 
-        expect(screen.queryByText('Empty State Configuration')).not.toBeInTheDocument();
+        expect(screen.queryByText('Empty State')).not.toBeInTheDocument();
       });
     });
 

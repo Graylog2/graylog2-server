@@ -21,6 +21,7 @@ import styled from 'styled-components';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import StickyBottomActions from 'views/components/widgets/StickyBottomActions';
 import SaveOrCancelButtons from 'views/components/widgets/SaveOrCancelButtons';
+import EmptyStateConfigurationSection from 'views/components/widgets/EmptyStateConfigurationSection';
 
 import ElementConfigurationSection from './ElementConfigurationSection';
 import ElementsConfigurationActions from './ElementsConfigurationActions';
@@ -31,6 +32,9 @@ const Container = styled.div`
   position: relative;
   height: 100%;
 `;
+
+// The empty state configuration is shown below the visualization configuration.
+const EMPTY_STATE_AFTER_ELEMENT = 'visualization';
 
 const _sortConfiguredElements = (
   values: WidgetConfigFormValues,
@@ -63,6 +67,7 @@ type Props = {
 
 const ElementsConfiguration = ({ aggregationElementsByKey, config, onConfigChange, onCreate, onCancel }: Props) => {
   const { values, setValues } = useFormikContext<WidgetConfigFormValues>();
+  const sortedElements = _sortConfiguredElements(values, aggregationElementsByKey);
 
   return (
     <Container>
@@ -74,7 +79,7 @@ const ElementsConfiguration = ({ aggregationElementsByKey, config, onConfigChang
           </>
         }>
         <div>
-          {_sortConfiguredElements(values, aggregationElementsByKey).map(([elementKey, elementFormValues]) => {
+          {sortedElements.map(([elementKey, elementFormValues]) => {
             const aggregationElement = aggregationElementsByKey[elementKey];
 
             if (!aggregationElement) {
@@ -87,15 +92,17 @@ const ElementsConfiguration = ({ aggregationElementsByKey, config, onConfigChang
             if (!ConfigurationSection) return null;
 
             return (
-              <ElementConfigurationSection
-                allowCreate={aggregationElement.allowCreate(values)}
-                isEmpty={empty}
-                onCreate={() => onCreate(aggregationElement.key, values, setValues)}
-                elementTitle={aggregationElement.title}
-                sectionTitle={aggregationElement.sectionTitle}
-                key={aggregationElement.key}>
-                <ConfigurationSection config={config} onConfigChange={onConfigChange} />
-              </ElementConfigurationSection>
+              <React.Fragment key={aggregationElement.key}>
+                <ElementConfigurationSection
+                  allowCreate={aggregationElement.allowCreate(values)}
+                  isEmpty={empty}
+                  onCreate={() => onCreate(aggregationElement.key, values, setValues)}
+                  elementTitle={aggregationElement.title}
+                  sectionTitle={aggregationElement.sectionTitle}>
+                  <ConfigurationSection config={config} onConfigChange={onConfigChange} />
+                </ElementConfigurationSection>
+                {aggregationElement.key === EMPTY_STATE_AFTER_ELEMENT && <EmptyStateConfigurationSection />}
+              </React.Fragment>
             );
           })}
         </div>

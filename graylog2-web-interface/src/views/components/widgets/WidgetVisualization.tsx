@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 
 import type { WidgetResults } from 'views/types';
 import { widgetDefinition } from 'views/logic/Widgets';
@@ -25,10 +25,11 @@ import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
 import useWidgetResults from 'views/components/useWidgetResults';
 import FullSizeContainer from 'views/components/aggregationbuilder/FullSizeContainer';
 import type WidgetType from 'views/logic/widgets/Widget';
+import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 
 import LoadingWidget from './LoadingWidget';
 import ErrorWidget from './ErrorWidget';
-import EmptyWidgetState from './EmptyWidgetState';
+import EmptyWidgetState, { Container as PreviewContainer, EmptyStateOverlay } from './EmptyWidgetState';
 
 type Props = {
   id: string;
@@ -55,6 +56,7 @@ const WidgetVisualization = ({
 }: Props) => {
   const VisComponent = useMemo(() => widgetDefinition(widget.type).visualizationComponent, [widget.type]);
   const { error: errors, widgetData: data } = useWidgetResults(id);
+  const { active: emptyStatePreviewActive } = useContext(EmptyStatePreviewContext);
 
   if (errors && errors.length > 0) {
     return <ErrorWidget errors={errors} />;
@@ -69,34 +71,42 @@ const WidgetVisualization = ({
     return <EmptyWidgetState widget={widget} visualization={visualization} />;
   }
 
-  if (data) {
-    const { config, filter } = widget;
+  const content = data ? (
+    <FullSizeContainer>
+      {({ height, width }) => (
+        <VisComponent
+          config={widget.config}
+          data={data as WidgetResults}
+          editing={editing}
+          fields={fields}
+          filter={widget.filter}
+          queryId={queryId}
+          onConfigChange={onWidgetConfigChange}
+          setLoadingState={setLoadingState}
+          title={title}
+          toggleEdit={onToggleEdit}
+          type={widget.type}
+          id={id}
+          height={height}
+          width={width}
+        />
+      )}
+    </FullSizeContainer>
+  ) : (
+    <LoadingWidget visualization={visualization} />
+  );
 
+  // While the empty state editor is open, the text is previewed on top of the widget.
+  if (emptyStatePreviewActive && widget.emptyState?.trim()) {
     return (
-      <FullSizeContainer>
-        {({ height, width }) => (
-          <VisComponent
-            config={config}
-            data={data as WidgetResults}
-            editing={editing}
-            fields={fields}
-            filter={filter}
-            queryId={queryId}
-            onConfigChange={onWidgetConfigChange}
-            setLoadingState={setLoadingState}
-            title={title}
-            toggleEdit={onToggleEdit}
-            type={widget.type}
-            id={id}
-            height={height}
-            width={width}
-          />
-        )}
-      </FullSizeContainer>
+      <PreviewContainer>
+        {content}
+        <EmptyStateOverlay text={widget.emptyState} backdrop />
+      </PreviewContainer>
     );
   }
 
-  return <LoadingWidget visualization={visualization} />;
+  return content;
 };
 
 export default WidgetVisualization;

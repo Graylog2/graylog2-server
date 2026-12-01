@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useContext } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import styled from 'styled-components';
 
 import Spinner from 'components/common/Spinner';
@@ -24,10 +24,9 @@ import QueryEditModeContext from 'views/components/contexts/QueryEditModeContext
 import SaveOrCancelButtons from 'views/components/widgets/SaveOrCancelButtons';
 import WidgetEditApplyAllChangesProvider from 'views/components/contexts/WidgetEditApplyAllChangesProvider';
 import type Widget from 'views/logic/widgets/Widget';
-import IfFeatureEnabled from 'components/features/IfFeatureEnabled';
-import EmptyStateConfiguration from 'views/components/widgets/EmptyStateConfiguration';
-import { EMPTY_STATE_EDITOR_FEATURE } from 'views/logic/widgets/emptyState';
-import { widgetDefinition } from 'views/logic/Widgets';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
+import EmptyStateConfigurationSection from 'views/components/widgets/EmptyStateConfigurationSection';
+import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 
 import WidgetQueryControls from '../WidgetQueryControls';
 import WidgetOverrideElements from '../WidgetOverrideElements';
@@ -69,40 +68,41 @@ const EditWidgetFrame = ({
   containerComponent: ContainerComponent = WidgetOverrideElements,
 }: Props) => {
   const widget = useContext(WidgetContext);
+  const [emptyStatePreviewActive, setEmptyStatePreviewActive] = useState(false);
+  const emptyStatePreview = useMemo(
+    () => ({ active: emptyStatePreviewActive, setActive: setEmptyStatePreviewActive }),
+    [emptyStatePreviewActive],
+  );
 
   if (!widget) {
     return <Spinner text="Loading widget ..." />;
   }
 
-  // Only widget types which can detect an empty result ever show the empty state.
-  const supportsEmptyState = !!widgetDefinition(widget.type).isEmptyResult;
-
   return (
     <WidgetEditApplyAllChangesProvider widget={widget} onSubmit={onSubmit}>
-      <DisableSubmissionStateProvider>
-        <Container>
-          {showQueryControls && !widget.returnsAllRecords && (
-            <QueryControls>
-              <QueryEditModeContext.Provider value="widget">
-                <WidgetQueryControls />
-              </QueryEditModeContext.Provider>
-            </QueryControls>
-          )}
-          {supportsEmptyState && (
-            <IfFeatureEnabled name={EMPTY_STATE_EDITOR_FEATURE}>
-              <EmptyStateConfiguration />
-            </IfFeatureEnabled>
-          )}
-          <Visualization role="presentation">
-            <ContainerComponent>{children}</ContainerComponent>
-          </Visualization>
-          {displaySubmitActions && (
-            <div>
-              <SaveOrCancelButtons onCancel={onCancel} />
-            </div>
-          )}
-        </Container>
-      </DisableSubmissionStateProvider>
+      <EmptyStatePreviewContext.Provider value={emptyStatePreview}>
+        <DisableSubmissionStateProvider>
+          <Container>
+            {showQueryControls && !widget.returnsAllRecords && (
+              <QueryControls>
+                <QueryEditModeContext.Provider value="widget">
+                  <WidgetQueryControls />
+                </QueryEditModeContext.Provider>
+              </QueryControls>
+            )}
+            {/* The aggregation wizard shows the section itself, below the visualization configuration. */}
+            {widget.type !== AggregationWidget.type && <EmptyStateConfigurationSection />}
+            <Visualization role="presentation">
+              <ContainerComponent>{children}</ContainerComponent>
+            </Visualization>
+            {displaySubmitActions && (
+              <div>
+                <SaveOrCancelButtons onCancel={onCancel} />
+              </div>
+            )}
+          </Container>
+        </DisableSubmissionStateProvider>
+      </EmptyStatePreviewContext.Provider>
     </WidgetEditApplyAllChangesProvider>
   );
 };
