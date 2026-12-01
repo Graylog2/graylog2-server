@@ -20,7 +20,7 @@ import styled, { createGlobalStyle, css, useTheme } from 'styled-components';
 import DOMPurify from 'dompurify';
 
 import Spinner from 'components/common/Spinner';
-import MediaPreview from 'components/common/MediaPreview';
+import MediaPreview, { PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from 'components/common/MediaPreview';
 import { COLOR_SCHEME_DARK } from 'theme/sawmill';
 import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
 
@@ -44,10 +44,10 @@ const MAX_PREVIEW_SCALE = 2;
 const EnlargedDiagram = styled.div<{ $naturalWidth: number | undefined }>(
   ({ $naturalWidth }) => css`
     svg {
-      width: ${$naturalWidth ? `min(80vw, ${$naturalWidth * MAX_PREVIEW_SCALE}px)` : '80vw'};
+      width: ${$naturalWidth ? `min(${PREVIEW_MAX_WIDTH}, ${$naturalWidth * MAX_PREVIEW_SCALE}px)` : PREVIEW_MAX_WIDTH};
       max-width: none !important;
       height: auto;
-      max-height: 80vh;
+      max-height: ${PREVIEW_MAX_HEIGHT};
     }
   `,
 );

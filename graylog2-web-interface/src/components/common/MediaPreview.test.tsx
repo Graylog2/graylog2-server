@@ -37,6 +37,33 @@ describe('MediaPreview', () => {
     await waitFor(() => expect(screen.queryByText('Large chart')).not.toBeInTheDocument());
   });
 
+  it('zooms in up to the largest level and resets the zoom', async () => {
+    render(
+      <MediaPreview title="chart">
+        <span>Chart</span>
+      </MediaPreview>,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Enlarge chart' }));
+    const zoomIn = await screen.findByRole('button', { name: 'Zoom in' });
+
+    const reset = await screen.findByRole('button', { name: 'Reset zoom' });
+
+    await userEvent.click(zoomIn);
+    expect(reset).toHaveTextContent('150%');
+
+    await userEvent.click(reset);
+    expect(reset).toHaveTextContent('100%');
+
+    await userEvent.click(zoomIn);
+    await userEvent.click(zoomIn);
+    await userEvent.click(zoomIn);
+    await userEvent.click(zoomIn);
+
+    expect(reset).toHaveTextContent('400%');
+    expect(zoomIn).toBeDisabled();
+  });
+
   it('closes the overlay with its close button', async () => {
     render(
       <MediaPreview title="chart">

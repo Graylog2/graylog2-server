@@ -19,8 +19,8 @@ import styled, { css } from 'styled-components';
 
 import Modal from 'components/bootstrap/Modal';
 import Icon from 'components/common/Icon';
-import IconButton from 'components/common/IconButton';
 import Portal from 'components/common/Portal';
+import ZoomableContent from 'components/common/media-preview/ZoomableContent';
 import useDisclosure from 'util/hooks/useDisclosure';
 
 const EnlargeIcon = styled(Icon)(
@@ -54,20 +54,9 @@ const Trigger = styled.button`
   }
 `;
 
-const CloseButton = styled(IconButton)(
-  ({ theme }) => css`
-    position: absolute;
-    top: ${theme.spacings.xs};
-    right: ${theme.spacings.xs};
-  `,
-);
-
-const PreviewContent = styled.div(
-  ({ theme }) => css`
-    padding: ${theme.spacings.xl};
-    text-align: center;
-  `,
-);
+// The largest size previews take before zooming, leaving room for the overlay's toolbar and padding.
+export const PREVIEW_MAX_WIDTH = '80vw';
+export const PREVIEW_MAX_HEIGHT = '70vh';
 
 type Props = React.PropsWithChildren<{
   title: string;
@@ -88,8 +77,7 @@ const MediaPreview = ({ children = undefined, title, preview = undefined, classN
       {/* Mantine skips its own portal in tests, which would put the overlay into e.g. a Markdown paragraph. */}
       <Portal>
         <Modal show={opened} onHide={close} rootProps={{ size: 'auto', centered: true }}>
-          <CloseButton name="close" title="Close preview" onClick={close} />
-          <PreviewContent>{preview ?? children}</PreviewContent>
+          <ZoomableContent onClose={close}>{preview ?? children}</ZoomableContent>
         </Modal>
       </Portal>
     </>

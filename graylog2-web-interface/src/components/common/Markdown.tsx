@@ -31,7 +31,7 @@ import Routes from 'routing/Routes';
 import MarkdownLink from 'components/common/markdown/MarkdownLink';
 import Table from 'components/bootstrap/Table';
 import MermaidDiagram from 'components/common/markdown/MermaidDiagram';
-import MediaPreview from 'components/common/MediaPreview';
+import MediaPreview, { PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from 'components/common/MediaPreview';
 import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
 
 type Props = {
@@ -161,8 +161,8 @@ const imageWarningTransformer: Transformer = (domNode) => {
 };
 
 const EnlargedImage = styled.img`
-  max-width: 80vw;
-  max-height: 80vh;
+  max-width: ${PREVIEW_MAX_WIDTH};
+  max-height: ${PREVIEW_MAX_HEIGHT};
 `;
 
 // Images in links keep navigating on click.

@@ -42,7 +42,7 @@ const meta = {
       description: {
         component: [
           'Shows images and diagrams that are displayed small, e.g. in a sidebar, enlarged in an overlay on click.',
-          'It closes with Escape, a click on the backdrop or the close button.',
+          'It closes with Escape, a click on the backdrop or the close button. Its toolbar zooms up to 400%.',
           '',
           '- `title` names the content for screen readers ("Enlarge {title}").',
           '- `preview` replaces the content in the overlay, e.g. to give a diagram a larger size.',
