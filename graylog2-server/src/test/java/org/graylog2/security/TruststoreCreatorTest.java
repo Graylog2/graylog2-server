@@ -386,6 +386,28 @@ public class TruststoreCreatorTest {
         assertThat(withIssuers.getCertificateAlias(unrelatedCa.certificate())).isNull();
     }
 
+    @Test
+    void testIssuersAddedRecursively() throws Exception {
+        final KeyPair root = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("root").isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair upperIntermediate = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("upper-intermediate", root).isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair lowerIntermediate = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("lower-intermediate", upperIntermediate).isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair node = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("node", lowerIntermediate).isCA(false).validity(Duration.ofDays(100)));
+        final KeyPair unrelatedCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("unrelated").isCA(true).validity(Duration.ofDays(100)));
+
+        final KeyStore candidates = KeyStore.getInstance(CertConstants.PKCS12);
+        candidates.load(null, null);
+        candidates.setCertificateEntry("root", root.certificate());
+        candidates.setCertificateEntry("upper-intermediate", upperIntermediate.certificate());
+        candidates.setCertificateEntry("unrelated", unrelatedCa.certificate());
+
+        final KeyStore nodeKeystore = createInMemoryKeystore(node, lowerIntermediate).loadKeystore();
+        final KeyStore truststore = TruststoreCreator.newEmpty().addCertificates(nodeKeystore).addIssuersFrom(candidates).getTruststore();
+
+        assertThat(truststore.getCertificateAlias(upperIntermediate.certificate())).isNotNull();
+        assertThat(truststore.getCertificateAlias(root.certificate())).isNotNull();
+        assertThat(truststore.getCertificateAlias(unrelatedCa.certificate())).isNull();
+    }
+
     @SuppressWarnings("deprecation")
     @Nonnull
     private static InMemoryKeystoreInformation createInMemoryKeystore(KeyPair nodeKeys, KeyPair intermediate) throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {

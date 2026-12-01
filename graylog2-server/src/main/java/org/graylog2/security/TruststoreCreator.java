@@ -159,15 +159,23 @@ public class TruststoreCreator {
      * Adds the certificates of the given candidates that issued a certificate already present in this truststore,
      * typically the root CA of a certificate chain that doesn't include its root. Certificates of other nodes may be
      * issued by other intermediate CAs of the same root, so trusting only the own chain isn't enough.
+     * Issuers are added recursively, up to the root, as long as the candidates contain them.
      * Other certificates of the candidates are not added.
      */
     public TruststoreCreator addIssuersFrom(KeyStore candidates) throws KeyStoreException {
-        final List<X509Certificate> present = x509Certificates(truststore);
-        final List<X509Certificate> issuers = x509Certificates(candidates).stream()
-                .filter(candidate -> present.stream().anyMatch(cert -> isIssuedBy(cert, candidate)))
-                .toList();
-        issuers.forEach(issuer -> LOG.info("Adding issuer {} to the truststore", issuer.getSubjectX500Principal().getName()));
-        return addCertificates(issuers);
+        final List<X509Certificate> remaining = x509Certificates(candidates);
+        List<X509Certificate> issuers;
+        do {
+            final List<X509Certificate> present = x509Certificates(truststore);
+            issuers = remaining.stream()
+                    .filter(candidate -> !present.contains(candidate))
+                    .filter(candidate -> present.stream().anyMatch(cert -> isIssuedBy(cert, candidate)))
+                    .toList();
+            issuers.forEach(issuer -> LOG.info("Adding issuer {} to the truststore", issuer.getSubjectX500Principal().getName()));
+            addCertificates(issuers);
+            remaining.removeAll(issuers);
+        } while (!issuers.isEmpty());
+        return this;
     }
 
     private static List<X509Certificate> x509Certificates(KeyStore keystore) throws KeyStoreException {
