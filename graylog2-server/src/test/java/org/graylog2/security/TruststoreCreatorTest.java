@@ -357,6 +357,35 @@ public class TruststoreCreatorTest {
     }
 
 
+    @Test
+    void testIssuersOfSiblingIntermediates() throws Exception {
+        final KeyPair root = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("root").isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair intermediateA = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate-a", root).isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair intermediateB = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate-b", root).isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair nodeA = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("node-a", intermediateA).isCA(false).validity(Duration.ofDays(100)));
+        final KeyPair nodeB = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("node-b", intermediateB).isCA(false).validity(Duration.ofDays(100)));
+        final KeyPair unrelatedCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("unrelated").isCA(true).validity(Duration.ofDays(100)));
+
+        // e.g. the JVM truststore, containing the root and other CAs
+        final KeyStore candidates = KeyStore.getInstance(CertConstants.PKCS12);
+        candidates.load(null, null);
+        candidates.setCertificateEntry("root", root.certificate());
+        candidates.setCertificateEntry("unrelated", unrelatedCa.certificate());
+
+        // node A's chain doesn't contain the root
+        final KeyStore nodeAKeystore = createInMemoryKeystore(nodeA, intermediateA).loadKeystore();
+        final X509Certificate[] nodeBChain = {nodeB.certificate(), intermediateB.certificate()};
+
+        final KeyStore ownChainOnly = TruststoreCreator.newEmpty().addCertificates(nodeAKeystore).getTruststore();
+        Assertions.assertThatThrownBy(() -> createTrustManager(ownChainOnly).checkClientTrusted(nodeBChain, "RSA"))
+                .isInstanceOf(CertificateException.class);
+
+        final KeyStore withIssuers = TruststoreCreator.newEmpty().addCertificates(nodeAKeystore).addIssuersFrom(candidates).getTruststore();
+        Assertions.assertThatNoException().isThrownBy(() -> createTrustManager(withIssuers).checkClientTrusted(nodeBChain, "RSA"));
+        assertThat(withIssuers.getCertificateAlias(root.certificate())).isNotNull();
+        assertThat(withIssuers.getCertificateAlias(unrelatedCa.certificate())).isNull();
+    }
+
     @SuppressWarnings("deprecation")
     @Nonnull
     private static InMemoryKeystoreInformation createInMemoryKeystore(KeyPair nodeKeys, KeyPair intermediate) throws KeyStoreException, IOException, NoSuchAlgorithmException, CertificateException {

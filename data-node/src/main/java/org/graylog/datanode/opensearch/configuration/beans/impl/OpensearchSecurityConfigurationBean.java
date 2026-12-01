@@ -38,6 +38,7 @@ import org.graylog.security.certutil.csr.KeystoreInformation;
 import org.graylog2.indexer.security.IndexerAdminCertConstants;
 import org.graylog2.security.JwtSecret;
 import org.graylog2.security.TruststoreCreator;
+import org.graylog2.security.TruststoreUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -85,7 +86,7 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
     /**
      * Truststore of the opensearch security plugin, used to verify certificates of connections on the transport
      * and HTTP layers. It contains only what's needed to verify datanode and Graylog certificates: the chains
-     * of the configured node certificates and the Graylog CA.
+     * of the configured node certificates, their root CAs and the Graylog CA.
      */
     private static final Path TLS_TRUSTSTORE_FILE = Path.of("datanode-tls-truststore.p12");
 
@@ -127,6 +128,12 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
                 // only the chain of the key opensearch actually uses (configured alias or the first private key)
                 tlsTruststoreCreator.addCertificates(c.getHttpKeystore().get(), c.getHttpKeyAlias());
                 tlsTruststoreCreator.addCertificates(c.getTransportKeystore().get(), c.getTransportKeyAlias());
+                // Chains often don't include their root CA. Other nodes may use other intermediate CAs of the same
+                // root, so the root has to be trusted too. It's taken from the JVM truststore, nothing else from there.
+                final Optional<KeyStore> jvmTruststore = TruststoreUtils.loadJvmTruststore();
+                if (jvmTruststore.isPresent()) {
+                    tlsTruststoreCreator.addIssuersFrom(jvmTruststore.get());
+                }
                 // Graylog server authenticates some requests (e.g. outdated indices check) with a short-lived client
                 // certificate signed by the Graylog CA. User-provided certificates don't have the Graylog CA
                 // in their chain, without it opensearch would reject the client certificate with 401.

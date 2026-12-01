@@ -36,6 +36,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.CertificateExpiredException;
 import java.security.cert.CertificateNotYetValidException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -152,6 +153,46 @@ public class TruststoreCreator {
             }
         }
         return this;
+    }
+
+    /**
+     * Adds the certificates of the given candidates that issued a certificate already present in this truststore,
+     * typically the root CA of a certificate chain that doesn't include its root. Certificates of other nodes may be
+     * issued by other intermediate CAs of the same root, so trusting only the own chain isn't enough.
+     * Other certificates of the candidates are not added.
+     */
+    public TruststoreCreator addIssuersFrom(KeyStore candidates) throws KeyStoreException {
+        final List<X509Certificate> present = x509Certificates(truststore);
+        final List<X509Certificate> issuers = x509Certificates(candidates).stream()
+                .filter(candidate -> present.stream().anyMatch(cert -> isIssuedBy(cert, candidate)))
+                .toList();
+        issuers.forEach(issuer -> LOG.info("Adding issuer {} to the truststore", issuer.getSubjectX500Principal().getName()));
+        return addCertificates(issuers);
+    }
+
+    private static List<X509Certificate> x509Certificates(KeyStore keystore) throws KeyStoreException {
+        final List<X509Certificate> certificates = new ArrayList<>();
+        for (String alias : Collections.list(keystore.aliases())) {
+            if (keystore.getCertificate(alias) instanceof X509Certificate certificate) {
+                certificates.add(certificate);
+            }
+        }
+        return certificates;
+    }
+
+    private static boolean isIssuedBy(X509Certificate certificate, X509Certificate issuer) {
+        if (certificate.getSubjectX500Principal().equals(certificate.getIssuerX500Principal())) {
+            return false; // self-signed, nothing to add
+        }
+        if (!certificate.getIssuerX500Principal().equals(issuer.getSubjectX500Principal())) {
+            return false;
+        }
+        try {
+            certificate.verify(issuer.getPublicKey());
+            return true;
+        } catch (GeneralSecurityException e) {
+            return false;
+        }
     }
 
     private static Optional<String> selectPrivateKeyAlias(KeyStore keystore, List<String> aliases, @Nullable String keyAlias) throws KeyStoreException {
