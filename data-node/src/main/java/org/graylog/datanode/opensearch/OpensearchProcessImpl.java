@@ -84,6 +84,7 @@ import java.util.Queue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
@@ -100,7 +101,7 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private Optional<OfficialOpensearchClient> openSearchClient = Optional.empty();
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    private Optional<OfficialOpensearchClient> adminClient = Optional.empty();
+    private Optional<Supplier<OfficialOpensearchClient>> adminClientFactory = Optional.empty();
     private ClusterAdapterOS clusterAdapter;
 
     private final OpensearchStateMachine processState;
@@ -174,8 +175,8 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
     }
 
     @Override
-    public Optional<OfficialOpensearchClient> adminClient() {
-        return adminClient;
+    public Optional<OfficialOpensearchClient> createAdminClient() {
+        return adminClientFactory.map(Supplier::get);
     }
 
     public OpensearchInfo processInfo() {
@@ -405,10 +406,11 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
         );
         this.openSearchClient = Optional.of(provider.get());
         this.clusterAdapter = new ClusterAdapterOS(openSearchClient.get(), Duration.seconds(CLUSTER_REQUEST_TIMEOUT));
-        this.adminClient = config.certificates().map(certificates -> createAdminClient(provider, host, certificates, aggregatedTrustManager));
+        // created on demand, so the client always uses the current certificate, even after a renewal
+        this.adminClientFactory = config.certificates().map(certificates -> () -> buildAdminClient(provider, host, certificates, aggregatedTrustManager));
     }
 
-    private OfficialOpensearchClient createAdminClient(OfficialOpensearchClientProvider provider, URI host, OpensearchCertificates certificates, X509TrustManager trustManager) {
+    private OfficialOpensearchClient buildAdminClient(OfficialOpensearchClientProvider provider, URI host, OpensearchCertificates certificates, X509TrustManager trustManager) {
         try {
             final SSLContext sslContext = certificates.createTransportClientSslContext(trustManager);
             final OpenSearchTransport transport = provider.buildTransport(List.of(host), TransportConfig.clientCertAuth(sslContext));
@@ -440,7 +442,6 @@ public class OpensearchProcessImpl implements OpensearchProcess, ProcessListener
 
     private void stopClient() {
         openSearchClient().ifPresent(OfficialOpensearchClient::close);
-        adminClient().ifPresent(OfficialOpensearchClient::close);
     }
 
     private void stopProcess() {

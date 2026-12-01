@@ -57,6 +57,7 @@ class OpensearchSecurityConfigSyncTest {
 
     private OpensearchProcess process;
     private OpensearchSecurityConfigSync sync;
+    private OfficialOpensearchClient client;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -94,11 +95,10 @@ class OpensearchSecurityConfigSyncTest {
         becomeAvailable();
         verify(generic, times(1)).execute(any());
 
-        // a restarted process comes with a new admin client
-        final OpenSearchGenericClient restarted = adminClient(200);
+        sync.transition(OpensearchEvent.PROCESS_STARTED, OpensearchState.AVAILABLE, OpensearchState.STARTING);
         becomeAvailable();
         becomeAvailable();
-        verify(restarted, times(1)).execute(any());
+        verify(generic, times(2)).execute(any());
     }
 
     @Test
@@ -135,10 +135,31 @@ class OpensearchSecurityConfigSyncTest {
 
     @Test
     void doesNothingWithoutSecurity() {
-        when(process.adminClient()).thenReturn(Optional.empty());
+        when(process.createAdminClient()).thenReturn(Optional.empty());
+        when(process.isManagerNode()).thenReturn(true);
 
         becomeAvailable();
-        verify(process, never()).isManagerNode();
+        becomeAvailable();
+        verify(process, times(1)).createAdminClient();
+    }
+
+    @Test
+    void createsAndClosesClientForEachAttempt() throws Exception {
+        adminClient(403);
+        when(process.isManagerNode()).thenReturn(true);
+
+        becomeAvailable();
+        becomeAvailable();
+        verify(process, times(2)).createAdminClient();
+        verify(client, times(2)).close();
+    }
+
+    @Test
+    void doesNotCreateClientOnOtherNodes() {
+        when(process.isManagerNode()).thenReturn(false);
+
+        becomeAvailable();
+        verify(process, never()).createAdminClient();
     }
 
     private void becomeAvailable() {
@@ -153,9 +174,9 @@ class OpensearchSecurityConfigSyncTest {
         when(generic.execute(any())).thenReturn(response);
         final OpenSearchClient sync = mock(OpenSearchClient.class);
         when(sync.generic()).thenReturn(generic);
-        final OfficialOpensearchClient client = mock(OfficialOpensearchClient.class);
+        client = mock(OfficialOpensearchClient.class);
         when(client.sync()).thenReturn(sync);
-        when(process.adminClient()).thenReturn(Optional.of(client));
+        when(process.createAdminClient()).thenReturn(Optional.of(client));
         return generic;
     }
 }

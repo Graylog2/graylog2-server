@@ -35,7 +35,8 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
@@ -64,10 +65,9 @@ public class OpensearchSecurityConfigSync implements StateMachineTracer<Opensear
     private final ObjectMapper objectMapper;
 
     /**
-     * The admin client is created anew with each process start, which makes it a good marker of whether the
-     * current process has been synchronized already.
+     * Reset with each process start, the AVAILABLE state is re-entered with every successful health check.
      */
-    private final AtomicReference<OfficialOpensearchClient> synchronizedClient = new AtomicReference<>();
+    private final AtomicBoolean synchronizedProcess = new AtomicBoolean(false);
 
     @Inject
     public OpensearchSecurityConfigSync(OpensearchProcess process, JwtSecret jwtSecret, Configuration configuration, ObjectMapper objectMapper) {
@@ -83,21 +83,30 @@ public class OpensearchSecurityConfigSync implements StateMachineTracer<Opensear
 
     @Override
     public void transition(OpensearchEvent trigger, OpensearchState source, OpensearchState destination) {
-        if (destination != OpensearchState.AVAILABLE) {
-            return;
+        if (destination == OpensearchState.STARTING) {
+            synchronizedProcess.set(false);
         }
-        // no admin client means that opensearch runs without security, there is nothing to synchronize
-        process.adminClient()
-                .filter(client -> synchronizedClient.get() != client)
-                // not a manager now doesn't mean never, the manager may change later or not be elected yet
-                .filter(client -> process.isManagerNode())
-                .ifPresent(this::synchronize);
+        // not a manager now doesn't mean never, the manager may change later or not be elected yet
+        if (destination == OpensearchState.AVAILABLE && !synchronizedProcess.get() && process.isManagerNode()) {
+            synchronize();
+        }
     }
 
-    private void synchronize(OfficialOpensearchClient client) {
+    private void synchronize() {
         try {
-            updateSecurityConfig(client);
-            synchronizedClient.set(client);
+            final Optional<OfficialOpensearchClient> adminClient = process.createAdminClient();
+            if (adminClient.isEmpty()) {
+                // opensearch runs without security, there is nothing to synchronize
+                synchronizedProcess.set(true);
+                return;
+            }
+            final OfficialOpensearchClient client = adminClient.get();
+            try {
+                updateSecurityConfig(client);
+            } finally {
+                client.close();
+            }
+            synchronizedProcess.set(true);
             LOG.info("Opensearch security configuration updated from the configuration file");
         } catch (Exception e) {
             // The next AVAILABLE health-check reentry retries. Don't rethrow - this shouldn't be treated
