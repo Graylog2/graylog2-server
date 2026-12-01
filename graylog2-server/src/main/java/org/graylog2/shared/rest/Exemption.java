@@ -22,7 +22,8 @@ package org.graylog2.shared.rest;
 public enum Exemption {
     /**
      * The method is reachable without a session, for example login, single sign-on configuration or the load
-     * balancer status. Neither the method nor its class has {@code @RequiresAuthentication}.
+     * balancer status. Neither the method nor its class has {@code @RequiresAuthentication}, or the method has
+     * {@code @RequiresGuest}, which turns off the authentication of its class.
      */
     UNAUTHENTICATED,
 

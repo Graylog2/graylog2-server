@@ -16,7 +16,6 @@
  */
 package org.graylog2.shared.rest;
 
-import org.apache.shiro.authz.annotation.RequiresGuest;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.glassfish.jersey.server.model.Resource;
 import org.glassfish.jersey.server.model.ResourceMethod;
@@ -36,11 +35,14 @@ import static org.graylog2.shared.utilities.StringUtils.f;
 /**
  * Lists the permission declaration of every endpoint in a set of Jersey {@link Resource} models.
  * <p>
- * A declaration is one of {@link RequiresPermissions}, {@link RequiresGuest}, {@link InlinePermissionCheck},
- * {@link DelegatedPermissionCheck}, {@link ProxiedPermissionCheck} and {@link NoPermissionCheckRequired}. An endpoint
- * without any of them is undeclared. Like {@code ShiroSecurityBinding}, a {@link RequiresPermissions} on the resource
- * class counts for every method of the class, and {@link RequiresGuest} counts only on the method. If both the class
- * and the method have {@link RequiresPermissions}, both are listed, but Shiro checks only the one on the class.
+ * A declaration is one of {@link RequiresPermissions}, {@link InlinePermissionCheck}, {@link DelegatedPermissionCheck},
+ * {@link ProxiedPermissionCheck} and {@link NoPermissionCheckRequired}. An endpoint without any of them is undeclared.
+ * Like {@code ShiroSecurityBinding}, a {@link RequiresPermissions} on the resource class counts for every method of the
+ * class. If both the class and the method have {@link RequiresPermissions}, both are listed, but Shiro checks only the
+ * one on the class.
+ * <p>
+ * {@code @RequiresGuest} is not a declaration. It only turns off authentication and does not say why the method needs
+ * no permission. Such a method needs {@link NoPermissionCheckRequired} with {@link Exemption#UNAUTHENTICATED}.
  * <p>
  * Pass the models of the resource classes that the server registers. Annotations are read from the handler class of
  * the model, so a model built from an interface or abstract class misses the annotations of its implementations.
@@ -92,9 +94,8 @@ public final class PermissionCoverage {
         if (classPermissions != null) {
             declarations.add(new Declaration(classPermissions, true));
         }
-        for (final Class<? extends Annotation> type : List.of(RequiresPermissions.class, RequiresGuest.class,
-                InlinePermissionCheck.class, DelegatedPermissionCheck.class, ProxiedPermissionCheck.class,
-                NoPermissionCheckRequired.class)) {
+        for (final Class<? extends Annotation> type : List.of(RequiresPermissions.class, InlinePermissionCheck.class,
+                DelegatedPermissionCheck.class, ProxiedPermissionCheck.class, NoPermissionCheckRequired.class)) {
             final Annotation annotation = method.getAnnotation(type);
             if (annotation != null) {
                 declarations.add(new Declaration(annotation, false));

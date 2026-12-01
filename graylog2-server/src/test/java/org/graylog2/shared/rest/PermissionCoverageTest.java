@@ -22,6 +22,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.apache.shiro.authz.annotation.RequiresGuest;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.assertj.core.groups.Tuple;
@@ -48,7 +49,6 @@ class PermissionCoverageTest {
                 .extracting(Endpoint::httpMethod, Endpoint::path, Endpoint::javaMethod)
                 .containsExactly(
                         row("GET", "/fixture/declared/delegated", DeclaredFixture.class, "delegated"),
-                        row("GET", "/fixture/declared/guest", DeclaredFixture.class, "guest"),
                         row("GET", "/fixture/declared/inline", DeclaredFixture.class, "inline"),
                         row("GET", "/fixture/declared/none", DeclaredFixture.class, "none"),
                         row("GET", "/fixture/declared/proxied", DeclaredFixture.class, "proxied"),
@@ -61,7 +61,6 @@ class PermissionCoverageTest {
         final List<Endpoint> endpoints = endpointsOf(DeclaredFixture.class);
 
         assertThat(declarationTypes(endpoint(endpoints, "shiro"))).containsExactly(RequiresPermissions.class);
-        assertThat(declarationTypes(endpoint(endpoints, "guest"))).containsExactly(RequiresGuest.class);
         assertThat(declarationTypes(endpoint(endpoints, "inline"))).containsExactly(InlinePermissionCheck.class);
         assertThat(declarationTypes(endpoint(endpoints, "delegated"))).containsExactly(DelegatedPermissionCheck.class);
         assertThat(declarationTypes(endpoint(endpoints, "proxied"))).containsExactly(ProxiedPermissionCheck.class);
@@ -99,10 +98,12 @@ class PermissionCoverageTest {
     }
 
     @Test
-    void ignoresClassLevelRequiresGuest() {
-        final List<Endpoint> endpoints = endpointsOf(ClassGuestFixture.class);
+    void doesNotCountRequiresGuestAsADeclaration() {
+        final List<Endpoint> endpoints = endpointsOf(GuestFixture.class);
 
-        assertThat(endpoints).singleElement().satisfies(endpoint -> assertThat(endpoint.isDeclared()).isFalse());
+        assertThat(endpoint(endpoints, "guest").isDeclared()).isFalse();
+        assertThat(endpoint(endpoints, "guest").declarationSummary()).isEqualTo("none");
+        assertThat(declarationTypes(endpoint(endpoints, "exempt"))).containsExactly(NoPermissionCheckRequired.class);
     }
 
     @Test
@@ -123,9 +124,10 @@ class PermissionCoverageTest {
     @Test
     void sortsRowsAcrossResources() {
         final List<Endpoint> endpoints = PermissionCoverage.endpoints(List.of(
-                Resource.from(LocatorFixture.class), Resource.from(ClassGuestFixture.class)));
+                Resource.from(LocatorFixture.class), Resource.from(GuestFixture.class)));
 
-        assertThat(endpoints).extracting(Endpoint::path).containsExactly("/fixture/guest", "/fixture/locator");
+        assertThat(endpoints).extracting(Endpoint::path)
+                .containsExactly("/fixture/guest/exempt", "/fixture/guest/only", "/fixture/locator");
     }
 
     @Test
@@ -160,13 +162,6 @@ class PermissionCoverageTest {
         @Path("shiro")
         @RequiresPermissions("fixture:read")
         public String shiro() {
-            return "";
-        }
-
-        @GET
-        @Path("guest")
-        @RequiresGuest
-        public String guest() {
             return "";
         }
 
@@ -222,10 +217,20 @@ class PermissionCoverageTest {
     }
 
     @Path("/fixture/guest")
-    @RequiresGuest
-    public static class ClassGuestFixture {
+    @RequiresAuthentication
+    public static class GuestFixture {
         @GET
-        public String get() {
+        @Path("only")
+        @RequiresGuest
+        public String guest() {
+            return "";
+        }
+
+        @GET
+        @Path("exempt")
+        @RequiresGuest
+        @NoPermissionCheckRequired(value = Exemption.UNAUTHENTICATED, reason = "Serves the login page.")
+        public String exempt() {
             return "";
         }
     }
@@ -249,8 +254,8 @@ class PermissionCoverageTest {
         }
 
         @Path("sub")
-        public ClassGuestFixture locator() {
-            return new ClassGuestFixture();
+        public GuestFixture locator() {
+            return new GuestFixture();
         }
     }
 
