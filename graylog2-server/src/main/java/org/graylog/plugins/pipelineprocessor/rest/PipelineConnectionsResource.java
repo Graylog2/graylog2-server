@@ -96,7 +96,29 @@ public class PipelineConnectionsResource extends RestResource implements PluginR
             checkPermission(PipelineRestPermissions.PIPELINE_READ, s);
             checkScope(pipelineService.load(s));
         }
-        return connectionsService.save(connection);
+
+        final Set<String> pipelineIds = Sets.newHashSet(connection.pipelineIds());
+        PipelineConnections connectionToSave = PipelineConnections.create(connection.id(), streamId, pipelineIds);
+        try {
+            final PipelineConnections existingConnection = connectionsService.load(streamId);
+            existingConnection.pipelineIds().stream()
+                    .filter(pipelineId -> !isPermitted(PipelineRestPermissions.PIPELINE_READ, pipelineId))
+                    .forEach(pipelineIds::add);
+            connectionToSave = existingConnection.toBuilder()
+                    .pipelineIds(pipelineIds)
+                    .build();
+        } catch (NotFoundException ignored) {
+            // There are no existing connections to preserve.
+        }
+
+        final PipelineConnections savedConnection = connectionsService.save(connectionToSave);
+        return PipelineConnections.create(
+                savedConnection.id(),
+                savedConnection.streamId(),
+                savedConnection.pipelineIds().stream()
+                        .filter(pipelineId -> isPermitted(PipelineRestPermissions.PIPELINE_READ, pipelineId))
+                        .collect(Collectors.toSet())
+        );
     }
 
     @Operation(summary = "Connect streams to a processing pipeline")
@@ -124,9 +146,10 @@ public class PipelineConnectionsResource extends RestResource implements PluginR
             checkNotEditable(stream, "Cannot connect pipeline to non editable stream");
         });
 
-        // remove deleted pipeline connections
+        // remove deleted pipeline connections, except for streams the user cannot read
         for (PipelineConnections pipelineConnection : pipelineConnections) {
-            if (!connection.streamIds().contains(pipelineConnection.streamId())) {
+            if (!connection.streamIds().contains(pipelineConnection.streamId())
+                    && isPermitted(RestPermissions.STREAMS_READ, pipelineConnection.streamId())) {
                 final Set<String> pipelines = pipelineConnection.pipelineIds();
                 pipelines.remove(connection.pipelineId());
 
