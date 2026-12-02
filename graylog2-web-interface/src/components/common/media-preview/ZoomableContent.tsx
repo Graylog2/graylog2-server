@@ -22,10 +22,11 @@ import { Button } from 'components/bootstrap';
 import IconButton from 'components/common/IconButton';
 import useElementDimensions from 'hooks/useElementDimensions';
 import useIsKeyHeld from 'hooks/useIsKeyHeld';
+import useHotkey from 'hooks/useHotkey';
+import type { Options as HotkeyOptions } from 'contexts/HotkeysContext';
 import useDragToScroll from 'components/common/media-preview/useDragToScroll';
 import type { Anchor } from 'components/common/media-preview/zoom';
 import {
-  ARROW_KEY_MOVES,
   MAX_ZOOM,
   MIN_ZOOM,
   TEXT_SELECTOR,
@@ -94,11 +95,10 @@ const Scaled = styled.div`
   transform-origin: 0 0;
 `;
 
-const KEY_ACTIONS: Record<string, (zoom: number) => number> = {
-  '+': zoomIn,
-  '=': zoomIn,
-  '-': zoomOut,
-  '0': resetZoom,
+// Keeps the browser's own zoom shortcuts working.
+const HOTKEY_OPTIONS: HotkeyOptions = {
+  ignoreModifiers: true,
+  ignoreEventWhen: (event) => event.ctrlKey || event.metaKey || event.altKey,
 };
 
 type Props = React.PropsWithChildren<{
@@ -135,29 +135,24 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
     }
   }, [zoom]);
 
-  // Without modifiers, so the browser's own zoom shortcuts keep working.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const action = KEY_ACTIONS[event.key];
-      const move = ARROW_KEY_MOVES[event.key];
-
-      if ((!action && !move) || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (action) {
-        changeZoom(action);
-      } else {
-        viewportRef.current?.scrollBy(move);
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useHotkey({
+    scope: 'media-preview',
+    actionKey: 'zoom-in',
+    callback: () => changeZoom(zoomIn),
+    options: HOTKEY_OPTIONS,
+  });
+  useHotkey({
+    scope: 'media-preview',
+    actionKey: 'zoom-out',
+    callback: () => changeZoom(zoomOut),
+    options: HOTKEY_OPTIONS,
+  });
+  useHotkey({
+    scope: 'media-preview',
+    actionKey: 'reset-zoom',
+    callback: () => changeZoom(resetZoom),
+    options: HOTKEY_OPTIONS,
+  });
 
   // Trackpad pinches arrive as wheel events with the ctrl key. React's wheel listener is passive and can't prevent
   // the browser from zooming the page.
@@ -208,7 +203,8 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
-      <Viewport ref={viewportRef} $cursor={cursor} onClick={onClick} {...dragHandlers}>
+      {/* Focused, so the arrow keys scroll it. */}
+      <Viewport ref={viewportRef} tabIndex={0} data-autofocus $cursor={cursor} onClick={onClick} {...dragHandlers}>
         <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}

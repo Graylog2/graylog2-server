@@ -31,6 +31,7 @@ jest.mock('mermaid', () => ({
   default: { initialize: jest.fn(), render: jest.fn() },
 }));
 
+jest.mock('hooks/useHotkey', () => jest.fn());
 jest.mock('components/common/useMarkdownConfig', () => jest.fn(() => ({ isInitialLoading: false, data: undefined })));
 
 const DANGEROUS_ELEMENTS = 'script, img, iframe, svg, object, embed, style:not([data-mantine-styles]), form, input, b';

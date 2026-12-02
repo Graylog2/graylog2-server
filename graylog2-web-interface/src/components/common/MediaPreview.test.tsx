@@ -15,10 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { fireEvent, render, screen, waitFor } from 'wrappedTestingLibrary';
+import { fireEvent, render as renderWithWrapper, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
+import HotkeysProvider from 'contexts/HotkeysProvider';
+
 import MediaPreview from './MediaPreview';
+
+const render = (ui: React.ReactElement) => renderWithWrapper(<HotkeysProvider>{ui}</HotkeysProvider>);
 
 describe('MediaPreview', () => {
   beforeAll(() => {

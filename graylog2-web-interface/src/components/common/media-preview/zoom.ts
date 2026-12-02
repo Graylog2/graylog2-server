@@ -61,12 +61,3 @@ export const TEXT_SELECTOR = 'text, foreignObject';
 
 export const isOverText = (target: EventTarget | null) =>
   target instanceof Element && target.closest(TEXT_SELECTOR) !== null;
-
-const KEYBOARD_MOVE_PX = 50;
-
-export const ARROW_KEY_MOVES: Record<string, { left: number; top: number }> = {
-  ArrowLeft: { left: -KEYBOARD_MOVE_PX, top: 0 },
-  ArrowRight: { left: KEYBOARD_MOVE_PX, top: 0 },
-  ArrowUp: { left: 0, top: -KEYBOARD_MOVE_PX },
-  ArrowDown: { left: 0, top: KEYBOARD_MOVE_PX },
-};
