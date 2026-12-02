@@ -74,7 +74,8 @@ const SidebarLink = styled.a`
   cursor: pointer;
 `;
 
-const OnClickLink = ({ handler, children }: { handler: OnClickHandler; children: React.ReactNode }) => {
+// Also for resolvers whose links open the sidebar only sometimes, e.g. depending on the license.
+export const OnClickLink = ({ handler, children }: { handler: OnClickHandler; children: React.ReactNode }) => {
   const { openSidebar } = useRightSidebar();
   const openInSidebar = () => handler({ openSidebar });
 
