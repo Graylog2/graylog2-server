@@ -25,10 +25,13 @@ export type EmptyStatePreview = {
   setText: (text: string | undefined) => void;
 };
 
-const EmptyStatePreviewContext = React.createContext<EmptyStatePreview>({
-  text: undefined,
-  setText: () => {},
-});
+// Provider and consumers must share one context instance, also when this module is evaluated more than once.
+const EmptyStatePreviewContext = singleton('contexts.EmptyStatePreview', () =>
+  React.createContext<EmptyStatePreview>({
+    text: undefined,
+    setText: () => {},
+  }),
+);
 
 export const EmptyStatePreviewProvider = ({ children }: React.PropsWithChildren) => {
   const [text, setText] = useState<string | undefined>(undefined);
@@ -37,4 +40,4 @@ export const EmptyStatePreviewProvider = ({ children }: React.PropsWithChildren)
   return <EmptyStatePreviewContext.Provider value={value}>{children}</EmptyStatePreviewContext.Provider>;
 };
 
-export default singleton('contexts.EmptyStatePreview', () => EmptyStatePreviewContext);
+export default EmptyStatePreviewContext;

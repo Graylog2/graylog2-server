@@ -16,6 +16,7 @@
  */
 import * as React from 'react';
 import { useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styled, { css } from 'styled-components';
 
 import InteractableModal from 'components/common/InteractableModal';
@@ -85,7 +86,8 @@ const EmptyStateModal = ({ initialText, onSave, onClose }: Props) => {
     }
   };
 
-  return (
+  // Rendered in the body: a widget has transforms, `overflow: hidden` and a hidden action menu, which would clip or hide a modal rendered in place.
+  return createPortal(
     <InteractableModal title="Edit Empty State" onClose={onClose} minHeight={380} minWidth={450}>
       <Content>
         <Help>
@@ -110,7 +112,8 @@ const EmptyStateModal = ({ initialText, onSave, onClose }: Props) => {
           onCancel={onClose}
         />
       </Footer>
-    </InteractableModal>
+    </InteractableModal>,
+    document.body,
   );
 };
 
