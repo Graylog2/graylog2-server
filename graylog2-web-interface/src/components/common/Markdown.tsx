@@ -41,19 +41,14 @@ type Props = {
 
 const ALLOWED_URI_REGEXP = /^(?:https?:|graylog:|[^a-z])/i;
 
-const markdownParser = new Marked({
-  async: false,
-  renderer: {
-    html: ({ text }) => escape(text),
-  },
-});
+const renderer = {
+  html: ({ text }: { text: string }) => escape(text),
+};
+
+const markdownParser = new Marked({ async: false, renderer });
 
 // Keeps bare URLs and `www.` domains as text, e.g. for untrusted values from log data. Explicit links still work.
-const markdownParserWithoutAutoLinks = new Marked({
-  async: false,
-  renderer: { html: ({ text }) => escape(text) },
-  tokenizer: { url: () => undefined },
-});
+const markdownParserWithoutAutoLinks = new Marked({ async: false, renderer, tokenizer: { url: () => undefined } });
 
 type Transformer = Parameters<typeof parse>[1]['replace'];
 type Renderer = ({ html, transformer }: { html: string; transformer?: Transformer }) => ReturnType<typeof parse>;
