@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { useFormikContext } from 'formik';
 
@@ -122,6 +122,59 @@ describe('SavedSearchForm', () => {
 
       const cancelButton = await screen.findByRole('button', { name: /cancel/i });
       await setupUser().click(cancelButton);
+
+      expect(onToggleModal).toHaveBeenCalledTimes(1);
+    });
+
+    it('should focus the title input when opened', async () => {
+      render(<SavedSearchForm {...props} />);
+
+      await waitFor(() => expect(findTitleInput()).toHaveFocus());
+    });
+
+    it('should call toggleModal when pressing Escape right after opening', async () => {
+      const onToggleModal = jest.fn();
+
+      render(<SavedSearchForm {...props} toggleModal={onToggleModal} />);
+
+      await waitFor(() => expect(findTitleInput()).toHaveFocus());
+      await setupUser().keyboard('{Escape}');
+
+      expect(onToggleModal).toHaveBeenCalledTimes(1);
+    });
+
+    it('should only close the select menu when pressing Escape in an open select', async () => {
+      const onToggleModal = jest.fn();
+
+      render(<SavedSearchForm {...props} isCreateNew toggleModal={onToggleModal} />);
+
+      const shareSelect = await selectEvent.findSelectInput('Search for users and teams');
+      await setupUser().click(shareSelect);
+      await screen.findByRole('option', { name: new RegExp(everyone.title, 'i') });
+      await setupUser().keyboard('{Escape}');
+
+      expect(screen.queryByRole('option', { name: new RegExp(everyone.title, 'i') })).not.toBeInTheDocument();
+      expect(onToggleModal).not.toHaveBeenCalled();
+    });
+
+    it('should not call toggleModal when clicking outside', async () => {
+      const onToggleModal = jest.fn();
+
+      render(<SavedSearchForm {...props} toggleModal={onToggleModal} />);
+
+      await findByHeadline();
+      await setupUser().click(screen.getByRole('button', { name: /submit/i }));
+
+      expect(onToggleModal).not.toHaveBeenCalled();
+    });
+
+    it('should call toggleModal only once when closing via cancel', async () => {
+      const onToggleModal = jest.fn();
+
+      const { rerender } = render(<SavedSearchForm {...props} toggleModal={onToggleModal} />);
+
+      await setupUser().click(await screen.findByRole('button', { name: /cancel/i }));
+      rerender(<SavedSearchForm {...props} show={false} toggleModal={onToggleModal} />);
 
       expect(onToggleModal).toHaveBeenCalledTimes(1);
     });
