@@ -30,7 +30,6 @@ import {
   anchorAt,
   isOverText,
   scrollPositionFor,
-  zoomByDoubleClick,
   zoomByWheel,
   zoomIn,
   zoomOut,
@@ -159,9 +158,10 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
     return () => viewport?.removeEventListener('wheel', onWheel);
   }, []);
 
+  // Like on maps: each double-click zooms in a step, with Shift out.
   const onDoubleClick = (event: React.MouseEvent) => {
     if (!isOverText(event.target)) {
-      changeZoom(zoomByDoubleClick, event);
+      changeZoom(event.shiftKey ? zoomOut : zoomIn, event);
     }
   };
 

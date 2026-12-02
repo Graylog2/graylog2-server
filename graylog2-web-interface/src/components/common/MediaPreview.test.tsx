@@ -72,7 +72,7 @@ describe('MediaPreview', () => {
     expect(zoomIn).toBeDisabled();
   });
 
-  it('zooms in and resets by double-click, but keeps double-clicks on text for selecting it', async () => {
+  it('zooms in by double-click and out with Shift, but keeps double-clicks on text for selecting it', async () => {
     render(
       <MediaPreview
         title="chart"
@@ -91,14 +91,17 @@ describe('MediaPreview', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Enlarge chart' }));
     const reset = await screen.findByRole('button', { name: 'Reset zoom' });
 
-    await userEvent.dblClick(await screen.findByText('Large chart'));
+    const chart = await screen.findByText('Large chart');
+
+    await userEvent.dblClick(chart);
+    await userEvent.dblClick(chart);
     expect(reset).toHaveTextContent('200%');
 
     await userEvent.dblClick(await screen.findByText('Label'));
     expect(reset).toHaveTextContent('200%');
 
-    await userEvent.dblClick(await screen.findByText('Large chart'));
-    expect(reset).toHaveTextContent('100%');
+    fireEvent.doubleClick(chart, { shiftKey: true });
+    expect(reset).toHaveTextContent('150%');
   });
 
   it('closes the overlay with its close button', async () => {
