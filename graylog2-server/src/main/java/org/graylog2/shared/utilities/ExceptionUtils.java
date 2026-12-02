@@ -56,10 +56,10 @@ public class ExceptionUtils {
             causeMessage.append(message);
             causeMessage.append("'");
         } else {
-            causeMessage.append(message);
+            causeMessage.append(StringUtils.isBlank(message) ? t.getClass().getSimpleName() : message);
         }
 
-        if (message != null && !message.endsWith(".") && !message.endsWith("!")) {
+        if (StringUtils.isNotBlank(message) && !message.endsWith(".") && !message.endsWith("!")) {
             causeMessage.append(".");
         }
 
