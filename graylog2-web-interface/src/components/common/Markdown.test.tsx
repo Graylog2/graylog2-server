@@ -70,6 +70,29 @@ describe('Markdown', () => {
     await screen.findByRole('heading', { name: /title/i });
   });
 
+  it('turns bare URLs and domains into links by default', async () => {
+    render(<Markdown text="Seen www.office.com and https://example.org/fw-1" />);
+
+    expect(await screen.findByRole('link', { name: 'www.office.com' })).toHaveAttribute(
+      'href',
+      'http://www.office.com',
+    );
+    expect(screen.getByRole('link', { name: 'https://example.org/fw-1' })).toBeInTheDocument();
+  });
+
+  it('keeps bare URLs and domains as text without auto links', async () => {
+    render(
+      <Markdown
+        text="Seen www.office.com and https://example.org/fw-1, see [docs](https://example.org/docs)"
+        autoLinks={false}
+      />,
+    );
+
+    expect(await screen.findByRole('link', { name: 'docs' })).toHaveAttribute('href', 'https://example.org/docs');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByText(/Seen www\.office\.com and https:\/\/example\.org\/fw-1, see/)).toBeInTheDocument();
+  });
+
   describe('supports extended syntax', () => {
     usePluginExports({
       'markdown.augment.components': [
