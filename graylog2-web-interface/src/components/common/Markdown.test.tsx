@@ -23,6 +23,7 @@ import { usePluginExports } from 'views/test/testPlugins';
 import asMock from 'helpers/mocking/AsMock';
 import MarkdownRenderTracker from 'components/common/markdown/MarkdownRenderTracker';
 import useMarkdownConfig from 'components/common/useMarkdownConfig';
+import copyToClipboard from 'util/copyToClipboard';
 
 import Markdown from './Markdown';
 
@@ -32,6 +33,7 @@ jest.mock('mermaid', () => ({
 }));
 
 jest.mock('hooks/useHotkey', () => jest.fn());
+jest.mock('util/copyToClipboard', () => jest.fn(() => Promise.resolve()));
 jest.mock('components/common/useMarkdownConfig', () => jest.fn(() => ({ isInitialLoading: false, data: undefined })));
 
 const DANGEROUS_ELEMENTS = 'script, img, iframe, svg, object, embed, style:not([data-mantine-styles]), form, input, b';
@@ -306,6 +308,14 @@ describe('Markdown', () => {
       expect(svg).not.toContainHTML('<script>');
     });
 
+    it('copies the source of diagrams', async () => {
+      render(<Markdown text={diagram} />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Copy diagram source' }));
+
+      expect(copyToClipboard).toHaveBeenCalledWith(diagram);
+    });
+
     it('removes images from diagrams', async () => {
       asMock(mermaid.render).mockResolvedValue({
         svg: '<svg><image href="https://example.org/a.png"></image><foreignObject><div><img src="https://example.org/b.png"><span>Start</span></div></foreignObject></svg>',
@@ -428,6 +438,7 @@ describe('Markdown', () => {
 
       expect(await screen.findAllByRole('img', { name: 'Architecture' })).toHaveLength(2);
       expect(screen.queryByRole('button', { name: 'Enlarge Logo' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Copy diagram source' })).not.toBeInTheDocument();
     });
   });
 });

@@ -107,9 +107,10 @@ const HOTKEY_OPTIONS: HotkeyOptions = {
 
 type Props = React.PropsWithChildren<{
   onClose: () => void;
+  actions?: React.ReactNode;
 }>;
 
-const ZoomableContent = ({ children = undefined, onClose }: Props) => {
+const ZoomableContent = ({ children = undefined, onClose, actions = undefined }: Props) => {
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const viewportRef = useRef<HTMLDivElement>(null);
   const scaledRef = useRef<HTMLDivElement>(null);
@@ -183,6 +184,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
   return (
     <>
       <Toolbar>
+        {actions}
         <IconButton
           name="zoom_out"
           title="Zoom out (-)"

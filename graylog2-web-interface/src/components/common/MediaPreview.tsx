@@ -23,24 +23,46 @@ import Portal from 'components/common/Portal';
 import ZoomableContent from 'components/common/media-preview/ZoomableContent';
 import useDisclosure from 'util/hooks/useDisclosure';
 
-const EnlargeIcon = styled(Icon)(
+// Above the trigger, but clicks outside of the actions still reach it.
+const Corner = styled.span(
   ({ theme }) => css`
     position: absolute;
     top: ${theme.spacings.xxs};
     right: ${theme.spacings.xxs};
+    display: flex;
+    align-items: center;
+    gap: ${theme.spacings.xxs};
     padding: ${theme.spacings.xxs};
     border-radius: 4px;
     background-color: ${theme.colors.global.contentBackground};
     color: ${theme.colors.text.secondary};
     opacity: 0;
     transition: opacity 0.15s ease-in-out;
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
+
+    > :last-child {
+      pointer-events: none;
+    }
   `,
 );
 
-const Trigger = styled.button`
+const Container = styled.span`
   position: relative;
   display: inline-block;
   max-width: 100%;
+
+  &:hover ${Corner}, &:has(:focus-visible) ${Corner} {
+    opacity: 1;
+  }
+`;
+
+const Trigger = styled.button`
+  display: block;
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -48,10 +70,6 @@ const Trigger = styled.button`
   font: inherit;
   text-align: inherit;
   cursor: zoom-in;
-
-  &:hover ${EnlargeIcon}, &:focus-visible ${EnlargeIcon} {
-    opacity: 1;
-  }
 `;
 
 // The largest size previews take before zooming, leaving room for the overlay's toolbar and padding.
@@ -61,23 +79,38 @@ export const PREVIEW_MAX_HEIGHT = '70vh';
 type Props = React.PropsWithChildren<{
   title: string;
   preview?: React.ReactNode;
+  actions?: React.ReactNode;
   className?: string;
 }>;
 
 // Shows its content enlarged in an overlay when clicked. `preview` replaces the content in the overlay, e.g. to size it.
-const MediaPreview = ({ children = undefined, title, preview = undefined, className = undefined }: Props) => {
+// `actions` show on hover and in the overlay's toolbar.
+const MediaPreview = ({
+  children = undefined,
+  title,
+  preview = undefined,
+  actions = undefined,
+  className = undefined,
+}: Props) => {
   const [opened, { open, close }] = useDisclosure(false);
 
   return (
     <>
-      <Trigger type="button" onClick={open} aria-label={`Enlarge ${title}`} title="Enlarge" className={className}>
-        {children}
-        <EnlargeIcon name="open_in_full" size="sm" />
-      </Trigger>
+      <Container className={className}>
+        <Trigger type="button" onClick={open} aria-label={`Enlarge ${title}`} title="Enlarge">
+          {children}
+        </Trigger>
+        <Corner>
+          {actions}
+          <Icon name="open_in_full" size="sm" />
+        </Corner>
+      </Container>
       {/* Mantine skips its own portal in tests, which would put the overlay into e.g. a Markdown paragraph. */}
       <Portal>
         <Modal show={opened} onHide={close} rootProps={{ size: 'auto', centered: true }}>
-          <ZoomableContent onClose={close}>{preview ?? children}</ZoomableContent>
+          <ZoomableContent onClose={close} actions={actions}>
+            {preview ?? children}
+          </ZoomableContent>
         </Modal>
       </Portal>
     </>
