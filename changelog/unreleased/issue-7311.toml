@@ -1,0 +1,5 @@
+type = "f"
+message = "Set the default time range on predefined Message Count and Message Table widgets created on dashboards instead of storing them without a time range."
+
+issues = ["7311"]
+pulls = ["28429"]
