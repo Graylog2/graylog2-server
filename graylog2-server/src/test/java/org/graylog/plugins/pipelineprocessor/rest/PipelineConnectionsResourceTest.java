@@ -16,11 +16,11 @@
  */
 package org.graylog.plugins.pipelineprocessor.rest;
 
+import jakarta.ws.rs.ForbiddenException;
 import org.apache.shiro.subject.Subject;
 import org.graylog.plugins.pipelineprocessor.db.PipelineDao;
 import org.graylog.plugins.pipelineprocessor.db.PipelineService;
 import org.graylog.plugins.pipelineprocessor.db.PipelineStreamConnectionsService;
-import org.graylog2.database.NotFoundException;
 import org.graylog2.database.entities.DefaultEntityScope;
 import org.graylog2.database.entities.EntityScopeService;
 import org.graylog2.plugin.streams.Stream;
@@ -29,21 +29,19 @@ import org.graylog2.streams.StreamService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,7 +50,6 @@ class PipelineConnectionsResourceTest {
     private static final String VISIBLE_STREAM = "stream-visible";
     private static final String HIDDEN_STREAM = "stream-hidden";
     private static final String VISIBLE_PIPELINE = "pipeline-visible";
-    private static final String HIDDEN_PIPELINE = "pipeline-hidden";
 
     @Mock
     private PipelineStreamConnectionsService connectionsService;
@@ -74,7 +71,6 @@ class PipelineConnectionsResourceTest {
         permissionCheck = permission -> true;
         lenient().when(subject.isPermitted(anyString())).thenAnswer(invocation -> permissionCheck.test(invocation.getArgument(0)));
         lenient().when(subject.getPrincipal()).thenReturn("test-user");
-        lenient().when(connectionsService.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         resource = new TestPipelineConnectionsResource(
                 connectionsService,
@@ -86,80 +82,93 @@ class PipelineConnectionsResourceTest {
     }
 
     @Test
-    void connectStreamsKeepsConnectionsToStreamsTheUserCannotRead() throws Exception {
+    void connectStreamsToPipelineOnlyConnectsGivenStreams() throws Exception {
+        givenPipelineExists(PIPELINE_ID);
+        final Stream visibleStream = stream(VISIBLE_STREAM);
+        when(streamService.loadByIds(Set.of(VISIBLE_STREAM))).thenReturn(Set.of(visibleStream));
+
+        resource.connectStreamsToPipeline(PipelineReverseConnections.create(PIPELINE_ID, Set.of(VISIBLE_STREAM)));
+
+        verify(connectionsService).connectPipelineToStreams(PIPELINE_ID, Set.of(VISIBLE_STREAM));
+        verify(connectionsService, never()).loadAll();
+    }
+
+    @Test
+    void disconnectStreamsFromPipelineOnlyDisconnectsGivenStreams() throws Exception {
         givenPipelineExists(PIPELINE_ID);
         permissionCheck = permission -> !permission.equals(RestPermissions.STREAMS_READ + ":" + HIDDEN_STREAM);
-
-        final PipelineConnections visibleConnection = connections("visible-connection", VISIBLE_STREAM, PIPELINE_ID);
-        final PipelineConnections hiddenConnection = connections("hidden-connection", HIDDEN_STREAM, PIPELINE_ID);
         final Stream visibleStream = stream(VISIBLE_STREAM);
-        when(connectionsService.loadAll()).thenReturn(Set.of(visibleConnection, hiddenConnection));
         when(streamService.loadByIds(Set.of(VISIBLE_STREAM))).thenReturn(Set.of(visibleStream));
-        when(connectionsService.load(VISIBLE_STREAM)).thenReturn(visibleConnection);
 
-        final Set<PipelineConnections> result = resource.connectStreams(
-                PipelineReverseConnections.create(PIPELINE_ID, Set.of(VISIBLE_STREAM))
-        );
+        resource.disconnectStreamsFromPipeline(PipelineReverseConnections.create(PIPELINE_ID, Set.of(VISIBLE_STREAM)));
 
-        assertThat(hiddenConnection.pipelineIds()).contains(PIPELINE_ID);
-        assertThat(result).noneMatch(connection -> connection.streamId().equals(HIDDEN_STREAM));
-        verify(connectionsService, never()).save(hiddenConnection);
+        verify(connectionsService).disconnectPipelineFromStreams(PIPELINE_ID, Set.of(VISIBLE_STREAM));
+        verify(connectionsService, never()).loadAll();
     }
 
     @Test
-    void connectStreamsRemovesConnectionsToStreamsTheUserCanRead() throws Exception {
-        givenPipelineExists(PIPELINE_ID);
+    void connectStreamsToPipelineRejectsUnreadableStreams() {
+        givenPipelineExistsUnchecked(PIPELINE_ID);
+        permissionCheck = permission -> !permission.equals(RestPermissions.STREAMS_READ + ":" + HIDDEN_STREAM);
+        final Stream hiddenStream = stream(HIDDEN_STREAM);
+        when(streamService.loadByIds(Set.of(HIDDEN_STREAM))).thenReturn(Set.of(hiddenStream));
 
-        final PipelineConnections visibleConnection = connections("visible-connection", VISIBLE_STREAM, PIPELINE_ID);
-        when(connectionsService.loadAll()).thenReturn(Set.of(visibleConnection));
-        when(streamService.loadByIds(Set.of())).thenReturn(Set.of());
+        assertThatThrownBy(() -> resource.connectStreamsToPipeline(
+                PipelineReverseConnections.create(PIPELINE_ID, Set.of(HIDDEN_STREAM))
+        )).isInstanceOf(ForbiddenException.class);
 
-        resource.connectStreams(PipelineReverseConnections.create(PIPELINE_ID, Set.of()));
-
-        assertThat(visibleConnection.pipelineIds()).doesNotContain(PIPELINE_ID);
-        verify(connectionsService).save(visibleConnection);
+        verify(connectionsService, never()).connectPipelineToStreams(PIPELINE_ID, Set.of(HIDDEN_STREAM));
     }
 
     @Test
-    void connectPipelinesCreatesConnectionsWhenNoneExist() throws Exception {
+    void connectPipelinesToStreamUsesAtomicConnectionOperation() throws Exception {
         givenPipelineExists(VISIBLE_PIPELINE);
-
         final Stream visibleStream = stream(VISIBLE_STREAM);
         when(streamService.load(VISIBLE_STREAM)).thenReturn(visibleStream);
-        when(connectionsService.load(VISIBLE_STREAM)).thenThrow(new NotFoundException());
 
-        final PipelineConnections result = resource.connectPipelines(
-                PipelineConnections.create(null, VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE))
-        );
+        resource.connectPipelinesToStream(PipelineConnections.create(null, VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE)));
 
-        final ArgumentCaptor<PipelineConnections> savedConnection = ArgumentCaptor.forClass(PipelineConnections.class);
-        verify(connectionsService).save(savedConnection.capture());
-        assertThat(savedConnection.getValue().pipelineIds()).containsExactlyInAnyOrder(VISIBLE_PIPELINE);
-        assertThat(result.pipelineIds()).containsExactlyInAnyOrder(VISIBLE_PIPELINE);
+        verify(connectionsService).connectPipelinesToStream(VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE));
     }
 
     @Test
-    void connectPipelinesKeepsConnectionsToPipelinesTheUserCannotRead() throws Exception {
-        permissionCheck = permission -> !permission.equals(PipelineRestPermissions.PIPELINE_READ + ":" + HIDDEN_PIPELINE);
-
+    void disconnectPipelinesFromStreamUsesAtomicConnectionOperation() throws Exception {
+        givenPipelineExists(VISIBLE_PIPELINE);
         final Stream visibleStream = stream(VISIBLE_STREAM);
         when(streamService.load(VISIBLE_STREAM)).thenReturn(visibleStream);
-        when(connectionsService.load(VISIBLE_STREAM)).thenReturn(
-                connections("connection", VISIBLE_STREAM, VISIBLE_PIPELINE, HIDDEN_PIPELINE)
-        );
 
-        final PipelineConnections result = resource.connectPipelines(
-                PipelineConnections.create(null, VISIBLE_STREAM, new HashSet<>())
-        );
+        resource.disconnectPipelinesFromStream(PipelineConnections.create(null, VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE)));
 
-        final ArgumentCaptor<PipelineConnections> savedConnection = ArgumentCaptor.forClass(PipelineConnections.class);
-        verify(connectionsService).save(savedConnection.capture());
-        assertThat(savedConnection.getValue().pipelineIds()).containsExactlyInAnyOrder(HIDDEN_PIPELINE);
-        assertThat(result.pipelineIds()).doesNotContain(HIDDEN_PIPELINE);
+        verify(connectionsService).disconnectPipelinesFromStream(VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE));
+    }
+
+    @Test
+    void connectPipelinesToStreamRejectsUnreadablePipelines() throws Exception {
+        permissionCheck = permission -> !permission.equals(PipelineRestPermissions.PIPELINE_READ + ":" + VISIBLE_PIPELINE);
+        final Stream visibleStream = stream(VISIBLE_STREAM);
+        when(streamService.load(VISIBLE_STREAM)).thenReturn(visibleStream);
+
+        assertThatThrownBy(() -> resource.connectPipelinesToStream(
+                PipelineConnections.create(null, VISIBLE_STREAM, Set.of(VISIBLE_PIPELINE))
+        )).isInstanceOf(ForbiddenException.class);
+
+        verifyNoInteractions(connectionsService);
     }
 
     private void givenPipelineExists(String pipelineId) throws Exception {
-        final PipelineDao pipeline = PipelineDao.create(
+        when(pipelineService.load(pipelineId)).thenReturn(pipeline(pipelineId));
+    }
+
+    private void givenPipelineExistsUnchecked(String pipelineId) {
+        try {
+            givenPipelineExists(pipelineId);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private PipelineDao pipeline(String pipelineId) {
+        return PipelineDao.create(
                 pipelineId,
                 DefaultEntityScope.NAME,
                 "Pipeline",
@@ -168,7 +177,6 @@ class PipelineConnectionsResourceTest {
                 null,
                 null
         );
-        when(pipelineService.load(pipelineId)).thenReturn(pipeline);
     }
 
     private Stream stream(String streamId) {
@@ -176,10 +184,6 @@ class PipelineConnectionsResourceTest {
         lenient().when(stream.getId()).thenReturn(streamId);
         lenient().when(stream.isEditable()).thenReturn(true);
         return stream;
-    }
-
-    private PipelineConnections connections(String id, String streamId, String... pipelineIds) {
-        return PipelineConnections.create(id, streamId, new HashSet<>(Set.of(pipelineIds)));
     }
 
     private static class TestPipelineConnectionsResource extends PipelineConnectionsResource {

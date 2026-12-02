@@ -25,6 +25,7 @@ import org.graylog2.database.NotFoundException;
 import org.graylog2.events.ClusterEventBus;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -92,6 +93,52 @@ public class InMemoryPipelineStreamConnectionsService implements PipelineStreamC
     public Map<String, PipelineConnections> loadByStreamIds(Collection<String> streamIds) {
         return streamIds.stream()
                 .collect(Collectors.toMap(streamId -> streamId, store::get));
+    }
+
+    @Override
+    public void connectPipelineToStreams(String pipelineId, Set<String> streamIds) {
+        streamIds.forEach(streamId -> connectPipelinesToStream(streamId, Set.of(pipelineId)));
+    }
+
+    @Override
+    public void disconnectPipelineFromStreams(String pipelineId, Set<String> streamIds) {
+        streamIds.forEach(streamId -> disconnectPipelinesFromStream(streamId, Set.of(pipelineId)));
+    }
+
+    @Override
+    public void connectPipelinesToStream(String streamId, Set<String> pipelineIds) {
+        updatePipelines(streamId, pipelineIds, true);
+    }
+
+    @Override
+    public void disconnectPipelinesFromStream(String streamId, Set<String> pipelineIds) {
+        updatePipelines(streamId, pipelineIds, false);
+    }
+
+    private void updatePipelines(String streamId, Set<String> pipelineIds, boolean connect) {
+        if (pipelineIds.isEmpty()) {
+            return;
+        }
+
+        final PipelineConnections existing = store.values().stream()
+                .filter(connections -> connections.streamId().equals(streamId))
+                .findFirst()
+                .orElse(null);
+        if (existing == null && !connect) {
+            return;
+        }
+
+        final PipelineConnections base = existing != null
+                ? existing
+                : PipelineConnections.create(null, streamId, Set.of());
+        final Set<String> updatedPipelineIds = new HashSet<>(base.pipelineIds());
+        if (connect) {
+            updatedPipelineIds.addAll(pipelineIds);
+        } else {
+            updatedPipelineIds.removeAll(pipelineIds);
+        }
+
+        save(base.toBuilder().pipelineIds(updatedPipelineIds).build());
     }
 
     private String createId() {

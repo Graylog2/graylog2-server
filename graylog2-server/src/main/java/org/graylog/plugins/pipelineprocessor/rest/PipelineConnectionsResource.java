@@ -96,29 +96,27 @@ public class PipelineConnectionsResource extends RestResource implements PluginR
             checkPermission(PipelineRestPermissions.PIPELINE_READ, s);
             checkScope(pipelineService.load(s));
         }
+        return connectionsService.save(connection);
+    }
 
-        final Set<String> pipelineIds = Sets.newHashSet(connection.pipelineIds());
-        PipelineConnections connectionToSave = PipelineConnections.create(connection.id(), streamId, pipelineIds);
-        try {
-            final PipelineConnections existingConnection = connectionsService.load(streamId);
-            existingConnection.pipelineIds().stream()
-                    .filter(pipelineId -> !isPermitted(PipelineRestPermissions.PIPELINE_READ, pipelineId))
-                    .forEach(pipelineIds::add);
-            connectionToSave = existingConnection.toBuilder()
-                    .pipelineIds(pipelineIds)
-                    .build();
-        } catch (NotFoundException ignored) {
-            // There are no existing connections to preserve.
-        }
+    @Operation(summary = "Connect a set of processing pipelines to a stream")
+    @POST
+    @Path("/to_stream/connect")
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_CONNECTION_EDIT)
+    @AuditEvent(type = PipelineProcessorAuditEventTypes.PIPELINE_CONNECTION_UPDATE)
+    public void connectPipelinesToStream(@RequestBody(required = true) @NotNull PipelineConnections connection) throws NotFoundException {
+        checkStreamAndPipelines(connection);
+        connectionsService.connectPipelinesToStream(connection.streamId(), connection.pipelineIds());
+    }
 
-        final PipelineConnections savedConnection = connectionsService.save(connectionToSave);
-        return PipelineConnections.create(
-                savedConnection.id(),
-                savedConnection.streamId(),
-                savedConnection.pipelineIds().stream()
-                        .filter(pipelineId -> isPermitted(PipelineRestPermissions.PIPELINE_READ, pipelineId))
-                        .collect(Collectors.toSet())
-        );
+    @Operation(summary = "Disconnect a set of processing pipelines from a stream")
+    @POST
+    @Path("/to_stream/disconnect")
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_CONNECTION_EDIT)
+    @AuditEvent(type = PipelineProcessorAuditEventTypes.PIPELINE_CONNECTION_UPDATE)
+    public void disconnectPipelinesFromStream(@RequestBody(required = true) @NotNull PipelineConnections connection) throws NotFoundException {
+        checkStreamAndPipelines(connection);
+        connectionsService.disconnectPipelinesFromStream(connection.streamId(), connection.pipelineIds());
     }
 
     @Operation(summary = "Connect streams to a processing pipeline")
@@ -146,10 +144,9 @@ public class PipelineConnectionsResource extends RestResource implements PluginR
             checkNotEditable(stream, "Cannot connect pipeline to non editable stream");
         });
 
-        // remove deleted pipeline connections, except for streams the user cannot read
+        // remove deleted pipeline connections
         for (PipelineConnections pipelineConnection : pipelineConnections) {
-            if (!connection.streamIds().contains(pipelineConnection.streamId())
-                    && isPermitted(RestPermissions.STREAMS_READ, pipelineConnection.streamId())) {
+            if (!connection.streamIds().contains(pipelineConnection.streamId())) {
                 final Set<String> pipelines = pipelineConnection.pipelineIds();
                 pipelines.remove(connection.pipelineId());
 
@@ -178,6 +175,24 @@ public class PipelineConnectionsResource extends RestResource implements PluginR
         }
 
         return updatedConnections;
+    }
+
+    @Operation(summary = "Connect a set of streams to a processing pipeline")
+    @POST
+    @Path("/to_pipeline/connect")
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_CONNECTION_EDIT)
+    @AuditEvent(type = PipelineProcessorAuditEventTypes.PIPELINE_CONNECTION_UPDATE)
+    public void connectStreamsToPipeline(@RequestBody(required = true) @NotNull PipelineReverseConnections connection) throws NotFoundException {
+        connectionsService.connectPipelineToStreams(connection.pipelineId(), checkPipelineAndStreams(connection));
+    }
+
+    @Operation(summary = "Disconnect a set of streams from a processing pipeline")
+    @POST
+    @Path("/to_pipeline/disconnect")
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_CONNECTION_EDIT)
+    @AuditEvent(type = PipelineProcessorAuditEventTypes.PIPELINE_CONNECTION_UPDATE)
+    public void disconnectStreamsFromPipeline(@RequestBody(required = true) @NotNull PipelineReverseConnections connection) throws NotFoundException {
+        connectionsService.disconnectPipelineFromStreams(connection.pipelineId(), checkPipelineAndStreams(connection));
     }
 
     @Operation(summary = "Get pipeline connections for the given stream")
@@ -223,6 +238,34 @@ public class PipelineConnectionsResource extends RestResource implements PluginR
         }
 
         return filteredConnections;
+    }
+
+    private void checkStreamAndPipelines(PipelineConnections connection) throws NotFoundException {
+        final String streamId = connection.streamId();
+
+        checkPermission(RestPermissions.STREAMS_READ, streamId);
+        final Stream stream = streamService.load(streamId);
+        checkNotEditable(stream, "Cannot connect pipeline to non editable stream");
+
+        for (String pipelineId : connection.pipelineIds()) {
+            checkPermission(PipelineRestPermissions.PIPELINE_READ, pipelineId);
+            checkScope(pipelineService.load(pipelineId));
+        }
+    }
+
+    private Set<String> checkPipelineAndStreams(PipelineReverseConnections connection) throws NotFoundException {
+        final String pipelineId = connection.pipelineId();
+
+        checkPermission(PipelineRestPermissions.PIPELINE_READ, pipelineId);
+        checkScope(pipelineService.load(pipelineId));
+
+        final Set<Stream> streams = streamService.loadByIds(connection.streamIds());
+        streams.forEach(stream -> {
+            checkPermission(RestPermissions.STREAMS_READ, stream.getId());
+            checkNotEditable(stream, "Cannot connect pipeline to non editable stream");
+        });
+
+        return streams.stream().map(Stream::getId).collect(Collectors.toSet());
     }
 
     private void checkNotEditable(Stream stream, String message) {
