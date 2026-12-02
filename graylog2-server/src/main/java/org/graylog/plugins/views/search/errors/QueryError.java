@@ -17,7 +17,7 @@
 package org.graylog.plugins.views.search.errors;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import org.apache.commons.lang.exception.ExceptionUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.graylog.plugins.views.search.Query;
 import org.graylog.plugins.views.search.Query;
 
@@ -72,7 +72,7 @@ public class QueryError implements SearchError {
         if (throwable == null) {
             return null;
         }
-        return ExceptionUtils.getFullStackTrace(throwable);
+        return ExceptionUtils.getStackTrace(throwable);
     }
 
     @Override
