@@ -23,6 +23,7 @@ import Icon from 'components/common/Icon';
 import Portal from 'components/common/Portal';
 import ZoomableContent from 'components/common/media-preview/ZoomableContent';
 import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
+import InteractiveContext from 'views/components/contexts/InteractiveContext';
 import useDisclosure from 'util/hooks/useDisclosure';
 
 // Above the trigger, but clicks outside of the actions still reach it.
@@ -95,7 +96,10 @@ const MediaPreview = ({
   className = undefined,
 }: Props) => {
   const [opened, { open, close }] = useDisclosure(false);
-  const enabled = useContext(MediaPreviewContext);
+  const turnedOn = useContext(MediaPreviewContext);
+  // E.g. on dashboards in full screen mode.
+  const interactive = useContext(InteractiveContext) !== 'disabled';
+  const enabled = turnedOn && interactive;
 
   if (!enabled) {
     return children;

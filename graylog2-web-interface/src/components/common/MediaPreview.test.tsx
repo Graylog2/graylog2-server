@@ -20,6 +20,7 @@ import userEvent from '@testing-library/user-event';
 
 import HotkeysProvider from 'contexts/HotkeysProvider';
 import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
+import InteractiveContext from 'views/components/contexts/InteractiveContext';
 
 import MediaPreview from './MediaPreview';
 
@@ -112,13 +113,26 @@ describe('MediaPreview', () => {
     expect(reset).toHaveTextContent('150%');
   });
 
-  it('shows only the content where previews are turned off', async () => {
+  it.each([
+    [
+      'previews are turned off',
+      ({ children }: React.PropsWithChildren) => (
+        <MediaPreviewContext.Provider value={false}>{children}</MediaPreviewContext.Provider>
+      ),
+    ],
+    [
+      'interaction is disabled',
+      ({ children }: React.PropsWithChildren) => (
+        <InteractiveContext.Provider value="disabled">{children}</InteractiveContext.Provider>
+      ),
+    ],
+  ])('shows only the content where %s', async (_case, Wrapper) => {
     render(
-      <MediaPreviewContext.Provider value={false}>
+      <Wrapper>
         <MediaPreview title="chart">
           <span>Chart</span>
         </MediaPreview>
-      </MediaPreviewContext.Provider>,
+      </Wrapper>,
     );
 
     await screen.findByText('Chart');
