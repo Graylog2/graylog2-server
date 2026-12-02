@@ -45,14 +45,11 @@ public class MapLiteralExpression extends BaseExpression {
     @Override
     public Map evaluateUnsafe(EvaluationContext context) {
         // evaluate all values for each key and return the resulting map
-        final Map<String, Object> result = new HashMap<>();
-        map.forEach((key, expression) -> {
-            final Object value = expression.evaluateUnsafe(context);
-            if (value != null) { // skip null values, the map must not contain them
-                result.put(key, value);
-            }
-        });
-        return result;
+return map.entrySet().stream()
+        .map(entry -> new AbstractMap.SimpleEntry<>(entry.getKey(), entry.getValue().evaluateUnsafe(context)))
+        // skip null values, Collectors.toMap throws on them
+        .filter(entry -> entry.getValue() != null)
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @Override
