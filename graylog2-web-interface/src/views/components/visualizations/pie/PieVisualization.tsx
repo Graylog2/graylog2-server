@@ -61,6 +61,7 @@ const _generateSeries =
   ({ type, name, labels, values, idx, total, originalName, config, fullPath }): ChartDefinition => {
     const rowPivots = config?.rowPivots?.flatMap((pivot) => pivot.fields) ?? [];
     const extendedSettings = getPieChartDataSettingsWithCustomUnits({ values, name, fullPath });
+    const keepRowOrder = config?.sort?.length > 0 ? ({ sort: false, direction: 'clockwise' } as const) : {};
 
     return {
       type,
@@ -81,6 +82,7 @@ const _generateSeries =
         y: _verticalDimensions(idx, total),
       },
       originalName,
+      ...keepRowOrder,
       ...extendedSettings,
     };
   };
