@@ -44,7 +44,7 @@ jest.mock('@graylog/server-api', () => ({
     remove: jest.fn(),
   },
   PipelinesConnections: {
-    connectStreams: jest.fn(),
+    connectStreamsToPipeline: jest.fn(),
   },
   ClusterInputState: {
     start: jest.fn(() => Promise.resolve()),
@@ -421,7 +421,7 @@ describe('InputSetupWizard Start Input', () => {
         await startInput();
 
         await waitFor(() =>
-          expect(PipelinesConnections.connectStreams).toHaveBeenCalledWith({ pipeline_id: '2', stream_ids: ['1'] }),
+          expect(PipelinesConnections.connectStreamsToPipeline).toHaveBeenCalledWith({ pipeline_id: '2', stream_ids: ['1'] }),
         );
       });
     });
