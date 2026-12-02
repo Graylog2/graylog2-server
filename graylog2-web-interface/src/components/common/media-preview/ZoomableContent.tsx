@@ -78,8 +78,12 @@ const Viewport = styled.div<{ $cursor: string }>(
     text-align: center;
     cursor: ${$cursor};
 
+    /* Instead of preventing the default on mouse down, which would also prevent the focus the arrow keys need. */
+    user-select: none;
+
     ${TEXT_SELECTOR} {
       cursor: text;
+      user-select: text;
     }
   `,
 );
