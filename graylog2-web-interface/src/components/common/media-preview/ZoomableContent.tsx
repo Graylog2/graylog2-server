@@ -69,8 +69,8 @@ const cursorFor = ({
   return canZoomIn ? 'zoom-in' : 'grab';
 };
 
-const Viewport = styled.div<{ $cursor: string }>(
-  ({ theme, $cursor }) => css`
+const Viewport = styled.div<{ $cursor: string; $focusedByPointer: boolean }>(
+  ({ theme, $cursor, $focusedByPointer }) => css`
     max-width: 85vw;
     max-height: 78vh;
     overflow: auto;
@@ -85,6 +85,14 @@ const Viewport = styled.div<{ $cursor: string }>(
       cursor: text;
       user-select: text;
     }
+
+    /* Browsers show the focus ring after any key press, e.g. Shift to zoom out, even when focused by a click. */
+    ${$focusedByPointer &&
+    css`
+      &:focus-visible {
+        outline: none;
+      }
+    `}
   `,
 );
 
@@ -119,6 +127,7 @@ const ZoomableContent = ({ children = undefined, onClose, actions = undefined }:
   const zoomed = zoom > MIN_ZOOM;
   const canZoomIn = zoom < MAX_ZOOM;
   const { dragging, dragHandlers } = useDragToScroll(viewportRef, zoomed);
+  const [focusedByPointer, setFocusedByPointer] = useState(false);
   const cursor = cursorFor({ dragging, canZoomIn, canZoomOutByShift: useIsKeyHeld('Shift') && zoomed });
 
   const changeZoom = (next: (current: number) => number, point?: { clientX: number; clientY: number }) => {
@@ -210,7 +219,15 @@ const ZoomableContent = ({ children = undefined, onClose, actions = undefined }:
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
       {/* Focusable, so the arrow keys scroll it. */}
-      <Viewport ref={viewportRef} tabIndex={0} $cursor={cursor} onClick={onClick} {...dragHandlers}>
+      <Viewport
+        ref={viewportRef}
+        tabIndex={0}
+        $cursor={cursor}
+        $focusedByPointer={focusedByPointer}
+        onPointerDownCapture={() => setFocusedByPointer(true)}
+        onBlur={() => setFocusedByPointer(false)}
+        onClick={onClick}
+        {...dragHandlers}>
         <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}
