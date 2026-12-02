@@ -22,6 +22,7 @@ import { Button } from 'components/bootstrap';
 import IconButton from 'components/common/IconButton';
 import useElementDimensions from 'hooks/useElementDimensions';
 import useDragToScroll from 'components/common/media-preview/useDragToScroll';
+import useShiftKeyHeld from 'components/common/media-preview/useShiftKeyHeld';
 import type { Anchor } from 'components/common/media-preview/zoom';
 import {
   ARROW_KEY_MOVES,
@@ -45,22 +46,34 @@ const Toolbar = styled.div(
   `,
 );
 
-const cursorFor = (canZoomIn: boolean, dragging: boolean) => {
+const cursorFor = ({
+  dragging,
+  canZoomIn,
+  canZoomOutByShift,
+}: {
+  dragging: boolean;
+  canZoomIn: boolean;
+  canZoomOutByShift: boolean;
+}) => {
   if (dragging) {
     return 'grabbing';
+  }
+
+  if (canZoomOutByShift) {
+    return 'zoom-out';
   }
 
   return canZoomIn ? 'zoom-in' : 'grab';
 };
 
-const Viewport = styled.div<{ $canZoomIn: boolean; $dragging: boolean }>(
-  ({ theme, $canZoomIn, $dragging }) => css`
+const Viewport = styled.div<{ $cursor: string }>(
+  ({ theme, $cursor }) => css`
     max-width: 85vw;
     max-height: 78vh;
     overflow: auto;
     padding: ${theme.spacings.md};
     text-align: center;
-    cursor: ${cursorFor($canZoomIn, $dragging)};
+    cursor: ${$cursor};
 
     ${TEXT_SELECTOR} {
       cursor: text;
@@ -99,6 +112,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
   const zoomed = zoom > ZOOM_LEVELS[0];
   const canZoomIn = zoom < ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
   const { dragging, dragHandlers } = useDragToScroll(viewportRef, zoomed);
+  const cursor = cursorFor({ dragging, canZoomIn, canZoomOutByShift: useShiftKeyHeld() && zoomed });
 
   const changeZoom = (next: (current: number) => number, point?: { clientX: number; clientY: number }) => {
     if (viewportRef.current) {
@@ -193,12 +207,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
-      <Viewport
-        ref={viewportRef}
-        $canZoomIn={canZoomIn}
-        $dragging={dragging}
-        onDoubleClick={onDoubleClick}
-        {...dragHandlers}>
+      <Viewport ref={viewportRef} $cursor={cursor} onDoubleClick={onDoubleClick} {...dragHandlers}>
         <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}
