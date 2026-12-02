@@ -15,12 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useContext } from 'react';
 import styled, { css } from 'styled-components';
 
 import Modal from 'components/bootstrap/Modal';
 import Icon from 'components/common/Icon';
 import Portal from 'components/common/Portal';
 import ZoomableContent from 'components/common/media-preview/ZoomableContent';
+import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
 import useDisclosure from 'util/hooks/useDisclosure';
 
 // Above the trigger, but clicks outside of the actions still reach it.
@@ -93,6 +95,11 @@ const MediaPreview = ({
   className = undefined,
 }: Props) => {
   const [opened, { open, close }] = useDisclosure(false);
+  const enabled = useContext(MediaPreviewContext);
+
+  if (!enabled) {
+    return children;
+  }
 
   return (
     <>

@@ -19,6 +19,7 @@ import { fireEvent, render as renderWithWrapper, screen, waitFor } from 'wrapped
 import userEvent from '@testing-library/user-event';
 
 import HotkeysProvider from 'contexts/HotkeysProvider';
+import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
 
 import MediaPreview from './MediaPreview';
 
@@ -109,6 +110,20 @@ describe('MediaPreview', () => {
     await user.click(chart);
     await user.keyboard('{/Shift}');
     expect(reset).toHaveTextContent('150%');
+  });
+
+  it('shows only the content where previews are turned off', async () => {
+    render(
+      <MediaPreviewContext.Provider value={false}>
+        <MediaPreview title="chart">
+          <span>Chart</span>
+        </MediaPreview>
+      </MediaPreviewContext.Provider>,
+    );
+
+    await screen.findByText('Chart');
+
+    expect(screen.queryByRole('button', { name: 'Enlarge chart' })).not.toBeInTheDocument();
   });
 
   it('closes the overlay with its close button', async () => {
