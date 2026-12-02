@@ -25,6 +25,10 @@ import { MarkdownEditor } from 'components/common/MarkdownEditor';
 import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 import { EMPTY_STATE_MAX_LENGTH } from 'views/logic/widgets/emptyState';
 
+const MODAL_WIDTH = 900;
+const MODAL_HEIGHT = 400;
+const MODAL_MIN_WIDTH = 450;
+
 const Content = styled.div`
   padding-top: 10px;
 `;
@@ -87,8 +91,20 @@ const EmptyStateModal = ({ initialText, onSave, onClose }: Props) => {
   };
 
   // Rendered in the body: a widget has transforms, `overflow: hidden` and a hidden action menu, which would clip or hide a modal rendered in place.
+  // The modal never exceeds the window width.
+  const modalWidth = Math.min(MODAL_WIDTH, window.innerWidth);
+
   return createPortal(
-    <InteractableModal title="Edit Empty State" onClose={onClose} minHeight={380} minWidth={450}>
+    <InteractableModal
+      title="Edit Empty State"
+      onClose={onClose}
+      minHeight={380}
+      minWidth={Math.min(MODAL_MIN_WIDTH, modalWidth)}
+      size={{ width: `${modalWidth}`, height: `${MODAL_HEIGHT}` }}
+      position={{
+        x: Math.max(0, Math.round(window.innerWidth / 2 - modalWidth / 2)),
+        y: Math.max(55, Math.round(window.innerHeight / 2 - MODAL_HEIGHT / 2)),
+      }}>
       <Content>
         <Help>
           Markdown shown on top of the widget when it has no results. Leave it empty to show the default message.
