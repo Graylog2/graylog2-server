@@ -38,6 +38,8 @@ const useDragToScroll = (scrollRef: React.RefObject<HTMLElement | null>, enabled
     }
 
     event.preventDefault();
+    // Preventing the default also prevents the focus a click gives, which the arrow keys need to scroll.
+    event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     start.current = {
       clientX: event.clientX,

@@ -203,8 +203,8 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
-      {/* Focused, so the arrow keys scroll it. */}
-      <Viewport ref={viewportRef} tabIndex={0} data-autofocus $cursor={cursor} onClick={onClick} {...dragHandlers}>
+      {/* Focusable, so the arrow keys scroll it. */}
+      <Viewport ref={viewportRef} tabIndex={0} $cursor={cursor} onClick={onClick} {...dragHandlers}>
         <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}
