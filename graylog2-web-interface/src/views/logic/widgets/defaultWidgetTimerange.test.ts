@@ -20,14 +20,16 @@ import mockDispatch from 'views/test/mockDispatch';
 import type { RootState } from 'views/types';
 import View from 'views/logic/views/View';
 import { DEFAULT_TIMERANGE } from 'views/Constants';
-
-import AddMessageTableActionHandler from './AddMessageTableActionHandler';
+import AddMessageCountActionHandler from 'views/logic/fieldactions/AddMessageCountActionHandler';
+import AddMessageTableActionHandler from 'views/logic/fieldactions/AddMessageTableActionHandler';
+import AddCustomAggregation from 'views/logic/creatoractions/AddCustomAggregation';
+import AddEventsWidgetActionHandler from 'views/logic/widgets/events/AddEventsWidgetActionHandler';
 
 jest.mock('views/logic/slices/widgetActions', () => ({
   addWidget: jest.fn(),
 }));
 
-describe('AddMessageTableActionHandler', () => {
+describe('defaultWidgetTimerange in widget creators', () => {
   const dispatchForViewType = (type: View['type']) => {
     const view = createSearch().toBuilder().type(type).build();
 
@@ -38,15 +40,23 @@ describe('AddMessageTableActionHandler', () => {
     jest.clearAllMocks();
   });
 
-  it('creates Message Table widget with default time range on a dashboard', async () => {
-    await dispatchForViewType(View.Type.Dashboard)(AddMessageTableActionHandler());
+  describe.each`
+    widget                  | actionHandler
+    ${'Message Count'}      | ${AddMessageCountActionHandler}
+    ${'Message Table'}      | ${AddMessageTableActionHandler}
+    ${'Custom Aggregation'} | ${AddCustomAggregation}
+    ${'Events Overview'}    | ${AddEventsWidgetActionHandler}
+  `('$widget', ({ actionHandler }) => {
+    it('creates widget with default time range on a dashboard', async () => {
+      await dispatchForViewType(View.Type.Dashboard)(actionHandler());
 
-    expect(addWidget).toHaveBeenCalledWith(expect.objectContaining({ timerange: DEFAULT_TIMERANGE }));
-  });
+      expect(addWidget).toHaveBeenCalledWith(expect.objectContaining({ timerange: DEFAULT_TIMERANGE }));
+    });
 
-  it('creates Message Table widget without time range on a search', async () => {
-    await dispatchForViewType(View.Type.Search)(AddMessageTableActionHandler());
+    it('creates widget without time range on a search', async () => {
+      await dispatchForViewType(View.Type.Search)(actionHandler());
 
-    expect(addWidget).toHaveBeenCalledWith(expect.objectContaining({ timerange: undefined }));
+      expect(addWidget).toHaveBeenCalledWith(expect.objectContaining({ timerange: undefined }));
+    });
   });
 });

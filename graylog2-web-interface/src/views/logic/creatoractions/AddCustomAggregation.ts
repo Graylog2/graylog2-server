@@ -14,12 +14,11 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import View from 'views/logic/views/View';
 import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import DataTable from 'views/components/datatable';
 import type { CreatorProps } from 'views/components/sidebar/create/AddWidgetButton';
-import { DEFAULT_TIMERANGE } from 'views/Constants';
+import defaultWidgetTimerange from 'views/logic/widgets/defaultWidgetTimerange';
 import type { ViewsDispatch } from 'views/stores/useViewsDispatch';
 import { addWidget } from 'views/logic/slices/widgetActions';
 import type { GetState } from 'views/types';
@@ -28,7 +27,7 @@ import { selectView } from 'views/logic/slices/viewSelectors';
 export const CreateCustomAggregation = ({ view }: CreatorProps) =>
   AggregationWidget.builder()
     .newId()
-    .timerange(view.type === View.Type.Dashboard ? DEFAULT_TIMERANGE : undefined)
+    .timerange(defaultWidgetTimerange(view))
     .config(AggregationWidgetConfig.builder().rowPivots([]).series([]).visualization(DataTable.type).build())
     .build();
 
