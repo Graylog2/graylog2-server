@@ -173,8 +173,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
     return () => viewport?.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Like on maps: each double-click zooms in a step, with Shift out.
-  const onDoubleClick = (event: React.MouseEvent) => {
+  const onClick = (event: React.MouseEvent) => {
     if (!isOverText(event.target)) {
       changeZoom(event.shiftKey ? zoomOut : zoomIn, event);
     }
@@ -207,7 +206,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
-      <Viewport ref={viewportRef} $cursor={cursor} onDoubleClick={onDoubleClick} {...dragHandlers}>
+      <Viewport ref={viewportRef} $cursor={cursor} onClick={onClick} {...dragHandlers}>
         <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}

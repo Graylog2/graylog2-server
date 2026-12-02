@@ -55,7 +55,7 @@ export const scrollPositionFor = (viewport: HTMLElement, { left, top, x, y }: An
   scrollTop: y * viewport.scrollHeight - top,
 });
 
-// Mermaid's labels: dragging and double-clicking them keep selecting text.
+// Mermaid's labels: clicking and dragging them keep selecting text.
 export const TEXT_SELECTOR = 'text, foreignObject';
 
 export const isOverText = (target: EventTarget | null) =>

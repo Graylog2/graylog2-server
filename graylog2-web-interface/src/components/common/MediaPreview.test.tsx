@@ -72,7 +72,7 @@ describe('MediaPreview', () => {
     expect(zoomIn).toBeDisabled();
   });
 
-  it('zooms in by double-click and out with Shift, but keeps double-clicks on text for selecting it', async () => {
+  it('zooms in by click and out with Shift + click, but keeps clicks on text for selecting it', async () => {
     render(
       <MediaPreview
         title="chart"
@@ -93,14 +93,17 @@ describe('MediaPreview', () => {
 
     const chart = await screen.findByText('Large chart');
 
-    await userEvent.dblClick(chart);
-    await userEvent.dblClick(chart);
+    await userEvent.click(chart);
+    await userEvent.click(chart);
     expect(reset).toHaveTextContent('200%');
 
-    await userEvent.dblClick(await screen.findByText('Label'));
+    await userEvent.click(await screen.findByText('Label'));
     expect(reset).toHaveTextContent('200%');
 
-    fireEvent.doubleClick(chart, { shiftKey: true });
+    const user = userEvent.setup();
+    await user.keyboard('{Shift>}');
+    await user.click(chart);
+    await user.keyboard('{/Shift}');
     expect(reset).toHaveTextContent('150%');
   });
 

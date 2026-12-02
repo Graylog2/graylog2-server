@@ -42,7 +42,7 @@ const meta = {
       description: {
         component: [
           'Shows images and diagrams that are displayed small, e.g. in a sidebar, enlarged in an overlay on click.',
-          'It closes with Escape, a click on the backdrop or the close button. It zooms up to 400% with its toolbar, the keys `+`, `-` and `0`, ctrl/cmd + wheel or pinching, and double-clicks (with Shift to zoom out). Dragging and the arrow keys move zoomed content; on diagram labels, dragging and double-clicking select text.',
+          'It closes with Escape, a click on the backdrop or the close button. It zooms up to 400% with its toolbar, the keys `+`, `-` and `0`, ctrl/cmd + wheel or pinching, and clicks (with Shift to zoom out). Dragging and the arrow keys move zoomed content; on diagram labels, clicking and dragging select text.',
           '',
           '- `title` names the content for screen readers ("Enlarge {title}").',
           '- `preview` replaces the content in the overlay, e.g. to give a diagram a larger size.',

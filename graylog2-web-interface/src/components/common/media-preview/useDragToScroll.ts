@@ -19,11 +19,15 @@ import { useRef, useState } from 'react';
 
 import { isOverText } from 'components/common/media-preview/zoom';
 
-type DragStart = { clientX: number; clientY: number; scrollLeft: number; scrollTop: number };
+type DragStart = { clientX: number; clientY: number; scrollLeft: number; scrollTop: number; moved: boolean };
+
+// Below this distance, pressing and releasing the mouse counts as a click.
+const DRAG_THRESHOLD_PX = 4;
 
 // Moves the content of a scrolled element by dragging it with the mouse. Touch devices scroll natively.
 const useDragToScroll = (scrollRef: React.RefObject<HTMLElement | null>, enabled: boolean) => {
   const start = useRef<DragStart>(undefined);
+  const endedDrag = useRef(false);
   const [dragging, setDragging] = useState(false);
 
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
@@ -40,22 +44,43 @@ const useDragToScroll = (scrollRef: React.RefObject<HTMLElement | null>, enabled
       clientY: event.clientY,
       scrollLeft: element.scrollLeft,
       scrollTop: element.scrollTop,
+      moved: false,
     };
-    setDragging(true);
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     const element = scrollRef.current;
+    const drag = start.current;
 
-    if (element && start.current) {
-      element.scrollLeft = start.current.scrollLeft - (event.clientX - start.current.clientX);
-      element.scrollTop = start.current.scrollTop - (event.clientY - start.current.clientY);
+    if (!element || !drag) {
+      return;
     }
+
+    const left = event.clientX - drag.clientX;
+    const top = event.clientY - drag.clientY;
+
+    if (!drag.moved && Math.hypot(left, top) < DRAG_THRESHOLD_PX) {
+      return;
+    }
+
+    drag.moved = true;
+    setDragging(true);
+    element.scrollLeft = drag.scrollLeft - left;
+    element.scrollTop = drag.scrollTop - top;
   };
 
   const onPointerUp = () => {
+    endedDrag.current = start.current?.moved ?? false;
     start.current = undefined;
     setDragging(false);
+  };
+
+  // The click at the end of a drag would otherwise reach the click handlers of the element.
+  const onClickCapture = (event: React.MouseEvent) => {
+    if (endedDrag.current) {
+      endedDrag.current = false;
+      event.stopPropagation();
+    }
   };
 
   return {
@@ -65,6 +90,7 @@ const useDragToScroll = (scrollRef: React.RefObject<HTMLElement | null>, enabled
       onPointerMove,
       onPointerUp,
       onPointerCancel: onPointerUp,
+      onClickCapture,
       // Images would otherwise start the browser's own drag and drop.
       onDragStart: (event: React.DragEvent) => event.preventDefault(),
     },
