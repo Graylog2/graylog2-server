@@ -18,13 +18,28 @@ import type { PluginExports } from 'graylog-web-plugin/plugin';
 
 import StreamTitle from 'components/common/markdown/StreamTitle';
 
+type EntityLinkResolver = NonNullable<PluginExports['markdown.entityLinkResolvers']>[number];
+type Title = Extract<ReturnType<EntityLinkResolver['resolve']>, { grnType: string }>['Title'];
+
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Links only ids of the entity's format, so a shortened or made-up id is shown as text instead of a broken link.
+const pageLink = (uriSegment: string, grnType: string, idFormat: RegExp, Title?: Title): EntityLinkResolver => ({
+  uriSegment,
+  resolve: ([id]) => (id && idFormat.test(id) ? { grnType, id, ...(Title ? { Title } : {}) } : null),
+});
+
 const entityLinkResolvers: PluginExports['markdown.entityLinkResolvers'] = [
-  {
-    uriSegment: 'streams',
-    resolve: ([id]) => (id ? { grnType: 'stream', id, Title: StreamTitle } : null),
-  },
-  { uriSegment: 'dashboards', resolve: ([id]) => (id ? { grnType: 'dashboard', id } : null) },
-  { uriSegment: 'searches', resolve: ([id]) => (id ? { grnType: 'search', id } : null) },
+  pageLink('streams', 'stream', OBJECT_ID, StreamTitle),
+  pageLink('dashboards', 'dashboard', OBJECT_ID),
+  pageLink('searches', 'search', OBJECT_ID),
+  pageLink('event-notifications', 'notification', OBJECT_ID),
+  pageLink('index-sets', 'index_set', OBJECT_ID),
+  pageLink('inputs', 'input', OBJECT_ID),
+  pageLink('pipelines', 'pipeline', OBJECT_ID),
+  pageLink('pipeline-rules', 'pipeline_rule', OBJECT_ID),
+  pageLink('nodes', 'node', UUID),
 ];
 
 export default entityLinkResolvers;

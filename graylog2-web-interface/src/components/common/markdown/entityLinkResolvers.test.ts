@@ -1,0 +1,51 @@
+/*
+ * Copyright (C) 2020 Graylog, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the Server Side Public License, version 1,
+ * as published by MongoDB, Inc.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * Server Side Public License for more details.
+ *
+ * You should have received a copy of the Server Side Public License
+ * along with this program. If not, see
+ * <http://www.mongodb.com/licensing/server-side-public-license>.
+ */
+import entityLinkResolvers from './entityLinkResolvers';
+
+const resolve = (uriSegment: string, id: string) =>
+  entityLinkResolvers.find((resolver) => resolver.uriSegment === uriSegment).resolve([id]);
+
+describe('entityLinkResolvers', () => {
+  it.each([
+    ['streams', 'stream', '5cdab2293d27467fbe9e8a72'],
+    ['dashboards', 'dashboard', '5cdab2293d27467fbe9e8a72'],
+    ['searches', 'search', '5cdab2293d27467fbe9e8a72'],
+    ['event-notifications', 'notification', '5cdab2293d27467fbe9e8a72'],
+    ['index-sets', 'index_set', '5cdab2293d27467fbe9e8a72'],
+    ['inputs', 'input', '5cdab2293d27467fbe9e8a72'],
+    ['pipelines', 'pipeline', '5cdab2293d27467fbe9e8a72'],
+    ['pipeline-rules', 'pipeline_rule', '5cdab2293d27467fbe9e8a72'],
+    ['nodes', 'node', '0b9d6f4e-2c1a-4f7e-9a3b-1c2d3e4f5a6b'],
+  ])('links %s to the page of the %s', (uriSegment, grnType, id) => {
+    expect(resolve(uriSegment, id)).toEqual(expect.objectContaining({ grnType, id }));
+  });
+
+  it('shows the title of linked streams', () => {
+    expect(resolve('streams', '5cdab2293d27467fbe9e8a72')).toHaveProperty('Title');
+  });
+
+  it.each([
+    ['inputs', '5cdab2293d27'],
+    ['inputs', 'syslog-udp'],
+    ['streams', '5cdab2293d27467fbe9e8a72a'],
+    ['nodes', '0b9d6f4e'],
+    ['nodes', '5cdab2293d27467fbe9e8a72'],
+    ['dashboards', undefined],
+  ])('does not link %s with the id %s', (uriSegment, id) => {
+    expect(resolve(uriSegment, id)).toBeNull();
+  });
+});

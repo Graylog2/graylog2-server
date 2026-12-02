@@ -38,7 +38,7 @@ describe('MarkdownLink', () => {
   });
 
   it('opens the sidebar without exposing the internal URI as an href', async () => {
-    render(<MarkdownLink href="graylog:///investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+    render(<MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
 
     const link = screen.getByRole('link', { name: 'Investigation' });
 
@@ -50,7 +50,7 @@ describe('MarkdownLink', () => {
   });
 
   it('opens the sidebar when the link is activated by keyboard', async () => {
-    render(<MarkdownLink href="graylog:///investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+    render(<MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
 
     screen.getByRole('link', { name: 'Investigation' }).focus();
     await userEvent.keyboard('{Enter}');
@@ -74,7 +74,7 @@ describe('MarkdownLink', () => {
         : [],
     );
 
-    render(<MarkdownLink href="graylog:///streams/5f4dcc3b5aa765d61d8327de">5f4dcc3b5aa765d61d8327de</MarkdownLink>);
+    render(<MarkdownLink href="entity:streams/5f4dcc3b5aa765d61d8327de">5f4dcc3b5aa765d61d8327de</MarkdownLink>);
 
     expect(screen.getByRole('link', { name: 'Title of 5f4dcc3b5aa765d61d8327de' })).toHaveAttribute(
       'href',
@@ -101,9 +101,33 @@ describe('MarkdownLink', () => {
         : [],
     );
 
-    render(<MarkdownLink href="graylog:///notebook-cells/cell-1">cell 3</MarkdownLink>);
+    render(<MarkdownLink href="entity:notebook-cells/cell-1">cell 3</MarkdownLink>);
 
     expect(screen.getByRole('button', { name: 'Go to cell-1' })).toHaveTextContent('cell 3');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('resolves legacy graylog:/// links', async () => {
+    render(<MarkdownLink href="graylog:///investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Investigation' }));
+
+    expect(onClick).toHaveBeenCalledWith({ openSidebar });
+  });
+
+  it.each([
+    ['of a segment no resolver claims', 'entity:outputs/5f4dcc3b5aa765d61d8327de'],
+    ['a resolver declines', 'entity:investigations/5f4dcc3b'],
+    ['of another Graylog', 'entity://cluster-2/investigations/5f4dcc3b5aa765d61d8327de'],
+    ['in the legacy scheme of a segment no resolver claims', 'graylog:///outputs/5f4dcc3b5aa765d61d8327de'],
+  ])('shows the text of an entity link %s', (_, href) => {
+    asMock(usePluginEntities).mockReturnValue([
+      { uriSegment: 'investigations', resolve: ([id]) => (id.length === 24 ? { onClick } : null) },
+    ]);
+
+    render(<MarkdownLink href={href}>Syslog output</MarkdownLink>);
+
+    expect(screen.getByText('Syslog output')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 

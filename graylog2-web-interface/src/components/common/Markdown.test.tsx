@@ -21,6 +21,7 @@ import mermaid from 'mermaid';
 import { usePluginExports } from 'views/test/testPlugins';
 import asMock from 'helpers/mocking/AsMock';
 import MarkdownRenderTracker from 'components/common/markdown/MarkdownRenderTracker';
+import entityLinkResolvers from 'components/common/markdown/entityLinkResolvers';
 
 import Markdown from './Markdown';
 
@@ -264,6 +265,25 @@ describe('Markdown', () => {
         const link = await screen.findByRole('link', { name: /docs/i });
 
         expect(link).toHaveAttribute('href', 'https://docs.example.org');
+      });
+
+      describe('with entity links', () => {
+        usePluginExports({ 'markdown.entityLinkResolvers': entityLinkResolvers });
+
+        it('links entities to their page', async () => {
+          render(<Markdown text="[Syslog UDP](entity:inputs/5cdab2293d27467fbe9e8a72)" />);
+
+          const link = await screen.findByRole('link', { name: 'Syslog UDP' });
+
+          expect(link).toHaveAttribute('href', expect.stringContaining('5cdab2293d27467fbe9e8a72'));
+        });
+
+        it('shows the text of entity links that do not resolve', async () => {
+          render(<Markdown text="[Syslog UDP](entity:inputs/5cdab2293d27) is running." />);
+
+          expect(await screen.findByText(/Syslog UDP is running/)).toBeInTheDocument();
+          expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        });
       });
 
       it('renders tables', async () => {

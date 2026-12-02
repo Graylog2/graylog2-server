@@ -20,21 +20,27 @@ type EntityLinkResolvers = NonNullable<PluginExports['markdown.entityLinkResolve
 export type EntityLinkResolution = NonNullable<ReturnType<EntityLinkResolvers[number]['resolve']>>;
 
 /**
- * Parses a `graylog:///<segment>(/<more>...)` URI and delegates resolution to the first matching
- * {@link EntityLinkResolver} in the supplied registry. Returns the resolver's result — either an
- * entity descriptor `{ grnType, id }` that callers can turn into a route, or an `{ onClick }`
- * handler the link should invoke when activated.
+ * Parses an entity URI and delegates resolution to the first {@link EntityLinkResolver} in the supplied registry
+ * that claims its segment. Returns the resolver's result — either an entity descriptor `{ grnType, id }` that
+ * callers can turn into a route, or an `{ onClick }` handler the link should invoke when activated.
  *
- * Returns `null` when the URI doesn't match the scheme, no resolver claims the first segment, or
- * the matching resolver declines.
+ * Entity URIs are `entity:<segment>(/<more>...)`. `entity:///<segment>/...` and the legacy
+ * `graylog:///<segment>/...` that notebooks store are read the same way. `entity://<host>/...` is not: a host is
+ * reserved for entities of another Graylog.
+ *
+ * Returns `null` when the URI isn't an entity URI of this Graylog, no resolver claims its segment, or the matching
+ * resolver declines.
  */
-const GRAYLOG_URI = /^graylog:\/\/\/([^/]+)(?:\/(.+))?$/;
+const ENTITY_URI = /^(?:entity:(?:\/\/\/)?|graylog:\/\/\/)([^/]+)(?:\/(.+))?$/;
+const ENTITY_SCHEME = /^(?:entity|graylog):/i;
 
-const resolveGraylogUri = (
+export const isEntityUri = (uri: string) => ENTITY_SCHEME.test(uri);
+
+const resolveEntityUri = (
   uri: string,
   resolvers: PluginExports['markdown.entityLinkResolvers'],
 ): EntityLinkResolution | null => {
-  const match: RegExpExecArray | null = GRAYLOG_URI.exec(uri);
+  const match: RegExpExecArray | null = ENTITY_URI.exec(uri);
 
   if (!match) {
     return null;
@@ -52,4 +58,4 @@ const resolveGraylogUri = (
   return resolver.resolve([trailingSegments.at(-1)]);
 };
 
-export default resolveGraylogUri;
+export default resolveEntityUri;

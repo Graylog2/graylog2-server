@@ -38,7 +38,7 @@ type Props = {
   augment?: boolean;
 };
 
-const ALLOWED_URI_REGEXP = /^(?:https?:|graylog:|[^a-z])/i;
+const ALLOWED_URI_REGEXP = /^(?:https?:|entity:|graylog:|[^a-z])/i;
 
 const markdownParser = new Marked({
   async: false,
