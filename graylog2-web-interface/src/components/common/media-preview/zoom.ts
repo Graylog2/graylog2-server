@@ -14,13 +14,14 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4];
-const MIN_ZOOM = ZOOM_LEVELS[0];
-const MAX_ZOOM = ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
+const ZOOM_LEVELS = [1, 1.5, 2, 3, 4];
+export const MIN_ZOOM = ZOOM_LEVELS[0];
+export const MAX_ZOOM = ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
 
 // Wheel zoom is continuous, so buttons and keys move on to the next level from wherever it stopped.
 export const zoomIn = (zoom: number) => ZOOM_LEVELS.find((level) => level > zoom + 0.01) ?? MAX_ZOOM;
 export const zoomOut = (zoom: number) => ZOOM_LEVELS.findLast((level) => level < zoom - 0.01) ?? MIN_ZOOM;
+export const resetZoom = () => MIN_ZOOM;
 
 const LINE_HEIGHT_PX = 16;
 // Mouse wheels scroll ~100px per notch, trackpad pinches a few px per event; capping keeps a notch to one step.

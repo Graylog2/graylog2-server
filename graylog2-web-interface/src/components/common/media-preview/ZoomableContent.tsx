@@ -21,15 +21,17 @@ import styled, { css } from 'styled-components';
 import { Button } from 'components/bootstrap';
 import IconButton from 'components/common/IconButton';
 import useElementDimensions from 'hooks/useElementDimensions';
+import useIsKeyHeld from 'hooks/useIsKeyHeld';
 import useDragToScroll from 'components/common/media-preview/useDragToScroll';
-import useShiftKeyHeld from 'components/common/media-preview/useShiftKeyHeld';
 import type { Anchor } from 'components/common/media-preview/zoom';
 import {
   ARROW_KEY_MOVES,
+  MAX_ZOOM,
+  MIN_ZOOM,
   TEXT_SELECTOR,
-  ZOOM_LEVELS,
   anchorAt,
   isOverText,
+  resetZoom,
   scrollPositionFor,
   zoomByWheel,
   zoomIn,
@@ -96,7 +98,7 @@ const KEY_ACTIONS: Record<string, (zoom: number) => number> = {
   '+': zoomIn,
   '=': zoomIn,
   '-': zoomOut,
-  '0': () => ZOOM_LEVELS[0],
+  '0': resetZoom,
 };
 
 type Props = React.PropsWithChildren<{
@@ -104,15 +106,15 @@ type Props = React.PropsWithChildren<{
 }>;
 
 const ZoomableContent = ({ children = undefined, onClose }: Props) => {
-  const [zoom, setZoom] = useState(ZOOM_LEVELS[0]);
+  const [zoom, setZoom] = useState(MIN_ZOOM);
   const viewportRef = useRef<HTMLDivElement>(null);
   const scaledRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<Anchor>(undefined);
   const { width, height } = useElementDimensions(scaledRef, 0);
-  const zoomed = zoom > ZOOM_LEVELS[0];
-  const canZoomIn = zoom < ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
+  const zoomed = zoom > MIN_ZOOM;
+  const canZoomIn = zoom < MAX_ZOOM;
   const { dragging, dragHandlers } = useDragToScroll(viewportRef, zoomed);
-  const cursor = cursorFor({ dragging, canZoomIn, canZoomOutByShift: useShiftKeyHeld() && zoomed });
+  const cursor = cursorFor({ dragging, canZoomIn, canZoomOutByShift: useIsKeyHeld('Shift') && zoomed });
 
   const changeZoom = (next: (current: number) => number, point?: { clientX: number; clientY: number }) => {
     if (viewportRef.current) {
@@ -186,7 +188,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
           name="zoom_out"
           title="Zoom out (-)"
           ariaLabel="Zoom out"
-          disabled={zoom === ZOOM_LEVELS[0]}
+          disabled={!zoomed}
           onClick={() => changeZoom(zoomOut)}
         />
         <Button
@@ -194,7 +196,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
           bsSize="xs"
           title="Reset zoom (0)"
           aria-label="Reset zoom"
-          onClick={() => changeZoom(KEY_ACTIONS['0'])}>
+          onClick={() => changeZoom(resetZoom)}>
           {`${Math.round(zoom * 100)}%`}
         </Button>
         <IconButton
