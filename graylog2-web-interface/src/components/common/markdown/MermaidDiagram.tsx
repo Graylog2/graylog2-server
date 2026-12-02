@@ -38,25 +38,14 @@ const DiagramPreview = styled(MediaPreview)`
   width: 100%;
 `;
 
-// Vector diagrams stay sharp when enlarged; beyond twice their size, small diagrams would look oversized.
-const MAX_PREVIEW_SCALE = 2;
-
-const EnlargedDiagram = styled.div<{ $naturalWidth: number | undefined }>(
-  ({ $naturalWidth }) => css`
-    svg {
-      width: ${$naturalWidth ? `min(${PREVIEW_MAX_WIDTH}, ${$naturalWidth * MAX_PREVIEW_SCALE}px)` : PREVIEW_MAX_WIDTH};
-      max-width: none !important;
-      height: auto;
-      max-height: ${PREVIEW_MAX_HEIGHT};
-    }
-  `,
-);
-
-const naturalWidthOf = (svg: string) => {
-  const width = svg.match(/viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/)?.[1];
-
-  return width ? Number(width) : undefined;
-};
+// Mermaid limits the diagram to its natural width with an inline `max-width`.
+const EnlargedDiagram = styled.div`
+  svg {
+    width: ${PREVIEW_MAX_WIDTH};
+    height: auto;
+    max-height: ${PREVIEW_MAX_HEIGHT};
+  }
+`;
 
 const ID_PREFIX = 'mermaid-';
 const GANTT_WIDTH = 800;
@@ -199,14 +188,7 @@ const MermaidDiagram = ({ source }: Props) => {
       <LabelReset />
       <DiagramPreview
         title="diagram"
-        preview={
-          <EnlargedDiagram
-            $naturalWidth={naturalWidthOf(result.svg)}
-            role="img"
-            aria-label="Diagram"
-            dangerouslySetInnerHTML={{ __html: result.svg }}
-          />
-        }>
+        preview={<EnlargedDiagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />}>
         <Diagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
       </DiagramPreview>
     </>
