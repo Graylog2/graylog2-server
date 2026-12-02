@@ -45,22 +45,22 @@ const Toolbar = styled.div(
   `,
 );
 
-const cursorFor = (zoomed: boolean, dragging: boolean) => {
+const cursorFor = (canZoomIn: boolean, dragging: boolean) => {
   if (dragging) {
     return 'grabbing';
   }
 
-  return zoomed ? 'grab' : 'zoom-in';
+  return canZoomIn ? 'zoom-in' : 'grab';
 };
 
-const Viewport = styled.div<{ $zoomed: boolean; $dragging: boolean }>(
-  ({ theme, $zoomed, $dragging }) => css`
+const Viewport = styled.div<{ $canZoomIn: boolean; $dragging: boolean }>(
+  ({ theme, $canZoomIn, $dragging }) => css`
     max-width: 85vw;
     max-height: 78vh;
     overflow: auto;
     padding: ${theme.spacings.md};
     text-align: center;
-    cursor: ${cursorFor($zoomed, $dragging)};
+    cursor: ${cursorFor($canZoomIn, $dragging)};
 
     ${TEXT_SELECTOR} {
       cursor: text;
@@ -97,6 +97,7 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
   const anchor = useRef<Anchor>(undefined);
   const { width, height } = useElementDimensions(scaledRef, 0);
   const zoomed = zoom > ZOOM_LEVELS[0];
+  const canZoomIn = zoom < ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
   const { dragging, dragHandlers } = useDragToScroll(viewportRef, zoomed);
 
   const changeZoom = (next: (current: number) => number, point?: { clientX: number; clientY: number }) => {
@@ -187,12 +188,17 @@ const ZoomableContent = ({ children = undefined, onClose }: Props) => {
           name="zoom_in"
           title="Zoom in (+)"
           ariaLabel="Zoom in"
-          disabled={zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
+          disabled={!canZoomIn}
           onClick={() => changeZoom(zoomIn)}
         />
         <IconButton name="close" title="Close preview" onClick={onClose} />
       </Toolbar>
-      <Viewport ref={viewportRef} $zoomed={zoomed} $dragging={dragging} onDoubleClick={onDoubleClick} {...dragHandlers}>
+      <Viewport
+        ref={viewportRef}
+        $canZoomIn={canZoomIn}
+        $dragging={dragging}
+        onDoubleClick={onDoubleClick}
+        {...dragHandlers}>
         <Sizer style={zoomed ? { width: width * zoom, height: height * zoom } : undefined}>
           <Scaled ref={scaledRef} style={{ transform: `scale(${zoom})` }}>
             {children}
