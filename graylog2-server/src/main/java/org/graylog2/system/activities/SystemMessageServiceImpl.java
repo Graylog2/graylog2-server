@@ -31,6 +31,7 @@ import org.graylog2.database.PaginatedList;
 import org.graylog2.database.PersistedServiceImpl;
 import org.joda.time.DateTime;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +74,8 @@ public class SystemMessageServiceImpl extends PersistedServiceImpl implements Sy
     }
 
     @Override
-    public PaginatedList<SystemMessage> find(String query, @Nullable DateTime since, int page) {
+    public PaginatedList<SystemMessage> find(String query, Collection<String> nodeIds, @Nullable DateTime since,
+                                             int page) {
         if (page < 1) {
             throw new IllegalArgumentException("page must be at least 1");
         }
@@ -82,6 +84,9 @@ public class SystemMessageServiceImpl extends PersistedServiceImpl implements Sy
         if (!text.isEmpty()) {
             final Pattern pattern = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE);
             filter.put("$or", List.of(new BasicDBObject("content", pattern), new BasicDBObject("caller", pattern)));
+        }
+        if (!nodeIds.isEmpty()) {
+            filter.put("node_id", new BasicDBObject("$in", List.copyOf(nodeIds)));
         }
         if (since != null) {
             filter.put("timestamp", new BasicDBObject("$gte", since.toDate()));
