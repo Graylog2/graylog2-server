@@ -240,6 +240,81 @@ describe('EventDefinitionsContainer', () => {
     await within(row).findByText('High');
   });
 
+  describe('a definition that is held back', () => {
+    const heldBackDefinition = (
+      status: EventDefinition['scheduler']['status'],
+      heldBack = 'not_enough_data',
+    ): EventDefinition => ({
+      ...simpleEventDefinition,
+      state: 'ENABLED',
+      scheduler: {
+        ...simpleEventDefinition.scheduler,
+        status,
+        data: { ...simpleEventDefinition.scheduler.data, held_back: heldBack },
+      },
+    });
+
+    const renderDefinition = (definition: EventDefinition) => {
+      asMock(useUserLayoutPreferences).mockReturnValue({
+        data: {
+          ...layoutPreferences,
+          attributes: {
+            title: { status: 'show' },
+            status: { status: 'show' },
+            scheduling: { status: 'show' },
+          },
+        },
+        isInitialLoading: false,
+        refetch: () => {},
+      });
+      const fetchedEntities = paginatedEventDefinitions(definition);
+      asMock(useFetchEntities).mockReturnValue({
+        ...fetchedEntities,
+        data: {
+          ...fetchedEntities.data,
+          attributes: [...attributes, { id: 'status', title: 'Status', sortable: true }],
+        },
+      });
+
+      render(<EventDefinitionsContainer />);
+
+      return screen.findByTestId(`table-row-${definition.id}`);
+    };
+
+    it('shows that it waits for enough data', async () => {
+      const row = await renderDefinition(heldBackDefinition('runnable'));
+
+      await within(row).findByText('Enabled');
+
+      expect(await within(row).findByTitle(/holds data for the whole history window/)).toHaveTextContent(
+        'Not enough data',
+      );
+    });
+
+    it('explains the reason in the scheduling details', async () => {
+      const row = await renderDefinition(heldBackDefinition('runnable'));
+
+      await userEvent.click(await within(row).findByTitle(`${simpleEventDefinition.title} details.`));
+
+      await screen.findByText('Not enough data:');
+      await screen.findByText(/rotate the active write index of their index sets/);
+    });
+
+    it('names an unknown reason without explaining it', async () => {
+      const row = await renderDefinition(heldBackDefinition('runnable', 'paused_by_quota'));
+
+      expect(await within(row).findByTitle('Does not run yet: paused_by_quota.')).toHaveTextContent('Held back');
+    });
+
+    it('does not show the reason once the definition stopped with an error', async () => {
+      const row = await renderDefinition(heldBackDefinition('error'));
+
+      await within(row).findByText('Enabled');
+
+      expect(within(row).queryByText('Not enough data')).not.toBeInTheDocument();
+    });
+  });
+
   it('lists notifications among the default visible columns', async () => {
     asMock(useUserLayoutPreferences).mockReturnValue({
       data: {

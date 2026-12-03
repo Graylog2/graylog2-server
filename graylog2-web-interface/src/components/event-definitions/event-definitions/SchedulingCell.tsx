@@ -27,6 +27,8 @@ import {
   EVENT_DEFINITIONS_QUERY_KEY,
 } from 'components/event-definitions/hooks/useEventDefinitions';
 
+import getHeldBackReason from './getHeldBackReason';
+
 import type { Scheduler, EventDefinition } from '../event-definitions-types';
 
 type Props = {
@@ -82,38 +84,48 @@ const describeSchedule = (isCron: boolean, value: number | string) => {
     .format('d [days] h [hours] m [minutes] s [seconds]', { trim: 'all', usePlural: false })}`;
 };
 
-const detailsPopover = (scheduler: Scheduler, clearNotifications: () => void) => (
-  <dl>
-    <DetailTitle>Status:</DetailTitle>
-    <DetailValue>{scheduler.status}</DetailValue>
-    {scheduler.triggered_at && (
-      <>
-        <DetailTitle>Last execution:</DetailTitle>
-        <DetailValue>
-          <Timestamp dateTime={scheduler.triggered_at} />
-        </DetailValue>
-      </>
-    )}
-    {scheduler.next_time && (
-      <>
-        <DetailTitle>Next execution:</DetailTitle>
-        <DetailValue>
-          <Timestamp dateTime={scheduler.next_time} />
-        </DetailValue>
-      </>
-    )}
-    {getTimeRange(scheduler)}
-    <DetailTitle>Queued notifications:</DetailTitle>
-    <DetailValue>
-      {scheduler.queued_notifications}
-      {scheduler.queued_notifications > 0 && (
-        <Button bsStyle="link" bsSize="xsmall" onClick={() => clearNotifications()}>
-          clear
-        </Button>
+const detailsPopover = (scheduler: Scheduler, clearNotifications: () => void) => {
+  const heldBack = getHeldBackReason(scheduler);
+
+  return (
+    <dl>
+      <DetailTitle>Status:</DetailTitle>
+      <DetailValue>{scheduler.status}</DetailValue>
+      {heldBack && (
+        <>
+          <DetailTitle>{heldBack.label}:</DetailTitle>
+          <DetailValue>{heldBack.description}</DetailValue>
+        </>
       )}
-    </DetailValue>
-  </dl>
-);
+      {scheduler.triggered_at && (
+        <>
+          <DetailTitle>Last execution:</DetailTitle>
+          <DetailValue>
+            <Timestamp dateTime={scheduler.triggered_at} />
+          </DetailValue>
+        </>
+      )}
+      {scheduler.next_time && (
+        <>
+          <DetailTitle>Next execution:</DetailTitle>
+          <DetailValue>
+            <Timestamp dateTime={scheduler.next_time} />
+          </DetailValue>
+        </>
+      )}
+      {getTimeRange(scheduler)}
+      <DetailTitle>Queued notifications:</DetailTitle>
+      <DetailValue>
+        {scheduler.queued_notifications}
+        {scheduler.queued_notifications > 0 && (
+          <Button bsStyle="link" bsSize="xsmall" onClick={() => clearNotifications()}>
+            clear
+          </Button>
+        )}
+      </DetailValue>
+    </dl>
+  );
+};
 
 const SchedulingInfo = ({
   executeEveryMs,
