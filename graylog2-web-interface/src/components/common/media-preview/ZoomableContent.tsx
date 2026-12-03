@@ -87,12 +87,14 @@ const Viewport = styled.div<{ $cursor: string; $focusedByPointer: boolean }>(
     }
 
     /* Browsers show the focus ring after any key press, e.g. Shift to zoom out, even when focused by a click. */
-    ${$focusedByPointer &&
-    css`
-      &:focus-visible {
-        outline: none;
-      }
-    `}
+    ${
+      $focusedByPointer &&
+      css`
+        &:focus-visible {
+          outline: none;
+        }
+      `
+    }
   `,
 );
 
