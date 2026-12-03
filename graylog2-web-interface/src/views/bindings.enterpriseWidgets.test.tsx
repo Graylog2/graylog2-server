@@ -64,4 +64,16 @@ describe('Views bindings enterprise widgets', () => {
       expect(aggregationConfig.needsControlledHeight(widget)).toBe(false);
     });
   });
+
+  describe('empty result predicates', () => {
+    it('are exposed by the aggregation, message list and events widgets', () => {
+      expect(findWidgetConfig('AGGREGATION').isEmptyResult).toBeInstanceOf(Function);
+      expect(findWidgetConfig('MESSAGES').isEmptyResult).toBeInstanceOf(Function);
+      expect(findWidgetConfig('EVENTS').isEmptyResult).toBeInstanceOf(Function);
+    });
+
+    it('are not exposed by the text widget', () => {
+      expect(findWidgetConfig('TEXT').isEmptyResult).toBeUndefined();
+    });
+  });
 });

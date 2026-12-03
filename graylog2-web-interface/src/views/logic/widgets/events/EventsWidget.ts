@@ -38,6 +38,7 @@ export default class EventsWidget extends Widget {
     filters?: FiltersType,
     description?: string,
     context?: string,
+    emptyState?: string,
   ) {
     super(
       id,
@@ -51,6 +52,7 @@ export default class EventsWidget extends Widget {
       filters,
       description,
       context,
+      emptyState,
     );
   }
 
@@ -59,7 +61,19 @@ export default class EventsWidget extends Widget {
   static defaultTitle = 'Untitled Events Overview';
 
   static fromJSON(value: WidgetState) {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } = value;
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = value;
 
     return new EventsWidget(
       id,
@@ -72,12 +86,13 @@ export default class EventsWidget extends Widget {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 
   equals(other: any) {
     if (other instanceof EventsWidget) {
-      return widgetAttributesForComparison.every((key) => isDeepEqual(this[key], other[key]));
+      return [...widgetAttributesForComparison, 'emptyState'].every((key) => isDeepEqual(this[key], other[key]));
     }
 
     return false;
@@ -92,12 +107,35 @@ export default class EventsWidget extends Widget {
   }
 
   toBuilder() {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } =
-      this._value;
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return new Builder(
-      Map({ id, config, filter, timerange, query, streams, stream_categories, filters, description, context }),
+      Map({
+        id,
+        config,
+        filter,
+        timerange,
+        query,
+        streams,
+        stream_categories,
+        filters,
+        description,
+        context,
+        empty_state,
+      }),
     );
   }
 
@@ -109,8 +147,19 @@ export default class EventsWidget extends Widget {
 
 class Builder extends Widget.Builder {
   build(): EventsWidget {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } =
-      this.value.toObject();
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = this.value.toObject();
 
     return new EventsWidget(
       id,
@@ -123,6 +172,7 @@ class Builder extends Widget.Builder {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 }

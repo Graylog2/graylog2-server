@@ -120,6 +120,11 @@ import FieldTypeValueRenderer from 'views/components/fieldtypes/FieldTypeValueRe
 import CoreKeyMappers from 'views/components/visualizations/keyMappers/CoreKeyMappers';
 import AddTextWidget, { CreateTextWidget } from 'views/logic/creatoractions/AddTextWidget';
 import TextWidget from 'views/logic/widgets/TextWidget';
+import {
+  isEmptyAggregationResult,
+  isEmptyEventsResult,
+  isEmptyMessagesResult,
+} from 'views/logic/widgets/isEmptyResult';
 import TextVisualization from 'views/components/widgets/text/TextVisualization';
 import TextWidgetEdit from 'views/components/widgets/text/TextWidgetEdit';
 import hasMultipleValueForActions from 'views/components/visualizations/utils/hasMultipleValueForActions';
@@ -142,6 +147,7 @@ import MessageConfigGenerator from './logic/searchtypes/messages/MessageConfigGe
 import UnknownWidget from './components/widgets/UnknownWidget';
 import NewSearchRedirectPage from './pages/NewSearchRedirectPage';
 import EventsVisualization from './components/widgets/events/EventsVisualization';
+import EditEmptyStateWidgetAction from './components/widgets/emptystate/EditEmptyStateWidgetAction';
 import eventsFilterComponents from './components/widgets/events/filters/filterComponents';
 
 Widget.registerSubtype(AggregationWidget.type, AggregationWidget);
@@ -207,6 +213,7 @@ const exports: PluginExports = {
       hasEditSubmitButton: true,
       needsControlledHeight: () => false,
       searchResultTransformer: (data: Array<unknown>) => data[0],
+      isEmptyResult: isEmptyMessagesResult,
       searchTypes: MessageConfigGenerator,
       titleGenerator: () => MessagesWidget.defaultTitle,
     },
@@ -225,6 +232,7 @@ const exports: PluginExports = {
         return !flexibleHeightWidgets.find((visualization) => visualization === widgetVisualization);
       },
       searchResultTransformer: PivotTransformer,
+      isEmptyResult: isEmptyAggregationResult,
       searchTypes: PivotConfigGenerator,
       titleGenerator: (widget: Widget) => {
         if (widget.config.rowPivots.length > 0) {
@@ -250,6 +258,7 @@ const exports: PluginExports = {
       titleGenerator: () => EventsWidget.defaultTitle,
       needsControlledHeight: () => false,
       searchResultTransformer: (data: Array<unknown>) => data?.[0],
+      isEmptyResult: isEmptyEventsResult,
     },
     {
       type: 'TEXT',
@@ -506,7 +515,7 @@ const exports: PluginExports = {
   'sidebar.components': [{ key: 'replay-search-sidebar', component: ReplaySearchSidebar }],
   'views.reducers': viewsReducers,
   'views.elements.validationErrorExplanation': [WarmTierQueryValidation],
-  'views.widgets.actions': [ExportMessageWidgetAction, ExportWidgetAction],
+  'views.widgets.actions': [ExportMessageWidgetAction, ExportWidgetAction, EditEmptyStateWidgetAction],
 };
 
 export default exports;

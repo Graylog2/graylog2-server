@@ -127,6 +127,8 @@ export interface WidgetExport<T extends WidgetConfig = WidgetConfig> {
   hasEditSubmitButton?: boolean;
   needsControlledHeight: (widget: { config: Widget['config'] }) => boolean;
   searchResultTransformer?: (data: Array<unknown>) => unknown;
+  /** Returns true when the transformed result contains no data. Absent means the widget is never considered empty. */
+  isEmptyResult?: (data: unknown) => boolean;
   searchTypes: (widget: Widget) => Array<any>;
   titleGenerator?: (widget: { config: Widget['config'] }) => string;
   exportComponent?: React.ComponentType<{ widget: Widget }>;
