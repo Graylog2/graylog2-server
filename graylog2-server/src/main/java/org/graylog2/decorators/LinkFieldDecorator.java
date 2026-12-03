@@ -17,6 +17,7 @@
 package org.graylog2.decorators;
 
 import com.floreysoft.jmte.Engine;
+import com.floreysoft.jmte.message.ParseException;
 import com.floreysoft.jmte.template.Template;
 import com.floreysoft.jmte.template.VariableDescription;
 import com.google.common.collect.ImmutableMap;
@@ -29,12 +30,15 @@ import jakarta.inject.Inject;
 import okhttp3.HttpUrl;
 import org.graylog2.plugin.Message;
 import org.graylog2.plugin.MessageFactory;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.configuration.ConfigurationRequest;
 import org.graylog2.plugin.configuration.fields.ConfigurationField;
 import org.graylog2.plugin.configuration.fields.TextField;
 import org.graylog2.plugin.decorators.SearchResponseDecorator;
 import org.graylog2.rest.models.messages.responses.ResultMessageSummary;
 import org.graylog2.rest.resources.search.responses.SearchResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.URI;
 import java.util.Arrays;
@@ -46,13 +50,18 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static java.util.Objects.requireNonNull;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class LinkFieldDecorator implements SearchResponseDecorator {
+    private static final Logger LOG = LoggerFactory.getLogger(LinkFieldDecorator.class);
     public static final String CK_LINK_FIELD = "link_field";
     public static final String CK_LINK_URL = "link_url";
     public static final String CK_LINK_TEXT = "link_text";
     // Escapes everything except RFC 3986 unreserved characters, so values are safe in both path and query.
     private static final Escaper URL_VALUE_ESCAPER = new PercentEscaper("-_.~", false);
+    // Used for all referenced fields when validating the configuration. Digits are valid in every part of a URL,
+    // including the host and port, so only the fixed parts of a template can make the rendered URL invalid.
+    private static final String PLACEHOLDER_VALUE = "1";
     private final String linkField;
     @Nullable
     private final Template linkUrlTemplate;
@@ -73,6 +82,12 @@ public class LinkFieldDecorator implements SearchResponseDecorator {
     }
 
     public static class Config implements SearchResponseDecorator.Config {
+        private final Engine templateEngine;
+
+        @Inject
+        public Config(Engine templateEngine) {
+            this.templateEngine = templateEngine;
+        }
 
         @Override
         public ConfigurationRequest getRequestedConfiguration() {
@@ -103,6 +118,33 @@ public class LinkFieldDecorator implements SearchResponseDecorator {
                     ));
                 }
             };
+        }
+
+        /**
+         * Field values are URL-encoded, so they can't change the structure of the URL. Rendering the URL template
+         * with placeholder values detects templates that never produce a valid URL, whatever the message contains.
+         */
+        @Override
+        public void validate(Map<String, Object> config) throws ConfigurationException {
+            final Optional<String> url = renderWithPlaceholders(config, CK_LINK_URL, "URL template");
+            if (url.isPresent() && !isValidUrl(url.get())) {
+                throw new ConfigurationException(f("URL template \"%s\" doesn't produce a valid http or https URL", config.get(CK_LINK_URL)));
+            }
+            renderWithPlaceholders(config, CK_LINK_TEXT, "Link text");
+        }
+
+        private Optional<String> renderWithPlaceholders(Map<String, Object> config, String key, String name) throws ConfigurationException {
+            if (!(config.get(key) instanceof String template) || template.isBlank()) {
+                return Optional.empty();
+            }
+            try {
+                final Template compiled = templateEngine.getTemplate(template);
+                final Map<String, Object> placeholders = compiled.getUsedVariableDescriptions().stream()
+                        .collect(Collectors.toMap(variable -> variable.name, variable -> PLACEHOLDER_VALUE, (first, second) -> first));
+                return Optional.ofNullable(compiled.transform(placeholders, Locale.ENGLISH));
+            } catch (ParseException e) {
+                throw new ConfigurationException(f("%s is invalid: %s", name, e.getMessage()));
+            }
         }
     }
 
@@ -154,11 +196,11 @@ public class LinkFieldDecorator implements SearchResponseDecorator {
         if (!linkUrlVariables.stream().allMatch(variable -> fields.get(variable.name) != null)) {
             return summary;
         }
-        final String href = linkUrlTemplate.transform(urlEncodedValues(fields), Locale.ENGLISH);
-        if (href == null || !isValidUrl(href) || hasDotSegments(href)) {
+        final Optional<String> href = render(linkUrlTemplate, urlEncodedValues(fields));
+        if (href.isEmpty() || !isValidUrl(href.get()) || hasDotSegments(href.get())) {
             return summary;
         }
-        return withLinkField(summary, linkFieldValue(href, fields));
+        return withLinkField(summary, linkFieldValue(href.get(), fields));
     }
 
     private ResultMessageSummary withLinkField(ResultMessageSummary summary, Object value) {
@@ -196,8 +238,20 @@ public class LinkFieldDecorator implements SearchResponseDecorator {
         if (linkTextTemplate == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(linkTextTemplate.transform(fields, Locale.ENGLISH))
-                .filter(text -> !text.isBlank());
+        return render(linkTextTemplate, fields).filter(text -> !text.isBlank());
+    }
+
+    /**
+     * Some template syntax errors are only detected when rendering. They must not fail the whole search response,
+     * which would drop the results of all other decorators too.
+     */
+    private static Optional<String> render(Template template, Map<String, Object> values) {
+        try {
+            return Optional.ofNullable(template.transform(values, Locale.ENGLISH));
+        } catch (ParseException e) {
+            LOG.debug("Unable to render link field decorator template", e);
+            return Optional.empty();
+        }
     }
 
     /**

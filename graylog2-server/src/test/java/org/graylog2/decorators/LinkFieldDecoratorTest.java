@@ -23,6 +23,7 @@ import com.google.common.collect.ImmutableSet;
 import org.graylog2.plugin.MessageFactory;
 import org.graylog2.plugin.TestMessageFactory;
 import org.graylog2.plugin.Tools;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.decorators.SearchResponseDecorator;
 import org.graylog2.rest.models.messages.responses.ResultMessageSummary;
 import org.graylog2.rest.models.system.indexer.responses.IndexRangeSummary;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
@@ -39,6 +41,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 public class LinkFieldDecoratorTest {
@@ -300,6 +304,70 @@ public class LinkFieldDecoratorTest {
         assertThat(result.messages().get(0).message())
                 .containsEntry(TEST_FIELD, 42L)
                 .containsEntry("marker", "applied");
+    }
+
+    @Test
+    public void leavesMessageUnchangedIfUrlTemplateCannotBeRendered() {
+        decorator = createDecorator("https://example.com/${if src_ip}x", null);
+
+        assertThat(getDecoratedMessage("original value", Map.of("src_ip", "10.0.0.1")))
+                .containsEntry(TEST_FIELD, "original value");
+    }
+
+    @Test
+    public void omitsLinkTextIfItCannotBeRendered() {
+        decorator = createDecorator("${if ticket_id}Ticket");
+
+        assertThat(getDecoratedField("https://tickets.example.com/42", Map.of("ticket_id", "42")))
+                .containsEntry("href", "https://tickets.example.com/42")
+                .doesNotContainKey("text");
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "null, null",
+            "'  ', '  '",
+            "https://ipam.example.com/search?ip=${src_ip}, Open in IPAM",
+            "https://${host}.example.com:${port}/files/${name}?q=${q}, Ticket ${ticket_id}",
+            "https://${host}/, null",
+    })
+    public void acceptsValidConfiguration(String linkUrl, String linkText) {
+        assertThatCode(() -> validate(linkUrl, linkText)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "htp://example.com/${src_ip}",
+            "example.com/search?ip=${src_ip}",
+            "javascript:alert('${src_ip}')",
+            "${target}",
+    })
+    public void rejectsUrlTemplateThatNeverProducesValidUrl(String linkUrl) {
+        assertThatThrownBy(() -> validate(linkUrl, null))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("doesn't produce a valid http or https URL");
+    }
+
+    @Test
+    public void rejectsInvalidUrlTemplateSyntax() {
+        assertThatThrownBy(() -> validate("https://example.com/${if src_ip}x", null))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageStartingWith("URL template is invalid");
+    }
+
+    @Test
+    public void rejectsInvalidLinkTextSyntax() {
+        assertThatThrownBy(() -> validate(null, "${if ticket_id}Ticket"))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageStartingWith("Link text is invalid");
+    }
+
+    private void validate(String linkUrl, String linkText) throws ConfigurationException {
+        final Map<String, Object> config = new HashMap<>();
+        config.put(LinkFieldDecorator.CK_LINK_FIELD, TEST_FIELD);
+        config.put(LinkFieldDecorator.CK_LINK_URL, linkUrl);
+        config.put(LinkFieldDecorator.CK_LINK_TEXT, linkText);
+        new LinkFieldDecorator.Config(templateEngine).validate(config);
     }
 
     private Map<String, String> getDecoratedField(String urlFieldValue) {
