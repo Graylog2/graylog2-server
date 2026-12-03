@@ -88,8 +88,16 @@ describe('QueryHelper', () => {
       );
     });
 
-    it('formats Graylog-managed date fields in the Graylog indexer format', () => {
-      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), 'timestamp')).toEqual(
+    it.each([
+      'timestamp',
+      'gl2_receive_timestamp',
+      'gl2_original_timestamp',
+      'gl2_processing_timestamp',
+      'timestamp_processing',
+      'timerange_start',
+      'timerange_end',
+    ])('formats Graylog-managed date field %s in the Graylog indexer format', (field) => {
+      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), field)).toEqual(
         '"2026-10-08 07:05:06.000"',
       );
     });
