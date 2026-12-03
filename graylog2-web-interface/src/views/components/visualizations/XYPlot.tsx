@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import merge from 'lodash/merge';
 import type Plotly from 'plotly.js/lib/core';
 
@@ -106,14 +106,11 @@ const XYPlot = ({
   }
   const layout: Partial<PlotLayout> = merge({}, defaultLayout, plotLayout);
   const dispatch = useViewsDispatch();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const _onZoom = useCallback(
-    isTimestampChart(config)
-      ? (from: string, to: string) =>
-          onZoom ? onZoom(from, to, userTimezone) : dispatch(OnZoom(from, to, userTimezone))
-      : () => true,
-    [config.isTimeline, onZoom],
-  );
+  const _onZoom = (from: string, to: string) => {
+    if (!isTimestampChart(config)) return true;
+
+    return onZoom ? onZoom(from, to, userTimezone) : dispatch(OnZoom(from, to, userTimezone));
+  };
 
   if (config.isTimeline && effectiveTimerange) {
     const normalizedFrom = formatTime(effectiveTimerange.from, 'internal');
