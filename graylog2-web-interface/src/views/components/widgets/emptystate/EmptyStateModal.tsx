@@ -80,7 +80,7 @@ const EmptyStateModal = ({ widget, onSave, onClose }: Props) => {
       await onSave(text.trim() ? text : undefined);
       onClose();
     } catch (e) {
-      setError(e?.message ?? 'The empty state could not be saved.');
+      setError(e instanceof Error ? e.message : 'The empty state could not be saved.');
       setIsSubmitting(false);
     }
   };
