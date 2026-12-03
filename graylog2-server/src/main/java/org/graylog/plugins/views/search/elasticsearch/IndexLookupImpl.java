@@ -26,9 +26,14 @@ import org.graylog2.plugin.streams.Stream;
 import org.graylog2.streams.StreamService;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.stream.Collectors;
+
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.in;
+import static com.mongodb.client.model.Filters.or;
 
 public class IndexLookupImpl implements IndexLookup {
 
@@ -73,13 +78,28 @@ public class IndexLookupImpl implements IndexLookup {
         if (streamIds.isEmpty()) {
             return Set.of();
         }
-        var nonDataStreamIds = streamIds.stream().filter(s -> !s.startsWith(Stream.DATASTREAM_PREFIX)).collect(Collectors.toSet());
-
-        final Set<Stream> usedStreams = streamService.loadByIds(nonDataStreamIds);
+        final Set<Stream> usedStreams = streamService.loadByIds(nonDataStreamIds(streamIds));
         final SortedSet<IndexRange> candidateIndices = indexRangeService.find(timeRange.getFrom(), timeRange.getTo());
 
         return candidateIndices.stream()
                 .filter(i -> indexRangeContainsOneOfStreams.test(i, usedStreams))
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public Optional<IndexRange> oldestIndexRangeForStreams(final Collection<String> streamIds) {
+        final Set<String> ids = nonDataStreamIds(streamIds);
+        final Set<Stream> usedStreams = streamService.loadByIds(ids);
+        if (usedStreams.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return indexRangeService.findOldest(
+                or(in(IndexRange.FIELD_STREAM_IDS, ids), eq(IndexRange.FIELD_STREAM_IDS, null)),
+                range -> indexRangeContainsOneOfStreams.test(range, usedStreams));
+    }
+
+    private static Set<String> nonDataStreamIds(Collection<String> streamIds) {
+        return streamIds.stream().filter(s -> !s.startsWith(Stream.DATASTREAM_PREFIX)).collect(Collectors.toSet());
     }
 }
