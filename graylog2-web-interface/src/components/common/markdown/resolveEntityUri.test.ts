@@ -26,6 +26,7 @@ describe('resolveEntityUri', () => {
     ['entity:inputs/5f4dcc3b5aa765d61d8327de'],
     ['entity:///inputs/5f4dcc3b5aa765d61d8327de'],
     ['graylog:///inputs/5f4dcc3b5aa765d61d8327de'],
+    ['Entity:inputs/5f4dcc3b5aa765d61d8327de'],
   ])('resolves %s', (uri) => {
     expect(resolveEntityUri(uri, resolvers)).toEqual({ grnType: 'input', id: '5f4dcc3b5aa765d61d8327de' });
   });

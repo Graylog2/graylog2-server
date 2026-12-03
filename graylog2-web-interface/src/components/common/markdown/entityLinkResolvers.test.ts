@@ -14,6 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { usePluginExports } from 'views/test/testPlugins';
+
 import entityLinkResolvers from './entityLinkResolvers';
 
 const resolve = (uriSegment: string, id: string) =>
@@ -29,7 +31,6 @@ describe('entityLinkResolvers', () => {
     ['inputs', 'input', '5cdab2293d27467fbe9e8a72'],
     ['pipelines', 'pipeline', '5cdab2293d27467fbe9e8a72'],
     ['pipeline-rules', 'pipeline_rule', '5cdab2293d27467fbe9e8a72'],
-    ['nodes', 'node', '0b9d6f4e-2c1a-4f7e-9a3b-1c2d3e4f5a6b'],
   ])('links %s to the page of the %s', (uriSegment, grnType, id) => {
     expect(resolve(uriSegment, id)).toEqual(expect.objectContaining({ grnType, id }));
   });
@@ -42,10 +43,34 @@ describe('entityLinkResolvers', () => {
     ['inputs', '5cdab2293d27'],
     ['inputs', 'syslog-udp'],
     ['streams', '5cdab2293d27467fbe9e8a72a'],
-    ['nodes', '0b9d6f4e'],
-    ['nodes', '5cdab2293d27467fbe9e8a72'],
+    ['dashboards', 'graylog-security-views__overview'],
     ['dashboards', undefined],
+    ['nodes', undefined],
   ])('does not link %s with the id %s', (uriSegment, id) => {
     expect(resolve(uriSegment, id)).toBeNull();
+  });
+
+  it('links nodes with a link that checks the nodes of the cluster', () => {
+    expect(resolve('nodes', 'graylog-node-1')).toEqual({ id: 'graylog-node-1', Link: expect.any(Function) });
+  });
+
+  describe('with a plugin that has pages for other ids', () => {
+    usePluginExports({
+      entityRoutes: [
+        (id, type) => (type === 'dashboard' && id === 'graylog-security-views__overview' ? '/security' : null),
+      ],
+    });
+
+    it('links the ids the plugin has a page for', () => {
+      expect(resolve('dashboards', 'graylog-security-views__overview')).toEqual({
+        grnType: 'dashboard',
+        id: 'graylog-security-views__overview',
+      });
+    });
+
+    it('does not link other ids', () => {
+      expect(resolve('dashboards', 'graylog-security-views__unknown')).toBeNull();
+      expect(resolve('inputs', 'graylog-security-views__overview')).toBeNull();
+    });
   });
 });

@@ -31,7 +31,7 @@ export type EntityLinkResolution = NonNullable<ReturnType<EntityLinkResolvers[nu
  * Returns `null` when the URI isn't an entity URI of this Graylog, no resolver claims its segment, or the matching
  * resolver declines.
  */
-const ENTITY_URI = /^(?:entity:(?:\/\/\/)?|graylog:\/\/\/)([^/]+)(?:\/(.+))?$/;
+const ENTITY_URI = /^(?:entity:(?:\/\/\/)?|graylog:\/\/\/)([^/]+)(?:\/(.+))?$/i;
 const ENTITY_SCHEME = /^(?:entity|graylog):/i;
 
 export const isEntityUri = (uri: string) => ENTITY_SCHEME.test(uri);

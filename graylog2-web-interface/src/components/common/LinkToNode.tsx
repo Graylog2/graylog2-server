@@ -29,6 +29,8 @@ import Spinner from './Spinner';
 type LinkToNodeProps = {
   /** Node ID that will be used to generate the link. */
   nodeId: string;
+  /** Shown instead of the node's details, e.g. the text of a link. Also shown for unknown nodes, without a link. */
+  children?: React.ReactNode;
 };
 
 /**
@@ -40,14 +42,21 @@ type LinkToNodeProps = {
  * All this information will be obtained from the `NodesStore`.
  */
 
-const LinkToNode = ({ nodeId }: LinkToNodeProps) => {
+const LinkToNode = ({ nodeId, children = undefined }: LinkToNodeProps) => {
   const nodes = useStore(NodesStore, (state) => state?.nodes);
+  const node = nodes?.[nodeId];
+
+  if (children) {
+    return node && !AppConfig.isCloud() ? (
+      <Link to={Routes.SYSTEM.CLUSTER.NODE_SHOW(nodeId)}>{children}</Link>
+    ) : (
+      <>{children}</>
+    );
+  }
 
   if (!nodes) {
     return <Spinner />;
   }
-
-  const node = nodes[nodeId];
 
   if (node) {
     const iconName = node.is_leader ? 'star' : 'fork_right';

@@ -281,7 +281,7 @@ describe('Markdown', () => {
         it('shows the text of entity links that do not resolve', async () => {
           render(<Markdown text="[Syslog UDP](entity:inputs/5cdab2293d27) is running." />);
 
-          expect(await screen.findByText(/Syslog UDP is running/)).toBeInTheDocument();
+          await screen.findByText(/Syslog UDP is running/);
           expect(screen.queryByRole('link')).not.toBeInTheDocument();
         });
       });

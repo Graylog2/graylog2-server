@@ -14,21 +14,32 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import * as React from 'react';
 import type { PluginExports } from 'graylog-web-plugin/plugin';
+import { PluginStore } from 'graylog-web-plugin/plugin';
 
+import LinkToNode from 'components/common/LinkToNode';
 import StreamTitle from 'components/common/markdown/StreamTitle';
 
 type EntityLinkResolver = NonNullable<PluginExports['markdown.entityLinkResolvers']>[number];
 type Title = Extract<ReturnType<EntityLinkResolver['resolve']>, { grnType: string }>['Title'];
+type LinkProps = React.ComponentProps<Extract<ReturnType<EntityLinkResolver['resolve']>, { Link: unknown }>['Link']>;
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Links only ids of the entity's format, so a shortened or made-up id is shown as text instead of a broken link.
+// E.g. the Security dashboards, whose ids are not ObjectIds.
+const hasPluginRoute = (id: string, grnType: string) =>
+  (PluginStore.exports('entityRoutes') ?? []).some((resolver) => !!resolver(id, grnType));
+
+// Links only ids of the entity's format or with a page of a plugin, so a shortened or made-up id is shown as text
+// instead of a broken link.
 const pageLink = (uriSegment: string, grnType: string, idFormat: RegExp, Title?: Title): EntityLinkResolver => ({
   uriSegment,
-  resolve: ([id]) => (id && idFormat.test(id) ? { grnType, id, ...(Title ? { Title } : {}) } : null),
+  resolve: ([id]) =>
+    id && (idFormat.test(id) || hasPluginRoute(id, grnType)) ? { grnType, id, ...(Title ? { Title } : {}) } : null,
 });
+
+const NodeLink = ({ id, children = undefined }: LinkProps) => <LinkToNode nodeId={id}>{children}</LinkToNode>;
 
 const entityLinkResolvers: PluginExports['markdown.entityLinkResolvers'] = [
   pageLink('streams', 'stream', OBJECT_ID, StreamTitle),
@@ -39,7 +50,8 @@ const entityLinkResolvers: PluginExports['markdown.entityLinkResolvers'] = [
   pageLink('inputs', 'input', OBJECT_ID),
   pageLink('pipelines', 'pipeline', OBJECT_ID),
   pageLink('pipeline-rules', 'pipeline_rule', OBJECT_ID),
-  pageLink('nodes', 'node', UUID),
+  // Node ids can be set in the node id file, so there is no format to check: the link checks the cluster's nodes.
+  { uriSegment: 'nodes', resolve: ([id]) => (id ? { id, Link: NodeLink } : null) },
 ];
 
 export default entityLinkResolvers;
