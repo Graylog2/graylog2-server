@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 class OAuthClientIdsTest {
     private static final Instant NOW = Instant.parse("2026-10-28T12:00:00Z");
@@ -70,10 +71,10 @@ class OAuthClientIdsTest {
     @Test
     void refusesClientIdsAboveMaximumLength() {
         final List<String> redirectUris = List.of(
-                "http://127.0.0.1/" + "a".repeat(1500),
-                "http://127.0.0.1/" + "b".repeat(1500));
+                f("http://127.0.0.1/%s", "a".repeat(1500)),
+                f("http://127.0.0.1/%s", "b".repeat(1500)));
 
         assertThat(clientIds.issue("Claude Code", null, redirectUris, NOW)).isEmpty();
-        assertThat(clientIds.decode("mcp1." + "a".repeat(OAuthClientIds.MAX_LENGTH))).isEmpty();
+        assertThat(clientIds.decode(f("mcp1.%s", "a".repeat(OAuthClientIds.MAX_LENGTH)))).isEmpty();
     }
 }

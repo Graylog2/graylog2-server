@@ -39,14 +39,25 @@ public class ShiroSecurityContext implements SecurityContext {
 
     private Subject subject;
     private final AuthenticationToken token;
+    @Nullable
+    private final AuthenticationToken fallbackToken;
     private final boolean secure;
     private final String authcScheme;
     private final MultivaluedMap<String, String> headers;
 
     public ShiroSecurityContext(Subject subject, AuthenticationToken token, boolean isSecure, String authcScheme,
                                 MultivaluedMap<String, String> headers) {
+        this(subject, token, null, isSecure, authcScheme, headers);
+    }
+
+    /**
+     * @param fallbackToken used to log in the subject if authentication with {@code token} fails
+     */
+    public ShiroSecurityContext(Subject subject, AuthenticationToken token, @Nullable AuthenticationToken fallbackToken,
+                                boolean isSecure, String authcScheme, MultivaluedMap<String, String> headers) {
         this.subject = subject;
         this.token = token;
+        this.fallbackToken = fallbackToken;
         this.secure = isSecure;
         this.authcScheme = authcScheme;
         //noinspection Convert2Diamond
@@ -105,8 +116,26 @@ public class ShiroSecurityContext implements SecurityContext {
         return headers;
     }
 
+    @VisibleForTesting
+    @Nullable
+    public AuthenticationToken getFallbackToken() {
+        return fallbackToken;
+    }
+
     public void loginSubject() throws AuthenticationException {
-        subject.login(token);
+        try {
+            subject.login(token);
+        } catch (AuthenticationException e) {
+            if (fallbackToken == null) {
+                throw e;
+            }
+            try {
+                subject.login(fallbackToken);
+            } catch (AuthenticationException fallbackException) {
+                e.addSuppressed(fallbackException);
+                throw e;
+            }
+        }
 
         // the subject instance will change to include the session
         final Subject newSubject = ThreadContext.getSubject();

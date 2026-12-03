@@ -302,12 +302,13 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
                 .build(new CacheLoader<>() {
                     @Override
                     public DateTime load(String id) throws Exception {
-                        AccessToken accessToken = loadById(id);
                         DateTime now = Tools.nowUTC();
-                        if (accessToken != null) {
-                            accessToken.getFields().put(AccessTokenImpl.LAST_ACCESS, Tools.nowUTC());
+                        if (ObjectId.isValid(id)) {
                             LOG.debug("Accesstoken: saving access time");
-                            save(accessToken);
+                            // Must not upsert, the token might have been deleted in the meantime.
+                            collection(AccessTokenImpl.class).update(
+                                    new BasicDBObject("_id", new ObjectId(id)),
+                                    new BasicDBObject("$set", new BasicDBObject(AccessTokenImpl.LAST_ACCESS, now.toDate())));
                         }
                         return now;
                     }

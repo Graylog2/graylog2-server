@@ -79,6 +79,7 @@ public class McpOAuthService {
     public static final String RESPONSE_TYPE_CODE = "code";
     public static final String GRANT_TYPE_AUTHORIZATION_CODE = "authorization_code";
     public static final String GRANT_TYPE_REFRESH_TOKEN = "refresh_token";
+    private static final Set<String> SUPPORTED_GRANT_TYPES = Set.of(GRANT_TYPE_AUTHORIZATION_CODE, GRANT_TYPE_REFRESH_TOKEN);
     public static final String CODE_CHALLENGE_METHOD_S256 = "S256";
     public static final String TOKEN_ENDPOINT_AUTH_METHOD_NONE = "none";
 
@@ -162,10 +163,10 @@ public class McpOAuthService {
                 throw OAuthException.of(INVALID_REDIRECT_URI, f("Redirect URI <%s> is not allowed", redirectUri));
             }
         }
-        if (request.grantTypes() != null && !Set.of(GRANT_TYPE_AUTHORIZATION_CODE, GRANT_TYPE_REFRESH_TOKEN).containsAll(request.grantTypes())) {
+        if (request.grantTypes() != null && !request.grantTypes().stream().allMatch(type -> type != null && SUPPORTED_GRANT_TYPES.contains(type))) {
             throw OAuthException.of(INVALID_CLIENT_METADATA, "Only the authorization_code and refresh_token grant types are supported");
         }
-        if (request.responseTypes() != null && !Set.of(RESPONSE_TYPE_CODE).containsAll(request.responseTypes())) {
+        if (request.responseTypes() != null && !request.responseTypes().stream().allMatch(RESPONSE_TYPE_CODE::equals)) {
             throw OAuthException.of(INVALID_CLIENT_METADATA, "Only the code response type is supported");
         }
         final OAuthClient client = clientIds.issue(sanitizeClientName(request.clientName()), request.clientUri(), redirectUris, Instant.now(clock))

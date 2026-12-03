@@ -310,6 +310,27 @@ public class AccessTokenServiceImplTest {
     }
 
     @Test
+    @MongoDBFixtures("accessTokensSingleToken.json")
+    public void testTouchUpdatesLastAccess() throws Exception {
+        final AccessToken token = accessTokenService.load("foobar");
+
+        final DateTime lastAccess = accessTokenService.touch(token);
+
+        assertThat(accessTokenService.load("foobar").getLastAccess().getMillis()).isEqualTo(lastAccess.getMillis());
+    }
+
+    @Test
+    @MongoDBFixtures("accessTokensSingleToken.json")
+    public void testTouchDoesNotRestoreDeletedToken() throws Exception {
+        final AccessToken token = accessTokenService.load("foobar");
+        accessTokenService.destroy(token);
+
+        accessTokenService.touch(token);
+
+        assertThat(accessTokenService.load("foobar")).isNull();
+    }
+
+    @Test
     public void testSave() throws Exception {
         final String username = "admin";
         final String tokenname = "web";

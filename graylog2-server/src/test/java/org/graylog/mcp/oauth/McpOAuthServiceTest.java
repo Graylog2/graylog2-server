@@ -39,6 +39,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -151,6 +152,16 @@ class McpOAuthServiceTest {
     void rejectsRegistrationWithUnsupportedGrantType() {
         assertThatThrownBy(() -> service.registerClient(new McpOAuthService.ClientRegistrationRequest(
                 List.of(REDIRECT_URI), null, null, List.of("client_credentials"), null)))
+                .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_CLIENT_METADATA));
+    }
+
+    @Test
+    void rejectsRegistrationWithNullGrantOrResponseType() {
+        assertThatThrownBy(() -> service.registerClient(new McpOAuthService.ClientRegistrationRequest(
+                List.of(REDIRECT_URI), null, null, Collections.singletonList(null), null)))
+                .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_CLIENT_METADATA));
+        assertThatThrownBy(() -> service.registerClient(new McpOAuthService.ClientRegistrationRequest(
+                List.of(REDIRECT_URI), null, null, null, Collections.singletonList(null))))
                 .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_CLIENT_METADATA));
     }
 
