@@ -61,8 +61,8 @@ import java.util.UUID;
 @Tag(name = "MCP", description = "Endpoints allowing MCP clients to connect to")
 public class McpRestResource extends RestResource {
     private static final Logger LOG = LoggerFactory.getLogger(McpRestResource.class);
-    private static final String HEADER_MCP_SESSION_ID = "Mcp-Session-Id";
-    private static final String HEADER_MCP_PROTOCOL_VERSION = "MCP-Protocol-Version";
+    public static final String HEADER_MCP_SESSION_ID = "Mcp-Session-Id";
+    public static final String HEADER_MCP_PROTOCOL_VERSION = "MCP-Protocol-Version";
 
     private final McpService mcpService;
 

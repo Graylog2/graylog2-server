@@ -95,13 +95,28 @@ describe('McpOAuthConsent', () => {
     asMock(useMcpAuthorizationRequest).mockReturnValue({
       data: undefined,
       isLoading: false,
-      error: { responseMessage: 'Unknown client' } as FetchError,
+      error: { responseMessage: 'Unknown client', status: 400 } as FetchError,
     });
 
     render(<McpOAuthConsent />);
 
-    await screen.findByText(/unknown client/i);
+    await screen.findByText('Unknown client');
+    await screen.findByText(/start connecting your mcp client again/i);
 
     expect(screen.queryByRole('button', { name: /allow access/i })).not.toBeInTheDocument();
+  });
+
+  it('does not suggest retrying when the user lacks permissions', async () => {
+    asMock(useMcpAuthorizationRequest).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: { responseMessage: 'You are not allowed to access the MCP server', status: 403 } as FetchError,
+    });
+
+    render(<McpOAuthConsent />);
+
+    await screen.findByText('You are not allowed to access the MCP server');
+
+    expect(screen.queryByText(/start connecting your mcp client again/i)).not.toBeInTheDocument();
   });
 });

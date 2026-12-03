@@ -82,8 +82,8 @@ const McpOAuthConsent = () => {
   if (error) {
     return (
       <Alert bsStyle="danger" title="Invalid authorization request">
-        {error.responseMessage ?? 'The authorization request could not be validated.'} Please start connecting your MCP
-        client again.
+        <p>{error.responseMessage ?? 'The authorization request could not be validated.'}</p>
+        {error.status === 400 && <p>Please start connecting your MCP client again.</p>}
       </Alert>
     );
   }

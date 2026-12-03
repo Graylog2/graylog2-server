@@ -41,6 +41,10 @@ type McpConfigState = {
 
 type ToggleKey = 'enable_remote_access' | 'enable_output_schema' | 'enable_input_validation' | 'enable_oauth';
 
+// The server parses a java.time.Duration, which has no years, months or weeks
+const JAVA_DURATION = /^P(?=.)(\d+D)?(T(?=.)(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$/;
+const tokenTtlValidator = (milliseconds: number, duration: string) => milliseconds > 0 && JAVA_DURATION.test(duration);
+
 const McpConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
   const [modalConfig, setModalConfig] = useState<McpConfigState | undefined>(undefined);
@@ -170,6 +174,8 @@ const McpConfig = () => {
               duration={modalConfig.oauth_access_token_ttl}
               update={(value) => setModalConfig({ ...modalConfig, oauth_access_token_ttl: value })}
               disabled={oauthDisabled}
+              validator={tokenTtlValidator}
+              errorText="invalid (use days, hours, minutes or seconds)"
               required
             />
             <ISODurationInput
@@ -179,6 +185,8 @@ const McpConfig = () => {
               duration={modalConfig.oauth_refresh_token_ttl}
               update={(value) => setModalConfig({ ...modalConfig, oauth_refresh_token_ttl: value })}
               disabled={oauthDisabled}
+              validator={tokenTtlValidator}
+              errorText="invalid (use days, hours, minutes or seconds)"
               required
             />
             <InputList

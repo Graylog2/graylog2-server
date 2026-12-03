@@ -101,22 +101,15 @@ public class McpOAuthUrls {
         }
 
         /**
-         * RFC 9728 section 3.1: the well-known segment goes between host and path of the resource.
+         * Both metadata URLs are below the base URL instead of at the host root (RFC 9728 and RFC 8414 section 3.1),
+         * because a proxy serving Graylog below a path prefix does not route the host's well-known URLs to it.
          */
         public String protectedResourceMetadata() {
-            return wellKnown("oauth-protected-resource", URI.create(resource()).getPath());
+            return base.resolve(f(".well-known/oauth-protected-resource/%s", MCP_PATH)).toString();
         }
 
-        /**
-         * RFC 8414 section 3.1: the well-known segment goes between host and path of the issuer.
-         */
         public String authorizationServerMetadata() {
-            return wellKnown("oauth-authorization-server", URI.create(issuer()).getPath());
-        }
-
-        private String wellKnown(String name, String path) {
-            final String suffix = path == null ? "" : StringUtils.removeEnd(path, "/");
-            return f("%s://%s/.well-known/%s%s", base.getScheme(), base.getRawAuthority(), name, suffix);
+            return base.resolve(".well-known/oauth-authorization-server").toString();
         }
     }
 }

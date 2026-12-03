@@ -89,6 +89,8 @@ import org.graylog2.search.SearchQuery;
 import org.graylog2.search.SearchQueryField;
 import org.graylog2.search.SearchQueryParser;
 import org.graylog2.security.AccessToken;
+import org.graylog.mcp.oauth.McpOAuthService;
+import org.graylog2.security.AccessTokenImpl;
 import org.graylog2.security.AccessTokenService;
 import org.graylog2.security.UserSessionTerminationService;
 import org.graylog2.security.sessions.SessionDTO;
@@ -164,6 +166,7 @@ public class UsersResource extends RestResource {
     private final GlobalAuthServiceConfig globalAuthServiceConfig;
     private final ClusterConfigService clusterConfigService;
     private final AuditEventSender auditEventSender;
+    private final McpOAuthService mcpOAuthService;
 
     protected static final ImmutableMap<String, SearchQueryField> SEARCH_FIELD_MAPPING = ImmutableMap.<String, SearchQueryField>builder()
             .put(UserOverviewDTO.FIELD_ID, SearchQueryField.create("_id", SearchQueryField.Type.OBJECT_ID))
@@ -183,8 +186,10 @@ public class UsersResource extends RestResource {
                          GlobalAuthServiceConfig globalAuthServiceConfig,
                          ClusterConfigService clusterConfigService,
                          AuditEventSender auditEventSender,
-                         PrivilegeEscalationGuard privilegeEscalationGuard) {
+                         PrivilegeEscalationGuard privilegeEscalationGuard,
+                         McpOAuthService mcpOAuthService) {
         this.userManagementService = userManagementService;
+        this.mcpOAuthService = mcpOAuthService;
         this.accessTokenService = accessTokenService;
         this.roleService = roleService;
         this.sessionService = sessionService;
@@ -940,6 +945,11 @@ public class UsersResource extends RestResource {
             throw new ForbiddenException("Not allowed to remove token for user " + accessToken.getUserName());
         }
 
+        final String oauthClientId = (String) accessToken.getFields().get(AccessTokenImpl.OAUTH_CLIENT_ID);
+        if (oauthClientId != null) {
+            // The client could get a new access token with its refresh token otherwise
+            mcpOAuthService.revokeGrantOfDeletedAccessToken(accessToken.getUserName(), oauthClientId);
+        }
         accessTokenService.destroy(accessToken);
     }
 

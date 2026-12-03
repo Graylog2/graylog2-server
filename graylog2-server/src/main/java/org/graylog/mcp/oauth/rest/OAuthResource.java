@@ -143,7 +143,7 @@ public class OAuthResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @SkipCSRFProtection("OAuth dynamic client registration is used by non-browser clients")
-    @NoAuditEvent("Has custom audit events")
+    @NoAuditEvent("Registration is stateless, nothing is stored")
     public Response register(@Nullable RegistrationRequest request) {
         if (!oauthService.oauthAvailable()) {
             return Response.status(Response.Status.NOT_FOUND).build();

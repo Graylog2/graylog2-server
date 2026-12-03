@@ -40,14 +40,14 @@ class McpOAuthUrlsTest {
     }
 
     @Test
-    void insertsWellKnownSegmentBeforePathPrefix() {
+    void buildsUrlsBelowPathPrefix() {
         final McpOAuthUrls.Urls urls = new McpOAuthUrls.Urls(URI.create("https://example.com:8443/graylog"));
 
         assertThat(urls.issuer()).isEqualTo("https://example.com:8443/graylog");
         assertThat(urls.resource()).isEqualTo("https://example.com:8443/graylog/api/mcp");
         assertThat(urls.tokenEndpoint()).isEqualTo("https://example.com:8443/graylog/oauth/token");
-        assertThat(urls.protectedResourceMetadata()).isEqualTo("https://example.com:8443/.well-known/oauth-protected-resource/graylog/api/mcp");
-        assertThat(urls.authorizationServerMetadata()).isEqualTo("https://example.com:8443/.well-known/oauth-authorization-server/graylog");
+        assertThat(urls.protectedResourceMetadata()).isEqualTo("https://example.com:8443/graylog/.well-known/oauth-protected-resource/api/mcp");
+        assertThat(urls.authorizationServerMetadata()).isEqualTo("https://example.com:8443/graylog/.well-known/oauth-authorization-server");
     }
 
     @Test

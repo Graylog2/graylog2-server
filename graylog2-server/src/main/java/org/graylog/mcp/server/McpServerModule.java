@@ -16,7 +16,8 @@
  */
 package org.graylog.mcp.server;
 
-import org.graylog.mcp.oauth.OAuthAccessTokenDeletionListener;
+import org.graylog.mcp.config.McpConfiguration;
+import org.graylog.mcp.config.McpConfigurationValidator;
 import org.graylog.mcp.oauth.rest.McpOAuthResource;
 import org.graylog.mcp.oauth.rest.McpOAuthResponseFilter;
 import org.graylog.mcp.oauth.rest.OAuthFallbackResource;
@@ -43,6 +44,8 @@ import org.graylog2.plugin.PluginModule;
 public class McpServerModule extends PluginModule {
     @Override
     protected void configure() {
+        addClusterConfigValidator(McpConfiguration.class, McpConfigurationValidator.class);
+
         // Initialize schema module binder (empty set by default, plugins can contribute)
         schemaModuleBinder();
 
@@ -73,7 +76,6 @@ public class McpServerModule extends PluginModule {
         addMcpResource(DashboardResourceProvider.GRN_TYPE, DashboardResourceProvider.class);
         addMcpResource(EventDefinitionResourceProvider.GRN_TYPE, EventDefinitionResourceProvider.class);
 
-        bind(OAuthAccessTokenDeletionListener.class).asEagerSingleton();
         addSystemRestResource(OAuthMetadataResource.class);
         addSystemRestResource(OAuthResource.class);
         addSystemRestResource(OAuthFallbackResource.class);

@@ -84,7 +84,8 @@ public class OAuthMetadataResource {
     }
 
     @GET
-    @Path("oauth-authorization-server{suffix: (/.+)?}")
+    // Clients look for the OpenID Connect path below the issuer when it has a path prefix
+    @Path("{document: oauth-authorization-server|openid-configuration}{suffix: (/.+)?}")
     @Produces(MediaType.APPLICATION_JSON)
     public AuthorizationServerMetadata authorizationServer(@Context HttpHeaders headers) {
         ensureAvailable();
