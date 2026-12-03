@@ -118,6 +118,22 @@ public class UserServiceImplTest {
 
     @Test
     @MongoDBFixtures("UserServiceImplTest.json")
+    public void testLoadWithoutDirectPermissions() {
+        // user1: no "permissions" field, user2: explicit null, external-user1: empty list
+        for (final String username : List.of("user1", "user2", "external-user1")) {
+            assertThat(userService.load(username).getPermissions())
+                    .as("permissions of %s", username)
+                    .containsExactlyInAnyOrder(
+                            "users:read:" + username,
+                            "users:edit:" + username,
+                            "users:passwordchange:" + username,
+                            "users:tokenlist:" + username,
+                            "users:tokenremove:" + username);
+        }
+    }
+
+    @Test
+    @MongoDBFixtures("UserServiceImplTest.json")
     public void testLoadByUserId() {
         final User user = userService.loadById("54e3deadbeefdeadbeef0001");
         assertThat(user).isNotNull();
@@ -168,7 +184,7 @@ public class UserServiceImplTest {
     @MongoDBFixtures("UserServiceImplTest.json")
     public void testLoadDuplicateUser() {
         assertThrows(RuntimeException.class, () ->
-            userService.load("user-duplicate"));
+                userService.load("user-duplicate"));
     }
 
     @Test
@@ -254,7 +270,6 @@ public class UserServiceImplTest {
         user.setEmail("test@example.com");
         user.setTimeZone(DateTimeZone.UTC);
         user.setPassword("TEST");
-        user.setPermissions(Collections.<String>emptyList());
 
         final String id = userService.save(user);
         final DBObject query = BasicDBObjectBuilder.start("_id", new ObjectId(id)).get();
@@ -275,7 +290,6 @@ public class UserServiceImplTest {
         user.setEmail("test@example.com");
         user.setTimeZone(DateTimeZone.UTC);
         user.setPassword("TEST");
-        user.setPermissions(Collections.<String>emptyList());
         user.setFullName(null);
         userService.save(user);
     }
@@ -355,6 +369,7 @@ public class UserServiceImplTest {
         assertThat(userService.getRoleNames(user)).isEmpty();
     }
 
+    @SuppressWarnings("removal")
     @Test
     public void testGetPermissionsForUser() {
         final InMemoryRolePermissionResolver permissionResolver = mock(InMemoryRolePermissionResolver.class);
@@ -403,7 +418,6 @@ public class UserServiceImplTest {
         user.setEmail(username + "@graylog.local");
         user.setName(username);
         user.setPassword("password");
-        user.setPermissions(List.of());
         user.setAuthServiceUid(authServiceUid);
         return user;
     }

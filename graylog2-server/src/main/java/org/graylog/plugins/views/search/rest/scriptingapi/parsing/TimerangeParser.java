@@ -16,7 +16,7 @@
  */
 package org.graylog.plugins.views.search.rest.scriptingapi.parsing;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.graylog2.plugin.indexer.searches.timeranges.KeywordRange;
 import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
 
