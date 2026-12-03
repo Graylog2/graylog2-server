@@ -72,7 +72,7 @@ describe('EditEmptyStateButton', () => {
     setup();
     renderSUT();
 
-    await userEvent.click(await screen.findByTitle('Edit empty state'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit empty state' }));
 
     expect(await screen.findByLabelText('Empty state markdown')).toHaveValue('Hello');
   });
@@ -81,20 +81,20 @@ describe('EditEmptyStateButton', () => {
     setup({ isAdmin: false });
     renderSUT();
 
-    expect(screen.queryByTitle('Edit empty state')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit empty state' })).not.toBeInTheDocument();
   });
 
   it('is not available when the feature is disabled', () => {
     setup({ feature: false });
     renderSUT();
 
-    expect(screen.queryByTitle('Edit empty state')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit empty state' })).not.toBeInTheDocument();
   });
 
   it('is not available for widget types which cannot detect an empty result', () => {
     setup();
     renderSUT(textWidget);
 
-    expect(screen.queryByTitle('Edit empty state')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit empty state' })).not.toBeInTheDocument();
   });
 });

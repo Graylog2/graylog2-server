@@ -59,7 +59,7 @@ describe('EmptyStateModal', () => {
 
     const preview = await screen.findByTestId('empty-state-preview');
 
-    expect(within(preview).getByText('here')).toBeInTheDocument();
+    expect(await within(preview).findByText('here')).toBeInTheDocument();
   });
 
   it('updates the preview while the text is edited', async () => {
@@ -69,7 +69,7 @@ describe('EmptyStateModal', () => {
 
     const preview = await screen.findByTestId('empty-state-preview');
 
-    expect(within(preview).getByText('Old text')).toBeInTheDocument();
+    expect(await within(preview).findByText('Old text')).toBeInTheDocument();
   });
 
   it('previews the default message while the text is blank', async () => {
@@ -77,7 +77,7 @@ describe('EmptyStateModal', () => {
 
     const preview = await screen.findByTestId('empty-state-preview');
 
-    expect(within(preview).getByText('No data found')).toBeInTheDocument();
+    expect(await within(preview).findByText('No data found')).toBeInTheDocument();
   });
 
   it('saves the text and closes', async () => {
