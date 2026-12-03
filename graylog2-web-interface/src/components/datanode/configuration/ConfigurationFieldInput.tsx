@@ -67,7 +67,11 @@ const sourceDescriptions: Partial<Record<ConfigurationSource, { label: string; d
 
 const restartBadges = {
   restart: { color: 'gray', label: 'Requires restart', title: 'Takes effect once the Data Node restarts.' },
-  live: { color: 'primary', label: 'Applies without restart', title: 'Does not need a Data Node restart to take effect.' },
+  live: {
+    color: 'primary',
+    label: 'Applies without restart',
+    title: 'Does not need a Data Node restart to take effect.',
+  },
 } as const;
 
 type Props = {

@@ -35,8 +35,7 @@ const DataNodeRestartProgress = ({ progress, paused = false }: Props) => {
         <p role="status">{progress}</p>
         <p>
           Once the cluster is green again,{' '}
-          <Link to={RoutePaths.SYSTEM.CLUSTER.DATANODE_UPGRADE}>resume the restart</Link> on the Data Node Upgrade
-          page.
+          <Link to={RoutePaths.SYSTEM.CLUSTER.DATANODE_UPGRADE}>resume the restart</Link> on the Data Node Upgrade page.
         </p>
       </>
     );
