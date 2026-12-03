@@ -62,7 +62,7 @@ class IsBooleanTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1", "0", "", " true", "truee", "maybe", "null"})
+    @ValueSource(strings = {"1", "0", "", " true", "truee", "falses", "maybe", "null"})
     void rejectsOtherStrings(String value) {
         assertThat(isBool(string(value), true)).isFalse();
     }
