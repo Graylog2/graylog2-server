@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useContext, useMemo, useState } from 'react';
+import { useContext } from 'react';
 import styled from 'styled-components';
 
 import Spinner from 'components/common/Spinner';
@@ -24,9 +24,6 @@ import QueryEditModeContext from 'views/components/contexts/QueryEditModeContext
 import SaveOrCancelButtons from 'views/components/widgets/SaveOrCancelButtons';
 import WidgetEditApplyAllChangesProvider from 'views/components/contexts/WidgetEditApplyAllChangesProvider';
 import type Widget from 'views/logic/widgets/Widget';
-import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
-import EmptyStateConfigurationSection from 'views/components/widgets/EmptyStateConfigurationSection';
-import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 
 import WidgetQueryControls from '../WidgetQueryControls';
 import WidgetOverrideElements from '../WidgetOverrideElements';
@@ -68,11 +65,6 @@ const EditWidgetFrame = ({
   containerComponent: ContainerComponent = WidgetOverrideElements,
 }: Props) => {
   const widget = useContext(WidgetContext);
-  const [emptyStatePreviewActive, setEmptyStatePreviewActive] = useState(false);
-  const emptyStatePreview = useMemo(
-    () => ({ active: emptyStatePreviewActive, setActive: setEmptyStatePreviewActive }),
-    [emptyStatePreviewActive],
-  );
 
   if (!widget) {
     return <Spinner text="Loading widget ..." />;
@@ -80,29 +72,25 @@ const EditWidgetFrame = ({
 
   return (
     <WidgetEditApplyAllChangesProvider widget={widget} onSubmit={onSubmit}>
-      <EmptyStatePreviewContext.Provider value={emptyStatePreview}>
-        <DisableSubmissionStateProvider>
-          <Container>
-            {showQueryControls && !widget.returnsAllRecords && (
-              <QueryControls>
-                <QueryEditModeContext.Provider value="widget">
-                  <WidgetQueryControls />
-                </QueryEditModeContext.Provider>
-              </QueryControls>
-            )}
-            {/* The aggregation wizard shows the section itself, below the visualization configuration. */}
-            {widget.type !== AggregationWidget.type && <EmptyStateConfigurationSection />}
-            <Visualization role="presentation">
-              <ContainerComponent>{children}</ContainerComponent>
-            </Visualization>
-            {displaySubmitActions && (
-              <div>
-                <SaveOrCancelButtons onCancel={onCancel} />
-              </div>
-            )}
-          </Container>
-        </DisableSubmissionStateProvider>
-      </EmptyStatePreviewContext.Provider>
+      <DisableSubmissionStateProvider>
+        <Container>
+          {showQueryControls && !widget.returnsAllRecords && (
+            <QueryControls>
+              <QueryEditModeContext.Provider value="widget">
+                <WidgetQueryControls />
+              </QueryEditModeContext.Provider>
+            </QueryControls>
+          )}
+          <Visualization role="presentation">
+            <ContainerComponent>{children}</ContainerComponent>
+          </Visualization>
+          {displaySubmitActions && (
+            <div>
+              <SaveOrCancelButtons onCancel={onCancel} />
+            </div>
+          )}
+        </Container>
+      </DisableSubmissionStateProvider>
     </WidgetEditApplyAllChangesProvider>
   );
 };

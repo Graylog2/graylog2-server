@@ -23,23 +23,21 @@ import { resolveEmptyState } from 'views/logic/widgets/emptyState';
 import WidgetContentSkeleton from 'views/components/widgets/WidgetContentSkeleton';
 import useReportRenderComplete from 'views/components/widgets/useReportRenderComplete';
 
-export const Container = styled.div`
+const Container = styled.div`
   position: relative;
   height: 100%;
   width: 100%;
   display: flex;
 `;
 
-const Overlay = styled.div<{ $backdrop: boolean }>(
-  ({ theme, $backdrop }) => css`
+const Overlay = styled.div(
+  ({ theme }) => css`
     position: absolute;
     inset: 0;
     display: flex;
     padding: ${theme.spacings.sm};
     overflow-y: auto;
     text-align: center;
-    z-index: 1;
-    ${$backdrop ? `background-color: color-mix(in srgb, ${theme.colors.global.contentBackground} 85%, transparent);` : ''}
   `,
 );
 
@@ -49,35 +47,28 @@ const Content = styled.div`
   max-width: 100%;
 `;
 
-type OverlayProps = {
-  text: string;
-  // Dims the content below, used when the overlay is shown on top of a visualization.
-  backdrop?: boolean;
-};
-
-export const EmptyStateOverlay = ({ text, backdrop = false }: OverlayProps) => (
-  <Overlay data-testid="empty-widget-state" $backdrop={backdrop}>
-    <Content>
-      <Markdown text={text} />
-    </Content>
-  </Overlay>
-);
-
 type Props = {
   widget: Widget;
   visualization?: string;
 };
 
+// The skeleton of the visualization with the empty state text on top of it.
+export const EmptyWidgetStateContent = ({ widget, visualization = undefined }: Props) => (
+  <Container>
+    <WidgetContentSkeleton visualization={visualization} static />
+    <Overlay data-testid="empty-widget-state">
+      <Content>
+        <Markdown text={resolveEmptyState(widget)} />
+      </Content>
+    </Overlay>
+  </Container>
+);
+
 const EmptyWidgetState = ({ widget, visualization = undefined }: Props) => {
   // Exports wait for every widget to render, including those without data.
   useReportRenderComplete();
 
-  return (
-    <Container>
-      <WidgetContentSkeleton visualization={visualization} static />
-      <EmptyStateOverlay text={resolveEmptyState(widget)} />
-    </Container>
-  );
+  return <EmptyWidgetStateContent widget={widget} visualization={visualization} />;
 };
 
 export default EmptyWidgetState;

@@ -25,7 +25,6 @@ import Series from 'views/logic/aggregationbuilder/Series';
 import SearchError from 'views/logic/SearchError';
 import useWidgetResults from 'views/components/useWidgetResults';
 import { usePluginExports } from 'views/test/testPlugins';
-import EmptyStatePreviewContext from 'views/components/contexts/EmptyStatePreviewContext';
 import { isEmptyAggregationResult } from 'views/logic/widgets/isEmptyResult';
 
 import WidgetVisualization from './WidgetVisualization';
@@ -179,60 +178,6 @@ describe('WidgetVisualization', () => {
 
     expect(await screen.findByText('visualization-component')).toBeInTheDocument();
     expect(screen.queryByText('No data found')).not.toBeInTheDocument();
-  });
-
-  describe('empty state preview', () => {
-    const renderWithPreview = (widget: Widget, active: boolean) =>
-      render(
-        <EmptyStatePreviewContext.Provider value={{ active, setActive: () => {} }}>
-          <WidgetVisualization
-            id="widget-id"
-            widget={widget}
-            title="A title"
-            editing
-            queryId="query-id"
-            fields={Immutable.List()}
-            setLoadingState={() => {}}
-            onToggleEdit={() => {}}
-            onWidgetConfigChange={async () => {}}
-          />
-        </EmptyStatePreviewContext.Provider>,
-      );
-
-    it('renders the text on top of the visualization while the editor is active', async () => {
-      mockResults(dataWithRows);
-
-      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), true);
-
-      expect(await screen.findByText('visualization-component')).toBeInTheDocument();
-      expect(screen.getByText('text')).toBeInTheDocument();
-    });
-
-    it('does not render the text on top of the visualization when the editor is not active', async () => {
-      mockResults(dataWithRows);
-
-      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), false);
-
-      expect(await screen.findByText('visualization-component')).toBeInTheDocument();
-      expect(screen.queryByText('text')).not.toBeInTheDocument();
-    });
-
-    it('does not preview the default message when no text is configured', async () => {
-      mockResults(dataWithRows);
-
-      renderWithPreview(aggregationWidget(), true);
-
-      expect(await screen.findByText('visualization-component')).toBeInTheDocument();
-      expect(screen.queryByText('No data found')).not.toBeInTheDocument();
-    });
-
-    it('renders the text only once when the widget has no results', async () => {
-      mockResults(emptyData);
-
-      renderWithPreview(aggregationWidget().toBuilder().emptyState('Custom *text*').build(), true);
-
-      expect(await screen.findAllByText('text')).toHaveLength(1);
-    });
   });
 
   describe('number visualization', () => {

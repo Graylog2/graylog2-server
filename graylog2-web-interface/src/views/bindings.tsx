@@ -147,6 +147,7 @@ import MessageConfigGenerator from './logic/searchtypes/messages/MessageConfigGe
 import UnknownWidget from './components/widgets/UnknownWidget';
 import NewSearchRedirectPage from './pages/NewSearchRedirectPage';
 import EventsVisualization from './components/widgets/events/EventsVisualization';
+import EditEmptyStateWidgetAction from './components/widgets/emptystate/EditEmptyStateWidgetAction';
 import eventsFilterComponents from './components/widgets/events/filters/filterComponents';
 
 Widget.registerSubtype(AggregationWidget.type, AggregationWidget);
@@ -514,7 +515,7 @@ const exports: PluginExports = {
   'sidebar.components': [{ key: 'replay-search-sidebar', component: ReplaySearchSidebar }],
   'views.reducers': viewsReducers,
   'views.elements.validationErrorExplanation': [WarmTierQueryValidation],
-  'views.widgets.actions': [ExportMessageWidgetAction, ExportWidgetAction],
+  'views.widgets.actions': [ExportMessageWidgetAction, ExportWidgetAction, EditEmptyStateWidgetAction],
 };
 
 export default exports;
