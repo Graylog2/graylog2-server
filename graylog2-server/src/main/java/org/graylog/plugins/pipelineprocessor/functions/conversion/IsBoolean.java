@@ -16,7 +16,6 @@
  */
 package org.graylog.plugins.pipelineprocessor.functions.conversion;
 
-import org.apache.commons.lang.BooleanUtils;
 import org.graylog.plugins.pipelineprocessor.EvaluationContext;
 import org.graylog.plugins.pipelineprocessor.ast.functions.AbstractFunction;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionArgs;
@@ -24,13 +23,18 @@ import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 import org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.RuleBuilderFunctionGroup;
 
-import java.util.Objects;
+import java.util.Locale;
+import java.util.Set;
 
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.bool;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.object;
 
 public class IsBoolean extends AbstractFunction<Boolean> {
     public static final String NAME = "is_bool";
+
+    // The values commons-lang 2 BooleanUtils.toBooleanObject() accepted, compared case-insensitively.
+    // commons-lang3 additionally accepts "1" and "0", which would change the result of this function.
+    private static final Set<String> BOOLEAN_STRINGS = Set.of("true", "false", "yes", "no", "on", "off", "y", "n", "t", "f");
 
     private final ParameterDescriptor<Object, Object> valueParam;
     private final ParameterDescriptor<Boolean, Boolean> conversionParam;
@@ -47,7 +51,7 @@ public class IsBoolean extends AbstractFunction<Boolean> {
         if (!convert) {
             return value instanceof Boolean;
         }
-        return Objects.nonNull(BooleanUtils.toBooleanObject(String.valueOf(value)));
+        return BOOLEAN_STRINGS.contains(String.valueOf(value).toLowerCase(Locale.ROOT));
     }
 
     @Override
