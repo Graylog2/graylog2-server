@@ -14,9 +14,9 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { TimeRangeQueryParameter } from 'views/logic/TimeRange';
-import { timeRangeToQueryParameter, timeRangeFromQueryParameter } from 'views/logic/TimeRange';
-import type { RelativeTimeRange, AbsoluteTimeRange, KeywordTimeRange } from 'views/logic/queries/Query';
+import type { TimeRangeQueryParameter } from 'logic/timerange/queryParameters';
+import { timeRangeToQueryParameter, timeRangeFromQueryParameter } from 'logic/timerange/queryParameters';
+import type { RelativeTimeRange, AbsoluteTimeRange, KeywordTimeRange } from 'logic/timerange/types';
 
 describe('TimeRange', () => {
   describe('timeRangeToQueryParameter', () => {
