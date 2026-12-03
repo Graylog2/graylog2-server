@@ -45,7 +45,6 @@ import org.graylog2.database.MongoConnection;
 import org.graylog2.database.utils.MongoUtils;
 import org.graylog2.plugin.streams.Stream;
 import org.graylog2.streams.StreamService;
-import org.jooq.lambda.tuple.Tuple2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -141,10 +140,9 @@ public class ContentPackPersistenceService {
         cpv1.entities()
                 .stream()
                 .filter(entity -> ModelTypes.STREAM_V1.equals(entity.type()) || ModelTypes.STREAM_REF_V1.equals(entity.type()))
-                .map(entity -> new Tuple2<String, JsonNode>(entity.id().id(), ((EntityV1) entity).data().findValue("title")))
-                .forEach(tuple2 -> {
-                    JsonNode title = tuple2.v2().findValue("@value");
-                    streamsInContentPack.put(tuple2.v1(), title.textValue());
+                .forEach(entity -> {
+                    JsonNode title = ((EntityV1) entity).data().findValue("title").findValue("@value");
+                    streamsInContentPack.put(entity.id().id(), title.textValue());
                 });
 
         cpv1.entities()
