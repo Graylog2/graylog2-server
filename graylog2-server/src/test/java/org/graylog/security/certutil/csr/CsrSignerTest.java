@@ -17,7 +17,12 @@
 package org.graylog.security.certutil.csr;
 
 import org.assertj.core.api.Assertions;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.ExtensionsGenerator;
+import org.bouncycastle.asn1.x509.GeneralName;
+import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -47,6 +52,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.List;
 
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -125,6 +131,31 @@ class CsrSignerTest {
                 .toInstant();
 
         assertThat(result.getNotAfter()).isBefore(y10k);
+    }
+
+    @Test
+    void usesRequestedAlternativeNamesWithoutResolvingThem() throws Exception {
+        // an address literal resolves without a DNS lookup, so resolving the DNS name would add it as an IP address
+        final String hostname = "10.0.0.7";
+        final KeyPair keyPair = createPrivateKey();
+        final ExtensionsGenerator extensions = new ExtensionsGenerator();
+        extensions.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(new GeneralName[]{
+                new GeneralName(GeneralName.dNSName, hostname),
+                new GeneralName(GeneralName.iPAddress, "10.0.0.5")
+        }));
+        final PKCS10CertificationRequest csr = new PKCS10CertificationRequestBuilder(subjectName, SubjectPublicKeyInfo.getInstance(keyPair.getPublic().getEncoded()))
+                .addAttribute(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest, extensions.generate())
+                .build(new JcaContentSignerBuilder("SHA256withRSA").build(keyPair.getPrivate()));
+
+        final X509Certificate certificate = new CsrSigner(fixedClock).sign(keyPair.getPrivate(), createCert(keyPair), csr, getCertificateLifetime("P6M"));
+
+        assertThat(certificate.getSubjectAlternativeNames()).containsExactlyInAnyOrder(
+                List.of(GeneralName.dNSName, hostname),
+                List.of(GeneralName.iPAddress, "10.0.0.5"),
+                List.of(GeneralName.dNSName, "localhost"),
+                List.of(GeneralName.iPAddress, "127.0.0.1"),
+                List.of(GeneralName.iPAddress, "0:0:0:0:0:0:0:1")
+        );
     }
 
     private PKCS10CertificationRequest createCSR(KeyPair keyPair) throws OperatorCreationException {

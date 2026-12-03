@@ -33,8 +33,6 @@ import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.security.certutil.keystore.storage.KeystoreUtils;
 
 import java.math.BigInteger;
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
@@ -47,7 +45,6 @@ import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static org.bouncycastle.asn1.x509.GeneralName.dNSName;
 import static org.bouncycastle.asn1.x509.GeneralName.iPAddress;
@@ -79,10 +76,6 @@ public class CsrSigner {
             case dNSName, iPAddress, rfc822Name -> true;
             default -> false;
         };
-    }
-
-    private boolean isDNSName(final int name) {
-        return name == dNSName;
     }
 
     public X509Certificate sign(PrivateKey caPrivateKey, X509Certificate caCertificate, PKCS10CertificationRequest csr, @NotNull Duration certificateLifetime) throws Exception {
@@ -125,8 +118,10 @@ public class CsrSigner {
                         .flatMap(gns -> Optional.ofNullable(gns.getNames()))
                         .stream()
                         .flatMap(Arrays::stream))
+                // Only the requested names are used, DNS names are not resolved to IP addresses. A resolved address
+                // can change while the name stays the same (e.g. a recreated Kubernetes pod), and OpenSearch refuses
+                // to hot reload a renewed certificate whose alternative names differ from the current one.
                 .filter(name -> isValidName(name.getTagNo()))
-                .flatMap(name -> isDNSName(name.getTagNo()) ? resolveDNSName(name) : Stream.of(name))
                 .collect(Collectors.toSet());
         if (!altNames.isEmpty()) {
             builder.addExtension(Extension.subjectAlternativeName, false,
@@ -143,16 +138,6 @@ public class CsrSigner {
             return Date.from(Y10K);
         }
         return Date.from(validUntil);
-    }
-
-    private Stream<? extends GeneralName> resolveDNSName(GeneralName name) {
-        final var hostname = name.getName().toString();
-        try {
-            final var inetAddress = InetAddress.getByName(hostname);
-            return Stream.of(name, new GeneralName(iPAddress, inetAddress.getHostAddress()));
-        } catch (UnknownHostException e) {
-            return Stream.of(name);
-        }
     }
 
 }

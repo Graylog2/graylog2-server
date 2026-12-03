@@ -180,6 +180,18 @@ class OpensearchSecurityConfigurationBeanTest {
     }
 
     @Test
+    void allowsHotReloadOfCertificatesWithChangedNames() throws Exception {
+        final KeyPair nodeCert = generateSigned("datanode", graylogCa);
+
+        final DatanodeConfigurationPart part = buildConfigurationPart(certificates(nodeCert, graylogCa), caTruststore(graylogCa));
+
+        assertThat(part.properties())
+                .containsEntry("plugins.security.ssl.certificates_hot_reload.enabled", "true")
+                .containsEntry("plugins.security.ssl.http.enforce_cert_reload_dn_verification", "false")
+                .containsEntry("plugins.security.ssl.transport.enforce_cert_reload_dn_verification", "false");
+    }
+
+    @Test
     void doesNotAddGraylogCaWithoutCertificates() throws Exception {
         final DatanodeConfigurationPart part = buildConfigurationPart(Optional.empty(), caTruststore(graylogCa));
 

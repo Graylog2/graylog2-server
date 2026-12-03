@@ -246,6 +246,12 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
         config.put("plugins.security.disabled", "false");
 
         config.put("plugins.security.ssl.certificates_hot_reload.enabled", "true");
+        // By default opensearch refuses to hot reload a renewed certificate whose subject, issuer or alternative names
+        // differ from the current one, and keeps serving the old certificate until it expires. A renewed certificate
+        // is the one the node would load after a restart anyway, so apply it right away. Trust is still verified on
+        // every connection.
+        config.put("plugins.security.ssl.http.enforce_cert_reload_dn_verification", "false");
+        config.put("plugins.security.ssl.transport.enforce_cert_reload_dn_verification", "false");
 
         config.put("plugins.security.nodes_dn", "CN=*");
         config.put("plugins.security.allow_default_init_securityindex", "true");
