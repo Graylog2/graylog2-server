@@ -22,19 +22,24 @@ import { chartData } from 'views/components/visualizations/ChartData';
 import type { Rows } from 'views/logic/searchtypes/pivot/PivotHandler';
 import useUserDateTime from 'hooks/useUserDateTime';
 import useMapKeys from 'views/components/visualizations/useMapKeys';
+import useQueryFieldTypes from 'views/hooks/useQueryFieldTypes';
+import { showsValuesAscending } from 'views/components/visualizations/utils/ascendingValues';
 
 const useChartData = (rows: Rows, config: Optional<ChartDataConfig, 'formatTime'>) => {
   const { formatTime } = useUserDateTime();
   const mapKeys = useMapKeys();
+  const fieldTypes = useQueryFieldTypes();
+  const sortByKey = showsValuesAscending(config.widgetConfig, fieldTypes);
 
   return useMemo(
     () =>
       chartData(rows, {
         formatTime,
         mapKeys,
+        sortByKey,
         ...config,
       }),
-    [config, formatTime, mapKeys, rows],
+    [config, formatTime, mapKeys, rows, sortByKey],
   );
 };
 

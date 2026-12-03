@@ -4,8 +4,8 @@ message = "Fixed unreadable charts grouped by a numeric field, such as a port: e
 details.user = """
 Without a sort, bar charts grouped by a numeric field now show the values most frequent first instead of in numeric
 order, like bar charts grouped by a text field. To keep numeric order, e.g. for hours of the day, sort the chart by the
-field and raise its limit to cover all values. Line, area and scatter charts without a sort now show their values in
-ascending order, for text fields too.
+field and raise its limit to cover all values. Line, area and scatter charts grouped by a numeric field without a sort
+now show their values in ascending order.
 """
 
 pulls = ["28447"]

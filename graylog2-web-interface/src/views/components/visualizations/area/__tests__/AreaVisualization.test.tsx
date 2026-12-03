@@ -24,7 +24,12 @@ import Pivot from 'views/logic/aggregationbuilder/Pivot';
 import Series from 'views/logic/aggregationbuilder/Series';
 import TestStoreProvider from 'views/test/TestStoreProvider';
 import useViewsPlugin from 'views/test/testViewsPlugin';
-import TestFieldTypesContextProvider from 'views/components/contexts/TestFieldTypesContextProvider';
+import TestFieldTypesContextProvider, {
+  SimpleFieldTypesContextProvider,
+} from 'views/components/contexts/TestFieldTypesContextProvider';
+import FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
+import type FieldType from 'views/logic/fieldtypes/FieldType';
+import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 import asMock from 'helpers/mocking/AsMock';
 import GenericPlot from 'views/components/visualizations/GenericPlot';
 
@@ -123,12 +128,7 @@ describe('AreaVisualization', () => {
     );
   });
 
-  it('shows the values of an unsorted grouping in ascending order', () => {
-    const config = AggregationWidgetConfig.builder()
-      .visualization('area')
-      .rowPivots([Pivot.createValues(['dst_port'])])
-      .series([Series.forFunction('count()')])
-      .build();
+  describe('unsorted value groupings', () => {
     const portRow = (port: string, count: number) => ({
       key: [port],
       values: [{ key: ['count()'], value: count, rollup: true, source: 'row-leaf' as const }],
@@ -136,28 +136,52 @@ describe('AreaVisualization', () => {
     });
     const data = { chart: [portRow('3389', 1050), portRow('22', 6), portRow('445', 4)] };
 
-    render(
-      <AreaVisualization
-        config={config}
-        data={data}
-        effectiveTimerange={effectiveTimerange}
-        setLoadingState={() => {}}
-        fields={Immutable.List()}
-        height={1024}
-        onChange={() => {}}
-        toggleEdit={() => {}}
-        width={800}
-      />,
-    );
+    const renderGroupedBy = (fieldType: FieldType) =>
+      render(
+        <TestStoreProvider>
+          <SimpleFieldTypesContextProvider fields={[new FieldTypeMapping('dst_port', fieldType)]}>
+            <OriginalAreaVisualization
+              config={AggregationWidgetConfig.builder()
+                .visualization('area')
+                .rowPivots([Pivot.createValues(['dst_port'])])
+                .series([Series.forFunction('count()')])
+                .build()}
+              data={data}
+              effectiveTimerange={effectiveTimerange}
+              setLoadingState={() => {}}
+              fields={Immutable.List()}
+              height={1024}
+              onChange={() => {}}
+              toggleEdit={() => {}}
+              width={800}
+            />
+          </SimpleFieldTypesContextProvider>
+        </TestStoreProvider>,
+      );
 
-    expect(GenericPlot).toHaveBeenCalledWith(
-      expect.objectContaining({
-        layout: expect.objectContaining({
-          xaxis: expect.objectContaining({ type: 'category', categoryarray: ['22', '445', '3389'] }),
+    it('shows numeric values in ascending order', () => {
+      renderGroupedBy(FieldTypes.LONG());
+
+      expect(GenericPlot).toHaveBeenCalledWith(
+        expect.objectContaining({
+          layout: expect.objectContaining({
+            xaxis: expect.objectContaining({ type: 'category', categoryarray: ['22', '445', '3389'] }),
+          }),
+          chartData: [expect.objectContaining({ x: ['22', '445', '3389'], y: [6, 4, 1050] })],
         }),
-        chartData: [expect.objectContaining({ x: ['22', '445', '3389'], y: [6, 4, 1050] })],
-      }),
-      {},
-    );
+        {},
+      );
+    });
+
+    it('keeps the result order for text values', () => {
+      renderGroupedBy(FieldTypes.STRING());
+
+      expect(GenericPlot).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chartData: [expect.objectContaining({ x: ['3389', '22', '445'], y: [1050, 6, 4] })],
+        }),
+        {},
+      );
+    });
   });
 });

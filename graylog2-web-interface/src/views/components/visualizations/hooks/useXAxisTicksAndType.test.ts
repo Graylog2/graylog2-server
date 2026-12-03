@@ -20,6 +20,7 @@ import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationW
 import Pivot from 'views/logic/aggregationbuilder/Pivot';
 import Series from 'views/logic/aggregationbuilder/Series';
 import useXAxisTicksAndType from 'views/components/visualizations/hooks/useXAxisTicksAndType';
+import TestFieldTypesContextProvider from 'views/components/contexts/TestFieldTypesContextProvider';
 
 const configFor = (rowPivot: Pivot) =>
   AggregationWidgetConfig.builder()
@@ -33,7 +34,9 @@ describe('useXAxisTicksAndType', () => {
     const chartData = [
       { type: 'bar', name: 'count()', originalName: 'count()', x: ['3389', '22', '62871'], y: [1050, 6, 1] },
     ];
-    const { result } = renderHook(() => useXAxisTicksAndType(configFor(Pivot.createValues(['dst_port'])), chartData));
+    const { result } = renderHook(() => useXAxisTicksAndType(configFor(Pivot.createValues(['dst_port'])), chartData), {
+      wrapper: TestFieldTypesContextProvider,
+    });
 
     expect(result.current).toEqual({
       type: 'category',
@@ -48,6 +51,7 @@ describe('useXAxisTicksAndType', () => {
     ];
     const { result } = renderHook(() =>
       useXAxisTicksAndType(configFor(Pivot.create(['timestamp'], 'time')), chartData),
+      { wrapper: TestFieldTypesContextProvider },
     );
 
     expect(result.current).toEqual({ type: 'date' });

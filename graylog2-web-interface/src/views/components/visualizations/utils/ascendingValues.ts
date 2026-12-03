@@ -18,13 +18,18 @@ import { compare } from 'logic/DefaultCompare';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { Rows } from 'views/logic/searchtypes/pivot/PivotHandler';
 import { createCompositeKey } from 'views/logic/compositeKey';
+import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
+import fieldTypeFor from 'views/logic/fieldtypes/FieldTypeFor';
 
-// Lines read from left to right, so without a sort these charts show their values in ascending order.
-// Bar charts keep the result order, most frequent first.
+// Lines read from left to right, so without a sort these charts show numeric values in ascending order.
+// Bar charts and text fields keep the result order, most frequent first.
 const ASCENDING_VISUALIZATIONS = ['line', 'area', 'scatter'];
 
-export const showsValuesAscending = (config: AggregationWidgetConfig) =>
-  !config.isTimeline && config.sort.length === 0 && ASCENDING_VISUALIZATIONS.includes(config.visualization);
+export const showsValuesAscending = (config: AggregationWidgetConfig, fieldTypes: FieldTypeMappingsList) =>
+  !config.isTimeline &&
+  config.sort.length === 0 &&
+  ASCENDING_VISUALIZATIONS.includes(config.visualization) &&
+  config.rowPivots.flatMap((pivot) => pivot.fields).every((field) => fieldTypeFor(field, fieldTypes).isNumeric());
 
 export const compareValueKeys = compare({ numeric: true });
 
