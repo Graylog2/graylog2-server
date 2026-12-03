@@ -64,6 +64,8 @@ export const concatQueryStrings = (
   return withRemovedEmpty.map((s) => (showBracketsForChild ? `(${s})` : s)).join(` ${operator} `);
 };
 
+const GRAYLOG_INDEXER_DATE_FORMAT = 'YYYY-MM-DD HH:mm:ss.SSS';
+
 const GRAYLOG_MANAGED_DATE_FIELDS = new Set([
   'timestamp',
   'gl2_receive_timestamp',
@@ -78,7 +80,7 @@ export const formatTimestamp = (value: string | number, field?: string) => {
   const utc = moment(value).tz('UTC');
   const format =
     field !== undefined && GRAYLOG_MANAGED_DATE_FIELDS.has(field)
-      ? DATE_TIME_FORMATS.complete
+      ? GRAYLOG_INDEXER_DATE_FORMAT
       : DATE_TIME_FORMATS.internalIndexer;
 
   return `"${utc.format(format)}"`;
