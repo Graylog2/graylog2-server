@@ -1,0 +1,4 @@
+type = "fixed"
+message = "Fixed unreadable bar, line, area and scatter charts grouped by a numeric field, such as a port: they now show one evenly spaced bar per value instead of thin bars spread over a number line."
+
+pulls = ["28447"]
