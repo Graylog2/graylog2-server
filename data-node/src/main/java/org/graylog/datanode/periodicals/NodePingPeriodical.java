@@ -65,7 +65,8 @@ public class NodePingPeriodical extends Periodical {
                 managedOpenSearch::getOpensearchClusterUrl,
                 managedOpenSearch::getDatanodeRestApiUrl,
                 () -> managedOpenSearch.processInfo().state(),
-                datanodeKeystore::getCertificateExpiration,
+                // the expiration of the datanode keystore certificate is irrelevant if opensearch uses user-provided certificates
+                configuration.hasUserProvidedCertificates() ? () -> null : datanodeKeystore::getCertificateExpiration,
                 managedOpenSearch::getOpensearchRoles,
                 managedOpenSearch::configurationWarnings
         );

@@ -55,6 +55,7 @@ public class DataNodeCertRenewalPeriodical extends Periodical {
     private final CsrRequester csrRequester;
 
     private final Supplier<Boolean> isServerInPreflightMode;
+    private final boolean userProvidedCertificates;
 
     private final RateLimiter rateLimiter;
     private final Set<String> requiredSubjectAlternativeNames;
@@ -72,21 +73,29 @@ public class DataNodeCertRenewalPeriodical extends Periodical {
                 () -> clusterConfigService.get(RenewalPolicy.class),
                 csrRequester,
                 () -> isInPreflight(preflightConfigService),
+                configuration.hasUserProvidedCertificates(),
                 ImmutableSet.of(configuration.getDatanodeNodeName(), configuration.getHostname(), configuration.getOpensearchNetworkPublishHost())
         );
     }
 
-    protected DataNodeCertRenewalPeriodical(DatanodeKeystore datanodeKeystore, Supplier<RenewalPolicy> renewalPolicySupplier, CsrRequester csrRequester, Supplier<Boolean> isServerInPreflightMode, Set<String> requiredSubjectAlternativeNames) {
+    protected DataNodeCertRenewalPeriodical(DatanodeKeystore datanodeKeystore, Supplier<RenewalPolicy> renewalPolicySupplier, CsrRequester csrRequester, Supplier<Boolean> isServerInPreflightMode, boolean userProvidedCertificates, Set<String> requiredSubjectAlternativeNames) {
         this.datanodeKeystore = datanodeKeystore;
         this.renewalPolicySupplier = renewalPolicySupplier;
         this.csrRequester = csrRequester;
         this.isServerInPreflightMode = isServerInPreflightMode;
+        this.userProvidedCertificates = userProvidedCertificates;
         this.rateLimiter = RateLimiter.create(1.0 / CSR_TRIGGER_PERIOD.toSeconds());
         this.requiredSubjectAlternativeNames = requiredSubjectAlternativeNames;
     }
 
     @Override
     public void doRun() {
+        if (userProvidedCertificates) {
+            // opensearch uses the user-provided certificates, the certificate of the datanode keystore isn't used
+            LOG.debug("Datanode uses user-provided certificates, skipping cert renewal task");
+            return;
+        }
+
         if (isServerInPreflightMode.get()) {
             // we don't want to automatically trigger CSRs during preflight, don't run it if the preflight is still not finished or skipped
             LOG.debug("Datanode still in preflight mode, skipping cert renewal task");

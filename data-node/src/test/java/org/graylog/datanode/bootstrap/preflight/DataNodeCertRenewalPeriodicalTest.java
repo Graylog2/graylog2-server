@@ -61,6 +61,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-hostname")
         );
         periodical.doRun();
@@ -77,6 +78,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-hostname"));
         periodical.doRun();
         Mockito.verify(csrRequester, Mockito.times(1)).triggerCertificateSigningRequest();
@@ -91,6 +93,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-new-unexpected-hostname"));
 
         periodical.doRun();
@@ -108,6 +111,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-hostname", "10.100.100.93"));
 
         periodical.doRun();
@@ -130,6 +134,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-hostname", configuredPublishHost));
 
         periodical.doRun();
@@ -146,6 +151,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-hostname", "my-node-name"));
 
         periodical.doRun();
@@ -161,6 +167,7 @@ class DataNodeCertRenewalPeriodicalTest {
                 autoRenewalPolicy("PT1M"),
                 csrRequester,
                 () -> false,
+                false,
                 Set.of("my-hostname", "my-node-name"));
 
         periodical.doRun();
@@ -171,7 +178,22 @@ class DataNodeCertRenewalPeriodicalTest {
     void testExpiringInFarFuture() throws Exception {
         final DatanodeKeystore datanodeKeystore = datanodeKeystore(Duration.ofDays(30));
         final CsrRequester csrRequester = Mockito.mock(CsrRequester.class);
-        final DataNodeCertRenewalPeriodical periodical = new DataNodeCertRenewalPeriodical(datanodeKeystore, autoRenewalPolicy("P3M"), csrRequester, () -> false, Set.of("my-hostname"));
+        final DataNodeCertRenewalPeriodical periodical = new DataNodeCertRenewalPeriodical(datanodeKeystore, autoRenewalPolicy("P3M"), csrRequester, () -> false, false, Set.of("my-hostname"));
+        periodical.doRun();
+        Mockito.verify(csrRequester, Mockito.never()).triggerCertificateSigningRequest();
+    }
+
+    @Test
+    void testUserProvidedCertificates() throws Exception {
+        final DatanodeKeystore datanodeKeystore = datanodeKeystore(Duration.ofNanos(1));
+        final CsrRequester csrRequester = Mockito.mock(CsrRequester.class);
+        final DataNodeCertRenewalPeriodical periodical = new DataNodeCertRenewalPeriodical(
+                datanodeKeystore,
+                autoRenewalPolicy("PT1M"),
+                csrRequester,
+                () -> false,
+                true,
+                Set.of("my-hostname"));
         periodical.doRun();
         Mockito.verify(csrRequester, Mockito.never()).triggerCertificateSigningRequest();
     }
