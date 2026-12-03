@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event';
 import { asMock } from 'helpers/mocking';
 import usePluginEntities from 'hooks/usePluginEntities';
 import RightSidebarContext from 'contexts/RightSidebarContext';
-import type { RightSidebarContextType } from 'contexts/RightSidebarContext';
+import { rightSidebarContext } from 'fixtures/rightSidebarContext';
 
 import MarkdownLink from './MarkdownLink';
 
@@ -30,9 +30,7 @@ jest.mock('hooks/usePluginEntities');
 const openSidebar = jest.fn();
 
 const WithSidebar = ({ children }: React.PropsWithChildren) => (
-  <RightSidebarContext.Provider value={{ openSidebar } as unknown as RightSidebarContextType}>
-    {children}
-  </RightSidebarContext.Provider>
+  <RightSidebarContext.Provider value={rightSidebarContext({ openSidebar })}>{children}</RightSidebarContext.Provider>
 );
 
 describe('MarkdownLink', () => {

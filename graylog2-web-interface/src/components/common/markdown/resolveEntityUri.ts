@@ -14,10 +14,15 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PluginExports } from 'graylog-web-plugin/plugin';
+import type { EntityLinkResolver } from 'graylog-web-plugin/plugin';
 
-type EntityLinkResolvers = NonNullable<PluginExports['markdown.entityLinkResolvers']>;
-export type EntityLinkResolution = NonNullable<ReturnType<EntityLinkResolvers[number]['resolve']>>;
+export type EntityLinkResolution = NonNullable<ReturnType<EntityLinkResolver['resolve']>>;
+
+const SCHEME = 'entity';
+// Stored by notebooks.
+const LEGACY_SCHEME = 'graylog';
+
+export const ENTITY_SCHEMES = [SCHEME, LEGACY_SCHEME];
 
 /**
  * Parses an entity URI and delegates resolution to the first {@link EntityLinkResolver} in the supplied registry
@@ -32,16 +37,13 @@ export type EntityLinkResolution = NonNullable<ReturnType<EntityLinkResolvers[nu
  * resolver declines.
  */
 // For patterns that find entity links in text; matched case-insensitively.
-export const ENTITY_URI_PREFIX = String.raw`(?:entity:(?:\/\/\/)?|graylog:\/\/\/)`;
+export const ENTITY_URI_PREFIX = String.raw`(?:${SCHEME}:(?:\/\/\/)?|${LEGACY_SCHEME}:\/\/\/)`;
 const ENTITY_URI = new RegExp(String.raw`^${ENTITY_URI_PREFIX}([^/]+)(?:\/(.+))?$`, 'i');
-const ENTITY_SCHEME = /^(?:entity|graylog):/i;
+const ENTITY_SCHEME = new RegExp(`^(?:${ENTITY_SCHEMES.join('|')}):`, 'i');
 
 export const isEntityUri = (uri: string) => ENTITY_SCHEME.test(uri);
 
-const resolveEntityUri = (
-  uri: string,
-  resolvers: PluginExports['markdown.entityLinkResolvers'],
-): EntityLinkResolution | null => {
+const resolveEntityUri = (uri: string, resolvers: ReadonlyArray<EntityLinkResolver>): EntityLinkResolution | null => {
   const match: RegExpExecArray | null = ENTITY_URI.exec(uri);
 
   if (!match) {

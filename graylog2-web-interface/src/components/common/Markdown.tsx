@@ -29,6 +29,7 @@ import Spinner from 'components/common/Spinner';
 import { Link } from 'components/common';
 import Routes from 'routing/Routes';
 import MarkdownLink from 'components/common/markdown/MarkdownLink';
+import { ENTITY_SCHEMES } from 'components/common/markdown/resolveEntityUri';
 import Table from 'components/bootstrap/Table';
 import MermaidDiagram from 'components/common/markdown/MermaidDiagram';
 import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
@@ -38,7 +39,10 @@ type Props = {
   augment?: boolean;
 };
 
-const ALLOWED_URI_REGEXP = /^(?:https?:|entity:|graylog:|[^a-z])/i;
+const ALLOWED_URI_REGEXP = new RegExp(
+  `^(?:https?:|${ENTITY_SCHEMES.map((scheme) => `${scheme}:`).join('|')}|[^a-z])`,
+  'i',
+);
 
 const markdownParser = new Marked({
   async: false,

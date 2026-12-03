@@ -17,6 +17,7 @@
 import * as React from 'react';
 import { useContext } from 'react';
 import styled from 'styled-components';
+import type { EntityLinkOnClickContext, EntityLinkTitleProps } from 'graylog-web-plugin/plugin';
 import URI from 'urijs';
 
 import { Link } from 'components/common';
@@ -33,13 +34,10 @@ type Props = {
   children?: React.ReactNode;
 };
 
-type OnClickHandler = Extract<EntityLinkResolution, { onClick: unknown }>['onClick'];
-type TitleComponent = Extract<EntityLinkResolution, { grnType: string }>['Title'];
-type LinkComponent = Extract<EntityLinkResolution, { Link: unknown }>['Link'];
+type OnClickHandler = (context: EntityLinkOnClickContext) => void;
 type ResolvedLink =
-  | { to: string; id: string; Title?: TitleComponent }
-  | { onClick: OnClickHandler }
-  | { id: string; Link: LinkComponent };
+  | { to: string; id: string; Title?: React.ComponentType<EntityLinkTitleProps> }
+  | Exclude<EntityLinkResolution, { grnType: string }>;
 
 const isRelativeUrl = (href: string) => new URI(href).is('relative');
 
@@ -57,11 +55,7 @@ const useResolvedEntityLink = (href: string): ResolvedLink | null => {
     return null;
   }
 
-  if ('onClick' in resolved) {
-    return { onClick: resolved.onClick };
-  }
-
-  if ('Link' in resolved) {
+  if (!('grnType' in resolved)) {
     return resolved;
   }
 
@@ -77,7 +71,7 @@ const SidebarLink = styled.a`
 
 // Also for resolvers whose links open the sidebar only sometimes, e.g. depending on a permission. Shows the text
 // where there is no sidebar, e.g. on pages rendered for a PDF or dashboards in full screen.
-export const OnClickLink = ({ handler, children }: { handler: OnClickHandler; children: React.ReactNode }) => {
+export const OnClickLink = ({ handler, children = null }: React.PropsWithChildren<{ handler: OnClickHandler }>) => {
   const sidebar = useContext(RightSidebarContext);
 
   if (!sidebar) {

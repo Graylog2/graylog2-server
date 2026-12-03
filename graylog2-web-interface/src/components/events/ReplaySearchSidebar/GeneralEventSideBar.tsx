@@ -23,6 +23,7 @@ import type { EventReplaySideBarDetailsProps } from 'views/types';
 import useEventsAdditionalData from 'components/events/ReplaySearchSidebar/hooks/useEventsAdditionalData';
 import useEventById from 'hooks/useEventById';
 import { Spinner } from 'components/common';
+import { Alert } from 'components/bootstrap';
 import ExpandableSection from 'components/events/ReplaySearchSidebar/ExpandableSection';
 import EventDefinitionInfoList from 'components/event-definitions/replay-search/EventDefinitionInfoList';
 import ReplaySearchContext from 'components/event-definitions/replay-search/ReplaySearchContext';
@@ -74,6 +75,11 @@ const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetail
   );
 
   if ((alertId && isLoadingEvent) || isLoadingEventDefinition) return <Spinner />;
+
+  // useEventById notifies the user about the error.
+  if (alertId && !eventData) {
+    return <Alert bsStyle="danger">The event or alert could not be loaded.</Alert>;
+  }
 
   return (
     <div>

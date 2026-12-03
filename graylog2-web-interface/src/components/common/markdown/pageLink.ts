@@ -14,13 +14,11 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PluginExports } from 'graylog-web-plugin/plugin';
+import type * as React from 'react';
+import type { EntityLinkResolver, EntityLinkTitleProps } from 'graylog-web-plugin/plugin';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
 import { getFirstMatchingEntityRouteFromPlugin } from 'routing/hooks/useShowRouteForEntity';
-
-type EntityLinkResolver = NonNullable<PluginExports['markdown.entityLinkResolvers']>[number];
-type Title = Extract<ReturnType<EntityLinkResolver['resolve']>, { grnType: string }>['Title'];
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
@@ -32,7 +30,11 @@ const hasPluginRoute = (id: string, grnType: string) =>
 
 // Links only ObjectIds and ids a plugin has a page for, so a shortened or made-up id is shown as text instead of a
 // broken link.
-const pageLink = (uriSegment: string, grnType: string, Title?: Title): EntityLinkResolver => ({
+const pageLink = (
+  uriSegment: string,
+  grnType: string,
+  Title?: React.ComponentType<EntityLinkTitleProps>,
+): EntityLinkResolver => ({
   uriSegment,
   resolve: ([id]) =>
     isObjectId(id) || (id && hasPluginRoute(id, grnType)) ? { grnType, id, ...(Title ? { Title } : {}) } : null,

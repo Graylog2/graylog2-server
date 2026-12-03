@@ -15,18 +15,24 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import type { PluginExports } from 'graylog-web-plugin/plugin';
+import type { EntityLinkResolver, EntityLinkTitleProps } from 'graylog-web-plugin/plugin';
 
 import LinkToNode from 'components/common/LinkToNode';
-import pageLink from 'components/common/markdown/pageLink';
+import EventDefinitionLink from 'components/common/markdown/EventDefinitionLink';
+import pageLink, { isObjectId } from 'components/common/markdown/pageLink';
 import StreamTitle from 'components/common/markdown/StreamTitle';
+import SidebarEventDetails from 'components/events/SidebarEventDetails';
 
-type EntityLinkResolver = NonNullable<PluginExports['markdown.entityLinkResolvers']>[number];
-type LinkProps = React.ComponentProps<Extract<ReturnType<EntityLinkResolver['resolve']>, { Link: unknown }>['Link']>;
+// Event ids are ULIDs: 26 characters of Crockford's Base32.
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
-const NodeLink = ({ id, children = undefined }: LinkProps) => <LinkToNode nodeId={id}>{children}</LinkToNode>;
+const isUlid = (value: string | undefined): value is string => !!value && ULID.test(value);
 
-const entityLinkResolvers: PluginExports['markdown.entityLinkResolvers'] = [
+const NodeLink = ({ id, children = undefined }: EntityLinkTitleProps) => (
+  <LinkToNode nodeId={id}>{children}</LinkToNode>
+);
+
+const entityLinkResolvers: Array<EntityLinkResolver> = [
   pageLink('streams', 'stream', StreamTitle),
   pageLink('dashboards', 'dashboard'),
   pageLink('searches', 'search'),
@@ -35,6 +41,13 @@ const entityLinkResolvers: PluginExports['markdown.entityLinkResolvers'] = [
   pageLink('inputs', 'input'),
   pageLink('pipelines', 'pipeline'),
   pageLink('pipeline-rules', 'pipeline_rule'),
+  {
+    uriSegment: 'events',
+    // The sidebar gets the event's event definition from the event.
+    resolve: ([id]) =>
+      isUlid(id) ? { onClick: ({ openSidebar }) => openSidebar(SidebarEventDetails(id, undefined)) } : null,
+  },
+  { uriSegment: 'event-definitions', resolve: ([id]) => (isObjectId(id) ? { id, Link: EventDefinitionLink } : null) },
   // Node ids can be set in the node id file, so there is no format to check: the link checks the cluster's nodes.
   { uriSegment: 'nodes', resolve: ([id]) => (id ? { id, Link: NodeLink } : null) },
 ];

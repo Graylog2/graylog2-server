@@ -16,8 +16,12 @@
  */
 import { usePluginExports } from 'views/test/testPlugins';
 import type { QualifiedUrl } from 'routing/Routes';
+import viewsBindings from 'views/bindings';
 
 import entityLinkResolvers from './entityLinkResolvers';
+import EventDefinitionLink from './EventDefinitionLink';
+
+const ULID = '01J9Z3K5V6W7X8Y9Z0A1B2C3D4';
 
 const resolve = (uriSegment: string, id: string) =>
   entityLinkResolvers.find((resolver) => resolver.uriSegment === uriSegment).resolve([id]);
@@ -47,8 +51,36 @@ describe('entityLinkResolvers', () => {
     ['dashboards', 'graylog-security-views__overview'],
     ['dashboards', undefined],
     ['nodes', undefined],
+    ['events', '5cdab2293d27467fbe9e8a72'],
+    ['event-definitions', ULID],
   ])('does not link %s with the id %s', (uriSegment, id) => {
     expect(resolve(uriSegment, id)).toBeNull();
+  });
+
+  it('opens events in the sidebar', () => {
+    const resolved = resolve('events', ULID);
+    const openSidebar = jest.fn();
+
+    if (!resolved || !('onClick' in resolved)) {
+      throw new Error('events did not resolve to a sidebar link');
+    }
+
+    resolved.onClick({ openSidebar });
+
+    expect(openSidebar).toHaveBeenCalledWith(
+      expect.objectContaining({ props: { alertId: ULID, definitionId: undefined } }),
+    );
+    expect(viewsBindings['sidebar.components'].map(({ key }) => key)).toContain(
+      openSidebar.mock.calls[0][0].componentKey,
+    );
+  });
+
+  // Checks the user's permission before it opens the sidebar.
+  it('renders event definition links with their own link', () => {
+    expect(resolve('event-definitions', '5cdab2293d27467fbe9e8a72')).toEqual({
+      id: '5cdab2293d27467fbe9e8a72',
+      Link: EventDefinitionLink,
+    });
   });
 
   it('links nodes with a link that checks the nodes of the cluster', () => {
