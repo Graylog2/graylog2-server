@@ -52,7 +52,6 @@ import org.graylog2.shared.buffers.processors.ProcessBufferProcessor;
 import org.graylog2.shared.messageq.MessageQueueAcknowledger;
 import org.graylog2.shared.metrics.MetricUtils;
 import org.graylog2.shared.utilities.ExceptionUtils;
-import org.jooq.lambda.tuple.Tuple2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -72,7 +71,6 @@ import java.util.stream.Collectors;
 
 import static com.codahale.metrics.MetricRegistry.name;
 import static org.graylog2.plugin.utilities.ratelimitedlog.RateLimitedLogFactory.createDefaultRateLimitedLog;
-import static org.jooq.lambda.tuple.Tuple.tuple;
 
 public class PipelineInterpreter implements MessageProcessor {
     private static final RateLimitedLog log = createDefaultRateLimitedLog(PipelineInterpreter.class);
@@ -133,8 +131,8 @@ public class PipelineInterpreter implements MessageProcessor {
      */
     public Messages process(Messages messages, InterpreterListener interpreterListener, State state) {
         interpreterListener.startProcessing();
-        // message id + stream id
-        final Set<Tuple2<String, String>> processingBlacklist = Sets.newHashSet();
+        // message id + stream id combinations that have already been processed
+        final Set<MessageStream> processingBlacklist = Sets.newHashSet();
 
         final List<Message> toProcess = Lists.newArrayList(messages);
         final List<Message> fullyProcessed = Lists.newArrayListWithExpectedSize(toProcess.size());
@@ -193,7 +191,7 @@ public class PipelineInterpreter implements MessageProcessor {
 
     // given the initial streams the message was on before the processing and its current state, update the set of
     // <msgid, stream> that should not be run again (which prevents re-running pipelines over and over again)
-    private boolean updateStreamBlacklist(Set<Tuple2<String, String>> processingBlacklist,
+    private boolean updateStreamBlacklist(Set<MessageStream> processingBlacklist,
                                           Message message,
                                           ImmutableSet<String> initialStreamIds) {
         boolean addedStreams = false;
@@ -203,7 +201,7 @@ public class PipelineInterpreter implements MessageProcessor {
             } else {
                 // only add pre-existing streams to blacklist, this has the effect of only adding already processed streams,
                 // not newly added ones.
-                processingBlacklist.add(tuple(message.getId(), stream.getId()));
+                processingBlacklist.add(new MessageStream(message.getId(), stream.getId()));
             }
         }
         return addedStreams;
@@ -211,7 +209,7 @@ public class PipelineInterpreter implements MessageProcessor {
 
     // determine which pipelines should be executed give the stream-pipeline connections and the current message
     private ImmutableSet<Pipeline> selectPipelines(InterpreterListener interpreterListener,
-                                                   Set<Tuple2<String, String>> processingBlacklist,
+                                                   Set<MessageStream> processingBlacklist,
                                                    Message message,
                                                    ImmutableSet<String> initialStreamIds,
                                                    ImmutableSetMultimap<String, Pipeline> streamConnection) {
@@ -219,7 +217,7 @@ public class PipelineInterpreter implements MessageProcessor {
 
         // if a message-stream combination has already been processed (is in the set), skip that execution
         final Set<String> streamsIds = initialStreamIds.stream()
-                .filter(streamId -> !processingBlacklist.contains(tuple(msgId, streamId)))
+                .filter(streamId -> !processingBlacklist.contains(new MessageStream(msgId, streamId)))
                 .filter(streamConnection::containsKey)
                 .collect(Collectors.toSet());
         final ImmutableSet<Pipeline> pipelinesToRun = streamsIds.stream()
@@ -554,4 +552,6 @@ public class PipelineInterpreter implements MessageProcessor {
                            RuleMetricsConfigDto ruleMetricsConfig);
         }
     }
+
+    private record MessageStream(String messageId, String streamId) {}
 }
