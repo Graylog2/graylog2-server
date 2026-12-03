@@ -15,62 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import ReactDom from 'react-dom';
-import styled from 'styled-components';
 
-import { Button } from 'components/bootstrap';
-import { Icon } from 'components/common';
-import zIndices from 'theme/z-indices';
+import { Button, Modal } from 'components/bootstrap';
+import { ModalButtonToolbar } from 'components/common';
 import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
 
 import Preview from './Preview';
-
-const Backdrop = styled.div`
-  position: fixed;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  inset: 0;
-  z-index: ${zIndices.confirmModalOverlay};
-
-  background-color: rgb(0 0 0 / 50%);
-`;
-
-const Content = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 600px;
-  height: 65vh;
-  top: 10vh;
-  padding: 16px;
-
-  background-color: ${({ theme }) => theme.colors.global.contentBackground};
-  border: 1px solid ${({ theme }) => theme.colors.input.border};
-  border-radius: 8px;
-`;
-
-const CloseIcon = styled(Icon)`
-  margin-left: auto;
-  cursor: pointer;
-  color: ${({ theme }) => theme.colors.input.placeholder};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-`;
-
-const Row = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  justify-content: stretch;
-  gap: 1rem;
-
-  &#editor-body {
-    flex-grow: 1;
-  }
-`;
 
 type Props = {
   value: string;
@@ -80,27 +30,22 @@ type Props = {
 
 function PreviewModal({ value, show, onClose }: Props) {
   return (
-    show &&
-    ReactDom.createPortal(
-      <Backdrop onClick={() => onClose()}>
-        <Content onClick={(e: React.BaseSyntheticEvent) => e.stopPropagation()}>
-          <Row>
-            <h2 style={{ marginBottom: '1rem' }}>Markdown Preview</h2>
-            <CloseIcon name="close" onClick={() => onClose()} />
-          </Row>
-          {/* The overlay of enlarged images and diagrams would open behind this modal. */}
-          <MediaPreviewContext.Provider value={false}>
-            <Preview value={value} show />
-          </MediaPreviewContext.Provider>
-          <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
-            <Button bsStyle="primary" role="button" onClick={() => onClose()}>
-              Close
-            </Button>
-          </Row>
-        </Content>
-      </Backdrop>,
-      document.body,
-    )
+    <Modal show={show} onHide={onClose}>
+      <Modal.Header>
+        <Modal.Title>Markdown Preview</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {/* The overlay of enlarged images and diagrams would open behind this modal. */}
+        <MediaPreviewContext.Provider value={false}>
+          <Preview value={value} show />
+        </MediaPreviewContext.Provider>
+      </Modal.Body>
+      <Modal.Footer>
+        <ModalButtonToolbar>
+          <Button onClick={onClose}>Close</Button>
+        </ModalButtonToolbar>
+      </Modal.Footer>
+    </Modal>
   );
 }
 
