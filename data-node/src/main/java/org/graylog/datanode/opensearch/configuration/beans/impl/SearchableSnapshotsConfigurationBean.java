@@ -18,6 +18,7 @@ package org.graylog.datanode.opensearch.configuration.beans.impl;
 
 import com.google.common.collect.ImmutableMap;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 import org.apache.commons.io.FileUtils;
@@ -37,6 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -84,10 +86,15 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
     public DatanodeConfigurationPart buildConfigurationPart(OpensearchConfigurationParams configurationParams) {
         final String searchableSnapshotsRole = configurationParams.datanodeConfiguration().opensearchDistribution().distributionProperties().searchableSnapshotsRole();
 
-        final List<RepositoryConfiguration> enabledRepositories = repositoryProviders.stream()
-                .flatMap(provider -> provider.get().stream())
-                .filter(RepositoryConfiguration::isRepositoryEnabled)
-                .toList();
+        final List<RepositoryConfiguration> enabledRepositories = new ArrayList<>();
+        boolean requiredRepositories = false;
+        for (RepositoryConfigurationProvider provider : repositoryProviders) {
+            final List<RepositoryConfiguration> enabled = provider.get().stream()
+                    .filter(RepositoryConfiguration::isRepositoryEnabled)
+                    .toList();
+            enabledRepositories.addAll(enabled);
+            requiredRepositories |= !enabled.isEmpty() && !provider.isOptional();
+        }
 
         if (!enabledRepositories.isEmpty()) {
             LOG.info("Searchable snapshots are configured, adding opensearch configuration");
@@ -96,7 +103,16 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
             final boolean searchRoleEnabled = searchRoleEnabled(searchableSnapshotsRole);
             if (searchRoleEnabled) {
                 LOG.info("Search role enabled, validating usable space and adding search role to opensearch configuration");
-                validateUsableSpace();
+                try {
+                    validateUsableSpace();
+                } catch (OpensearchConfigurationException | PreflightCheckException e) {
+                    if (requiredRepositories || searchRoleExplicitlyConfigured(searchableSnapshotsRole)) {
+                        throw e;
+                    }
+                    LOG.error("Skipping the optional snapshot repositories, opensearch starts without the {} role. {}",
+                            searchableSnapshotsRole, e.getMessage());
+                    return DatanodeConfigurationPart.builder().build();
+                }
                 builder.addNodeRole(searchableSnapshotsRole);
             }
             return builder
@@ -113,12 +129,18 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
     }
 
     private boolean searchRoleExplicitlyConfigured(String searchableSnapshotsRole) {
-        return localConfiguration.getNodeRoles() != null && localConfiguration.getNodeRoles().contains(searchableSnapshotsRole);
+        final List<String> roles = configuredRoles(searchableSnapshotsRole);
+        return roles != null && roles.contains(searchableSnapshotsRole);
+    }
+
+    @Nullable
+    private List<String> configuredRoles(String searchableSnapshotsRole) {
+        return OpensearchCommonConfigurationBean.translateRoles(localConfiguration.getNodeRoles(), searchableSnapshotsRole);
     }
 
     private boolean searchRoleEnabled(String searchableSnapshotsRole) {
-        final boolean rolesNotConfigured = localConfiguration.getNodeRoles() == null || localConfiguration.getNodeRoles().isEmpty();
-        return rolesNotConfigured || localConfiguration.getNodeRoles().contains(searchableSnapshotsRole);
+        final List<String> roles = configuredRoles(searchableSnapshotsRole);
+        return roles == null || roles.isEmpty() || roles.contains(searchableSnapshotsRole);
     }
 
     private void validateUsableSpace() throws OpensearchConfigurationException {
