@@ -101,6 +101,10 @@ public class McpOAuthUrls {
             return base.resolve("oauth/revoke").toString();
         }
 
+        public String jwks() {
+            return base.resolve(".well-known/jwks").toString();
+        }
+
         public String consentPage() {
             return base.resolve(CONSENT_PAGE_PATH).toString();
         }

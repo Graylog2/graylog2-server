@@ -17,6 +17,7 @@
 package org.graylog.mcp.oauth.rest;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -69,6 +70,15 @@ public class OAuthMetadataResource {
                                               @JsonProperty("revocation_endpoint_auth_methods_supported") List<String> revocationEndpointAuthMethodsSupported,
                                               @JsonProperty("authorization_response_iss_parameter_supported") boolean authorizationResponseIssParameterSupported) {}
 
+    /**
+     * Clients validate the document at the OpenID Connect path as OpenID provider metadata, which has more required
+     * fields. No ID tokens are issued.
+     */
+    public record OpenIdProviderMetadata(@JsonUnwrapped AuthorizationServerMetadata authorizationServerMetadata,
+                                         @JsonProperty("jwks_uri") String jwksUri,
+                                         @JsonProperty("subject_types_supported") List<String> subjectTypesSupported,
+                                         @JsonProperty("id_token_signing_alg_values_supported") List<String> idTokenSigningAlgValuesSupported) {}
+
     @GET
     @Path("oauth-protected-resource{suffix: (/.+)?}")
     @Produces(MediaType.APPLICATION_JSON)
@@ -84,12 +94,24 @@ public class OAuthMetadataResource {
     }
 
     @GET
-    // Clients look for the OpenID Connect path below the issuer when it has a path prefix
-    @Path("{document: oauth-authorization-server|openid-configuration}{suffix: (/.+)?}")
+    @Path("oauth-authorization-server{suffix: (/.+)?}")
     @Produces(MediaType.APPLICATION_JSON)
     public AuthorizationServerMetadata authorizationServer(@Context HttpHeaders headers) {
         ensureAvailable();
+        return authorizationServerMetadata(urls.forRequest(headers.getRequestHeaders()));
+    }
+
+    // Clients only look below the issuer's path prefix for the OpenID Connect document
+    @GET
+    @Path("openid-configuration{suffix: (/.+)?}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public OpenIdProviderMetadata openIdProvider(@Context HttpHeaders headers) {
+        ensureAvailable();
         final McpOAuthUrls.Urls requestUrls = urls.forRequest(headers.getRequestHeaders());
+        return new OpenIdProviderMetadata(authorizationServerMetadata(requestUrls), requestUrls.jwks(), List.of("public"), List.of("RS256"));
+    }
+
+    private static AuthorizationServerMetadata authorizationServerMetadata(McpOAuthUrls.Urls requestUrls) {
         return new AuthorizationServerMetadata(
                 requestUrls.issuer(),
                 requestUrls.authorizationEndpoint(),

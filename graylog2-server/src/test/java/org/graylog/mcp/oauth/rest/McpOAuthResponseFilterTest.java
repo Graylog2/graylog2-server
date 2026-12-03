@@ -16,6 +16,8 @@
  */
 package org.graylog.mcp.oauth.rest;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.jakarta.rs.json.JacksonXmlBindJsonProvider;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -45,6 +47,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -145,8 +148,16 @@ class McpOAuthResponseFilterTest extends JerseyTest {
     }
 
     @Test
-    void servesAuthorizationServerMetadataAtOpenIdPath() {
-        assertThat(target(".well-known/openid-configuration").request().get().getStatus()).isEqualTo(200);
+    void servesOpenIdProviderMetadataAtOpenIdPath() throws Exception {
+        final Response response = target(".well-known/openid-configuration").request().get();
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(new ObjectMapper().readValue(response.readEntity(String.class), new TypeReference<Map<String, Object>>() {}))
+                .containsEntry("issuer", "https://graylog.example.com")
+                .containsEntry("token_endpoint", "https://graylog.example.com/oauth/token")
+                .containsEntry("jwks_uri", "https://graylog.example.com/.well-known/jwks")
+                .containsKeys("subject_types_supported", "id_token_signing_alg_values_supported", "code_challenge_methods_supported")
+                .doesNotContainKey("authorizationServerMetadata");
     }
 
     @Test
