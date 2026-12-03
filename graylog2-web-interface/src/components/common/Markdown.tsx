@@ -37,16 +37,19 @@ import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRende
 type Props = {
   text: string;
   augment?: boolean;
+  autoLinks?: boolean;
 };
 
 const ALLOWED_URI_REGEXP = /^(?:https?:|graylog:|[^a-z])/i;
 
-const markdownParser = new Marked({
-  async: false,
-  renderer: {
-    html: ({ text }) => escape(text),
-  },
-});
+const renderer = {
+  html: ({ text }: { text: string }) => escape(text),
+};
+
+const markdownParser = new Marked({ async: false, renderer });
+
+// Keeps bare URLs and `www.` domains as text, e.g. for untrusted values from log data. Explicit links still work.
+const markdownParserWithoutAutoLinks = new Marked({ async: false, renderer, tokenizer: { url: () => undefined } });
 
 type Transformer = Parameters<typeof parse>[1]['replace'];
 type Renderer = ({ html, transformer }: { html: string; transformer?: Transformer }) => ReturnType<typeof parse>;
@@ -207,14 +210,15 @@ const mermaidTransformer: Transformer = (domNode) => {
   return <MermaidDiagram source={textOf(code.children)} />;
 };
 
-const Markdown = ({ augment = false, text }: Props) => {
+const Markdown = ({ augment = false, autoLinks = true, text }: Props) => {
   const { isInitialLoading, data: markdownConfig } = useMarkdownConfig();
   useTrackMarkdownRender(isInitialLoading);
 
   // Raw HTML is escaped by the parser, sanitizing the output is a safety net
+  const parser = autoLinks ? markdownParser : markdownParserWithoutAutoLinks;
   const html = useMemo(
-    () => DOMPurify.sanitize(markdownParser.parse(text ?? '', { async: false }), { ALLOWED_URI_REGEXP }),
-    [text],
+    () => DOMPurify.sanitize(parser.parse(text ?? '', { async: false }), { ALLOWED_URI_REGEXP }),
+    [parser, text],
   );
 
   const imageTransformer: Transformer =
