@@ -44,7 +44,7 @@ describe('resolveEntityUri', () => {
     ['the legacy scheme with a host', 'graylog://inputs/5f4dcc3b5aa765d61d8327de'],
     ['no segment', 'entity:'],
     ['another scheme', 'https://example.org/inputs/5f4dcc3b5aa765d61d8327de'],
-  ])('does not resolve a URI with %s', (_, uri) => {
+  ])('does not resolve a URI with %s', (_description, uri) => {
     expect(resolveEntityUri(uri, resolvers)).toBeNull();
     expect(resolve).not.toHaveBeenCalled();
   });

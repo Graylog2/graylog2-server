@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { usePluginExports } from 'views/test/testPlugins';
+import type { QualifiedUrl } from 'routing/Routes';
 
 import entityLinkResolvers from './entityLinkResolvers';
 
@@ -57,7 +58,10 @@ describe('entityLinkResolvers', () => {
   describe('with a plugin that has pages for other ids', () => {
     usePluginExports({
       entityRoutes: [
-        (id, type) => (type === 'dashboard' && id === 'graylog-security-views__overview' ? '/security' : null),
+        (id, type) =>
+          type === 'dashboard' && id === 'graylog-security-views__overview'
+            ? ('/security' as QualifiedUrl<string>)
+            : null,
       ],
     });
 

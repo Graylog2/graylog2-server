@@ -20,25 +20,35 @@ import userEvent from '@testing-library/user-event';
 
 import { asMock } from 'helpers/mocking';
 import usePluginEntities from 'hooks/usePluginEntities';
-import useRightSidebar from 'hooks/useRightSidebar';
+import RightSidebarContext from 'contexts/RightSidebarContext';
+import type { RightSidebarContextType } from 'contexts/RightSidebarContext';
 
 import MarkdownLink from './MarkdownLink';
 
 jest.mock('hooks/usePluginEntities');
-jest.mock('hooks/useRightSidebar');
+
+const openSidebar = jest.fn();
+
+const WithSidebar = ({ children }: React.PropsWithChildren) => (
+  <RightSidebarContext.Provider value={{ openSidebar } as unknown as RightSidebarContextType}>
+    {children}
+  </RightSidebarContext.Provider>
+);
 
 describe('MarkdownLink', () => {
-  const openSidebar = jest.fn();
   const onClick = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
-    asMock(useRightSidebar).mockReturnValue({ openSidebar } as unknown as ReturnType<typeof useRightSidebar>);
     asMock(usePluginEntities).mockReturnValue([{ uriSegment: 'investigations', resolve: () => ({ onClick }) }]);
   });
 
   it('opens the sidebar without exposing the internal URI as an href', async () => {
-    render(<MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+    render(
+      <WithSidebar>
+        <MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>
+      </WithSidebar>,
+    );
 
     const link = screen.getByRole('link', { name: 'Investigation' });
 
@@ -50,12 +60,23 @@ describe('MarkdownLink', () => {
   });
 
   it('opens the sidebar when the link is activated by keyboard', async () => {
-    render(<MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+    render(
+      <WithSidebar>
+        <MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>
+      </WithSidebar>,
+    );
 
     screen.getByRole('link', { name: 'Investigation' }).focus();
     await userEvent.keyboard('{Enter}');
 
     expect(onClick).toHaveBeenCalledWith({ openSidebar });
+  });
+
+  it('shows the text of a sidebar link where there is no sidebar', () => {
+    render(<MarkdownLink href="entity:investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+
+    expect(screen.getByText('Investigation')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('renders the title a resolver provides for a routed entity', () => {
@@ -108,7 +129,11 @@ describe('MarkdownLink', () => {
   });
 
   it('resolves legacy graylog:/// links', async () => {
-    render(<MarkdownLink href="graylog:///investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>);
+    render(
+      <WithSidebar>
+        <MarkdownLink href="graylog:///investigations/5f4dcc3b5aa765d61d8327de">Investigation</MarkdownLink>
+      </WithSidebar>,
+    );
 
     await userEvent.click(screen.getByRole('link', { name: 'Investigation' }));
 
@@ -120,7 +145,7 @@ describe('MarkdownLink', () => {
     ['a resolver declines', 'entity:investigations/5f4dcc3b'],
     ['of another Graylog', 'entity://cluster-2/investigations/5f4dcc3b5aa765d61d8327de'],
     ['in the legacy scheme of a segment no resolver claims', 'graylog:///outputs/5f4dcc3b5aa765d61d8327de'],
-  ])('shows the text of an entity link %s', (_, href) => {
+  ])('shows the text of an entity link %s', (_description, href) => {
     asMock(usePluginEntities).mockReturnValue([
       { uriSegment: 'investigations', resolve: ([id]) => (id.length === 24 ? { onClick } : null) },
     ]);

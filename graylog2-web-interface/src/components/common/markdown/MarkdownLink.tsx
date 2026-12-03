@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useContext } from 'react';
 import styled from 'styled-components';
 import URI from 'urijs';
 
@@ -22,7 +23,7 @@ import { Link } from 'components/common';
 import usePluginEntities from 'hooks/usePluginEntities';
 import { useGetEntityRoute } from 'routing/hooks/useShowRouteForEntity';
 import ExternalLink from 'components/common/ExternalLink';
-import useRightSidebar from 'hooks/useRightSidebar';
+import RightSidebarContext from 'contexts/RightSidebarContext';
 
 import resolveEntityUri, { isEntityUri } from './resolveEntityUri';
 import type { EntityLinkResolution } from './resolveEntityUri';
@@ -74,10 +75,16 @@ const SidebarLink = styled.a`
   cursor: pointer;
 `;
 
-// Also for resolvers whose links open the sidebar only sometimes, e.g. depending on the license.
+// Also for resolvers whose links open the sidebar only sometimes, e.g. depending on a permission. Shows the text
+// where there is no sidebar, e.g. on pages rendered for a PDF or dashboards in full screen.
 export const OnClickLink = ({ handler, children }: { handler: OnClickHandler; children: React.ReactNode }) => {
-  const { openSidebar } = useRightSidebar();
-  const openInSidebar = () => handler({ openSidebar });
+  const sidebar = useContext(RightSidebarContext);
+
+  if (!sidebar) {
+    return <>{children}</>;
+  }
+
+  const openInSidebar = () => handler({ openSidebar: sidebar.openSidebar });
 
   return (
     <SidebarLink

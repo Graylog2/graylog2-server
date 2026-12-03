@@ -26,12 +26,11 @@ import { useStore } from 'stores/connect';
 import Icon from './Icon';
 import Spinner from './Spinner';
 
-type LinkToNodeProps = {
+/** `children` are shown instead of the node's details, e.g. the text of a link, also for unknown nodes, without a link. */
+type LinkToNodeProps = React.PropsWithChildren<{
   /** Node ID that will be used to generate the link. */
   nodeId: string;
-  /** Shown instead of the node's details, e.g. the text of a link. Also shown for unknown nodes, without a link. */
-  children?: React.ReactNode;
-};
+}>;
 
 /**
  * Component that creates a link to a Graylog node. The information in the link includes:
@@ -44,7 +43,8 @@ type LinkToNodeProps = {
 
 const LinkToNode = ({ nodeId, children = undefined }: LinkToNodeProps) => {
   const nodes = useStore(NodesStore, (state) => state?.nodes);
-  const node = nodes?.[nodeId];
+  // The id may come from text, e.g. a Markdown link, so it may also name a property of every object.
+  const node = nodes && Object.hasOwn(nodes, nodeId) ? nodes[nodeId] : undefined;
 
   if (children) {
     return node && !AppConfig.isCloud() ? (
