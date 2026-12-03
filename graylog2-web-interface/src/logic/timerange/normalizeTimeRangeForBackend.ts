@@ -13,7 +13,8 @@
  * You should have received a copy of the Server Side Public License
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
- */ import { isTypeRelativeWithEnd, isTypeRelativeWithStartOnly, isTimeRange } from 'logic/timerange/typeGuards';
+ */
+import { isTypeRelativeWithEnd, isTypeRelativeWithStartOnly, isTimeRange } from 'logic/timerange/typeGuards';
 import type { TimeRange, NoTimeRangeOverride } from 'logic/timerange/types';
 import { adjustFormat, toUTCFromTz } from 'util/DateTime';
 
