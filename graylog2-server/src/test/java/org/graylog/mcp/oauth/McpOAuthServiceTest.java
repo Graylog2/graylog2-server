@@ -30,6 +30,8 @@ import org.graylog2.security.AccessTokenService;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.shared.security.RestPermissions;
 import org.graylog2.shared.users.UserService;
+import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -304,15 +306,27 @@ class McpOAuthServiceTest {
     void allowsConcurrentRefreshWithinGracePeriod() {
         when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW), anyString())).thenReturn(Optional.empty());
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(NOW.minusSeconds(5))));
-        stubAccessTokenCreation();
+        stubSuccessor();
 
         final McpOAuthService.TokenResponse response = service.refresh(CLIENT.clientId(), "refresh", null);
 
-        assertThat(response.accessToken()).isEqualTo("access-token");
+        assertThat(response.accessToken()).isEqualTo("successor-access-token");
+        assertThat(response.expiresIn()).isEqualTo(600);
         assertThat(response.refreshToken()).isEqualTo("successor");
         verify(refreshTokenService, never()).create(any());
-        verify(accessTokenService, never()).deleteById("access-token-id");
+        verify(accessTokenService, never()).create(anyString(), anyString(), any(), anyString());
+        verify(accessTokenService, never()).deleteById("successor-access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
+    }
+
+    @Test
+    void rejectsRefreshWithinGracePeriodWhenSuccessorIsGone() {
+        when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(NOW.minusSeconds(5))));
+        when(refreshTokenService.findByHash(OAuthTokens.hash("successor"))).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.refresh(CLIENT.clientId(), "refresh", null))
+                .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
+        verify(accessTokenService, never()).create(anyString(), anyString(), any(), anyString());
     }
 
     @Test
@@ -440,14 +454,17 @@ class McpOAuthServiceTest {
                 .thenReturn(Optional.of(refreshToken(null)), Optional.of(refreshToken(NOW)));
         when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW), anyString())).thenReturn(Optional.empty());
         stubAccessTokenCreation();
+        stubSuccessor();
 
         final McpOAuthService.TokenResponse response = service.refresh(CLIENT.clientId(), "refresh", null);
 
+        assertThat(response.accessToken()).isEqualTo("successor-access-token");
         assertThat(response.refreshToken()).isEqualTo("successor");
         final ArgumentCaptor<OAuthRefreshToken> discarded = ArgumentCaptor.forClass(OAuthRefreshToken.class);
         verify(refreshTokenService).create(discarded.capture());
         verify(refreshTokenService).deleteByHash(discarded.getValue().tokenHash());
-        verify(accessTokenService, never()).deleteById("access-token-id");
+        verify(accessTokenService).deleteById("access-token-id");
+        verify(accessTokenService, never()).deleteById("successor-access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
     }
 
@@ -493,6 +510,16 @@ class McpOAuthServiceTest {
         when(accessToken.getToken()).thenReturn("access-token");
         when(accessTokenService.create(anyString(), anyString(), any(), anyString())).thenReturn(accessToken);
         return accessToken;
+    }
+
+    private void stubSuccessor() {
+        when(refreshTokenService.findByHash(OAuthTokens.hash("successor"))).thenReturn(Optional.of(
+                new OAuthRefreshToken("successor-id", OAuthTokens.hash("successor"), CLIENT.clientId(), "user-id", "jane",
+                        null, "successor-access-token-id", null, null, NOW, NOW.plus(Duration.ofDays(10)))));
+        final AccessToken accessToken = mock(AccessToken.class);
+        when(accessToken.getToken()).thenReturn("successor-access-token");
+        when(accessToken.getExpiresAt()).thenReturn(new DateTime(NOW.plusSeconds(600).toEpochMilli(), DateTimeZone.UTC));
+        when(accessTokenService.loadById("successor-access-token-id")).thenReturn(accessToken);
     }
 
     private OAuthRefreshToken refreshToken(@Nullable Instant usedAt) {

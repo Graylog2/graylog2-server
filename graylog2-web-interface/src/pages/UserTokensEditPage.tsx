@@ -16,6 +16,7 @@
  */
 import * as React from 'react';
 import { useEffect, useState, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import withParams from 'routing/withParams';
 import { Row, Col } from 'components/bootstrap';
@@ -28,6 +29,7 @@ import UserActionLinks from 'components/users/navigation/UserActionLinks';
 import useBasicUser from 'hooks/useBasicUser';
 import useCurrentUser from 'hooks/useCurrentUser';
 import McpClientGrants from 'components/mcp-oauth/McpClientGrants';
+import { GRANTS_QUERY_KEY } from 'components/mcp-oauth/useMcpClientGrants';
 
 type Props = {
   params: {
@@ -77,7 +79,12 @@ const UserEditPage = ({ params }: Props) => {
   const { data: loadedUser } = useBasicUser(userId, { enabled: !!userId });
   const currentUser = useCurrentUser();
 
+  const queryClient = useQueryClient();
   const loadTokens = useCallback(() => _loadTokens(loadedUser, setTokens), [loadedUser]);
+  const onTokenDelete = useCallback(() => {
+    loadTokens();
+    queryClient.invalidateQueries({ queryKey: GRANTS_QUERY_KEY });
+  }, [loadTokens, queryClient]);
   const _handleTokenCreate = ({ tokenName, tokenTtl }: { tokenName: string; tokenTtl: string }) =>
     _createToken(tokenName, userId, loadTokens, setCreatingToken, tokenTtl);
 
@@ -113,12 +120,12 @@ const UserEditPage = ({ params }: Props) => {
                 user={loadedUser}
                 onCreate={_handleTokenCreate}
                 creatingToken={creatingToken}
-                onDelete={loadTokens}
+                onDelete={onTokenDelete}
               />
               {loadedUser.id === currentUser?.id && (
                 <IfPermitted permissions="mcp_server:access">
                   <hr />
-                  <McpClientGrants />
+                  <McpClientGrants onRevoke={loadTokens} />
                 </IfPermitted>
               )}
             </>

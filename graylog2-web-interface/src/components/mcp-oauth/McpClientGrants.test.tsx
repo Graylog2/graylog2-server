@@ -26,7 +26,10 @@ import useMcpClientGrants from './useMcpClientGrants';
 jest.mock('./useMcpClientGrants');
 
 describe('McpClientGrants', () => {
-  const revokeGrant = jest.fn(() => Promise.resolve());
+  const revokeGrant = jest.fn((_clientId, { onSuccess, onSettled }) => {
+    onSuccess?.();
+    onSettled();
+  });
 
   beforeEach(() => {
     asMock(useMcpClientGrants).mockReturnValue({
@@ -51,12 +54,15 @@ describe('McpClientGrants', () => {
   });
 
   it('revokes a client after confirmation', async () => {
-    render(<McpClientGrants />);
+    const onRevoke = jest.fn();
+    render(<McpClientGrants onRevoke={onRevoke} />);
 
     await userEvent.click(await screen.findByRole('button', { name: /revoke/i }));
     await userEvent.click(await screen.findByRole('button', { name: /confirm/i }));
 
-    await waitFor(() => expect(revokeGrant).toHaveBeenCalledWith('mcp-1'));
+    await waitFor(() => expect(revokeGrant).toHaveBeenCalledWith('mcp-1', expect.anything()));
+
+    expect(onRevoke).toHaveBeenCalled();
   });
 
   it('shows an empty state', async () => {

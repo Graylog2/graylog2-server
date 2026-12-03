@@ -25,16 +25,16 @@ import type { McpAuthorizationParams } from './parseAuthorizationParams';
 const useMcpAuthorizationDecision = (
   params: McpAuthorizationParams,
 ): {
-  decide: (approved: boolean) => Promise<string>;
+  decide: (approved: boolean, options: { onSuccess: (redirectUri: string) => void }) => void;
   isPending: boolean;
   error: FetchError | null;
 } => {
-  const { mutateAsync, isPending, error } = useMutation<string, FetchError, boolean>({
+  const { mutate, isPending, error } = useMutation<string, FetchError, boolean>({
     mutationFn: (approved: boolean) =>
       MCPOAuth.decide({ ...params, approved }).then(({ redirect_uri }) => redirect_uri),
   });
 
-  return { decide: mutateAsync, isPending, error };
+  return { decide: mutate, isPending, error };
 };
 
 export default useMcpAuthorizationDecision;

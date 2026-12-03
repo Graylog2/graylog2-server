@@ -49,7 +49,7 @@ describe('McpOAuthConsent', () => {
       isLoading: false,
       error: null,
     });
-    decide.mockResolvedValue('http://127.0.0.1:3000/cb?code=secret&state=xyz');
+    decide.mockImplementation((_approved, { onSuccess }) => onSuccess('http://127.0.0.1:3000/cb?code=secret&state=xyz'));
     asMock(useMcpAuthorizationDecision).mockReturnValue({ decide, isPending: false, error: null });
   });
 
@@ -73,12 +73,14 @@ describe('McpOAuthConsent', () => {
     await waitFor(() =>
       expect(redirectToClient).toHaveBeenCalledWith('http://127.0.0.1:3000/cb?code=secret&state=xyz'),
     );
-    expect(decide).toHaveBeenCalledWith(true);
+    expect(decide).toHaveBeenCalledWith(true, expect.anything());
     await screen.findByText(/access granted/i);
   });
 
   it('reports denial to the client', async () => {
-    decide.mockResolvedValue('http://127.0.0.1:3000/cb?error=access_denied&state=xyz');
+    decide.mockImplementation((_approved, { onSuccess }) =>
+      onSuccess('http://127.0.0.1:3000/cb?error=access_denied&state=xyz'),
+    );
     render(<McpOAuthConsent />);
 
     await userEvent.click(await screen.findByRole('button', { name: /deny/i }));
@@ -86,7 +88,7 @@ describe('McpOAuthConsent', () => {
     await waitFor(() =>
       expect(redirectToClient).toHaveBeenCalledWith('http://127.0.0.1:3000/cb?error=access_denied&state=xyz'),
     );
-    expect(decide).toHaveBeenCalledWith(false);
+    expect(decide).toHaveBeenCalledWith(false, expect.anything());
   });
 
   it('shows why an invalid request was rejected', async () => {

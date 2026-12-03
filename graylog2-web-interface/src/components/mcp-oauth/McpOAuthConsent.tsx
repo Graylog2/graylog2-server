@@ -68,9 +68,11 @@ const McpOAuthConsent = () => {
   const [decided, setDecided] = useState<boolean | undefined>();
 
   const onDecision = (approved: boolean) =>
-    decide(approved).then((redirectUri) => {
-      setDecided(approved);
-      redirectToClient(redirectUri);
+    decide(approved, {
+      onSuccess: (redirectUri) => {
+        setDecided(approved);
+        redirectToClient(redirectUri);
+      },
     });
 
   if (isLoading) {

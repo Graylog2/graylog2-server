@@ -16,6 +16,7 @@
  */
 package org.graylog.mcp.oauth.rest;
 
+import com.fasterxml.jackson.jakarta.rs.json.JacksonXmlBindJsonProvider;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Application;
@@ -62,7 +63,7 @@ class McpOAuthResponseFilterTest extends JerseyTest {
         when(oauthService.oauthAvailable()).thenReturn(true);
         final McpOAuthUrls urls = new McpOAuthUrls(httpConfiguration);
 
-        return new ResourceConfig(OtherResource.class, McpOAuthResponseFilter.class)
+        return new ResourceConfig(OtherResource.class, McpOAuthResponseFilter.class, JacksonXmlBindJsonProvider.class)
                 .register(new OAuthResource(oauthService, urls))
                 .register(new OAuthMetadataResource(oauthService, urls))
                 .register(new OAuthFallbackResource(oauthService, urls))
@@ -88,6 +89,15 @@ class McpOAuthResponseFilterTest extends JerseyTest {
         assertThat(response.getStatus()).isLessThan(300);
         assertThat(response.getHeaderString("Access-Control-Allow-Origin")).isEqualTo("*");
         assertThat(response.getHeaderString("Access-Control-Allow-Headers")).contains("MCP-Protocol-Version");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {".well-known/oauth-protected-resource/api/mcp", ".well-known/oauth-authorization-server"})
+    void forbidsCachingOfMetadata(String path) {
+        final Response response = target(path).request().header(HttpConfiguration.OVERRIDE_HEADER, "https://evil.example/").get();
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getHeaderString("Cache-Control")).isEqualTo("no-store");
     }
 
     @ParameterizedTest

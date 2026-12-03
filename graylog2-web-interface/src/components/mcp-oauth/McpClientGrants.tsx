@@ -25,12 +25,17 @@ import useProductName from 'brand-customization/useProductName';
 import type { McpClientGrant } from './useMcpClientGrants';
 import useMcpClientGrants from './useMcpClientGrants';
 
-const McpClientGrants = () => {
+type Props = {
+  onRevoke?: () => void;
+};
+
+const McpClientGrants = ({ onRevoke = undefined }: Props) => {
   const { grants, isLoading, revokeGrant, isRevoking } = useMcpClientGrants();
   const productName = useProductName();
   const [grantToRevoke, setGrantToRevoke] = useState<McpClientGrant | undefined>();
 
-  const onConfirmRevoke = () => revokeGrant(grantToRevoke.clientId).finally(() => setGrantToRevoke(undefined));
+  const onConfirmRevoke = () =>
+    revokeGrant(grantToRevoke.clientId, { onSuccess: onRevoke, onSettled: () => setGrantToRevoke(undefined) });
 
   return (
     <>

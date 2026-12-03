@@ -298,7 +298,7 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
     @Override
     public void setLastAccessCache(long duration, TimeUnit unit) {
         lastAccessCache = CacheBuilder.newBuilder()
-                .expireAfterAccess(duration, unit)
+                .expireAfterWrite(duration, unit)
                 .build(new CacheLoader<>() {
                     @Override
                     public DateTime load(String id) throws Exception {

@@ -306,16 +306,8 @@ public class McpOAuthService {
         final String effectiveResource = validateResource(resource, token.resource());
         final User user = loadAuthorizedUser(token.userId());
 
-        final AccessToken accessToken = createAccessToken(client, user);
-        final String newRefreshToken;
-        try {
-            // Only consume the token once the refresh is going to succeed, so rejected refreshes can be retried
-            newRefreshToken = rotateRefreshToken(token, client, user, effectiveResource, now, accessToken.getId());
-        } catch (RuntimeException e) {
-            accessTokenService.deleteById(accessToken.getId());
-            throw e;
-        }
-        final TokenResponse response = new TokenResponse(accessToken.getToken(), config().oauthAccessTokenTtl().toSeconds(), newRefreshToken);
+        // Only consume the token once the refresh is going to succeed, so rejected refreshes can be retried
+        final TokenResponse response = rotateTokens(token, client, user, effectiveResource, now);
         // Revocations delete the used token too, so its absence means a revocation might have missed the new tokens
         if (refreshTokenService.findByHash(tokenHash).isEmpty()) {
             revokeTokens(token.username(), token.clientId());
@@ -410,18 +402,28 @@ public class McpOAuthService {
     }
 
     /**
-     * Exchanges a refresh token for its successor. Refreshes within the grace period get the same successor, so a
-     * grant never forks into parallel token chains that would escape replay detection.
+     * Exchanges a refresh token for a new access token and its successor. Refreshes within the grace period get the
+     * tokens of the first refresh, so a grant never forks into parallel token chains that would escape replay
+     * detection or revocation.
      */
-    private String rotateRefreshToken(OAuthRefreshToken token, OAuthClient client, User user, @Nullable String resource, Instant now, String accessTokenId) {
+    private TokenResponse rotateTokens(OAuthRefreshToken token, OAuthClient client, User user, @Nullable String resource, Instant now) {
         OAuthRefreshToken used = token;
         if (token.usedAt() == null) {
-            // Stored before marking the token used, so the successor exists before any concurrent refresh can return it
-            final String successor = createRefreshToken(client, user, resource, now, accessTokenId);
-            if (refreshTokenService.markUsed(token.tokenHash(), now, cipher.encrypt(successor)).isPresent()) {
-                return successor;
+            final AccessToken accessToken = createAccessToken(client, user);
+            boolean rotated = false;
+            try {
+                // Stored before marking the token used, so the successor exists before any concurrent refresh can return it
+                final String successor = createRefreshToken(client, user, resource, now, accessToken.getId());
+                rotated = refreshTokenService.markUsed(token.tokenHash(), now, cipher.encrypt(successor)).isPresent();
+                if (rotated) {
+                    return new TokenResponse(accessToken.getToken(), config().oauthAccessTokenTtl().toSeconds(), successor);
+                }
+                refreshTokenService.deleteByHash(OAuthTokens.hash(successor));
+            } finally {
+                if (!rotated) {
+                    accessTokenService.deleteById(accessToken.getId());
+                }
             }
-            refreshTokenService.deleteByHash(OAuthTokens.hash(successor));
             used = refreshTokenService.findByHash(token.tokenHash())
                     .orElseThrow(() -> OAuthException.of(INVALID_GRANT, "Authorization was revoked"));
             ensureNotReplayed(used, now);
@@ -429,7 +431,13 @@ public class McpOAuthService {
         if (used.successor() == null) {
             throw OAuthException.of(INVALID_GRANT, "Invalid refresh token");
         }
-        return cipher.decrypt(used.successor());
+        final String successor = cipher.decrypt(used.successor());
+        final AccessToken accessToken = refreshTokenService.findByHash(OAuthTokens.hash(successor))
+                .map(OAuthRefreshToken::accessTokenId)
+                .map(accessTokenService::loadById)
+                .orElseThrow(() -> OAuthException.of(INVALID_GRANT, "Invalid refresh token"));
+        final long expiresIn = Math.max(0, Duration.between(now, Instant.ofEpochMilli(accessToken.getExpiresAt().getMillis())).toSeconds());
+        return new TokenResponse(accessToken.getToken(), expiresIn, successor);
     }
 
     private void ensureNotReplayed(OAuthRefreshToken token, Instant now) {

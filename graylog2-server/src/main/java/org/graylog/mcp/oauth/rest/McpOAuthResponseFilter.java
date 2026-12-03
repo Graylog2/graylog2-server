@@ -32,16 +32,17 @@ import org.graylog.mcp.oauth.McpOAuthUrls;
 import org.graylog.mcp.server.McpRestResource;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
- * Points unauthenticated MCP clients to the OAuth discovery endpoint (RFC 9728 section 5.1) and allows browser-based
- * MCP clients to call the OAuth endpoints.
+ * Points unauthenticated MCP clients to the OAuth discovery endpoint (RFC 9728 section 5.1), allows browser-based
+ * MCP clients to call the OAuth endpoints and keeps their responses out of caches.
  */
 public class McpOAuthResponseFilter implements ContainerResponseFilter {
-    private static final Set<Class<?>> CORS_RESOURCES = Set.of(OAuthResource.class, OAuthMetadataResource.class, OAuthFallbackResource.class);
+    private static final Set<Class<?>> OAUTH_RESOURCES = Set.of(OAuthResource.class, OAuthMetadataResource.class, OAuthFallbackResource.class);
 
     private final ResourceInfo resourceInfo;
     private final McpOAuthService oauthService;
@@ -57,7 +58,9 @@ public class McpOAuthResponseFilter implements ContainerResponseFilter {
     @Override
     public void filter(ContainerRequestContext requestContext, ContainerResponseContext responseContext) {
         final MultivaluedMap<String, Object> headers = responseContext.getHeaders();
-        if (isCorsResource(requestContext)) {
+        if (isOAuthResource(requestContext)) {
+            // The responses contain URLs derived from request headers and must not be served to other clients
+            headers.putIfAbsent(HttpHeaders.CACHE_CONTROL, List.of("no-store"));
             // These endpoints don't use cookies, so allowing any origin is safe
             headers.putSingle("Access-Control-Allow-Origin", "*");
             headers.putSingle("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -77,8 +80,8 @@ public class McpOAuthResponseFilter implements ContainerResponseFilter {
     }
 
     // Jersey answers OPTIONS with generated handlers, so match the resource model instead of the invoked class
-    private static boolean isCorsResource(ContainerRequestContext requestContext) {
+    private static boolean isOAuthResource(ContainerRequestContext requestContext) {
         final Resource resource = ((ExtendedUriInfo) requestContext.getUriInfo()).getMatchedModelResource();
-        return resource != null && !Collections.disjoint(resource.getHandlerClasses(), CORS_RESOURCES);
+        return resource != null && !Collections.disjoint(resource.getHandlerClasses(), OAUTH_RESOURCES);
     }
 }

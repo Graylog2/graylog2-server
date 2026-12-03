@@ -28,7 +28,7 @@ export type McpClientGrant = {
   expiresAt: string;
 };
 
-const GRANTS_QUERY_KEY = ['mcp-oauth', 'grants'];
+export const GRANTS_QUERY_KEY = ['mcp-oauth', 'grants'];
 
 const fetchGrants = (): Promise<Array<McpClientGrant>> =>
   MCPOAuth.grants().then(({ grants }) =>
@@ -43,7 +43,7 @@ const fetchGrants = (): Promise<Array<McpClientGrant>> =>
 const useMcpClientGrants = (): {
   grants: Array<McpClientGrant>;
   isLoading: boolean;
-  revokeGrant: (clientId: string) => Promise<void>;
+  revokeGrant: (clientId: string, options?: { onSuccess?: () => void; onSettled?: () => void }) => void;
   isRevoking: boolean;
 } => {
   const queryClient = useQueryClient();
@@ -51,7 +51,7 @@ const useMcpClientGrants = (): {
     queryKey: GRANTS_QUERY_KEY,
     queryFn: () => defaultOnError(fetchGrants(), 'Loading connected MCP clients failed with status'),
   });
-  const { mutateAsync, isPending } = useMutation({
+  const { mutate, isPending } = useMutation({
     mutationFn: (clientId: string) => MCPOAuth.revokeGrant(clientId),
     onSuccess: () => {
       UserNotification.success('Access of the MCP client has been revoked.');
@@ -61,7 +61,7 @@ const useMcpClientGrants = (): {
     onError: (error) => UserNotification.error(`Revoking access failed: ${error}`, 'Could not revoke access'),
   });
 
-  return { grants: data ?? [], isLoading, revokeGrant: mutateAsync, isRevoking: isPending };
+  return { grants: data ?? [], isLoading, revokeGrant: mutate, isRevoking: isPending };
 };
 
 export default useMcpClientGrants;
