@@ -19,7 +19,6 @@ package org.graylog.plugins.views.search.errors;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.graylog.plugins.views.search.Query;
-import org.graylog.plugins.views.search.Query;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
