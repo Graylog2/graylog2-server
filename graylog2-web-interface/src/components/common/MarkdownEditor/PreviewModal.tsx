@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useMemo, useState } from 'react';
 import ReactDom from 'react-dom';
 import styled from 'styled-components';
 
@@ -80,38 +79,29 @@ type Props = {
 };
 
 function PreviewModal({ value, show, onClose }: Props) {
-  const [height, setHeight] = useState<number>(0);
-
-  useEffect(() => {
-    const contentHeight = document.getElementById('preview-body')?.scrollHeight;
-    setHeight(contentHeight);
-  }, [show]);
-
-  const Component = useMemo(
-    () =>
-      show ? (
-        <Backdrop onClick={() => onClose()}>
-          <Content onClick={(e: React.BaseSyntheticEvent) => e.stopPropagation()}>
-            <Row>
-              <h2 style={{ marginBottom: '1rem' }}>Markdown Preview</h2>
-              <CloseIcon name="close" onClick={() => onClose()} />
-            </Row>
-            {/* The overlay of enlarged images and diagrams would open behind this modal. */}
-            <MediaPreviewContext.Provider value={false}>
-              <Preview value={value} height={height} show />
-            </MediaPreviewContext.Provider>
-            <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
-              <Button bsStyle="primary" role="button" onClick={() => onClose()}>
-                Close
-              </Button>
-            </Row>
-          </Content>
-        </Backdrop>
-      ) : null,
-    [show, value, height, onClose],
+  return (
+    show &&
+    ReactDom.createPortal(
+      <Backdrop onClick={() => onClose()}>
+        <Content onClick={(e: React.BaseSyntheticEvent) => e.stopPropagation()}>
+          <Row>
+            <h2 style={{ marginBottom: '1rem' }}>Markdown Preview</h2>
+            <CloseIcon name="close" onClick={() => onClose()} />
+          </Row>
+          {/* The overlay of enlarged images and diagrams would open behind this modal. */}
+          <MediaPreviewContext.Provider value={false}>
+            <Preview value={value} show />
+          </MediaPreviewContext.Provider>
+          <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
+            <Button bsStyle="primary" role="button" onClick={() => onClose()}>
+              Close
+            </Button>
+          </Row>
+        </Content>
+      </Backdrop>,
+      document.body,
+    )
   );
-
-  return <>{ReactDom.createPortal(Component, document.body)}</>;
 }
 
 export default PreviewModal;
