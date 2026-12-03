@@ -27,7 +27,7 @@ const fetchEvent = (eventId: string) => Events.getById(eventId).then((data) => d
 
 const useEventById = (
   eventId: string,
-  { onErrorHandler, notifyOnError = true }: { onErrorHandler?: (e: FetchError) => void; notifyOnError?: boolean } = {},
+  { onErrorHandler }: { onErrorHandler?: (e: FetchError) => void } = {},
 ): {
   data: Event;
   refetch: () => void;
@@ -41,12 +41,10 @@ const useEventById = (
       onError(fetchEvent(eventId), (errorThrown: FetchError) => {
         if (onErrorHandler) onErrorHandler(errorThrown);
 
-        if (notifyOnError) {
-          UserNotification.error(
-            `Loading event or alert failed with status: ${errorThrown}`,
-            'Could not load event or alert',
-          );
-        }
+        UserNotification.error(
+          `Loading event or alert failed with status: ${errorThrown}`,
+          'Could not load event or alert',
+        );
       }),
 
     placeholderData: keepPreviousData,

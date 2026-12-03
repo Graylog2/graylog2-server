@@ -59,7 +59,7 @@ const attributesRenderers = {
 const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetailsProps) => {
   const { data: eventData, isLoading: isLoadingEvent } = useEventById(alertId);
   const resolvedDefinitionId = definitionId ?? eventData?.event_definition_id;
-  const { meta, isLoadingEventDefinition } = useEventsAdditionalData({
+  const { meta, canReadEventDefinition, isLoadingEventDefinition } = useEventsAdditionalData({
     eventData,
     definitionId: resolvedDefinitionId,
   });
@@ -87,7 +87,7 @@ const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetail
           />
         </ExpandableSection>
       )}
-      {resolvedDefinitionId && (
+      {canReadEventDefinition && (
         <ReplaySearchContext.Provider value={replaySearchContext}>
           <ExpandableSection title="Event Definition Details">
             <EventDefinitionInfoList />
