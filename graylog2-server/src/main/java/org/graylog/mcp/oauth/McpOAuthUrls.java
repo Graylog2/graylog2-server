@@ -34,7 +34,7 @@ import static org.graylog2.shared.utilities.StringUtils.f;
 @Singleton
 public class McpOAuthUrls {
     private static final String MCP_PATH = "api/mcp";
-    private static final String CONSENT_PAGE_PATH = "oauth-consent";
+    private static final String CONSENT_PAGE_PATH = "mcp/oauth-consent";
 
     private final URI httpExternalUri;
 
@@ -86,19 +86,19 @@ public class McpOAuthUrls {
         }
 
         public String authorizationEndpoint() {
-            return base.resolve("oauth/authorize").toString();
+            return base.resolve("mcp/oauth/authorize").toString();
         }
 
         public String tokenEndpoint() {
-            return base.resolve("oauth/token").toString();
+            return base.resolve("mcp/oauth/token").toString();
         }
 
         public String registrationEndpoint() {
-            return base.resolve("oauth/register").toString();
+            return base.resolve("mcp/oauth/register").toString();
         }
 
         public String revocationEndpoint() {
-            return base.resolve("oauth/revoke").toString();
+            return base.resolve("mcp/oauth/revoke").toString();
         }
 
         public String jwks() {

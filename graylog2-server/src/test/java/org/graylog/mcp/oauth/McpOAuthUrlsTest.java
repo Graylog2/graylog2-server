@@ -33,8 +33,8 @@ class McpOAuthUrlsTest {
 
         assertThat(urls.issuer()).isEqualTo("https://graylog.example.com");
         assertThat(urls.resource()).isEqualTo("https://graylog.example.com/api/mcp");
-        assertThat(urls.authorizationEndpoint()).isEqualTo("https://graylog.example.com/oauth/authorize");
-        assertThat(urls.consentPage()).isEqualTo("https://graylog.example.com/oauth-consent");
+        assertThat(urls.authorizationEndpoint()).isEqualTo("https://graylog.example.com/mcp/oauth/authorize");
+        assertThat(urls.consentPage()).isEqualTo("https://graylog.example.com/mcp/oauth-consent");
         assertThat(urls.protectedResourceMetadata()).isEqualTo("https://graylog.example.com/.well-known/oauth-protected-resource/api/mcp");
         assertThat(urls.authorizationServerMetadata()).isEqualTo("https://graylog.example.com/.well-known/oauth-authorization-server");
     }
@@ -45,7 +45,7 @@ class McpOAuthUrlsTest {
 
         assertThat(urls.issuer()).isEqualTo("https://example.com:8443/graylog");
         assertThat(urls.resource()).isEqualTo("https://example.com:8443/graylog/api/mcp");
-        assertThat(urls.tokenEndpoint()).isEqualTo("https://example.com:8443/graylog/oauth/token");
+        assertThat(urls.tokenEndpoint()).isEqualTo("https://example.com:8443/graylog/mcp/oauth/token");
         assertThat(urls.protectedResourceMetadata()).isEqualTo("https://example.com:8443/graylog/.well-known/oauth-protected-resource/api/mcp");
         assertThat(urls.authorizationServerMetadata()).isEqualTo("https://example.com:8443/graylog/.well-known/oauth-authorization-server");
     }

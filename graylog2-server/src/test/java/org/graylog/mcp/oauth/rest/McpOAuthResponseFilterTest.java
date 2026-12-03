@@ -116,7 +116,7 @@ class McpOAuthResponseFilterTest extends JerseyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"oauth/register", "oauth/token", "oauth/revoke", ".well-known/oauth-protected-resource",
+    @ValueSource(strings = {"mcp/oauth/register", "mcp/oauth/token", "mcp/oauth/revoke", ".well-known/oauth-protected-resource",
             ".well-known/oauth-protected-resource/api/mcp", ".well-known/oauth-authorization-server", "register", "token"})
     void answersPreflightWithCorsHeaders(String path) {
         final Response response = target(path).request()
@@ -154,7 +154,7 @@ class McpOAuthResponseFilterTest extends JerseyTest {
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(new ObjectMapper().readValue(response.readEntity(String.class), new TypeReference<Map<String, Object>>() {}))
                 .containsEntry("issuer", "https://graylog.example.com")
-                .containsEntry("token_endpoint", "https://graylog.example.com/oauth/token")
+                .containsEntry("token_endpoint", "https://graylog.example.com/mcp/oauth/token")
                 .containsEntry("jwks_uri", "https://graylog.example.com/.well-known/jwks")
                 .containsKeys("subject_types_supported", "id_token_signing_alg_values_supported", "code_challenge_methods_supported")
                 .doesNotContainKey("authorizationServerMetadata");

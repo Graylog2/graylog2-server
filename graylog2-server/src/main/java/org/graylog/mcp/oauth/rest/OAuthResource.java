@@ -55,7 +55,7 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * Unauthenticated OAuth 2.1 endpoints for MCP clients. The consent step happens in the web interface.
  */
 @NonApiResource
-@Path("/oauth")
+@Path("/mcp/oauth")
 public class OAuthResource {
     private static final Logger LOG = LoggerFactory.getLogger(OAuthResource.class);
 

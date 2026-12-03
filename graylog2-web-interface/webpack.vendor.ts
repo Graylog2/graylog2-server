@@ -116,7 +116,7 @@ if (TARGET === 'start') {
             '/config.js',
             '/sso',
             '/.well-known',
-            '/oauth/',
+            '/mcp/oauth/',
             '/authorize',
             '/register',
             '/token',

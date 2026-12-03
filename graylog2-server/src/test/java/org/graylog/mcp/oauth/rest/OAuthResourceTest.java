@@ -62,7 +62,7 @@ class OAuthResourceTest {
         final Response response = resource.authorize(CLIENT.clientId(), REQUESTED_REDIRECT_URI, "code", "challenge", "S256", "a b", null, headers);
 
         assertThat(response.getStatus()).isEqualTo(Response.Status.SEE_OTHER.getStatusCode());
-        assertThat(response.getLocation()).hasToString("https://graylog.example.com/oauth-consent?client_id=mcp-client"
+        assertThat(response.getLocation()).hasToString("https://graylog.example.com/mcp/oauth-consent?client_id=mcp-client"
                 + "&redirect_uri=http%3A%2F%2F127.0.0.1%3A50000%2Fcallback&response_type=code&code_challenge=challenge"
                 + "&code_challenge_method=S256&state=a+b");
     }

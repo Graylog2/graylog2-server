@@ -55,7 +55,7 @@ type SearchQueryParams = {
 const Routes = {
   STARTPAGE: '/',
   NOTFOUND: '/notfound',
-  MCP_OAUTH_CONSENT: '/oauth-consent',
+  MCP_OAUTH_CONSENT: '/mcp/oauth-consent',
   SEARCH: '/search',
   SEARCH_SHOW: (id: string) => `/search/${id}`,
   STREAMS: '/streams',

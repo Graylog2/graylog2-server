@@ -43,7 +43,7 @@ describe('McpOAuthConsent', () => {
 
   beforeEach(() => {
     asMock(useCurrentUser).mockReturnValue(alice);
-    asMock(useLocation).mockReturnValue({ search: SEARCH, pathname: '/oauth-consent', hash: '', state: null, key: '' });
+    asMock(useLocation).mockReturnValue({ search: SEARCH, pathname: '/mcp/oauth-consent', hash: '', state: null, key: '' });
     asMock(useMcpAuthorizationRequest).mockReturnValue({
       data: { clientName: 'Claude Code', redirectUri: 'http://127.0.0.1:3000/cb', clientRegisteredAt: '2026-10-28T11:59:00.000Z' },
       isLoading: false,
