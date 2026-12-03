@@ -87,6 +87,16 @@ class IndexLookupImplOldestRangeTest {
     }
 
     @Test
+    void skipsRangesOfDeletedStreams() {
+        final Stream stream = streamService.loadByIds(Set.of("s-1")).iterator().next();
+        when(streamService.loadByIds(Set.of("s-1", "deleted"))).thenReturn(Set.of(stream));
+        saveRange("deleted_0", 0, List.of("deleted"));
+        saveRange("mine_1", 1, List.of("s-1"));
+
+        assertThat(indexLookup.oldestIndexRangeForStreams(Set.of("s-1", "deleted")).map(IndexRange::indexName)).contains("mine_1");
+    }
+
+    @Test
     void findsNothingForDeletedStreams() {
         saveRange("mine_1", 1, List.of("deleted"));
 
