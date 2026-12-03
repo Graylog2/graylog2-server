@@ -18,6 +18,7 @@ package org.graylog2.bindings.providers;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.client.model.Filters;
@@ -28,6 +29,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonDocumentReader;
 import org.bson.BsonDocumentWriter;
 import org.bson.BsonString;
+import org.bson.BsonValue;
 import org.bson.codecs.Codec;
 import org.bson.codecs.DecoderContext;
 import org.bson.codecs.EncoderContext;
@@ -153,13 +155,25 @@ class MongoJackObjectMapperProviderTest {
     @Test
     void writesBsonDateForFormatsWithoutExplicitShapeOrPattern() {
         final BsonDateTime date = new BsonDateTime(INSTANT.toEpochMilli());
+        final NoExplicitFormatDTO value = new NoExplicitFormatDTO(INSTANT, INSTANT, INSTANT, INSTANT);
+        final BsonDocument document = encode(NoExplicitFormatDTO.class, value);
 
-        assertThat(encode(NoExplicitFormatDTO.class, new NoExplicitFormatDTO(INSTANT, INSTANT, INSTANT, INSTANT)))
-                .isEqualTo(new BsonDocument()
-                        .append("timezone_only", date)
-                        .append("feature_only", date)
-                        .append("natural", date)
-                        .append("any", date));
+        assertThat(document).isEqualTo(new BsonDocument()
+                .append("timezone_only", date)
+                .append("feature_only", date)
+                .append("natural", date)
+                .append("any", date));
+        assertThat(decode(NoExplicitFormatDTO.class, document)).isEqualTo(value);
+    }
+
+    @Test
+    void readsBsonDateForFormatsThatReplaceJacksonDeserializer() {
+        // Jackson replaces its Instant deserializer with a field-specific copy for these formats.
+        final DeserializerReplacingFormatDTO value = new DeserializerReplacingFormatDTO(INSTANT, INSTANT, INSTANT);
+        final BsonDocument document = encode(DeserializerReplacingFormatDTO.class, value);
+
+        assertThat(document.values()).allMatch(BsonValue::isDateTime);
+        assertThat(decode(DeserializerReplacingFormatDTO.class, document)).isEqualTo(value);
     }
 
     private BsonDocument encode(InstantDTO value) {
@@ -204,5 +218,13 @@ class MongoJackObjectMapperProviderTest {
                                @JsonProperty("feature_only") Instant featureOnly,
                                @JsonFormat(shape = JsonFormat.Shape.NATURAL) @JsonProperty("natural") Instant natural,
                                @JsonFormat(shape = JsonFormat.Shape.ANY) @JsonProperty("any") Instant any) {
+    }
+
+    record DeserializerReplacingFormatDTO(@JsonFormat(lenient = OptBoolean.FALSE)
+                                          @JsonProperty("lenient") Instant lenient,
+                                          @JsonFormat(with = JsonFormat.Feature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE)
+                                          @JsonProperty("adjust_time_zone") Instant adjustTimeZone,
+                                          @JsonFormat(without = JsonFormat.Feature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS)
+                                          @JsonProperty("read_nanoseconds") Instant readNanoseconds) {
     }
 }

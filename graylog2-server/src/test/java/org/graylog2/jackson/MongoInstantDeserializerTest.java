@@ -16,64 +16,95 @@
  */
 package org.graylog2.jackson;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.util.TokenBuffer;
+import jakarta.annotation.Nullable;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-@SuppressWarnings("removal")
-public class MongoInstantDeserializerTest {
+class MongoInstantDeserializerTest {
+    private static final Instant INSTANT = Instant.parse("2016-12-13T14:00:00.123Z");
+
     private final ObjectMapper objectMapper = new ObjectMapperProvider().get();
 
     @Test
-    public void deserializeFromString() throws Exception {
-        final String json = "{\"instant\":\"2016-12-13T14:00:00Z\"}";
-        final TestBean value = objectMapper.readValue(json, TestBean.class);
-        assertThat(value.instant).isEqualTo(Instant.parse("2016-12-13T14:00:00Z"));
+    void readsIsoString() throws Exception {
+        final DefaultFormat value = objectMapper.readValue("{\"instant\":\"2016-12-13T14:00:00.123456789Z\"}",
+                DefaultFormat.class);
+
+        assertThat(value.instant()).isEqualTo(Instant.parse("2016-12-13T14:00:00.123456789Z"));
     }
 
     @Test
-    public void deserializeFromEmbeddedDate() throws Exception {
-        final Instant expected = Instant.parse("2016-12-13T14:00:00Z");
-        final JsonParser jsonParser = mock(JsonParser.class);
-        when(jsonParser.currentToken()).thenReturn(JsonToken.VALUE_EMBEDDED_OBJECT);
-        when(jsonParser.getEmbeddedObject()).thenReturn(Date.from(expected));
+    void readsDecimalNumber() throws Exception {
+        final DefaultFormat value = objectMapper.readValue("{\"instant\":1481637600.123456789}", DefaultFormat.class);
 
-        final MongoInstantDeserializer deserializer = new MongoInstantDeserializer();
-        final Instant result = deserializer.deserialize(jsonParser, null);
-        assertThat(result).isEqualTo(expected);
+        assertThat(value.instant()).isEqualTo(Instant.parse("2016-12-13T14:00:00.123456789Z"));
     }
 
     @Test
-    public void deserializeUnsupportedTokenThrows() throws Exception {
-        final JsonParser jsonParser = mock(JsonParser.class);
-        when(jsonParser.currentToken()).thenReturn(JsonToken.VALUE_NUMBER_INT);
+    void readsNull() throws Exception {
+        final DefaultFormat value = objectMapper.readValue("{\"instant\":null}", DefaultFormat.class);
 
-        final MongoInstantDeserializer deserializer = new MongoInstantDeserializer();
-        assertThatThrownBy(() -> deserializer.deserialize(jsonParser, null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Unsupported token");
+        assertThat(value.instant()).isNull();
     }
 
     @Test
-    public void deserializeNull() throws Exception {
-        final String json = "{\"instant\":null}";
-        final TestBean value = objectMapper.readValue(json, TestBean.class);
-        assertThat(value.instant).isNull();
+    void readsEmbeddedDate() throws Exception {
+        assertThat(readEmbedded(Date.from(INSTANT), DefaultFormat.class).instant()).isEqualTo(INSTANT);
     }
 
-    static class TestBean {
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
-        Instant instant;
+    @Test
+    void readsEmbeddedInstant() throws Exception {
+        assertThat(readEmbedded(INSTANT, DefaultFormat.class).instant()).isEqualTo(INSTANT);
+    }
+
+    @Test
+    void readsEmbeddedDateWithFormatThatReplacesJacksonDeserializer() throws Exception {
+        assertThat(readEmbedded(Date.from(INSTANT), ExplicitLeniencyFormat.class).instant()).isEqualTo(INSTANT);
+    }
+
+    @Test
+    void readsStringWithPattern() throws Exception {
+        final PatternFormat value = objectMapper.readValue("{\"instant\":\"2016-12-13 14:00:00.123\"}",
+                PatternFormat.class);
+
+        assertThat(value.instant()).isEqualTo(INSTANT);
+    }
+
+    private <T> T readEmbedded(Object embedded, Class<T> type) throws IOException {
+        try (TokenBuffer buffer = new TokenBuffer(objectMapper, false)) {
+            buffer.writeStartObject();
+            buffer.writeFieldName("instant");
+            buffer.writeEmbeddedObject(embedded);
+            buffer.writeEndObject();
+            return objectMapper.readValue(buffer.asParser(), type);
+        }
+    }
+
+    record DefaultFormat(@Nullable
+                         @JsonDeserialize(using = MongoInstantDeserializer.class)
+                         @JsonProperty("instant") Instant instant) {
+    }
+
+    // Any explicit lenient value, TRUE or FALSE, makes Jackson replace its deserializer.
+    record ExplicitLeniencyFormat(@JsonFormat(lenient = OptBoolean.FALSE)
+                                  @JsonDeserialize(using = MongoInstantDeserializer.class)
+                                  @JsonProperty("instant") Instant instant) {
+    }
+
+    record PatternFormat(@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss.SSS", timezone = "UTC")
+                         @JsonDeserialize(using = MongoInstantDeserializer.class)
+                         @JsonProperty("instant") Instant instant) {
     }
 }

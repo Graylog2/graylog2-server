@@ -35,8 +35,7 @@ import java.util.Date;
  * <p>
  * Registered globally on the MongoDB object mapper in
  * {@link org.graylog2.bindings.providers.MongoJackObjectMapperProvider}, so it doesn't need to be referenced
- * explicitly. There is no corresponding deserializer, because MongoJack always registers its own {@code Instant}
- * deserializer, which reads BSON dates, ISO-8601 strings and numbers.
+ * explicitly. {@link MongoInstantDeserializer} reads the values back.
  * <p>
  * BSON dates have millisecond precision. Fields with an explicit {@link JsonFormat} shape or pattern, such as
  * {@code @JsonFormat(shape = JsonFormat.Shape.STRING)} or {@code @JsonFormat(shape = JsonFormat.Shape.NUMBER)},

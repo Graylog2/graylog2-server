@@ -49,8 +49,6 @@ following locations where they are displayed:
   precision. Plugins that query or sort on `Instant` fields stored as strings can keep that format by adding
   `@JsonFormat(shape = JsonFormat.Shape.STRING)`. Filter and update values for such fields must then be passed as
   `Instant.toString()`.
-- `org.graylog2.jackson.MongoInstantDeserializer` is deprecated and will be removed in Graylog 8.0. It is no longer
-  needed, because MongoJack registers its own `Instant` deserializer for the MongoDB object mapper.
 
 ## REST API Endpoint Changes
 
