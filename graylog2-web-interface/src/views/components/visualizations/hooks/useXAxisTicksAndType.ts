@@ -16,6 +16,7 @@
  */
 import flatMap from 'lodash/flatMap';
 import compact from 'lodash/compact';
+import uniq from 'lodash/uniq';
 import type { LayoutAxis } from 'plotly.js';
 
 import useMapKeys from 'views/components/visualizations/useMapKeys';
@@ -23,6 +24,7 @@ import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/Aggrega
 import type { ChartDefinition } from 'views/components/visualizations/ChartData';
 import { humanSeparator } from 'views/Constants';
 import { splitCompositeKey } from 'views/logic/compositeKey';
+import { compareValueKeys, showsValuesAscending } from 'views/components/visualizations/utils/ascendingValues';
 
 // The axis type follows the pivot type. Left unset, Plotly guesses it from the values,
 // e.g. a number line for ports, which squeezes the bars into hairlines.
@@ -44,6 +46,10 @@ const useXAxisTicksAndType = (
         .join(humanSeparator),
     ),
     type: 'category',
+    // Also orders values that only a later trace has, which Plotly would otherwise append at the end.
+    ...(showsValuesAscending(config)
+      ? { categoryorder: 'array', categoryarray: uniq(tickvals).sort(compareValueKeys) }
+      : {}),
   };
 };
 

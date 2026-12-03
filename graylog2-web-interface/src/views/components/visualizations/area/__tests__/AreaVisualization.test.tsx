@@ -122,4 +122,42 @@ describe('AreaVisualization', () => {
       {},
     );
   });
+
+  it('shows the values of an unsorted grouping in ascending order', () => {
+    const config = AggregationWidgetConfig.builder()
+      .visualization('area')
+      .rowPivots([Pivot.createValues(['dst_port'])])
+      .series([Series.forFunction('count()')])
+      .build();
+    const portRow = (port: string, count: number) => ({
+      key: [port],
+      values: [{ key: ['count()'], value: count, rollup: true, source: 'row-leaf' as const }],
+      source: 'leaf' as const,
+    });
+    const data = { chart: [portRow('3389', 1050), portRow('22', 6), portRow('445', 4)] };
+
+    render(
+      <AreaVisualization
+        config={config}
+        data={data}
+        effectiveTimerange={effectiveTimerange}
+        setLoadingState={() => {}}
+        fields={Immutable.List()}
+        height={1024}
+        onChange={() => {}}
+        toggleEdit={() => {}}
+        width={800}
+      />,
+    );
+
+    expect(GenericPlot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({
+          xaxis: expect.objectContaining({ type: 'category', categoryarray: ['22', '445', '3389'] }),
+        }),
+        chartData: [expect.objectContaining({ x: ['22', '445', '3389'], y: [6, 4, 1050] })],
+      }),
+      {},
+    );
+  });
 });

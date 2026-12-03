@@ -25,6 +25,7 @@ import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/Aggrega
 import type { DateTime, DateTimeFormats } from 'util/DateTime';
 import { humanSeparator } from 'views/Constants';
 import { createCompositeKey, splitCompositeKey } from 'views/logic/compositeKey';
+import { showsValuesAscending, sortRowsByKey } from 'views/components/visualizations/utils/ascendingValues';
 
 import type { KeyMapper } from './TransformKeys';
 import transformKeys from './TransformKeys';
@@ -216,6 +217,7 @@ export const chartData = (
 
   return flow([
     transformKeys(rowPivots, columnPivots, formatTime),
+    (rows: Rows) => (showsValuesAscending(config) ? sortRowsByKey(rows) : rows),
     extractSeries(series.length === 1 ? doNotSuffixTraceForSingleSeries : undefined, leafValueMatcher),
     customSeriesFormatter,
     removeNulls(),
