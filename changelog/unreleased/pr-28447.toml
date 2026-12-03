@@ -2,9 +2,9 @@ type = "fixed"
 message = "Fixed unreadable charts grouped by a numeric field, such as a port: each value now gets its own evenly spaced place on the x-axis instead of a position on a number line."
 
 details.user = """
-Without a sort, these charts now show the values most frequent first instead of in numeric order, like charts
-grouped by a text field. To keep numeric order, e.g. for hours of the day, sort the chart by the field and raise
-its limit to cover all values.
+Without a sort, charts grouped by a numeric field now show the values most frequent first instead of in numeric order,
+in every chart type, like charts grouped by a text field. To keep numeric order, e.g. for hours of the day, sort the
+chart by the field and raise its limit to cover all values.
 """
 
 pulls = ["28447"]
