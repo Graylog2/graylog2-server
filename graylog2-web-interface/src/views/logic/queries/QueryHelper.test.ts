@@ -82,9 +82,15 @@ describe('QueryHelper', () => {
       expect(formatValueForQuery('foo bar', FieldTypes.STRING())).toEqual('"foo bar"');
     });
 
-    it('formats date values as quoted UTC timestamp', () => {
-      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE())).toEqual(
+    it('formats dynamic date values as quoted ISO 8601 UTC timestamps', () => {
+      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), 'custom_date')).toEqual(
         '"2026-10-08T07:05:06.000Z"',
+      );
+    });
+
+    it('formats Graylog-managed date fields in the Graylog indexer format', () => {
+      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), 'timestamp')).toEqual(
+        '"2026-10-08 07:05:06.000"',
       );
     });
   });
