@@ -52,6 +52,8 @@ import static java.util.Objects.requireNonNull;
 @Priority(Priorities.AUTHENTICATION - 10)
 public class ShiroSecurityContextFilter implements ContainerRequestFilter {
     public static final String SESSION_COOKIE_NAME = "authentication";
+    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String BEARER_AUTH = "BEARER";
 
     private final DefaultSecurityManager securityManager;
     private final Provider<Request> grizzlyRequestProvider;
@@ -99,6 +101,12 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
                     cookies,
                     matchedResources);
 
+        } else if (authHeader != null && authHeader.startsWith(BEARER_PREFIX) && acceptsBearerAccessToken(matchedResources)) {
+            final String remoteAddr = grizzlyRequest.getRemoteAddr();
+            final AuthenticationToken bearerToken = new AccessTokenAuthToken(authHeader.substring(BEARER_PREFIX.length()).trim(), host);
+            // The bearer token might not be meant for us, e.g. when an authenticating proxy forwards its own token.
+            final AuthenticationToken fallbackToken = createAuthenticationToken(null, null, host, remoteAddr, cookies, matchedResources);
+            securityContext = new ShiroSecurityContext(buildSubject(host), bearerToken, fallbackToken, secure, BEARER_AUTH, headers);
         } else {
             securityContext = createSecurityContext(null, null, secure, null, host,
                     grizzlyRequest.getRemoteAddr(),
@@ -108,6 +116,10 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
         }
 
         requestContext.setSecurityContext(securityContext);
+    }
+
+    private boolean acceptsBearerAccessToken(Set<Class<?>> matchedResources) {
+        return matchedResources.stream().anyMatch(resource -> resource.isAnnotationPresent(AcceptsBearerAccessToken.class));
     }
 
     private String decodeBase64(String s) {
@@ -130,12 +142,14 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
         final AuthenticationToken authToken = createAuthenticationToken(userName, credential, host, remoteAddr, cookies,
                 matchedResources);
 
-        final Subject subject = new Subject.Builder(securityManager)
+        return new ShiroSecurityContext(buildSubject(host), authToken, isSecure, authcScheme, headers);
+    }
+
+    private Subject buildSubject(String host) {
+        return new Subject.Builder(securityManager)
                 .host(host)
                 .sessionCreationEnabled(true)
                 .buildSubject();
-
-        return new ShiroSecurityContext(subject, authToken, isSecure, authcScheme, headers);
     }
 
     private AuthenticationToken createAuthenticationToken(String userName, String credential, String host,
