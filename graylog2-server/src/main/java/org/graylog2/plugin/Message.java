@@ -261,10 +261,12 @@ public class Message implements Messages, Indexable, Acknowledgeable {
             FIELD_GL2_REMOTE_HOSTNAME,
             FIELD_GL2_REMOTE_IP,
             FIELD_GL2_REMOTE_PORT,
+            FIELD_GL2_SOURCE_CLUSTER_ID,
             FIELD_GL2_SOURCE_COLLECTOR,
             FIELD_GL2_SOURCE_COLLECTOR_INPUT,
             FIELD_GL2_SOURCE_INPUT,
             FIELD_GL2_SOURCE_NODE,
+            FIELD_GL2_SOURCE_NODE_ID,
             FIELD_GL2_SOURCE_RADIO,
             FIELD_GL2_SOURCE_RADIO_INPUT,
             FIELD_GL2_FORWARDER_INPUT

@@ -86,7 +86,7 @@ public class IndexSetRestrictionsService {
      */
     public void checkFieldLimitChange(@Nullable Integer before, @Nullable Integer after, boolean skipRestrictionCheck) {
         if (isCloud && !skipRestrictionCheck && !Objects.equals(before, after)) {
-            throw new ForbiddenException("Only admins can change the field limit in this cloud installation.");
+            throw new ForbiddenException("Changing the field limit is not allowed in this cloud installation.");
         }
     }
 }
