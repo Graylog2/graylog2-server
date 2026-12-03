@@ -45,6 +45,7 @@ import org.graylog2.security.encryption.EncryptedValueService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -94,6 +95,7 @@ import static org.mockito.Mockito.when;
 
 @Testcontainers
 @ExtendWith(MockitoExtension.class)
+@Isolated("Modifies the JVM-wide SSLContext")
 class AmqpTransportIT {
     private static final DockerImageName IMAGE = DockerImageName.parse("rabbitmq:4.0-management-alpine");
 
