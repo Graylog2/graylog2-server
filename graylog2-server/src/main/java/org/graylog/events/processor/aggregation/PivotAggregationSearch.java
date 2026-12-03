@@ -587,7 +587,7 @@ public class PivotAggregationSearch implements AggregationSearch {
             // By dividing it before casting we avoid a potential int overflow
             to = from.plusSeconds((int) (searchWithinMs / 1000));
             ranges.add(DateRange.builder().from(from).to(to).build());
-            from = from.plusSeconds((int) executeEveryMs / 1000);
+            from = from.plusSeconds((int) (executeEveryMs / 1000));
         } while (to.isBefore(timeRange.getTo()));
 
         return DateRangeBucket.builder().field("timestamp").ranges(ranges.build()).build();

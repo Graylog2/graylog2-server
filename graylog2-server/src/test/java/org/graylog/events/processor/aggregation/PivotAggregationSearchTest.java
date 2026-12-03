@@ -409,6 +409,22 @@ public class PivotAggregationSearchTest {
     }
 
     @Test
+    public void testDateRangeBucketWithHopSizeAboveIntRange() {
+        // A hop of 30 days in milliseconds does not fit an int; the second bucket must still start after the first.
+        final int processingWindowSizeSec = 24 * 3600;
+        final long processingHopSize = Duration.standardDays(30).getMillis();
+        final DateTime now = DateTime.now(DateTimeZone.UTC);
+        final DateTime to = now.plusDays(31);
+        TimeRange timeRange = AbsoluteRange.create(now, to);
+        final DateRangeBucket rangeBucket = PivotAggregationSearch.buildDateRangeBuckets(timeRange, processingWindowSizeSec * 1000L, processingHopSize);
+
+        assertThat(rangeBucket.ranges()).containsExactly(
+                DateRange.create(now, now.plusSeconds(processingWindowSizeSec)),
+                DateRange.create(now.plusDays(30), to)
+        );
+    }
+
+    @Test
     public void testQueryParameterSubstitution() {
         final AbsoluteRange timerange = AbsoluteRange.create(DateTime.now(DateTimeZone.UTC).minusSeconds(3600), DateTime.now(DateTimeZone.UTC));
         var seriesCount = Count.builder().field("source").build();
