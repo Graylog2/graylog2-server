@@ -17,11 +17,14 @@
 import * as React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import mermaid from 'mermaid';
+import userEvent from '@testing-library/user-event';
 
 import { usePluginExports } from 'views/test/testPlugins';
 import asMock from 'helpers/mocking/AsMock';
 import MarkdownRenderTracker from 'components/common/markdown/MarkdownRenderTracker';
 import entityLinkResolvers from 'components/common/markdown/entityLinkResolvers';
+import useMarkdownConfig from 'components/common/useMarkdownConfig';
+import copyToClipboard from 'util/copyToClipboard';
 
 import Markdown from './Markdown';
 
@@ -29,6 +32,10 @@ jest.mock('mermaid', () => ({
   __esModule: true,
   default: { initialize: jest.fn(), render: jest.fn() },
 }));
+
+jest.mock('hooks/useHotkey', () => jest.fn());
+jest.mock('util/copyToClipboard', () => jest.fn(() => Promise.resolve()));
+jest.mock('components/common/useMarkdownConfig', () => jest.fn(() => ({ isInitialLoading: false, data: undefined })));
 
 const DANGEROUS_ELEMENTS = 'script, img, iframe, svg, object, embed, style:not([data-mantine-styles]), form, input, b';
 
@@ -321,6 +328,14 @@ describe('Markdown', () => {
       expect(svg).not.toContainHTML('<script>');
     });
 
+    it('copies the source of diagrams', async () => {
+      render(<Markdown text={diagram} />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Copy diagram source' }));
+
+      expect(copyToClipboard).toHaveBeenCalledWith(diagram);
+    });
+
     it('removes images from diagrams', async () => {
       asMock(mermaid.render).mockResolvedValue({
         svg: '<svg><image href="https://example.org/a.png"></image><foreignObject><div><img src="https://example.org/b.png"><span>Start</span></div></foreignObject></svg>',
@@ -425,6 +440,25 @@ describe('Markdown', () => {
       await screen.findByRole('img', { name: 'Diagram' });
       expect(pending).toBe(0);
       expect(track).toHaveBeenCalled();
+    });
+  });
+
+  describe('images', () => {
+    it('enlarges images on click, but keeps images in links as links', async () => {
+      asMock(useMarkdownConfig).mockReturnValue({
+        isInitialLoading: false,
+        data: { allow_all_image_sources: true, allowed_image_sources: '' },
+      } as ReturnType<typeof useMarkdownConfig>);
+
+      render(
+        <Markdown text="![Architecture](https://example.org/a.png) [![Logo](https://example.org/b.png)](https://example.org)" />,
+      );
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Enlarge Architecture' }));
+
+      expect(await screen.findAllByRole('img', { name: 'Architecture' })).toHaveLength(2);
+      expect(screen.queryByRole('button', { name: 'Enlarge Logo' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Copy diagram source' })).not.toBeInTheDocument();
     });
   });
 });
