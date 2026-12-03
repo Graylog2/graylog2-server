@@ -67,6 +67,11 @@ public class McpOAuthUrls {
 
     public record Urls(URI base) {
         public Urls {
+            // An empty port ("https://example.com:/") would end up in the issuer
+            final String authority = base.getRawAuthority();
+            if (authority != null && authority.endsWith(":")) {
+                base = URI.create(StringUtils.replaceOnce(base.toString(), f("//%s", authority), f("//%s", StringUtils.removeEnd(authority, ":"))));
+            }
             if (!base.toString().endsWith("/")) {
                 base = URI.create(f("%s/", base));
             }

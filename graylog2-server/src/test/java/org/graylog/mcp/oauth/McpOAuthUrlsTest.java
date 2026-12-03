@@ -51,6 +51,15 @@ class McpOAuthUrlsTest {
     }
 
     @Test
+    void removesEmptyPort() {
+        final McpOAuthUrls.Urls urls = new McpOAuthUrls.Urls(URI.create("https://example.com:/graylog/"));
+
+        assertThat(urls.issuer()).isEqualTo("https://example.com/graylog");
+        assertThat(urls.resource()).isEqualTo("https://example.com/graylog/api/mcp");
+        assertThat(urls.protectedResourceMetadata()).isEqualTo("https://example.com/graylog/.well-known/oauth-protected-resource/api/mcp");
+    }
+
+    @Test
     void usesOverrideHeaderAndFallsBackForRelativeValues() {
         final HttpConfiguration httpConfiguration = mock(HttpConfiguration.class);
         when(httpConfiguration.getHttpExternalUri()).thenReturn(URI.create("http://10.0.0.1:9000/"));
