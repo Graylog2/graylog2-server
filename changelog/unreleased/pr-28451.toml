@@ -1,0 +1,12 @@
+type = "fixed"
+message = "Apply renewed Data Node certificates without a restart, even when their alternative names change."
+
+details.user = """
+Data Node certificates no longer contain IP addresses that Graylog resolved from the Data Node's hostname. Only the
+names and addresses requested by the Data Node are included. If OpenSearch of the Data Node is accessed by an IP
+address, e.g. in discovery seed hosts or from external clients, configure that address as `hostname` or
+`opensearch_network_publish_host` of the Data Node.
+"""
+
+issues = ["Graylog2/graylog-plugin-enterprise#16528"]
+pulls = ["28451"]
