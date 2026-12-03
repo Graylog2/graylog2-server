@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRef } from 'react';
 import ReactDom from 'react-dom';
 import styled from 'styled-components';
 
@@ -23,6 +23,7 @@ import { Button } from 'components/bootstrap';
 import { Icon } from 'components/common';
 import zIndices from 'theme/z-indices';
 import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
+import useElementDimensions from 'hooks/useElementDimensions';
 
 import MDBaseEditor from './BaseEditor';
 import Preview from './Preview';
@@ -71,7 +72,9 @@ const Row = styled.div`
   gap: 1rem;
 
   &#editor-body {
-    flex-grow: 1;
+    /* Size only by the free space, so the editor height measured from it can't grow the row. */
+    flex: 1;
+    min-height: 0;
   }
 `;
 
@@ -94,73 +97,56 @@ function EditorModal({
   onDone = () => {},
   helpBlock = undefined,
 }: Props) {
-  const [height, setHeight] = useState<number>(0);
-  const [localValue, setLocalValue] = useState<string>(value);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const { height } = useElementDimensions(bodyRef);
 
-  useEffect(() => {
-    const contentHeight = document.getElementById('editor-body')?.scrollHeight;
-    setHeight(contentHeight);
-  }, []);
-
-  useEffect(() => setLocalValue(value), [value]);
-
-  const handleOnChange = useCallback(
-    (newValue: string) => {
-      setLocalValue(newValue);
-      onChange(newValue);
-    },
-    [onChange],
-  );
-
-  const handleOnDone = useCallback(() => {
-    if (onDone) onDone(localValue);
+  const handleOnDone = () => {
+    onDone(value);
     onClose();
-  }, [localValue, onClose, onDone]);
+  };
 
-  const Component = useMemo(
-    () =>
-      show ? (
-        <Backdrop onClick={() => onClose()}>
-          <Content onClick={(e: React.BaseSyntheticEvent) => e.stopPropagation()}>
-            <Row>
-              <h2 style={{ marginBottom: '1rem' }}>Markdown Editor</h2>
-              <CloseIcon name="close" onClick={() => onClose()} />
-            </Row>
-            {helpBlock && <Row>{helpBlock}</Row>}
-            <Row id="editor-body">
-              {height > 0 && (
-                <>
-                  <div style={{ width: '50%' }}>
-                    <MDBaseEditor
-                      onChange={handleOnChange}
-                      value={localValue}
-                      readOnly={readOnly}
-                      height={height}
-                      onBlur={handleOnChange}
-                    />
-                  </div>
-                  <div style={{ width: '50%' }}>
-                    {/* The overlay of enlarged images and diagrams would open behind this modal. */}
-                    <MediaPreviewContext.Provider value={false}>
-                      <Preview show value={localValue} height={height} />
-                    </MediaPreviewContext.Provider>
-                  </div>
-                </>
-              )}
-            </Row>
-            <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
-              <Button onClick={() => onClose()}>Cancel</Button>
-              <Button bsStyle="primary" onClick={handleOnDone}>
-                Done
-              </Button>
-            </Row>
-          </Content>
-        </Backdrop>
-      ) : null,
-    [show, height, localValue, readOnly, onClose, handleOnDone, handleOnChange, helpBlock],
+  return (
+    show &&
+    ReactDom.createPortal(
+      <Backdrop onClick={() => onClose()}>
+        <Content onClick={(e: React.BaseSyntheticEvent) => e.stopPropagation()}>
+          <Row>
+            <h2 style={{ marginBottom: '1rem' }}>Markdown Editor</h2>
+            <CloseIcon name="close" onClick={() => onClose()} />
+          </Row>
+          {helpBlock && <Row>{helpBlock}</Row>}
+          <Row id="editor-body" ref={bodyRef}>
+            {height > 0 && (
+              <>
+                <div style={{ width: '50%' }}>
+                  <MDBaseEditor
+                    onChange={onChange}
+                    value={value}
+                    readOnly={readOnly}
+                    height={height}
+                    onBlur={onChange}
+                  />
+                </div>
+                <div style={{ width: '50%' }}>
+                  {/* The overlay of enlarged images and diagrams would open behind this modal. */}
+                  <MediaPreviewContext.Provider value={false}>
+                    <Preview show value={value} height={height} />
+                  </MediaPreviewContext.Provider>
+                </div>
+              </>
+            )}
+          </Row>
+          <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
+            <Button onClick={() => onClose()}>Cancel</Button>
+            <Button bsStyle="primary" onClick={handleOnDone}>
+              Done
+            </Button>
+          </Row>
+        </Content>
+      </Backdrop>,
+      document.body,
+    )
   );
-
-  return <>{ReactDom.createPortal(Component, document.body)}</>;
 }
 
 export default EditorModal;
