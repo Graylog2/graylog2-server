@@ -382,6 +382,8 @@ public class RollingRestartExecutionJob implements Job {
          * triggered. Only used for restarts without a version change.
          */
         @Nullable
+        // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty(FIELD_PREVIOUS_APPLIED_AT)
         public abstract Instant previousAppliedAt();
 

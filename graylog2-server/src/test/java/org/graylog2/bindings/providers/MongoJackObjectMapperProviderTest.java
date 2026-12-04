@@ -87,7 +87,7 @@ class MongoJackObjectMapperProviderTest {
     @Test
     void readsLegacyIsoString() {
         // Instants were stored as ISO-8601 strings before they were written as BSON dates.
-        // Reading them relies on the Instant deserializer registered by MongoJack.
+        // MongoInstantDeserializer reads them through Jackson's InstantDeserializer.
         final BsonDocument document = new BsonDocument()
                 .append("timestamp", new BsonString("2024-06-15T10:30:00.123456789Z"))
                 .append("optional_timestamp", new BsonString("2024-06-15T10:30:00Z"));
