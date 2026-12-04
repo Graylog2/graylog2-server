@@ -1309,6 +1309,7 @@
                     <signatures>
                         <![CDATA[
                             org.jboss.netty.** @ Migrate to Netty 4.x
+                            org.apache.commons.lang.** @ Use commons-lang3 or commons-text instead of commons-lang 2
 
                             @defaultMessage Use a custom thread factory to ensure proper thread naming.
                             java.util.concurrent.Executors#defaultThreadFactory()
