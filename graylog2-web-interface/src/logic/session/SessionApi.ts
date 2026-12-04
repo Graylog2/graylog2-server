@@ -21,7 +21,7 @@ import { Builder } from 'logic/rest/FetchProvider';
 import Session from 'logic/session/Session';
 
 export const login = (username: string, password: string, host: string) =>
-  SystemSessions.newSession({ username, password, host }).then((response) => {
+  SystemSessions.newSession({ username, password, host }, { requireSession: false }).then((response) => {
     Session.setUsername(response.username);
 
     return { username: response.username };
@@ -50,7 +50,7 @@ let pendingValidation: ReturnType<typeof SystemSessions.validateSession> | undef
 const validateSession = () => {
   const storedUsername = Session.storedUsername();
 
-  return SystemSessions.validateSession()
+  return SystemSessions.validateSession({ requireSession: false })
     .then((response) => {
       if (response.is_valid) {
         Session.setUsername(response.username ?? storedUsername);
