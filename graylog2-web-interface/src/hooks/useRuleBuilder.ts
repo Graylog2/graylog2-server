@@ -38,7 +38,7 @@ export const removeSavedRuleSourceCode = () => {
 
 const createRule = async (rule: RuleBuilderRule) => {
   try {
-    const result = await fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.create().url), rule);
+    const result = await PipelinesRulebuilder.createFromBuilder(rule);
 
     UserNotification.success(`Rule "${rule.title}" created successfully`);
 
@@ -89,7 +89,7 @@ const useRuleBuilder = () => {
     refetch: refetchRule,
     isFetching: isLoadingRule,
   } = useQuery({
-    queryKey: ['rule'],
+    queryKey: ['rule', ruleId],
 
     queryFn: () =>
       defaultOnError(

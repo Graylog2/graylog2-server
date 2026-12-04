@@ -16,13 +16,13 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { qualifyUrl } from 'util/URLUtils';
+import { Datanode } from '@graylog/server-api';
+
 import type { DataNode } from 'components/datanode/Types';
-import { fetchPeriodically } from 'logic/rest/FetchProvider';
 import { defaultOnError } from 'util/conditional/onError';
 
 const fetchDataNode = async (datanodeId: string) =>
-  fetchPeriodically<DataNode>('GET', qualifyUrl(`/datanode/${datanodeId}`));
+  Datanode.getDataNode(datanodeId, { requestShouldExtendSession: false });
 
 const useDataNode = (
   datanodeId: string,

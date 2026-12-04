@@ -14,15 +14,13 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import ApiRoutes from 'routing/ApiRoutes';
+import { Users } from '@graylog/server-api';
+
 import UserNotification from 'util/UserNotification';
-import { qualifyUrl } from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
 import CurrentUser from 'logic/users/CurrentUser';
 import type User from 'logic/users/User';
 
 export const setStartpage = (user: Pick<User, 'id' | 'timezone'>, type: string, id: string): Promise<void> => {
-  const url = qualifyUrl(ApiRoutes.UsersApiController.update(encodeURIComponent(user.id)).url);
   const payload: { type?: string; id?: string } = {};
 
   if (type && id) {
@@ -31,7 +29,7 @@ export const setStartpage = (user: Pick<User, 'id' | 'timezone'>, type: string, 
   }
 
   // The backend treats a missing timezone as null and clears it, so we always send the current value.
-  return fetch('PUT', url, { timezone: user.timezone, startpage: payload }).then(
+  return Users.changeUser(encodeURIComponent(user.id), { timezone: user.timezone, startpage: payload }).then(
     () => {
       CurrentUser.reload();
       UserNotification.success('Your start page was changed successfully');
