@@ -20,6 +20,7 @@ import org.assertj.core.api.Assertions;
 import org.graylog.storage.opensearch3.testing.OpenSearchInstance;
 import org.graylog.testing.elasticsearch.SearchInstance;
 import org.graylog2.indexer.security.SecurityAdapter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +39,15 @@ class SecurityAdapterOSIT {
     @BeforeEach
     void setUp() {
         adapter = new SecurityAdapterOS(openSearchInstance.getOfficialOpensearchClient());
+    }
+
+    /**
+     * The secured instance is not cached, so every test starts its own container. Stop it right away instead of
+     * keeping all of them running until the JVM shuts down.
+     */
+    @AfterEach
+    void tearDown() {
+        openSearchInstance.close();
     }
 
     @Test

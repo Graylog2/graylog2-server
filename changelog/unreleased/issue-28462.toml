@@ -2,3 +2,4 @@ type = "f"
 message = "Issuing a client certificate no longer removes the other users from the role's OpenSearch role mapping, and deleting one removes only its own principal instead of all users."
 
 issues = ["28462"]
+pulls = ["28474"]

@@ -62,7 +62,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
         }
         final List<String> newUsers = new ArrayList<>(users);
         newUsers.add(user);
-        return replaceRoleUsers(role, newUsers);
+        return replaceRoleUsers(role, user, newUsers);
     }
 
     @Override
@@ -71,7 +71,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
         if (!users.contains(user)) {
             return MappingResponse.OK_USER_NOT_IN_MAPPING;
         }
-        return replaceRoleUsers(role, users.stream().filter(u -> !u.equals(user)).toList());
+        return replaceRoleUsers(role, user, users.stream().filter(u -> !u.equals(user)).toList());
     }
 
     /**
@@ -79,7 +79,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
      * with a 404 body that the client cannot parse.
      */
     private Optional<RoleMapping> findRoleMapping(final String role) {
-        final GetRoleMappingsResponse response = client.sync(c -> c.security().getRoleMappings(), "Unable to retrieve role mapping for role " + role);
+        final GetRoleMappingsResponse response = client.sync(c -> c.security().getRoleMappings(), f("Unable to retrieve role mapping for role %s", role));
         return Optional.ofNullable(response.get(role));
     }
 
@@ -91,10 +91,10 @@ public class SecurityAdapterOS implements SecurityAdapter {
      * "users" key, and "remove" deletes the whole key, ignoring the value. Note that this is a read-modify-write;
      * a concurrent change to the same mapping between reading and writing it can be lost.
      */
-    private MappingResponse replaceRoleUsers(final String role, final List<String> users) {
+    private MappingResponse replaceRoleUsers(final String role, final String changedUser, final List<String> users) {
         final PatchRoleMappingResponse response = client.sync(c -> c.security().patchRoleMapping(r -> r.role(role)
                         .operations(op -> op.op("add").path("/users").value(JsonData.of(users)))),
-                f("Could not update users of role mapping %s", role));
+                f("Could not update user %s in role mapping %s", changedUser, role));
         return new MappingResponse(response.status(), response.message());
     }
 
