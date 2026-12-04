@@ -31,6 +31,7 @@ import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
 import org.graylog.security.certutil.ca.exceptions.CaDecodeException;
 import org.graylog.security.certutil.ca.exceptions.KeyStoreStorageException;
+import org.graylog2.indexer.security.IndexerAdminCertConstants;
 import org.graylog2.security.JwtSecret;
 import org.graylog2.security.TruststoreUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,6 +57,7 @@ class OpensearchSecurityConfigurationBeanTest {
 
     private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
     private static final Duration VALIDITY = Duration.ofDays(1);
+    private static final String ADMIN_DN_SETTING = "plugins.security.authcz.admin_dn";
     private static final JwtSecret JWT_SECRET = new JwtSecret("thisisverysecretpasswordthisisverysecretpasswordthisisverysecret");
 
     @TempDir
@@ -177,6 +179,36 @@ class OpensearchSecurityConfigurationBeanTest {
                 .containsEntry("plugins.security.ssl.transport.truststore_filepath", "datanode-tls-truststore.p12")
                 .containsEntry("plugins.security.ssl.http.truststore_filepath", "datanode-tls-truststore.p12");
         assertThat(part.javaOpts()).contains("-Djavax.net.ssl.trustStore=datanode-truststore.p12");
+    }
+
+    @Test
+    void registersTransportCertificateAsAdmin() throws Exception {
+        final KeyPair customCa = generateCa("Custom CA");
+        final KeyPair httpCert = generateSigned("http-node", customCa);
+        final KeyPair transportCert = generateSigned("transport-node", customCa);
+
+        final char[] password = "password".toCharArray();
+        final KeyStore httpKeystore = KeyStore.getInstance(PKCS12);
+        httpKeystore.load(null, null);
+        httpKeystore.setKeyEntry("http", httpCert.privateKey(), password, new Certificate[]{httpCert.certificate(), customCa.certificate()});
+        final KeyStore transportKeystore = KeyStore.getInstance(PKCS12);
+        transportKeystore.load(null, null);
+        transportKeystore.setKeyEntry("transport", transportCert.privateKey(), password, new Certificate[]{transportCert.certificate(), customCa.certificate()});
+        // no aliases configured, the first private key entry is used
+        final Optional<OpensearchCertificates> certificates = Optional.of(new OpensearchCertificates(password, () -> httpKeystore, null, () -> transportKeystore, null));
+
+        final DatanodeConfigurationPart part = buildConfigurationPart(certificates, Optional::empty);
+
+        // DNs contain commas, they have to be written as a real list, opensearch would split a plain string
+        assertThat(part.properties())
+                .containsEntry(ADMIN_DN_SETTING, List.of(IndexerAdminCertConstants.ADMIN_DN, "CN=transport-node"));
+    }
+
+    @Test
+    void noAdminDnsWithoutCertificates() {
+        final DatanodeConfigurationPart part = buildConfigurationPart(Optional.empty(), Optional::empty);
+
+        assertThat(part.properties()).doesNotContainKey(ADMIN_DN_SETTING);
     }
 
     @Test

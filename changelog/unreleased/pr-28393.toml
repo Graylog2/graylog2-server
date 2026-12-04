@@ -1,0 +1,12 @@
+type = "fixed"
+message = "Apply the Data Node's OpenSearch security configuration on every startup, not only when the security index is created."
+
+details.user = """
+OpenSearch reads its security configuration file only once, when the security index is initialized. Changes made
+later, and settings carried over from a previous OpenSearch installation (e.g. basic authentication left enabled
+after migrating to the Data Node), were never applied. The Data Node now overwrites the security configuration in
+the index on every startup of the cluster manager node. Manual changes to the security configuration
+(`config.yml` part only) will be overwritten.
+"""
+
+pulls = ["28393"]
