@@ -534,6 +534,15 @@
                 <groupId>org.graylog.repackaged</groupId>
                 <artifactId>download-maven-plugin</artifactId>
                 <version>${download-maven-plugin.version}</version>
+                <configuration>
+                    <!--
+                      The OpenSearch bundles get rebuilt and re-uploaded under the same name, for example to ship
+                      a newer JRE. The plugin's cache in ~/.m2 is keyed by URL only and would keep handing out the
+                      old bundle, so always download them. The unpack.skip flags below still avoid the download
+                      while target/opensearch holds an unpacked bundle.
+                    -->
+                    <skipCache>true</skipCache>
+                </configuration>
                 <executions>
                     <execution>
                         <id>unpack-opensearch-compat-linux-x64</id>
