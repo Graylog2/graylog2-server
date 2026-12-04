@@ -16,8 +16,9 @@
  */
 import * as React from 'react';
 import { forwardRef, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import styled from 'styled-components';
+
+import Portal from 'components/common/Portal';
 
 type Position = { x: number; y: number };
 
@@ -30,10 +31,16 @@ const StyledMenuAnchor = styled.div`
 
 // Invisible positioning anchor for a Menu's `Menu.Target`, moved to the click point; portaled into
 // <body> so a `transform` on some ancestor can't turn its `position: fixed` coordinates relative.
-export const MenuAnchor = forwardRef<HTMLDivElement, { style?: React.CSSProperties }>(
-  ({ style = undefined, ...rest }, ref) =>
-    createPortal(<StyledMenuAnchor ref={ref} style={style} {...rest} />, document.body),
+const MenuAnchorBase = (
+  { style = undefined, ...rest }: { style?: React.CSSProperties },
+  ref: React.ForwardedRef<HTMLDivElement>,
+) => (
+  <Portal>
+    <StyledMenuAnchor ref={ref} style={style} {...rest} />
+  </Portal>
 );
+
+export const MenuAnchor = forwardRef(MenuAnchorBase);
 
 // Makes a whole element (not just a dedicated toggle button) act as a dropdown trigger: click or
 // Enter opens a Mantine `Menu` at that point, a second click/Enter closes it, and closing it for
