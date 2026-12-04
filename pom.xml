@@ -104,7 +104,7 @@
         <opensearch.shaded.version>2.19.3-1</opensearch.shaded.version>
         <opensearch.client.version>3.9.0</opensearch.client.version>
         <airline.version>3.3.0</airline.version>
-        <amqp-client.version>5.32.0</amqp-client.version>
+        <amqp-client.version>5.38.0</amqp-client.version>
         <antlr.version>4.13.2</antlr.version>
         <apache-directory-version>2.1.9</apache-directory-version>
         <apache-httpclient.version>4.5.14</apache-httpclient.version>
@@ -130,6 +130,7 @@
         <commons-exec.version>1.6.0</commons-exec.version>
         <commons-lang3.version>3.21.0</commons-lang3.version>
         <commons-net.version>3.13.0</commons-net.version>
+        <commons-text.version>1.15.0</commons-text.version>
         <commons-validator.version>1.11.0</commons-validator.version>
         <commons-io.version>2.22.0</commons-io.version>
         <disruptor.version>4.0.0</disruptor.version>
@@ -613,6 +614,11 @@
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
                 <version>${commons-lang3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-text</artifactId>
+                <version>${commons-text.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.github.luben</groupId>

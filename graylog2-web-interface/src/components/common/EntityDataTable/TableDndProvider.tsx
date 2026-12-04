@@ -32,13 +32,13 @@ import {
 } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
 import type { Table } from '@tanstack/react-table';
-import { createPortal } from 'react-dom';
 
 import type { EntityBase } from 'components/common/EntityDataTable/types';
 import { UTILITY_COLUMNS } from 'components/common/EntityDataTable/Constants';
 import ThDragOverlay from 'components/common/EntityDataTable/ThDragOverlay';
 import DndStylesProvider from 'components/common/EntityDataTable/contexts/DndStylesProvider';
 import zIndices from 'theme/z-indices';
+import Portal from 'components/common/Portal';
 import useDndCollisionDetection from 'components/common/EntityDataTable/hooks/useDndCollisionDetection';
 
 type Props<Entity extends EntityBase> = React.PropsWithChildren<{
@@ -100,12 +100,11 @@ const TableDndProvider = <Entity extends EntityBase>({ children = undefined, tab
       <SortableContext items={draggableColumns} strategy={horizontalListSortingStrategy}>
         <DndStylesProvider>{children}</DndStylesProvider>
       </SortableContext>
-      {createPortal(
+      <Portal>
         <DragOverlay dropAnimation={null} zIndex={zIndices.modalBody} modifiers={[snapCenterToCursor]}>
           {activeColumn ? <ThDragOverlay<Entity> column={activeColumn} /> : null}
-        </DragOverlay>,
-        document.body,
-      )}
+        </DragOverlay>
+      </Portal>
     </DndContext>
   );
 };

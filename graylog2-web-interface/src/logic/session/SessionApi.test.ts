@@ -18,14 +18,14 @@ import Session from 'logic/session/Session';
 
 import { login, logout, validate } from './SessionApi';
 
-const mockNewSession = jest.fn<Promise<{ username: string }>, [unknown]>();
-const mockValidateSession = jest.fn<Promise<{ is_valid: boolean; username?: string }>, []>();
+const mockNewSession = jest.fn<Promise<{ username: string }>, [unknown, unknown]>();
+const mockValidateSession = jest.fn<Promise<{ is_valid: boolean; username?: string }>, [unknown]>();
 let mockLogoutResponse: Promise<unknown>;
 
 jest.mock('@graylog/server-api', () => ({
   SystemSessions: {
-    newSession: (request: unknown) => mockNewSession(request),
-    validateSession: () => mockValidateSession(),
+    newSession: (request: unknown, options: unknown) => mockNewSession(request, options),
+    validateSession: (options: unknown) => mockValidateSession(options),
   },
 }));
 
@@ -44,6 +44,17 @@ describe('SessionApi', () => {
     await login('alice', 'secret', 'localhost');
 
     expect(Session.getState().username).toBe('alice');
+  });
+
+  it('does not wait for a login when logging in or validating the session', async () => {
+    mockNewSession.mockResolvedValue({ username: 'alice' });
+    mockValidateSession.mockResolvedValue({ is_valid: false });
+
+    await login('alice', 'secret', 'localhost');
+    await validate();
+
+    expect(mockNewSession).toHaveBeenCalledWith(expect.anything(), { requireSession: false });
+    expect(mockValidateSession).toHaveBeenCalledWith({ requireSession: false });
   });
 
   it('ends session and notifies listeners once after logout', async () => {
