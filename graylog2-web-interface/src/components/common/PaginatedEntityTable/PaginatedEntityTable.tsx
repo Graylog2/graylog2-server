@@ -22,6 +22,7 @@ import type { LayoutConfig } from 'components/common/EntityDataTable/hooks/useTa
 import useTableLayout from 'components/common/EntityDataTable/hooks/useTableLayout';
 import useUpdateUserLayoutPreferences from 'components/common/EntityDataTable/hooks/useUpdateUserLayoutPreferences';
 import { useTableEventHandlers } from 'components/common/EntityDataTable';
+import type { EntityDataTableProps } from 'components/common/EntityDataTable/EntityDataTable';
 import {
   Spinner,
   PaginatedList,
@@ -115,7 +116,6 @@ const TableWrapper = styled.div<{ $compactView: boolean }>(
   `,
 );
 
-type EntityDataTableProps = React.ComponentProps<typeof EntityDataTable>;
 type ExternalSearch = {
   query: string;
   onSearch?: (query: string) => void;
@@ -160,7 +160,7 @@ type PaginatedEntityTableInnerProps<T extends EntityBase, M> = Omit<
 > & {
   isLoadingLayoutPreferences: boolean;
   layoutConfig: LayoutConfig;
-  onDataLoaded?: (data: PaginatedResponse<unknown, unknown>) => void;
+  onDataLoaded?: (data: PaginatedResponse<T, M>) => void;
   reactQueryOptions: FetchOptions;
 };
 
@@ -425,10 +425,10 @@ const TableWithURLParams = <T extends EntityBase, M = unknown>({ ...props }: Wra
 
 export type PaginatedEntityTableProps<T extends EntityBase, M> = {
   additionalAttributes?: Array<Attribute>;
-  bulkSelection?: EntityDataTableProps['bulkSelection'];
-  columnRenderers: EntityDataTableProps['columnRenderers'];
+  bulkSelection?: EntityDataTableProps<T, M>['bulkSelection'];
+  columnRenderers: EntityDataTableProps<T, M>['columnRenderers'];
   defaultFilters?: UrlQueryFilters;
-  entityActions?: EntityDataTableProps['entityActions'];
+  entityActions?: EntityDataTableProps<T, M>['entityActions'];
   entityAttributesAreCamelCase: boolean;
   expandedSectionRenderers?: ExpandedSectionRenderers<T>;
   rowOverride?: RowOverride<T>;
