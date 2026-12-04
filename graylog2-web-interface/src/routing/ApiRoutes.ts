@@ -46,15 +46,6 @@ const ApiRoutes = {
     update: (serviceId: string) => ({ url: `/system/authentication/services/backends/${serviceId}` }),
     updateConfiguration: () => ({ url: '/system/authentication/services/configuration' }),
   },
-  AuthzRolesController: {
-    load: (roleId: string) => ({ url: `/authz/roles/${roleId}` }),
-    delete: (roleId: string) => ({ url: `/authz/roles/${roleId}` }),
-    list: () => ({ url: '/authz/roles' }),
-    removeMember: (roleId: string, username: string) => ({ url: `/authz/roles/${roleId}/assignee/${username}` }),
-    addMembers: (roleId: string) => ({ url: `/authz/roles/${roleId}/assignees` }),
-    loadRolesForUser: (username: string) => ({ url: `/authz/roles/user/${username}` }),
-    loadUsersForRole: (roleId: string) => ({ url: `/authz/roles/${roleId}/assignees` }),
-  },
   CatalogsController: {
     showEntityIndex: () => ({ url: '/system/catalog' }),
     queryEntities: () => ({ url: '/system/catalog' }),
