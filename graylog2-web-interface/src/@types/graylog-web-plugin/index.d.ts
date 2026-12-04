@@ -35,6 +35,7 @@ import type { HotkeyCollection, ScopeName } from 'contexts/HotkeysContext';
 
 type PluginNavigationLink = {
   path: QualifiedUrl<string>;
+  children?: never;
 };
 
 interface PluginNavigationItems {
@@ -183,30 +184,6 @@ type License = {
   }>;
 };
 
-export type FieldValueProvider = {
-  type: string;
-  displayName: string;
-  formComponent: React.ComponentType<{
-    fieldName: string;
-    config: EventDefinition['field_spec'][number];
-    onChange: (nextConfig: EventDefinition['field_spec'][number]) => void;
-    validation: any;
-    currentUser: User;
-  }>;
-  summaryComponent: React.ComponentType<{
-    fieldName: string;
-    keys: Array<string>;
-    currentUser: User;
-    config: EventDefinition['field_spec'][number];
-  }>;
-  defaultConfig: {
-    template?: string;
-    table_name?: string;
-    key_field?: string;
-  };
-  requiredFields: string[];
-};
-
 type CreatorTelemetryEvent = {
   type: TelemetryEventType;
   section: string;
@@ -247,6 +224,30 @@ type IndexSetsOverviewTableElement = {
 };
 
 declare module 'graylog-web-plugin/plugin' {
+  type FieldValueProvider = {
+    type: string;
+    displayName: string;
+    formComponent: React.ComponentType<{
+      fieldName: string;
+      config: EventDefinition['field_spec'][number];
+      onChange: (nextConfig: EventDefinition['field_spec'][number]) => void;
+      validation: any;
+      currentUser: User;
+    }>;
+    summaryComponent: React.ComponentType<{
+      fieldName: string;
+      keys: Array<string>;
+      currentUser: User;
+      config: EventDefinition['field_spec'][number];
+    }>;
+    defaultConfig: {
+      template?: string;
+      table_name?: string;
+      key_field?: string;
+    };
+    requiredFields: string[];
+  };
+
   type Id = string;
   type Wildcard = '*';
   type Permission =
@@ -277,14 +278,14 @@ declare module 'graylog-web-plugin/plugin' {
     collectors: 'create';
     // Do we need both of the following?
     clusterconfig: 'read';
-    clusterconfigentry: 'read' | 'edit';
+    clusterconfigentry: 'read' | 'create' | 'edit' | 'delete';
     clusterconfiguration: 'read';
     clusterhealth: 'read';
     collector_fleets: 'read';
     collectors_config: 'read';
     contentpack: 'read';
     dashboards: 'create' | 'edit' | 'read';
-    datanode: 'read' | 'start';
+    datanode: 'read' | 'start' | 'restart';
     decorators: 'create' | 'edit' | 'read';
     deflector: 'cycle';
     eventdefinitions: 'create' | 'delete' | 'edit' | 'read';
@@ -419,6 +420,8 @@ declare module 'graylog-web-plugin/plugin' {
   interface PluginNavigationDropdownItem {
     description: string;
     path: QualifiedUrl<string>;
+    end?: boolean;
+    BadgeComponent?: React.ComponentType<{ text: string }>;
     position?: PluginNavigation['position'];
     permissions?: Permission | Array<Permission>;
     requiredFeatureFlag?: string;
@@ -427,13 +430,14 @@ declare module 'graylog-web-plugin/plugin' {
 
   type PluginNavigationDropdown = {
     children: Array<PluginNavigationDropdownItem>;
+    path?: never;
   };
 
   type PluginNavigation = {
     description: string;
     requiredFeatureFlag?: string;
     BadgeComponent?: React.ComponentType<{ text: string }>;
-    position?: { last: true } | { after: string } | undefined;
+    position?: { last: true; after?: never } | { after: string; last?: never } | undefined;
     permissions?: Permission | Array<Permission>;
     useCondition?: () => boolean;
   } & (PluginNavigationLink | PluginNavigationDropdown);

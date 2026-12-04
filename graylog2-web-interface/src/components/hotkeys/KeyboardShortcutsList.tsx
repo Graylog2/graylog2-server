@@ -36,10 +36,10 @@ const KeyboardShortcutsList = () => {
         {Object.entries(hotKeysCollections).map(([scope, collection]: [ScopeName, HotkeyCollection]) => {
           const { title, description, actions } = collection;
           const sectionActions = Object.entries(actions).map(
-            ([actionKey, { description: keyDescription, keys, displayKeys }]) => ({
+            ([actionKey, { description: keyDescription, keys, displayKeys, combinationKey }]) => ({
               isEnabled: true,
               splitKey: DEFAULT_SPLIT_KEY,
-              combinationKey: DEFAULT_COMBINATION_KEY,
+              combinationKey: combinationKey ?? DEFAULT_COMBINATION_KEY,
               reactKey: actionKey,
               keyDescription,
               keys: displayKeys ?? keys,
