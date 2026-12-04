@@ -21,6 +21,7 @@ import { registerTranslations } from 'i18n';
 import enCommon from 'locales/en/common.json';
 import enNavigation from 'locales/en/navigation.json';
 import enUsers from 'locales/en/users.json';
+import enWelcome from 'locales/en/welcome.json';
 
 registerTranslations('common', enCommon, {
   de: () => import(/* webpackChunkName: "translations-de" */ 'locales/de/common.json'),
@@ -32,4 +33,8 @@ registerTranslations('navigation', enNavigation, {
 
 registerTranslations('users', enUsers, {
   de: () => import(/* webpackChunkName: "translations-de" */ 'locales/de/users.json'),
+});
+
+registerTranslations('welcome', enWelcome, {
+  de: () => import(/* webpackChunkName: "translations-de" */ 'locales/de/welcome.json'),
 });
