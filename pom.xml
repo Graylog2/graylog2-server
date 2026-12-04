@@ -130,10 +130,11 @@
         <commons-exec.version>1.6.0</commons-exec.version>
         <commons-lang3.version>3.21.0</commons-lang3.version>
         <commons-net.version>3.13.0</commons-net.version>
+        <commons-text.version>1.15.0</commons-text.version>
         <commons-validator.version>1.11.0</commons-validator.version>
         <commons-io.version>2.22.0</commons-io.version>
         <disruptor.version>4.0.0</disruptor.version>
-        <error-prone.version>2.52.0</error-prone.version>
+        <error-prone.version>2.53.0</error-prone.version>
         <!-- Jakarta EL 6 implementation. See the jakarta.el-api dependency in graylog2-server/pom.xml for details. -->
         <expressly.version>6.0.0</expressly.version>
         <freemarker.version>2.3.35</freemarker.version>
@@ -182,7 +183,6 @@
         <jersey.version>4.0.3</jersey.version>
         <jmte.version>7.0.3</jmte.version>
         <joda-time.version>2.15.1</joda-time.version>
-        <jool.version>0.9.16</jool.version>
         <json-org.version>20260814</json-org.version>
         <json-path.version>3.0.0</json-path.version>
         <jsoup.version>1.24.1</jsoup.version>
@@ -614,6 +614,11 @@
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-lang3</artifactId>
                 <version>${commons-lang3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-text</artifactId>
+                <version>${commons-text.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.github.luben</groupId>

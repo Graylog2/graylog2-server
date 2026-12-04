@@ -39,7 +39,7 @@ export const removeSavedRuleSourceCode = () => {
 
 const createRule = async (rule: RuleBuilderRule) => {
   try {
-    const result = await fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.create().url), rule);
+    const result = await PipelinesRulebuilder.createFromBuilder(rule);
 
     UserNotification.success(`Rule "${rule.title}" created successfully`);
 

@@ -1,0 +1,12 @@
+type = "changed"
+message = "Use a dedicated truststore for the TLS layers of the Data Node's OpenSearch, containing only the node certificate chains, their root CAs and the Graylog CA."
+
+details.user = """
+Clients that present a TLS client certificate when connecting to the Data Node's OpenSearch directly must use a
+certificate issued by the Graylog CA or by the CA that issued the Data Node certificates. Client certificates
+issued by other CAs are rejected during the TLS handshake, even if the client also authenticates otherwise.
+Outgoing connections, e.g. to snapshot repositories, are not affected.
+"""
+
+issues = ["Graylog2/graylog-plugin-enterprise#16519"]
+pulls = ["28402"]
