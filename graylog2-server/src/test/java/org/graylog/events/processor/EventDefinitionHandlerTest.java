@@ -74,6 +74,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -177,6 +178,27 @@ public class EventDefinitionHandlerTest {
             assertThat(schedule.interval()).isEqualTo(60001);
             assertThat(schedule.unit()).isEqualTo(TimeUnit.MILLISECONDS);
         });
+    }
+
+    @Test
+    @MongoDBFixtures("event-processors.json")
+    public void createRejectsDtoWithId() {
+        final EventDefinitionDto existingDto = eventDefinitionService.get("54e3deadbeefdeadbeef0000").orElseThrow();
+        final EventDefinitionDto dtoWithId = existingDto.toBuilder().title("Changed title").build();
+        final User user = mock(User.class);
+
+        assertThatThrownBy(() -> handler.create(dtoWithId, Optional.of(user)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> handler.createWithoutSchedule(dtoWithId, Optional.of(user)))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(eventDefinitionService, never()).saveWithOwnership(any(), any());
+        verify(eventDefinitionService, never()).save(any());
+        verify(eventDefinitionService, never()).delete(any());
+        verify(jobDefinitionService, never()).save(any());
+        assertThat(eventDefinitionService.get(existingDto.id())).get()
+                .extracting(EventDefinitionDto::title)
+                .isEqualTo(existingDto.title());
     }
 
     @Test

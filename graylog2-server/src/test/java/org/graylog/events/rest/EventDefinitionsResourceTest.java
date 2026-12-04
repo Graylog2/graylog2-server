@@ -23,6 +23,7 @@ import com.google.common.collect.ImmutableSet;
 import com.mongodb.client.model.Filters;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.core.Response;
 import org.apache.shiro.subject.Subject;
 import org.assertj.core.api.Assertions;
 import org.bson.conversions.Bson;
@@ -38,10 +39,12 @@ import org.graylog.events.processor.EventProcessorConfig;
 import org.graylog.events.processor.EventProcessorEngine;
 import org.graylog.plugins.views.startpage.recentActivities.RecentActivityService;
 import org.graylog.security.UserContext;
+import org.graylog.security.shares.CreateEntityRequest;
 import org.graylog.security.shares.EntitySharesService;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.database.PaginatedList;
 import org.graylog2.plugin.database.users.User;
+import org.graylog2.plugin.rest.ValidationResult;
 import org.graylog2.rest.models.SortOrder;
 import org.graylog2.shared.security.RestPermissions;
 import org.junit.jupiter.api.BeforeEach;
@@ -168,6 +171,35 @@ public class EventDefinitionsResourceTest {
         resource.suggestTags("", 99999);
 
         verify(dbService).suggestTags(eq(""), eq(100));
+    }
+
+    @Test
+    public void createWithIdIsRejected() {
+        stubValidConfig(config1);
+        final UserContext userContext = mock(UserContext.class);
+        final EventDefinitionDto dto = eventDefinitionDto(config1).toBuilder().id("54e3deadbeefdeadbeefaffe").build();
+
+        final Response response = resource.create(true, CreateEntityRequest.create(dto, null), userContext);
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(Response.Status.BAD_REQUEST.getStatusCode());
+        Assertions.assertThat(((ValidationResult) response.getEntity()).getErrors()).containsKey("id");
+        verify(eventDefinitionHandler, never()).create(any(), any());
+        verify(eventDefinitionHandler, never()).createWithoutSchedule(any(), any());
+    }
+
+    @Test
+    public void createWithoutIdSucceeds() {
+        stubValidConfig(config1);
+        final User user = mock(User.class);
+        final UserContext userContext = mock(UserContext.class);
+        when(userContext.getUser()).thenReturn(user);
+        final EventDefinitionDto dto = eventDefinitionDto(config1);
+        when(eventDefinitionHandler.create(dto, Optional.of(user))).thenReturn(dto.toBuilder().id("54e3deadbeefdeadbeefaffe").build());
+
+        final Response response = resource.create(true, CreateEntityRequest.create(dto, null), userContext);
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(Response.Status.OK.getStatusCode());
+        verify(eventDefinitionHandler).create(dto, Optional.of(user));
     }
 
     @Test
@@ -326,6 +358,11 @@ public class EventDefinitionsResourceTest {
                 .id("54e3deadbeefdeadbeefaffe")
                 .tags(ImmutableSet.copyOf(tags))
                 .build();
+    }
+
+    private static void stubValidConfig(EventProcessorConfig config) {
+        when(config.validate(any(UserContext.class))).thenReturn(new ValidationResult());
+        when(config.validate(any(UserContext.class), any(), any(EventDefinitionConfiguration.class))).thenReturn(new ValidationResult());
     }
 
     static EventDefinitionDto eventDefinitionDto(EventProcessorConfig config) {
