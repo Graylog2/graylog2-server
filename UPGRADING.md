@@ -125,3 +125,24 @@ than "table not found" as a failure, so a policy scoped to the lease table alone
 
 A policy whose resource is `arn:aws:dynamodb:<region>:<account>:table/graylog-aws-plugin-*` covers the lease table and
 both additional tables, because their names share that prefix.
+
+## AMQP Inputs: TLS Certificate Verification
+
+Until now, AMQP inputs that use TLS did not verify the broker's certificate and hostname. They accepted any
+certificate, which allows man-in-the-middle attacks. See
+[CVE-2026-63336](https://github.com/advisories/GHSA-5m9f-rphj-c435).
+
+AMQP inputs have a new "Skip TLS verification?" option. It is enabled by default, so existing inputs keep working
+without changes. Graylog 8.0 will disable the option by default.
+
+We recommend disabling the option on all AMQP inputs that use TLS. With the option disabled, an input fails to
+connect if:
+
+- the broker certificate is self-signed or issued by a CA that is not in the trust store of Graylog's JVM
+- the broker certificate has expired or is not valid yet
+- the broker certificate does not contain the configured "Broker hostname"
+
+If the broker hostname is an IP address, the certificate must list it as an IP address.
+
+The option also appears for AMQP inputs that run on a Forwarder. Forwarder versions that don't include the updated
+RabbitMQ Java client ignore the option and accept any certificate.
