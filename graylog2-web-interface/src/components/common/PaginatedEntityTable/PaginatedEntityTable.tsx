@@ -54,6 +54,7 @@ import {
   defaultSortDirectionForMode,
 } from 'components/common/PaginatedEntityTable/slicing/slicingConstants';
 
+import useAssistantEntityListContext from './hooks/useAssistantEntityListContext';
 import { useWithLocalState, useWithURLParams } from './useFiltersAndPagination';
 import useTableFilterContext from './useTableFilterContext';
 
@@ -216,6 +217,13 @@ const PaginatedEntityTableInner = <T extends EntityBase, M = unknown>({
     fetchOptions: reactQueryOptions,
   });
   useOnRefresh(refetch);
+  useAssistantEntityListContext(
+    !withoutURLParams && !isLoadingEntities && !isError,
+    tableLayout.entityTableId,
+    searchParams,
+    paginatedEntities?.list,
+    paginatedEntities?.pagination?.total ?? 0,
+  );
 
   useEffect(() => {
     if (!onDataLoaded || isLoadingEntities) {
