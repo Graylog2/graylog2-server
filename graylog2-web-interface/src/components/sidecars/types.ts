@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { SidecarConfigurations } from '@graylog/server-api';
+import type { SidecarCollectors, SidecarConfigurations } from '@graylog/server-api';
 
 import type { StubResponse } from 'util/UtilityTypes';
 
@@ -41,6 +41,10 @@ export type Collector = {
   default_template?: string;
   id: string;
 };
+
+export type CollectorRequest = Parameters<typeof SidecarCollectors.createCollector>[0];
+
+export type CollectorValidation = StubResponse<typeof SidecarCollectors.validateCollector>;
 
 export type CollectorStatus = {
   verbose_message: string;
