@@ -19,7 +19,17 @@
 // All namespaces of a language share one chunk, because they are loaded together when switching to it.
 import { registerTranslations } from 'i18n';
 import enCommon from 'locales/en/common.json';
+import enNavigation from 'locales/en/navigation.json';
+import enUsers from 'locales/en/users.json';
 
 registerTranslations('common', enCommon, {
   de: () => import(/* webpackChunkName: "translations-de" */ 'locales/de/common.json'),
+});
+
+registerTranslations('navigation', enNavigation, {
+  de: () => import(/* webpackChunkName: "translations-de" */ 'locales/de/navigation.json'),
+});
+
+registerTranslations('users', enUsers, {
+  de: () => import(/* webpackChunkName: "translations-de" */ 'locales/de/users.json'),
 });

@@ -1,0 +1,32 @@
+{
+  "notifications": {
+    "save_failed": "Saving of preferences for \"{{userName}}\" failed with status: {{error}}",
+    "save_failed_title": "Could not save user preferences",
+    "save_success": "User preferences successfully saved"
+  },
+  "user_details": {
+    "preferences": {
+      "language": "Language",
+      "not_configured": "Not configured",
+      "pin_dashboard_sidebar": "Pin dashboard sidebar",
+      "pin_search_sidebar": "Pin search sidebar",
+      "search_autocompletion": "Search autocompletion",
+      "theme_mode": "Theme mode",
+      "title": "Preferences",
+      "update_unfocused": "Update unfocused"
+    }
+  },
+  "user_edit": {
+    "preferences": {
+      "dashboard_sidebar": "Dashboard sidebar",
+      "dashboard_sidebar_help": "Can also be changed by using the dashboard sidebar pin icon",
+      "enable_autocompletion": "Enable autocompletion",
+      "is_pinned": "Is pinned",
+      "language_help": "Language of the {{productName}} interface. Translations marked Beta have not been reviewed yet.",
+      "search_sidebar": "Search sidebar",
+      "search_sidebar_help": "Can also be changed by using the search sidebar pin icon",
+      "theme_mode_help": "Can be changed by using the toggle in the user dropdown",
+      "update": "Update Preferences"
+    }
+  }
+}

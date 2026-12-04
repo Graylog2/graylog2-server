@@ -18,6 +18,7 @@ import * as React from 'react';
 
 import type { ColorScheme } from 'theme/sawmill';
 import type { PREFERENCES_THEME_MODE } from 'theme/constants';
+import { DEFAULT_LANGUAGE } from 'locales/languages';
 
 import { singleton } from '../logic/singleton';
 
@@ -29,6 +30,7 @@ export interface UserPreferences {
   dashboardSidebarIsPinned?: boolean;
   'views.widgetSummary.doNotAskAgain'?: boolean;
   [PREFERENCES_THEME_MODE]?: ColorScheme;
+  language?: string;
 }
 
 export const defaultUserPreferences = {
@@ -36,6 +38,7 @@ export const defaultUserPreferences = {
   updateUnfocussed: false,
   searchSidebarIsPinned: false,
   dashboardSidebarIsPinned: false,
+  language: DEFAULT_LANGUAGE,
 };
 
 const UserPreferencesContext = React.createContext<UserPreferences>(defaultUserPreferences);
