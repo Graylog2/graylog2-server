@@ -14,9 +14,13 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PluginNavigation } from 'graylog-web-plugin';
+import type { PluginNavigation } from 'graylog-web-plugin/plugin';
 
 import sortNavigationItems from './sortNavigationItems';
+
+type PluginNavigationDropdown = Extract<PluginNavigation, { children: unknown }>;
+
+const isDropdown = (item: PluginNavigation): item is PluginNavigationDropdown => !!item.children;
 
 const _existingDropdownItemIndex = (
   existingNavigationItems: Array<PluginNavigation>,
@@ -34,9 +38,9 @@ const _existingDropdownItemIndex = (
 const mergeNavigationItems = (navigationItems: Array<PluginNavigation>): Array<PluginNavigation> =>
   navigationItems.reduce((result, current) => {
     const existingDropdownItemIndex = _existingDropdownItemIndex(result, current);
+    const existingDropdownItem = result[existingDropdownItemIndex];
 
-    if (existingDropdownItemIndex >= 0) {
-      const existingDropdownItem = result[existingDropdownItemIndex];
+    if (existingDropdownItemIndex >= 0 && existingDropdownItem.children && current.children) {
       const newDropdownItem = {
         ...current,
         ...existingDropdownItem,
@@ -54,7 +58,7 @@ const mergeNavigationItems = (navigationItems: Array<PluginNavigation>): Array<P
 // Sorting only once after merging, because sorting multiple times changes the order of items positioned after the same item.
 const mergeAndSortNavigationItems = (navigationItems: Array<PluginNavigation>): Array<PluginNavigation> =>
   mergeNavigationItems(navigationItems).map((item) =>
-    'children' in item ? { ...item, children: sortNavigationItems(item.children) } : item,
+    isDropdown(item) ? { ...item, children: sortNavigationItems(item.children) } : item,
   );
 
 export default mergeAndSortNavigationItems;
