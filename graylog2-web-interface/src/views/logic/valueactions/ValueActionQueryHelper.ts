@@ -21,17 +21,17 @@ import { concatQueryStrings, escape, formatTimestamp, predicate } from 'views/lo
 export type QueryValue = string | number;
 export type QueryValueForClause = { value: QueryValue; type?: FieldType };
 
-export const formatQueryValue = (value: QueryValue, type?: FieldType) => {
+export const formatQueryValue = (value: QueryValue, type?: FieldType, field?: string) => {
   if (value === '') {
     return '""';
   }
 
-  return type?.type === 'date' ? formatTimestamp(value) : escape(value);
+  return type?.type === 'date' ? formatTimestamp(value, field) : escape(value);
 };
 
-export const orValuesClause = (values: Array<QueryValueForClause>) =>
+export const orValuesClause = (values: Array<QueryValueForClause>, field?: string) =>
   `(${concatQueryStrings(
-    values.map(({ value, type }) => formatQueryValue(value, type)),
+    values.map(({ value, type }) => formatQueryValue(value, type, field)),
     { operator: 'OR', withBrackets: false },
   )})`;
 
@@ -40,7 +40,7 @@ export const orValuesClause = (values: Array<QueryValueForClause>) =>
 export const fieldValueOrClause = (field: string, values: Array<QueryValueForClause>) => {
   const presentValues = values.filter(({ value }) => value !== MISSING_BUCKET_NAME);
   const clauses = [
-    ...(presentValues.length > 0 ? [predicate(field, orValuesClause(presentValues))] : []),
+    ...(presentValues.length > 0 ? [predicate(field, orValuesClause(presentValues, field))] : []),
     ...(presentValues.length < values.length ? [predicate(field, MISSING_BUCKET_NAME)] : []),
   ];
 

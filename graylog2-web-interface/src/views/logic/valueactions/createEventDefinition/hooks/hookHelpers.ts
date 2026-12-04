@@ -41,7 +41,7 @@ const searchFromValue = ({
   type,
 }: Pick<Parameters<AggregationHandler>[0], 'field' | 'value' | 'type'>) => {
   if (!Array.isArray(value)) {
-    return `${field}:${formatValueForQuery(value, type)}`;
+    return `${field}:${formatValueForQuery(value, type, field)}`;
   }
 
   if (value.length === 0) {
@@ -49,7 +49,7 @@ const searchFromValue = ({
   }
 
   if (value.length === 1) {
-    return `${field}:${formatValueForQuery(value[0], type)}`;
+    return `${field}:${formatValueForQuery(value[0], type, field)}`;
   }
 
   return fieldValueOrClause(
