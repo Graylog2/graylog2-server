@@ -21,16 +21,22 @@ import Series from 'views/logic/aggregationbuilder/Series';
 import SeriesConfig from 'views/logic/aggregationbuilder/SeriesConfig';
 import type { ViewsDispatch } from 'views/stores/useViewsDispatch';
 import { addWidget } from 'views/logic/slices/widgetActions';
+import type { CreatorProps } from 'views/components/sidebar/create/AddWidgetButton';
+import defaultWidgetTimerange from 'views/logic/widgets/defaultWidgetTimerange';
+import type { GetState } from 'views/types';
+import { selectView } from 'views/logic/slices/viewSelectors';
 
-export const CreateMessageCount = () => {
+export const CreateMessageCount = ({ view }: CreatorProps) => {
   const series = Series.forFunction('count()').toBuilder().config(new SeriesConfig('Message Count')).build();
 
   return AggregationWidget.builder()
     .newId()
+    .timerange(defaultWidgetTimerange(view))
     .config(AggregationWidgetConfig.builder().series([series]).visualization(NumberVisualization.type).build())
     .build();
 };
 
-const AddMessageCountActionHandler = () => (dispatch: ViewsDispatch) => dispatch(addWidget(CreateMessageCount()));
+const AddMessageCountActionHandler = () => (dispatch: ViewsDispatch, getState: GetState) =>
+  dispatch(addWidget(CreateMessageCount({ view: selectView(getState()) })));
 
 export default AddMessageCountActionHandler;

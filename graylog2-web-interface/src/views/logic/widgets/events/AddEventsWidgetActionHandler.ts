@@ -16,11 +16,20 @@
  */
 import type { ViewsDispatch } from 'views/stores/useViewsDispatch';
 import { addWidget } from 'views/logic/slices/widgetActions';
+import type { CreatorProps } from 'views/components/sidebar/create/AddWidgetButton';
+import type { GetState } from 'views/types';
+import { selectView } from 'views/logic/slices/viewSelectors';
+import defaultWidgetTimerange from 'views/logic/widgets/defaultWidgetTimerange';
 
 import EventsWidgetConfig from './EventsWidgetConfig';
 import EventsWidget from './EventsWidget';
 
-export const CreateEventsWidget = () =>
-  EventsWidget.builder().newId().config(EventsWidgetConfig.createDefault()).build();
+export const CreateEventsWidget = ({ view }: CreatorProps) =>
+  EventsWidget.builder()
+    .newId()
+    .timerange(defaultWidgetTimerange(view))
+    .config(EventsWidgetConfig.createDefault())
+    .build();
 
-export default () => async (dispatch: ViewsDispatch) => dispatch(addWidget(CreateEventsWidget()));
+export default () => async (dispatch: ViewsDispatch, getState: GetState) =>
+  dispatch(addWidget(CreateEventsWidget({ view: selectView(getState()) })));
