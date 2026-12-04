@@ -19,10 +19,7 @@ package org.graylog.collectors.db;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.google.auto.value.AutoValue;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 
 import java.time.Instant;
 
@@ -34,7 +31,6 @@ public abstract class CollectorHealthDTO {
     public static final String FIELD_HEALTHY_CHANGED_AT = "healthy_changed_at";
 
     @JsonProperty(FIELD_HEALTHY_CHANGED_AT)
-    @JsonSerialize(using = MongoInstantSerializer.class)
     public abstract Instant healthyChangedAt();
 
     @JsonProperty(FIELD_COMPONENT_HEALTH)
@@ -53,7 +49,6 @@ public abstract class CollectorHealthDTO {
         }
 
         @JsonProperty(FIELD_HEALTHY_CHANGED_AT)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         public abstract Builder healthyChangedAt(Instant healthyChangedAt);
 
         @JsonProperty(FIELD_COMPONENT_HEALTH)
