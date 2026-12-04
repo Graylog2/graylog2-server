@@ -27,7 +27,7 @@ import Icon from './Icon';
 import Spinner from './Spinner';
 
 /** `children` are shown instead of the node's details, e.g. the text of a link, also for unknown nodes, without a link. */
-type LinkToNodeProps = React.PropsWithChildren<{
+type Props = React.PropsWithChildren<{
   /** Node ID that will be used to generate the link. */
   nodeId: string;
 }>;
@@ -40,8 +40,7 @@ type LinkToNodeProps = React.PropsWithChildren<{
  *
  * All this information will be obtained from the `NodesStore`.
  */
-
-const LinkToNode = ({ nodeId, children = undefined }: LinkToNodeProps) => {
+const LinkToNode = ({ nodeId, children = undefined }: Props) => {
   const nodes = useStore(NodesStore, (state) => state?.nodes);
   // The id may come from text, e.g. a Markdown link, so it may also name a property of every object.
   const node = nodes && Object.hasOwn(nodes, nodeId) ? nodes[nodeId] : undefined;

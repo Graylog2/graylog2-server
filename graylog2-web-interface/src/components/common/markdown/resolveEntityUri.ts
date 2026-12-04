@@ -24,10 +24,18 @@ const LEGACY_SCHEME = 'graylog';
 
 export const ENTITY_SCHEMES = [SCHEME, LEGACY_SCHEME];
 
+// For patterns that find entity links in text; matched case-insensitively.
+export const ENTITY_URI_PREFIX = String.raw`(?:${SCHEME}:(?:\/\/\/)?|${LEGACY_SCHEME}:\/\/\/)`;
+const ENTITY_URI = new RegExp(String.raw`^${ENTITY_URI_PREFIX}([^/]+)(?:\/(.+))?$`, 'i');
+const ENTITY_SCHEME = new RegExp(`^(?:${ENTITY_SCHEMES.join('|')}):`, 'i');
+
+export const isEntityUri = (uri: string) => ENTITY_SCHEME.test(uri);
+
 /**
  * Parses an entity URI and delegates resolution to the first {@link EntityLinkResolver} in the supplied registry
- * that claims its segment. Returns the resolver's result — either an entity descriptor `{ grnType, id }` that
- * callers can turn into a route, or an `{ onClick }` handler the link should invoke when activated.
+ * that claims its segment. Returns the resolver's result: an entity descriptor `{ grnType, id }` that
+ * callers can turn into a route, an `{ onClick }` handler the link should invoke when activated, or `{ id, Link }`
+ * with a component that renders the link itself.
  *
  * Entity URIs are `entity:<segment>(/<more>...)`. `entity:///<segment>/...` and the legacy
  * `graylog:///<segment>/...` that notebooks store are read the same way. `entity://<host>/...` is not: a host is
@@ -36,13 +44,6 @@ export const ENTITY_SCHEMES = [SCHEME, LEGACY_SCHEME];
  * Returns `null` when the URI isn't an entity URI of this Graylog, no resolver claims its segment, or the matching
  * resolver declines.
  */
-// For patterns that find entity links in text; matched case-insensitively.
-export const ENTITY_URI_PREFIX = String.raw`(?:${SCHEME}:(?:\/\/\/)?|${LEGACY_SCHEME}:\/\/\/)`;
-const ENTITY_URI = new RegExp(String.raw`^${ENTITY_URI_PREFIX}([^/]+)(?:\/(.+))?$`, 'i');
-const ENTITY_SCHEME = new RegExp(`^(?:${ENTITY_SCHEMES.join('|')}):`, 'i');
-
-export const isEntityUri = (uri: string) => ENTITY_SCHEME.test(uri);
-
 const resolveEntityUri = (uri: string, resolvers: ReadonlyArray<EntityLinkResolver>): EntityLinkResolution | null => {
   const match: RegExpExecArray | null = ENTITY_URI.exec(uri);
 

@@ -18,7 +18,7 @@ import * as React from 'react';
 
 import { OnClickLink } from 'components/common/markdown/MarkdownLink';
 import SidebarEventDefinitionDetails from 'components/event-definitions/SidebarEventDefinitionDetails';
-import usePermissions from 'hooks/usePermissions';
+import useCanReadEventDefinition from 'components/event-definitions/hooks/useCanReadEventDefinition';
 
 type Props = React.PropsWithChildren<{
   id: string;
@@ -26,9 +26,9 @@ type Props = React.PropsWithChildren<{
 
 // The sidebar loads the event definition, which fails for users who may not read it.
 const EventDefinitionLink = ({ id, children = null }: Props) => {
-  const { isPermitted } = usePermissions();
+  const canRead = useCanReadEventDefinition(id);
 
-  if (!isPermitted(`eventdefinitions:read:${id}`)) {
+  if (!canRead) {
     return <>{children}</>;
   }
 
