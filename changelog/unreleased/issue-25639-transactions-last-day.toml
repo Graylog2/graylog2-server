@@ -1,5 +1,0 @@
-type = "f"
-message = "Fix the `transactions_last_day` collector telemetry value, which was always reported as 0."
-
-issues = ["25639"]
-pulls = ["28448"]
