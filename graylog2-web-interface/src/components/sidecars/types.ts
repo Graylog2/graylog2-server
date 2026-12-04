@@ -14,6 +14,10 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import type { SidecarConfigurations } from '@graylog/server-api';
+
+import type { StubResponse } from 'util/UtilityTypes';
+
 export type Configuration = {
   template: string;
   color: string;
@@ -22,6 +26,10 @@ export type Configuration = {
   id: string;
   tags?: string[];
 };
+
+export type ConfigurationSummary = StubResponse<
+  typeof SidecarConfigurations.listConfigurations
+>['configurations'][number];
 
 export type Collector = {
   service_type: string;
