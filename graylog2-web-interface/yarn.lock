@@ -6583,9 +6583,9 @@ domhandler@^4.0.0, domhandler@^4.2.0:
     domelementtype "^2.2.0"
 
 dompurify@^3.0.0, dompurify@^3.4.13, dompurify@^3.4.17:
-  version "3.5.0"
-  resolved "https://registry.yarnpkg.com/dompurify/-/dompurify-3.5.0.tgz#4df6b4440b60c8ce3de64d743a11aef9fd4a2891"
-  integrity sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==
+  version "3.5.1"
+  resolved "https://registry.yarnpkg.com/dompurify/-/dompurify-3.5.1.tgz#554f0ec067e61a0952c4d922e4a89b0809331558"
+  integrity sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==
   optionalDependencies:
     "@types/trusted-types" "^2.0.7"
 
@@ -7464,7 +7464,7 @@ escodegen@^1.11.1:
     eslint-plugin-compat "7.0.2"
     eslint-plugin-graylog "file:packages/eslint-plugin-graylog"
     eslint-plugin-import "2.32.0"
-    eslint-plugin-jest "29.17.1"
+    eslint-plugin-jest "29.17.2"
     eslint-plugin-jest-dom "5.11.0"
     eslint-plugin-jest-formatting "4.0.0"
     eslint-plugin-jsx-a11y "6.10.2"
@@ -7558,10 +7558,10 @@ eslint-plugin-jest-formatting@4.0.0:
   resolved "https://registry.yarnpkg.com/eslint-plugin-jest-formatting/-/eslint-plugin-jest-formatting-4.0.0.tgz#8ca2f8999a0b2782122c7579a27de0ea5cd4b06c"
   integrity sha512-98RiPKqKZf6HLr7fzH9wcZ7By3aaW+g76kAseagXP2AT6VvIQcPEbas4+Hl/SXD4Cyzl2DDvV6Kw+SZX9EUc4A==
 
-eslint-plugin-jest@29.17.1:
-  version "29.17.1"
-  resolved "https://registry.npmjs.org/eslint-plugin-jest/-/eslint-plugin-jest-29.17.1.tgz#42f8430f2cf8b03b3b7dfaed8a7657bbe457ed53"
-  integrity sha512-Ec5MnIgjAGAHwXQ0sMeEqXGzEe1jtBe6r52Iw7AquulmI92ldRWQNITBFvnCwPxz6s+89zTViQr49gSH/aGiXA==
+eslint-plugin-jest@29.17.2:
+  version "29.17.2"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-jest/-/eslint-plugin-jest-29.17.2.tgz#52f617a3c752886b0456610c23b690f1842219ea"
+  integrity sha512-PkDicB9njFXWby0rfpHSMGLkNf37c6EavIDUPNXVv1BGRLyr1nnea4jRc1EFOlUTZCW5iGzVGGHXb/siEf+QmQ==
   dependencies:
     "@typescript-eslint/utils" "^8.0.0"
 
