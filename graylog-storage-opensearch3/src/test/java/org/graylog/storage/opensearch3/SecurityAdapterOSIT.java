@@ -117,6 +117,10 @@ class SecurityAdapterOSIT {
 
     @Test
     void addingUserToRoleWithoutMappingCreatesMapping() {
+        Assertions.assertThatThrownBy(() -> adapter.getMappingForRole(UNMAPPED_ROLE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(UNMAPPED_ROLE);
+
         assertUsersModified(adapter.removeUserFromRoleMapping(UNMAPPED_ROLE, USERNAME), "User not in mapping");
 
         assertUsersModified(adapter.addUserToRoleMapping(UNMAPPED_ROLE, USERNAME), "'alerting_read_access' created.");

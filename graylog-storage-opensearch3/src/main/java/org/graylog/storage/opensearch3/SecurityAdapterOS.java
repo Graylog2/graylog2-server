@@ -20,7 +20,6 @@ import jakarta.inject.Inject;
 import org.graylog2.indexer.security.SecurityAdapter;
 import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch.security.CreateRoleMappingResponse;
-import org.opensearch.client.opensearch.security.GetRoleMappingResponse;
 import org.opensearch.client.opensearch.security.GetRoleMappingsResponse;
 import org.opensearch.client.opensearch.security.PatchRoleMappingResponse;
 import org.opensearch.client.opensearch.security.RoleMapping;
@@ -36,6 +35,12 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  */
 public class SecurityAdapterOS implements SecurityAdapter {
 
+    /**
+     * Serializes the read-modify-write of role mappings within this node. The adapter is not bound as a singleton,
+     * so the lock is static. Concurrent changes from other Graylog nodes or other clients can still be lost.
+     */
+    private static final Object ROLE_MAPPING_LOCK = new Object();
+
     private final OfficialOpensearchClient client;
 
     @Inject
@@ -45,13 +50,26 @@ public class SecurityAdapterOS implements SecurityAdapter {
 
     @Override
     public Mapping getMappingForRole(final String role) {
-        final GetRoleMappingResponse response = client.sync((c) -> c.security().getRoleMapping(r -> r.role(role)), "Unable to retrieve role mapping for role " + role);
-        final RoleMapping roleMapping = response.get(role);
+        final RoleMapping roleMapping = findRoleMapping(role)
+                .orElseThrow(() -> new IllegalArgumentException(f("No role mapping exists for role %s", role)));
         return new Mapping(roleMapping.backendRoles(), roleMapping.hosts(), roleMapping.users());
     }
 
     @Override
     public MappingResponse addUserToRoleMapping(final String role, final String user) {
+        synchronized (ROLE_MAPPING_LOCK) {
+            return addUser(role, user);
+        }
+    }
+
+    @Override
+    public MappingResponse removeUserFromRoleMapping(final String role, final String user) {
+        synchronized (ROLE_MAPPING_LOCK) {
+            return removeUser(role, user);
+        }
+    }
+
+    private MappingResponse addUser(final String role, final String user) {
         final Optional<RoleMapping> roleMapping = findRoleMapping(role);
         if (roleMapping.isEmpty()) {
             return createRoleMapping(role, user);
@@ -65,8 +83,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
         return replaceRoleUsers(role, user, newUsers);
     }
 
-    @Override
-    public MappingResponse removeUserFromRoleMapping(final String role, final String user) {
+    private MappingResponse removeUser(final String role, final String user) {
         final List<String> users = findRoleMapping(role).map(RoleMapping::users).orElse(List.of());
         if (!users.contains(user)) {
             return MappingResponse.OK_USER_NOT_IN_MAPPING;
@@ -88,8 +105,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
      * <p>
      * JSON patch "add" on an existing key replaces its value, so the complete new list has to be sent.
      * Neither appending ("/users/-") nor "remove" with a value can be used: appending fails if the mapping has no
-     * "users" key, and "remove" deletes the whole key, ignoring the value. Note that this is a read-modify-write;
-     * a concurrent change to the same mapping between reading and writing it can be lost.
+     * "users" key, and "remove" deletes the whole key, ignoring the value.
      */
     private MappingResponse replaceRoleUsers(final String role, final String changedUser, final List<String> users) {
         final PatchRoleMappingResponse response = client.sync(c -> c.security().patchRoleMapping(r -> r.role(role)
