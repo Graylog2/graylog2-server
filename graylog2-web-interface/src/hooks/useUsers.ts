@@ -92,11 +92,7 @@ const usersUrl = ({ url = '', query = {} }) => {
   return qualifyUrl(uri.resource());
 };
 
-export const createUser = (user: UserCreate): Promise<void> => {
-  const url = qualifyUrl(ApiRoutes.UsersApiController.create().url);
-
-  return fetch('POST', url, user);
-};
+export const createUser = (user: UserCreate): Promise<StubResponse<typeof Users.create>> => Users.create(user);
 
 export const loadUser = (id: string): Promise<User> => {
   const url = qualifyUrl(ApiRoutes.UsersApiController.load(encodeURIComponent(id)).url);
@@ -110,11 +106,8 @@ export const loadUserByUsername = (username: string): Promise<User> => {
   return fetch('GET', url).then(User.fromJSON);
 };
 
-export const updateUser = (userId: string, request: UserUpdate): Promise<void> => {
-  const url = qualifyUrl(ApiRoutes.UsersApiController.update(encodeURIComponent(userId)).url);
-
-  return fetch('PUT', url, request);
-};
+export const updateUser = (userId: string, request: UserUpdate): Promise<void> =>
+  Users.changeUser(encodeURIComponent(userId), request);
 
 export const deleteUser = (userId: string): Promise<void> => Users.deleteUserById(encodeURIComponent(userId));
 

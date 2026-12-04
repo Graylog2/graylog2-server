@@ -16,19 +16,15 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
-import UserNotification from 'util/UserNotification';
-import type { Input } from 'components/messageloaders/Types';
+import { StreamRulesInputs } from '@graylog/server-api';
 
-const fetchStreamRulesInputs = (): Promise<{ inputs: Array<Input>; total: number }> =>
-  fetch('GET', qualifyUrl('/streams/rules/inputs'));
+import UserNotification from 'util/UserNotification';
 
 const useStreamRulesInputs = () =>
   useQuery({
     queryKey: ['stream-rules-inputs'],
     queryFn: () =>
-      fetchStreamRulesInputs().catch((error) => {
+      StreamRulesInputs.list().catch((error) => {
         UserNotification.error(
           `Fetching Stream Rule Inputs List failed with status: ${error}`,
           'Could not retrieve Stream Rule Inputs',

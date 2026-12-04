@@ -427,9 +427,7 @@ describe('DataNodeConfigurationPage', () => {
       await userEvent.click(getApplyButton());
 
       await waitFor(() =>
-        expect(notify).toHaveBeenCalledWith(
-          'Configuration saved. These changes do not need a Data Node restart.',
-        ),
+        expect(notify).toHaveBeenCalledWith('Configuration saved. These changes do not need a Data Node restart.'),
       );
       expect(client.restartAll).not.toHaveBeenCalled();
     });
@@ -1167,9 +1165,7 @@ describe('DataNodeConfigurationPage', () => {
         node_id: null,
         values: { [shardLimitName]: '1200' },
       });
-      expect(notify).toHaveBeenCalledWith(
-        'Configuration saved. These changes do not need a Data Node restart.',
-      );
+      expect(notify).toHaveBeenCalledWith('Configuration saved. These changes do not need a Data Node restart.');
     });
 
     it('retries a failed initial load using the keyboard without falling back to samples', async () => {
