@@ -323,6 +323,60 @@ class V20261014120000_RotateIndexSetsWithNumericDateFieldsTest {
         verify(clusterConfigService, never()).write(any());
     }
 
+    @Test
+    void doesNotPinFloatFieldsDetectedOnlyByEpochSecondsValues() {
+        // OpenSearch/Elasticsearch date fields reject floating-point numbers, so pinning a float field that only
+        // looks like epoch seconds without historical proof would break indexing if the source genuinely sends floats.
+        when(detector.findNumericDateFields(any(), anyString())).thenReturn(List.of(
+                new NumericDateFieldDetector.Finding("msg_raw_created", "float",
+                        NumericDateFieldDetector.Reason.VALUES_ARE_EPOCH_SECONDS)));
+
+        migration.upgrade();
+
+        verify(fieldTypeMappingsService, never()).changeFieldType(any(), any(), anyBoolean());
+        verify(indexSet, times(1)).cycle();
+        verify(clusterConfigService).write(any(
+                V20261014120000_RotateIndexSetsWithNumericDateFields.MigrationCompleted.class));
+
+        final ArgumentCaptor<Notification> published = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationService).publishIfFirst(published.capture());
+        verify(published.getValue()).addDetail(eq("description"), contains("msg_raw_created"));
+        verify(published.getValue()).addDetail(eq("description"), contains("without setting a custom field type"));
+    }
+
+    @Test
+    void pinsConfirmedFloatDateFieldsWhenOlderIndexConfirmsThem() {
+        // When an older index proves the float field used to be a date, pinning it to date is safe and expected.
+        when(detector.findNumericDateFields(any(), anyString())).thenReturn(List.of(
+                new NumericDateFieldDetector.Finding("event_start", "float",
+                        NumericDateFieldDetector.Reason.MAPPED_AS_DATE_IN_OLDER_INDEX)));
+
+        migration.upgrade();
+
+        verify(fieldTypeMappingsService).changeFieldType(
+                eq(new CustomFieldMapping("event_start", "date")), eq(Set.of(INDEX_SET_ID)), eq(false));
+        verify(indexSet, times(1)).cycle();
+    }
+
+    @Test
+    void pinsConfirmedFieldsWhileLeavingHeuristicFloatEpochSecondsFieldsUnpinned() {
+        when(detector.findNumericDateFields(any(), anyString())).thenReturn(List.of(
+                new NumericDateFieldDetector.Finding("event_start", "long",
+                        NumericDateFieldDetector.Reason.VALUES_ARE_EPOCH_MILLIS),
+                new NumericDateFieldDetector.Finding("msg_raw_created", "float",
+                        NumericDateFieldDetector.Reason.VALUES_ARE_EPOCH_SECONDS)));
+
+        migration.upgrade();
+
+        verify(fieldTypeMappingsService).changeFieldType(
+                eq(new CustomFieldMapping("event_start", "date")), eq(Set.of(INDEX_SET_ID)), eq(false));
+        verify(fieldTypeMappingsService, never()).changeFieldType(
+                eq(new CustomFieldMapping("msg_raw_created", "date")), any(), anyBoolean());
+        verify(indexSet, times(1)).cycle();
+        verify(clusterConfigService).write(any(
+                V20261014120000_RotateIndexSetsWithNumericDateFields.MigrationCompleted.class));
+    }
+
     private void givenAnIndexSetWhoseFieldTypesCannotBeChanged() {
         when(indexSetConfig.canHaveCustomFieldMappings()).thenReturn(false);
     }

@@ -53,11 +53,16 @@ import java.util.stream.Collectors;
  * scope here.
  * <p>
  * The affected fields are pinned to {@code date} before rotating, so that the new index does not leave the type to
- * whichever value arrives first. Index sets whose field types come from their index template - events, failures and
- * Illuminate - do not accept that, and are rotated without it: their new index then maps the field the way a fresh
- * installation of this version would, which stops the failures even where it does not restore a date type. The
- * Illuminate templates are the case that matters, because their rules write dates into fields the templates do not
- * map, and they turn date detection off, so such a field becomes a keyword rather than a date.
+ * whichever value arrives first, except for {@code float} fields detected only by their values
+ * ({@link NumericDateFieldDetector.Reason#VALUES_ARE_EPOCH_SECONDS}): unlike integer epoch milliseconds,
+ * OpenSearch/Elasticsearch {@code date} mappings reject floating-point numbers, so pinning a genuine float field to
+ * {@code date} would break indexing. Rotating without pinning still lets dynamic mapping restore a {@code date} type
+ * for real {@code java.time} dates while keeping genuine floating-point fields indexable. Index sets whose field types
+ * come from their index template - events, failures and Illuminate - do not accept custom mappings either, and are
+ * rotated without one: their new index then maps the field the way a fresh installation of this version would, which
+ * stops the failures even where it does not restore a date type. The Illuminate templates are the case that matters,
+ * because their rules write dates into fields the templates do not map, and they turn date detection off, so such a
+ * field becomes a keyword rather than a date.
  * <p>
  * Like {@code V20260902150000_RotateCollectorLogsIndexSet}, a failure does not abort server startup. Ingestion keeps
  * working, the affected messages simply keep failing until the next regular rotation, so the migration logs the
@@ -190,9 +195,16 @@ public class V20261014120000_RotateIndexSetsWithNumericDateFields extends Migrat
         // Index sets whose field types come from their template - events, failures, Illuminate - reject a custom
         // mapping by design. Those are rotated without one: the new index maps the field the way a fresh installation
         // of this version would, which is all that can be reached for them, and is enough to stop the failures.
+        // Heuristic float epoch-seconds findings are also rotated without pinning, because a date mapping rejects
+        // floating-point values and would break indexing if the field genuinely holds floats.
         final boolean canPin = indexSetConfig.canHaveCustomFieldMappings();
-        final List<String> pinned = canPin ? pinToDate(indexSetConfig, findings) : List.of();
-        if (canPin && pinned.isEmpty()) {
+        final List<NumericDateFieldDetector.Finding> findingsToPin = canPin
+                ? findings.stream()
+                .filter(V20261014120000_RotateIndexSetsWithNumericDateFields::shouldPinToDate)
+                .toList()
+                : List.of();
+        final List<String> pinned = findingsToPin.isEmpty() ? List.of() : pinToDate(indexSetConfig, findingsToPin);
+        if (!findingsToPin.isEmpty() && pinned.isEmpty()) {
             // Pinning was possible in principle but failed for every field. Rotating now would only produce an index
             // that maps the same fields the same way again, so report it as unfinished and leave the indices alone.
             LOG.warn("Not rotating index set <{}> ({}): none of its affected fields could be set to date.",
@@ -207,11 +219,23 @@ public class V20261014120000_RotateIndexSetsWithNumericDateFields extends Migrat
                 .orElse(indexSet)
                 .cycle();
 
-        notifyAboutRotation(indexSetConfig, findings, pinned);
+        notifyAboutRotation(indexSetConfig, findings, pinned, canPin);
 
-        // An index set that cannot be pinned has had everything done to it that can be done, so it counts as finished
-        // rather than keeping the migration eligible to rotate it again on the next startup.
-        return !canPin || pinned.size() == findings.size() ? Outcome.ROTATED : Outcome.ROTATED_WITH_ERRORS;
+        // An index set with no pinnable findings has had everything done to it that can be done, so it counts as
+        // finished rather than keeping the migration eligible to rotate it again on the next startup.
+        return pinned.size() == findingsToPin.size() ? Outcome.ROTATED : Outcome.ROTATED_WITH_ERRORS;
+    }
+
+    /**
+     * Returns whether a finding can safely be pinned to custom field type {@code date}.
+     * <p>
+     * A {@code date} mapping accepts ISO-8601 date strings and integer {@code epoch_millis}, so pinning is safe for
+     * fields confirmed to have been dates and for {@code long} fields holding epoch milliseconds. Floating-point
+     * numbers are rejected by {@code date} mappings, so a {@code float} field suspected only from its values
+     * ({@link NumericDateFieldDetector.Reason#VALUES_ARE_EPOCH_SECONDS}) is rotated without pinning.
+     */
+    private static boolean shouldPinToDate(NumericDateFieldDetector.Finding finding) {
+        return finding.reason() != NumericDateFieldDetector.Reason.VALUES_ARE_EPOCH_SECONDS;
     }
 
     private enum Outcome {
@@ -267,20 +291,29 @@ public class V20261014120000_RotateIndexSetsWithNumericDateFields extends Migrat
      */
     private void notifyAboutRotation(IndexSetConfig indexSetConfig,
                                      List<NumericDateFieldDetector.Finding> findings,
-                                     List<String> pinnedFields) {
+                                     List<String> pinnedFields,
+                                     boolean canPin) {
         final List<String> fields = pinnedFields.isEmpty()
                 ? findings.stream().map(NumericDateFieldDetector.Finding::fieldName).toList()
                 : pinnedFields;
         if (fields.isEmpty()) {
             return;
         }
-        final String whatWasDone = pinnedFields.isEmpty()
-                // Nothing was pinned, so this is an index set whose field types its template decides.
-                ? "The index set was rotated, so that its new index maps them the way a new installation of this "
-                + "version would. Their type cannot be set on this index set, because its field types come "
-                + "from its index template. "
-                : "They were given the custom field type date and the index set was rotated, so that its new index "
-                + "maps them as dates again. Existing custom field types were kept. ";
+        final String whatWasDone;
+        if (!canPin) {
+            // Nothing was pinned, so this is an index set whose field types its template decides.
+            whatWasDone = "The index set was rotated, so that its new index maps them the way a new installation of this "
+                    + "version would. Their type cannot be set on this index set, because its field types come "
+                    + "from its index template. ";
+        } else if (pinnedFields.isEmpty()) {
+            // Only heuristic float epoch-seconds findings were present; rotating without pinning lets dynamic mapping
+            // restore dates while avoiding indexing failures if the field genuinely holds floating-point numbers.
+            whatWasDone = "The index set was rotated without setting a custom field type, so that its new index maps "
+                    + "them dynamically from incoming messages. ";
+        } else {
+            whatWasDone = "They were given the custom field type date and the index set was rotated, so that its new index "
+                    + "maps them as dates again. Existing custom field types were kept. ";
+        }
         try {
             final Notification notification = notificationService.buildNow()
                     .addType(Notification.Type.GENERIC)
