@@ -59,15 +59,24 @@ describe('request', () => {
 
   it('waits for the login before sending the request', async () => {
     Session.setUsername(undefined);
+    let completeLogin: () => void;
+    const waitForLogin = jest.spyOn(Session, 'waitForLogin').mockReturnValue(
+      new Promise<void>((resolve) => {
+        completeLogin = resolve;
+      }),
+    );
 
     const response = request('GET', '/foo', null, {}, {});
+    await Promise.resolve();
 
     expect(mockBuild).not.toHaveBeenCalled();
 
-    Session.setUsername('alice');
+    completeLogin();
     await response;
 
     expect(mockBuild).toHaveBeenCalledTimes(1);
+
+    waitForLogin.mockRestore();
   });
 
   it('sends the request right away when it does not require a session', () => {
