@@ -78,7 +78,14 @@ const StreamPipelinesConnectionForm = ({ streamId, pipelines, connectedPipelines
   };
 
   const onSave = () => {
-    onSaveStreamPipelinesConnection({ streamId, pipelineIds: updatedPipelines.map((p) => p.value) }).then(() => {
+    const initialPipelineIds = formattedConnectedPipelines.map((pipeline) => pipeline.value);
+    const selectedPipelineIds = updatedPipelines.map((pipeline) => pipeline.value);
+
+    onSaveStreamPipelinesConnection({
+      streamId,
+      connectPipelineIds: selectedPipelineIds.filter((pipelineId) => !initialPipelineIds.includes(pipelineId)),
+      disconnectPipelineIds: initialPipelineIds.filter((pipelineId) => !selectedPipelineIds.includes(pipelineId)),
+    }).then(() => {
       queryClient.invalidateQueries({
         queryKey: ['stream', 'pipelines', streamId],
       });

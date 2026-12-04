@@ -75,10 +75,12 @@ const PipelineConnectionsForm = ({ pipeline, connections, streams, save, disable
   };
 
   const _save = () => {
-    const streamIds = connectedStreams.map((cs) => cs.value);
+    const initialStreamIds = initialStreamConnections.map((stream) => stream.id);
+    const selectedStreamIds = connectedStreams.map((cs) => cs.value);
     const newConnection = {
       pipeline: pipeline.id,
-      streams: streamIds,
+      connectStreams: selectedStreamIds.filter((streamId) => !initialStreamIds.includes(streamId)),
+      disconnectStreams: initialStreamIds.filter((streamId) => !selectedStreamIds.includes(streamId)),
     };
 
     save(newConnection, _closeModal);
