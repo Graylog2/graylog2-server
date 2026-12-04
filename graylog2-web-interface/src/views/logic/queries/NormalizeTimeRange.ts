@@ -17,16 +17,13 @@
 import isAllMessagesRange from 'views/logic/queries/IsAllMessagesRange';
 import { NO_TIMERANGE_OVERRIDE, RELATIVE_ALL_TIME } from 'views/Constants';
 import { normalizeIfClassifiedRelativeTimeRange } from 'views/components/time-range-picker/RelativeTimeRangeClassifiedHelper';
-import {
-  isTypeKeyword,
-  isTypeRelativeWithEnd,
-  isTypeRelativeWithStartOnly,
-  isTimeRange,
-} from 'views/typeGuards/timeRange';
-import { adjustFormat, toUTCFromTz } from 'util/DateTime';
+import { isTypeKeyword } from 'views/typeGuards/timeRange';
 import type { TimeRangePickerTimeRange } from 'views/components/time-range-picker/types';
 
 import type { TimeRange, NoTimeRangeOverride } from './Query';
+
+// Moved to `logic/timerange/normalizeTimeRangeForBackend`, which pages outside of the search can use, too.
+export { default as normalizeFromSearchBarForBackend } from 'logic/timerange/normalizeTimeRangeForBackend';
 
 export const normalizeIfAllMessagesRange = (timeRange: TimeRange | NoTimeRangeOverride | undefined) => {
   if ('type' in timeRange && isAllMessagesRange(timeRange)) {
@@ -57,52 +54,4 @@ export const normalizeFromPickerForSearchBar = (timeRange: TimeRangePickerTimeRa
   };
 
   return normalizeIfKeywordTimeRange(normalizeIfAllMessagesRange(normalizeIfClassifiedRelativeTimeRange(timeRange)));
-};
-
-export const normalizeFromSearchBarForBackend = (
-  timerange: TimeRange | NoTimeRangeOverride,
-  userTz: string,
-  absoluteTimeFormat: 'internal' | 'internalIndexer' = 'internal',
-): TimeRange | undefined => {
-  if (!isTimeRange(timerange)) {
-    return undefined;
-  }
-
-  const { type } = timerange;
-  switch (type) {
-    case 'absolute':
-      return {
-        type,
-        from: adjustFormat(toUTCFromTz(timerange.from, userTz), absoluteTimeFormat),
-        to: adjustFormat(toUTCFromTz(timerange.to, userTz), absoluteTimeFormat),
-      };
-    case 'relative':
-      if (isTypeRelativeWithStartOnly(timerange)) {
-        return {
-          type,
-          range: timerange.range,
-        };
-      }
-
-      if (isTypeRelativeWithEnd(timerange)) {
-        if ('to' in timerange) {
-          return {
-            type,
-            from: timerange.from,
-            to: timerange.to,
-          };
-        }
-
-        return {
-          type,
-          from: timerange.from,
-        };
-      }
-
-      throw new Error('Invalid relative time range');
-    case 'keyword':
-      return timerange;
-    default:
-      throw new Error(`Invalid time range type: ${type}`);
-  }
 };
