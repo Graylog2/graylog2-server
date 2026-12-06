@@ -176,7 +176,7 @@ describe('Aggregation Widget', () => {
 
         // Change widget search controls
         await selectEvent.chooseOption(
-          'Select streams the search should include. Searches in all streams if empty.',
+          'Select streams the search should include. Searches in all streams except system streams if empty.',
           'Stream 1',
         );
 
