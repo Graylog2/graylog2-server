@@ -160,9 +160,11 @@ const PageHeader = ({
           </FlexRow>
 
           <FlexRow>
-            {children && <Description ref={descriptionRef} className="description no-bm">
+            {children && (
+              <Description ref={descriptionRef} className="description no-bm">
                 {children}
-              </Description>}
+              </Description>
+            )}
 
             {actions && <Actions>{actions}</Actions>}
           </FlexRow>
