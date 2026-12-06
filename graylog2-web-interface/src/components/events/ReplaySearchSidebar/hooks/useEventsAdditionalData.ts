@@ -15,11 +15,16 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import useEventDefinition from 'hooks/useEventDefinition';
+import useCanReadEventDefinition from 'components/event-definitions/hooks/useCanReadEventDefinition';
 import type { Event, EventsAdditionalData } from 'components/events/events/types';
 
 const useEventsAdditionalData = ({ eventData, definitionId = null }: { eventData: Event; definitionId?: string }) => {
   const eventDefinitionId = definitionId ?? eventData?.event_definition_id;
-  const { data, isLoading: isLoadingEventDefinition } = useEventDefinition(eventDefinitionId);
+  // Users may see events of event definitions they may not read.
+  const { data, isLoading: isLoadingEventDefinition } = useEventDefinition(eventDefinitionId, {
+    ignoreForbidden: !useCanReadEventDefinition(eventDefinitionId),
+  });
+  const canReadEventDefinition = !!data?.eventDefinition;
 
   const meta: EventsAdditionalData = !isLoadingEventDefinition
     ? {
@@ -35,6 +40,7 @@ const useEventsAdditionalData = ({ eventData, definitionId = null }: { eventData
 
   return {
     meta,
+    canReadEventDefinition,
     isLoadingEventDefinition,
     eventDefinitionEventProcedureId,
   };

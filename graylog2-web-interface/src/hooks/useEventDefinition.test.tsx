@@ -25,12 +25,17 @@ import {
 import suppressConsole from 'helpers/suppressConsole';
 import UserNotification from 'util/UserNotification';
 import asMock from 'helpers/mocking/AsMock';
-import fetch from 'logic/rest/FetchProvider';
+import fetch, { Builder } from 'logic/rest/FetchProvider';
+import FetchError from 'logic/errors/FetchError';
 import useEventDefinition, { definitionsUrl } from 'hooks/useEventDefinition';
 
 const definitionUrl = definitionsUrl(mockEventDefinitionTwoAggregations.id);
 
-jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
+jest.mock('logic/rest/FetchProvider', () => ({
+  __esModule: true,
+  ...jest.requireActual('logic/rest/FetchProvider'),
+  default: jest.fn(() => Promise.resolve()),
+}));
 
 jest.mock('util/UserNotification', () => ({
   error: jest.fn(),
@@ -61,6 +66,7 @@ const wrapper = ({ children }) => <QueryClientProvider client={queryClient}>{chi
 describe('useEventDefinition', () => {
   afterEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
   });
 
   it('should run fetch and store mapped response', async () => {
@@ -91,5 +97,22 @@ describe('useEventDefinition', () => {
         ),
       );
     });
+  });
+
+  it('ignores a 403 quietly when asked to', async () => {
+    const ignoreUnauthorized = jest.spyOn(Builder.prototype, 'ignoreUnauthorized');
+    jest.spyOn(Builder.prototype, 'build').mockRejectedValue(new FetchError('Forbidden', 403, undefined));
+
+    const { result } = renderHook(
+      () => useEventDefinition(mockEventDefinitionTwoAggregations.id, { ignoreForbidden: true }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isFetched).toBeTruthy());
+
+    expect(ignoreUnauthorized).toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(UserNotification.error).not.toHaveBeenCalled();
+    expect(result.current.data.eventDefinition).toBeNull();
   });
 });

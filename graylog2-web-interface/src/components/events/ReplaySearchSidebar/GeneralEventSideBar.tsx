@@ -23,6 +23,7 @@ import type { EventReplaySideBarDetailsProps } from 'views/types';
 import useEventsAdditionalData from 'components/events/ReplaySearchSidebar/hooks/useEventsAdditionalData';
 import useEventById from 'hooks/useEventById';
 import { Spinner } from 'components/common';
+import { Alert } from 'components/bootstrap';
 import ExpandableSection from 'components/events/ReplaySearchSidebar/ExpandableSection';
 import EventDefinitionInfoList from 'components/event-definitions/replay-search/EventDefinitionInfoList';
 import ReplaySearchContext from 'components/event-definitions/replay-search/ReplaySearchContext';
@@ -59,7 +60,7 @@ const attributesRenderers = {
 const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetailsProps) => {
   const { data: eventData, isLoading: isLoadingEvent } = useEventById(alertId);
   const resolvedDefinitionId = definitionId ?? eventData?.event_definition_id;
-  const { meta, isLoadingEventDefinition } = useEventsAdditionalData({
+  const { meta, canReadEventDefinition, isLoadingEventDefinition } = useEventsAdditionalData({
     eventData,
     definitionId: resolvedDefinitionId,
   });
@@ -75,6 +76,11 @@ const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetail
 
   if ((alertId && isLoadingEvent) || isLoadingEventDefinition) return <Spinner />;
 
+  // useEventById notifies the user about the error.
+  if (alertId && !eventData) {
+    return <Alert bsStyle="danger">The event or alert could not be loaded.</Alert>;
+  }
+
   return (
     <div>
       {alertId && (
@@ -87,7 +93,7 @@ const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetail
           />
         </ExpandableSection>
       )}
-      {resolvedDefinitionId && (
+      {canReadEventDefinition && (
         <ReplaySearchContext.Provider value={replaySearchContext}>
           <ExpandableSection title="Event Definition Details">
             <EventDefinitionInfoList />
