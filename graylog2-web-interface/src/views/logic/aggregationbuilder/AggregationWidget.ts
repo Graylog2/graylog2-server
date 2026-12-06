@@ -38,6 +38,7 @@ type AggregationWidgetJson = {
   filters?: FiltersType;
   description?: string;
   context?: string;
+  empty_state?: string;
 };
 export default class AggregationWidget extends Widget {
   constructor(
@@ -51,6 +52,7 @@ export default class AggregationWidget extends Widget {
     filters?: FiltersType,
     description?: string,
     context?: string,
+    emptyState?: string,
   ) {
     super(
       id,
@@ -64,6 +66,7 @@ export default class AggregationWidget extends Widget {
       filters,
       description,
       context,
+      emptyState,
     );
   }
 
@@ -72,7 +75,19 @@ export default class AggregationWidget extends Widget {
   static defaultTitle = 'Untitled Aggregation';
 
   static fromJSON(value: AggregationWidgetJson) {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } = value;
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = value;
 
     return new AggregationWidget(
       id,
@@ -85,16 +100,40 @@ export default class AggregationWidget extends Widget {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 
   toBuilder() {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } =
-      this._value;
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return new Builder(
-      Map({ id, config, filter, timerange, query, streams, stream_categories, filters, description, context }),
+      Map({
+        id,
+        config,
+        filter,
+        timerange,
+        query,
+        streams,
+        stream_categories,
+        filters,
+        description,
+        context,
+        empty_state,
+      }),
     );
   }
 
@@ -105,7 +144,7 @@ export default class AggregationWidget extends Widget {
 
   equals(other: any) {
     if (other instanceof AggregationWidget) {
-      return [...widgetAttributesForComparison, 'description', 'context'].every((key) =>
+      return [...widgetAttributesForComparison, 'description', 'context', 'emptyState'].every((key) =>
         isDeepEqual(this[key], other[key]),
       );
     }
@@ -124,8 +163,19 @@ export default class AggregationWidget extends Widget {
 
 class Builder extends Widget.Builder {
   build() {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } =
-      this.value.toObject();
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = this.value.toObject();
 
     return new AggregationWidget(
       id,
@@ -138,6 +188,7 @@ class Builder extends Widget.Builder {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 }
