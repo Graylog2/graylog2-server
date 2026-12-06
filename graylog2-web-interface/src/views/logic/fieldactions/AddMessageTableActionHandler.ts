@@ -17,16 +17,22 @@
 import { DEFAULT_MESSAGE_FIELDS } from 'views/Constants';
 import type { ViewsDispatch } from 'views/stores/useViewsDispatch';
 import { addWidget } from 'views/logic/slices/widgetActions';
+import defaultWidgetTimerange from 'views/logic/widgets/defaultWidgetTimerange';
+import type { CreatorProps } from 'views/components/sidebar/create/AddWidgetButton';
+import type { GetState } from 'views/types';
+import { selectView } from 'views/logic/slices/viewSelectors';
 
 import MessagesWidget from '../widgets/MessagesWidget';
 import MessagesWidgetConfig from '../widgets/MessagesWidgetConfig';
 
-export const CreateMessagesWidget = () =>
+export const CreateMessagesWidget = ({ view }: CreatorProps) =>
   MessagesWidget.builder()
     .newId()
+    .timerange(defaultWidgetTimerange(view))
     .config(
       MessagesWidgetConfig.builder().fields(DEFAULT_MESSAGE_FIELDS).showMessageRow(true).showSummary(true).build(),
     )
     .build();
 
-export default () => (dispatch: ViewsDispatch) => dispatch(addWidget(CreateMessagesWidget()));
+export default () => (dispatch: ViewsDispatch, getState: GetState) =>
+  dispatch(addWidget(CreateMessagesWidget({ view: selectView(getState()) })));
