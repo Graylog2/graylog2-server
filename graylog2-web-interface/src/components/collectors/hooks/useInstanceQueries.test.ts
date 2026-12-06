@@ -96,7 +96,7 @@ describe('useInstance', () => {
 
   it('maps health to the view', async () => {
     const health = {
-      healthy_changed_at: '2026-07-31T10:00:00.000+0000',
+      healthy_changed_at: '2026-07-31T10:00:00.000Z',
       component_health: { healthy: false, last_error: 'connection refused' },
     };
     asMock(Collectors.getInstance).mockResolvedValue({

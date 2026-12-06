@@ -311,6 +311,20 @@ class FleetTransactionLogServiceTest {
         assertThat(lookup.isPending(instance("uid-A", "fleet-1", 0L))).isFalse();
     }
 
+    // --- countMarkersSince tests ---
+
+    @Test
+    void countMarkersSinceCountsMarkersCreatedAfterTheGivenTime() {
+        service.appendFleetMarker("fleet-1", MarkerType.CONFIG_CHANGED);
+        service.appendFleetMarker("fleet-1", MarkerType.CONFIG_CHANGED);
+        service.appendFleetMarker("fleet-1", MarkerType.CONFIG_CHANGED);
+        backdate(1, Instant.now().minus(Duration.ofDays(2)));
+
+        assertThat(service.countMarkersSince(Instant.now().minus(Duration.ofDays(1)))).isEqualTo(2);
+        assertThat(service.countMarkersSince(Instant.now().minus(Duration.ofDays(3)))).isEqualTo(3);
+        assertThat(service.countMarkersSince(Instant.now().plus(Duration.ofMinutes(1)))).isZero();
+    }
+
     // --- purgeMarkers / highestPurgedSeq tests ---
 
     @Test

@@ -17,12 +17,8 @@
 package org.graylog2.configuration.managed;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import jakarta.annotation.Nullable;
 import org.graylog2.database.MongoEntity;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 import org.mongojack.Id;
 import org.mongojack.ObjectId;
 
@@ -50,16 +46,10 @@ public record ManagedConfigurationEntry(
         @JsonProperty(FIELD_NAME) String name,
         @JsonProperty(FIELD_NODE_VALUE) @Nullable String nodeValue,
         @JsonProperty(FIELD_NODE_SOURCE) @Nullable ConfigurationSource nodeSource,
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_NODE_UPDATED_AT) @Nullable Instant nodeUpdatedAt,
         @JsonProperty(FIELD_VALUE) @Nullable String value,
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_UPDATED_AT) @Nullable Instant updatedAt,
         @JsonProperty(FIELD_UPDATED_BY) @Nullable String updatedBy,
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_CHANGED_AT) @Nullable Instant changedAt
 ) implements MongoEntity {
     public static final String FIELD_NODE_ID = "node_id";
