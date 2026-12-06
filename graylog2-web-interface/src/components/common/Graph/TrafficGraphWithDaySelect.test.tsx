@@ -78,10 +78,10 @@ describe('TrafficGraphWithDaySelect', () => {
       expect(mockSetGraphDays).toHaveBeenCalledWith(365);
     });
 
+    expect(useSendTelemetry).toHaveBeenCalledWith('outgoing-traffic');
     expect(mockSendTelemetry).toHaveBeenCalledWith(
       TELEMETRY_EVENT_TYPE.TRAFFIC_GRAPH_DAYS_CHANGED,
       expect.objectContaining({
-        app_section: 'outgoing-traffic',
         event_details: { value: 365 },
       }),
     );
@@ -97,9 +97,10 @@ describe('TrafficGraphWithDaySelect', () => {
     const daysSelect = getByLabelText('Days');
     await userEvent.selectOptions(daysSelect, '90');
 
+    expect(useSendTelemetry).toHaveBeenCalledWith('incoming-traffic');
     expect(mockSendTelemetry).toHaveBeenCalledWith(
       TELEMETRY_EVENT_TYPE.TRAFFIC_GRAPH_DAYS_CHANGED,
-      expect.objectContaining({ app_section: 'incoming-traffic' }),
+      expect.objectContaining({ event_details: { value: 90 } }),
     );
 
     jest.clearAllMocks();
@@ -129,5 +130,16 @@ describe('TrafficGraphWithDaySelect', () => {
     const { container } = render(<TrafficGraphWithDaySelect traffic={mockTrafficData} trafficLimit={1073741824} />);
 
     expect(container).toBeInTheDocument();
+  });
+
+  it('handles BigInt traffic values and traffic limit', async () => {
+    render(
+      <TrafficGraphWithDaySelect
+        traffic={{ '2022-09-21T08:00:00.000Z': BigInt('9007199254740993'), '2022-09-21T09:00:00.000Z': 1024 }}
+        trafficLimit={BigInt('9223372036854775807')}
+      />,
+    );
+
+    await screen.findByText(/8,388,608\.0 GiB/);
   });
 });

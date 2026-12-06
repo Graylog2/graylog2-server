@@ -22,6 +22,10 @@ import TagsFilter from 'components/events/TagsFilter';
 
 export const EVENTS_ENTITY_TABLE_ID = 'events';
 
+export const nonInfoPriorities = Object.keys(EventDefinitionPriorityEnum.properties)
+  .reverse()
+  .filter((key) => key !== String(EventDefinitionPriorityEnum.INFO));
+
 export const commonEventAttributes: Array<Attribute> = [
   {
     filter_options: [
@@ -106,7 +110,7 @@ export const detailsAttributes: Array<Attribute> = [
 export const eventsTableSpecificAttributes: Array<Attribute> = [
   {
     id: 'message',
-    title: 'Description',
+    title: 'Message',
     type: 'STRING',
     sortable: false,
     searchable: false,
@@ -140,28 +144,27 @@ export const eventsTableElements = {
     defaultPageSize: 20,
     defaultSort: { attributeId: 'timestamp', direction: 'desc' } as Sort,
     defaultDisplayedAttributes: [
+      'timestamp',
+      'alert',
       'priority',
       'message',
-      'key',
-      'alert',
       'event_definition_id',
+      'key',
       'event_definition_type',
-      'tags',
-      'timestamp',
     ],
     defaultColumnOrder: [
-      'message',
-      'id',
-      'priority',
-      'key',
-      'alert',
-      'event_definition_id',
-      'event_definition_type',
-      'tags',
       'timestamp',
-      'fields',
+      'alert',
+      'priority',
+      'message',
+      'event_definition_id',
+      'key',
+      'event_definition_type',
       'group_by_fields',
       'remediation_steps',
+      'id',
+      'tags',
+      'fields',
       'timerange_start',
     ],
   },

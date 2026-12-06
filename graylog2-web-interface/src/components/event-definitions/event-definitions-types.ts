@@ -17,6 +17,7 @@
 import type { SyntheticEvent } from 'react';
 
 import type { StepsType } from 'components/common/Wizard';
+import type { EntitySharePayload } from 'actions/permissions/EntityShareActions';
 import type { ParameterJson } from 'views/logic/parameters/Parameter';
 import { SYSTEM_EVENT_DEFINITION_TYPE } from 'components/event-definitions/constants';
 
@@ -24,6 +25,7 @@ type Provider = {
   type: string;
   template: string;
   require_values: boolean;
+  exclude_empty_fields: boolean;
   table_name: string;
   key_field: string;
 };
@@ -115,6 +117,7 @@ export type EventDefinition = {
   scheduler: Scheduler;
   event_summary_template: string;
   tactics_techniques?: string[];
+  share_request?: EntitySharePayload;
 };
 
 export type EventDefinitionFormControlsProps = {
@@ -131,6 +134,9 @@ export type EventDefinitionFormControlsProps = {
 
 export const isSystemEventDefinition = (eventDefinition: EventDefinition) =>
   eventDefinition?.config?.type === SYSTEM_EVENT_DEFINITION_TYPE;
+
+export const isIlluminateEventDefinition = (eventDefinition: EventDefinition) =>
+  eventDefinition?._scope === 'ILLUMINATE';
 
 export const isAggregationEventDefinition = (eventDefinition: EventDefinition) =>
   eventDefinition?.config?.type === 'aggregation-v1';

@@ -47,6 +47,7 @@ import org.graylog2.rest.resources.entities.preferences.EntityListPreferencesRes
 import org.graylog2.rest.resources.entities.preferences.metrics.EntityListMetricProvider;
 import org.graylog2.rest.resources.messages.MessageResource;
 import org.graylog2.rest.resources.mongodb.MongodbClusterResource;
+import org.graylog2.rest.resources.opensearch.OpensearchClusterResource;
 import org.graylog2.rest.resources.roles.RolesResource;
 import org.graylog2.rest.resources.search.AbsoluteSearchResource;
 import org.graylog2.rest.resources.search.DecoratorResource;
@@ -66,6 +67,7 @@ import org.graylog2.rest.resources.system.ClusterStatsResource;
 import org.graylog2.rest.resources.system.ConfigurationResource;
 import org.graylog2.rest.resources.system.DeflectorResource;
 import org.graylog2.rest.resources.system.GettingStartedResource;
+import org.graylog2.rest.resources.system.ManagedConfigurationResource;
 import org.graylog2.rest.resources.system.GrokResource;
 import org.graylog2.rest.resources.system.IndexRangesResource;
 import org.graylog2.rest.resources.system.JournalResource;
@@ -90,6 +92,7 @@ import org.graylog2.rest.resources.system.debug.bundle.SupportBundleResource;
 import org.graylog2.rest.resources.system.indexer.FailuresResource;
 import org.graylog2.rest.resources.system.indexer.IndexFieldTypeProfileResource;
 import org.graylog2.rest.resources.system.indexer.IndexSetDefaultsResource;
+import org.graylog2.rest.resources.system.indexer.IndexSetMetricsResource;
 import org.graylog2.rest.resources.system.indexer.IndexSetTemplateResource;
 import org.graylog2.rest.resources.system.indexer.IndexSetsMappingResource;
 import org.graylog2.rest.resources.system.indexer.IndexSetsResource;
@@ -151,6 +154,7 @@ public class RestResourcesModule extends Graylog2Module {
         addSystemRestResource(ClusterResource.class);
         addSystemRestResource(ClusterStatsResource.class);
         addSystemRestResource(ConfigurationResource.class);
+        addSystemRestResource(ManagedConfigurationResource.class);
         addSystemRestResource(DebugEventsResource.class);
         addSystemRestResource(SupportBundleResource.class);
         addSystemRestResource(SupportBundleClusterResource.class);
@@ -175,6 +179,7 @@ public class RestResourcesModule extends Graylog2Module {
         addSystemRestResource(CertificateRenewalResource.class);
         addSystemRestResource(DatanodeResource.class);
         addSystemRestResource(MongodbClusterResource.class);
+        addSystemRestResource(OpensearchClusterResource.class);
         addSystemRestResource(DataNodeApiProxyResource.class);
         addSystemRestResource(DataNodeRestApiProxyResource.class);
         addSystemRestResource(DataNodeManagementResource.class);
@@ -228,6 +233,7 @@ public class RestResourcesModule extends Graylog2Module {
         addSystemRestResource(IndexFieldTypeProfileResource.class);
         addSystemRestResource(IndexSetTemplateResource.class);
         addSystemRestResource(IndexSetsResource.class);
+        addSystemRestResource(IndexSetMetricsResource.class);
         addSystemRestResource(IndexSetsMappingResource.class);
         addSystemRestResource(IndexSetDefaultsResource.class);
         addSystemRestResource(IndexTemplatesResource.class);

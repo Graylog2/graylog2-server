@@ -31,20 +31,22 @@ const StyledButton = styled(Button)<{ $dirty: boolean }>(
     position: relative;
     min-width: ${SEARCH_BUTTON_WIDTH}px;
 
-    ${$dirty
-      ? css`
-          &::after {
-            position: absolute;
-            content: '';
-            height: 16px;
-            width: 16px;
-            top: -5px;
-            right: -6px;
-            border-radius: 50%;
-            background-color: ${theme.colors.variant.warning};
-          }
-        `
-      : ''}
+    ${
+      $dirty
+        ? css`
+            &::after {
+              position: absolute;
+              content: '';
+              height: 16px;
+              width: 16px;
+              top: -5px;
+              right: -6px;
+              border-radius: 50%;
+              background-color: ${theme.colors.variant.warning};
+            }
+          `
+        : ''
+    }
   `,
 );
 
@@ -79,12 +81,11 @@ const SearchButton = ({
   displaySpinner = false,
   onClick = undefined,
 }: Props) => {
-  const sendTelemetry = useSendTelemetry();
+  const sendTelemetry = useSendTelemetry('search-bar');
   const title = dirty ? 'Perform search (changes were made after last search execution)' : 'Perform Search';
 
   const triggerTelemetry = () => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_BUTTON_CLICKED, {
-      app_section: 'search-bar',
       app_action_value: 'search-button',
       event_details: {
         disabled,

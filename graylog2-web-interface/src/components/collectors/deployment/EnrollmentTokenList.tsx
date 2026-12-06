@@ -26,11 +26,18 @@ import Routes from 'routing/Routes';
 import type { ColumnRenderers } from 'components/common/EntityDataTable';
 import type { Sort } from 'stores/PaginationTypes';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
+import { COLUMN_WIDTH } from 'components/common/EntityDataTable/Constants';
 
-import BulkActions from './BulkActions';
+import BulkActions, { useHasBulkActions } from './BulkActions';
 
 import useSendCollectorsTelemetry from '../hooks/useSendCollectorsTelemetry';
-import { fetchPaginatedEnrollmentTokens, enrollmentTokensKeyFn, useCollectorsMutations, useFleets } from '../hooks';
+import {
+  fetchPaginatedEnrollmentTokens,
+  enrollmentTokensKeyFn,
+  useCollectorsMutations,
+  useFleets,
+  useCollectorPermissions,
+} from '../hooks';
 import type { EnrollmentTokenMetadata } from '../types';
 
 const DEFAULT_LAYOUT = {
@@ -76,38 +83,37 @@ const customColumnRenderers = (fleetNames: Record<string, string>): ColumnRender
   attributes: {
     name: {
       renderCell: (name: string) => <span>{name}</span>,
-      width: 0.3,
     },
     fleet_id: {
       renderCell: (_fleetId: string, token: EnrollmentTokenMetadata) => (
         <Link to={Routes.SYSTEM.COLLECTORS.FLEET(token.fleet_id)}>{fleetNames[token.fleet_id] || token.fleet_id}</Link>
       ),
-      width: 0.2,
+      staticWidth: COLUMN_WIDTH.reference,
     },
     created_by: {
       renderCell: (_createdBy: unknown, token: EnrollmentTokenMetadata) => (
         <CreatedByCell username={token.created_by.username} />
       ),
-      width: 0.15,
+      staticWidth: COLUMN_WIDTH.user,
     },
     created_at: {
       renderCell: (_createdAt: string, token: EnrollmentTokenMetadata) => <RelativeTime dateTime={token.created_at} />,
-      width: 0.15,
+      staticWidth: COLUMN_WIDTH.relativeTime,
     },
     expires_at: {
       renderCell: (_expiresAt: string | null, token: EnrollmentTokenMetadata) => (
         <ExpiresCell expiresAt={token.expires_at} />
       ),
-      width: 0.15,
+      staticWidth: COLUMN_WIDTH.relativeTime,
     },
     usage_count: {
       renderCell: (usageCount: number) => <span>{usageCount}</span>,
-      staticWidth: 80,
+      staticWidth: 'matchHeader',
     },
     last_used_at: {
       renderCell: (_lastUsedAt: string | null, token: EnrollmentTokenMetadata) =>
         token.last_used_at ? <RelativeTime dateTime={token.last_used_at} /> : <span>Never</span>,
-      width: 0.15,
+      staticWidth: COLUMN_WIDTH.relativeTime,
     },
   },
 });
@@ -115,6 +121,8 @@ const customColumnRenderers = (fleetNames: Record<string, string>): ColumnRender
 const EnrollmentTokenList = () => {
   const { deleteEnrollmentToken } = useCollectorsMutations();
   const { data: fleets } = useFleets();
+  const { canDeleteToken } = useCollectorPermissions();
+  const hasBulkActions = useHasBulkActions();
   const sendTelemetry = useSendCollectorsTelemetry();
   const [deletingToken, setDeletingToken] = useState<EnrollmentTokenMetadata | null>(null);
 
@@ -139,12 +147,21 @@ const EnrollmentTokenList = () => {
   }, [deletingToken, deleteEnrollmentToken, sendTelemetry]);
 
   const entityActions = useCallback(
-    (token: EnrollmentTokenMetadata) => (
-      <MoreActions>
-        <DeleteMenuItem onSelect={() => setDeletingToken(token)} />
-      </MoreActions>
-    ),
-    [],
+    (token: EnrollmentTokenMetadata) =>
+      canDeleteToken(token.fleet_id) ? (
+        <MoreActions>
+          <DeleteMenuItem onSelect={() => setDeletingToken(token)} />
+        </MoreActions>
+      ) : null,
+    [canDeleteToken],
+  );
+
+  // Mirrors the server-side filter in EnrollmentTokenResource#bulkDelete, which silently drops
+  // tokens the user may not delete. Marking those rows unselectable stops us offering a bulk
+  // delete that would partially no-op.
+  const isTokenSelectable = useCallback(
+    (token: EnrollmentTokenMetadata) => canDeleteToken(token.fleet_id),
+    [canDeleteToken],
   );
 
   const renderers = useMemo(() => customColumnRenderers(fleetNames), [fleetNames]);
@@ -159,7 +176,7 @@ const EnrollmentTokenList = () => {
         entityAttributesAreCamelCase={false}
         columnRenderers={renderers}
         entityActions={entityActions}
-        bulkSelection={{ actions: <BulkActions /> }}
+        bulkSelection={hasBulkActions ? { actions: <BulkActions />, isEntitySelectable: isTokenSelectable } : undefined}
       />
       {deletingToken && (
         <ConfirmDialog

@@ -28,10 +28,12 @@ import jakarta.inject.Singleton;
 import org.graylog.collectors.cloud.CloudCollectorIngestService;
 import org.graylog.collectors.config.receiver.FilelogReceiverConfig;
 import org.graylog.collectors.config.receiver.JournaldReceiverConfig;
+import org.graylog.collectors.config.receiver.MacOSUnifiedLoggingReceiverConfig;
 import org.graylog.collectors.config.receiver.WindowsEventLogReceiverConfig;
 import org.graylog.collectors.db.FileSourceConfig;
 import org.graylog.collectors.db.FleetDTO;
 import org.graylog.collectors.db.JournaldSourceConfig;
+import org.graylog.collectors.db.MacOSUnifiedLoggingSourceConfig;
 import org.graylog.collectors.db.WindowsEventLogSourceConfig;
 import org.graylog.collectors.indexer.CollectorLogsIndexTemplateProvider;
 import org.graylog.collectors.input.CollectorIngestCodec;
@@ -43,9 +45,12 @@ import org.graylog.collectors.input.processor.CollectorLogRecordProcessor;
 import org.graylog.collectors.input.processor.FilelogRecordProcessor;
 import org.graylog.collectors.input.processor.JournaldRecordProcessor;
 import org.graylog.collectors.input.processor.LogRecordProcessor;
+import org.graylog.collectors.input.processor.MacOSUnifiedLoggingRecordProcessor;
 import org.graylog.collectors.input.processor.WindowsEventLogRecordProcessor;
 import org.graylog.collectors.input.transport.CollectorIngestHttpHandler;
 import org.graylog.collectors.input.transport.CollectorIngestHttpTransport;
+import org.graylog.collectors.migrations.V20260828120000_RenameCollectorStreamRuleField;
+import org.graylog.collectors.migrations.V20260902150000_RotateCollectorLogsIndexSet;
 import org.graylog.collectors.opamp.OpAmpModule;
 import org.graylog.collectors.periodical.CollectorCaRenewalPeriodical;
 import org.graylog.collectors.periodical.CollectorRetentionPeriodical;
@@ -71,24 +76,17 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 
 public class CollectorsModule extends PluginModule {
     private static final String OTLP_DUMP_FLAG = "collector_otlp_traffic_dump";
-    public static final String COLLECTORS_FLAG = "collectors";
 
-    private final boolean collectorsEnabled;
     private final boolean otlpDumpEnabled;
     private final boolean isCloud;
 
     public CollectorsModule(FeatureFlags featureFlags, Configuration configuration) {
-        this.collectorsEnabled = featureFlags.isOn(COLLECTORS_FLAG);
         this.otlpDumpEnabled = featureFlags.isOn(OTLP_DUMP_FLAG);
         this.isCloud = configuration.isCloud();
     }
 
     @Override
     protected void configure() {
-        if (!collectorsEnabled) {
-            return;
-        }
-
         install(new OpAmpModule());
 
         // Fleet transaction log
@@ -105,6 +103,8 @@ public class CollectorsModule extends PluginModule {
         addCodec(CollectorIngestCodec.NAME, CollectorIngestCodec.class);
         install(new FactoryModuleBuilder().build(CollectorIngestHttpHandler.Factory.class));
         addInitializer(CertBindingResolver.class);
+        addMigration(V20260828120000_RenameCollectorStreamRuleField.class);
+        addMigration(V20260902150000_RotateCollectorLogsIndexSet.class);
 
         if (isCloud) {
             serviceBinder().addBinding().to(CloudCollectorIngestService.class).in(Scopes.SINGLETON);
@@ -115,6 +115,7 @@ public class CollectorsModule extends PluginModule {
         logRecordProcessorBinder.addBinding(FilelogReceiverConfig.RECEIVER_TYPE).to(FilelogRecordProcessor.class);
         logRecordProcessorBinder.addBinding(JournaldReceiverConfig.RECEIVER_TYPE).to(JournaldRecordProcessor.class);
         logRecordProcessorBinder.addBinding(WindowsEventLogReceiverConfig.RECEIVER_TYPE).to(WindowsEventLogRecordProcessor.class);
+        logRecordProcessorBinder.addBinding(MacOSUnifiedLoggingReceiverConfig.RECEIVER_TYPE).to(MacOSUnifiedLoggingRecordProcessor.class);
         logRecordProcessorBinder.addBinding(CollectorLogRecordProcessor.RECEIVER_TYPE).to(CollectorLogRecordProcessor.class);
 
         if (otlpDumpEnabled) {
@@ -161,6 +162,7 @@ public class CollectorsModule extends PluginModule {
         registerJacksonSubtype(FileSourceConfig.class);
         registerJacksonSubtype(JournaldSourceConfig.class);
         registerJacksonSubtype(WindowsEventLogSourceConfig.class);
+        registerJacksonSubtype(MacOSUnifiedLoggingSourceConfig.class);
 
         final var indexTemplateProviderBinder = MapBinder.newMapBinder(binder(), String.class,
                 IndexTemplateProvider.class);

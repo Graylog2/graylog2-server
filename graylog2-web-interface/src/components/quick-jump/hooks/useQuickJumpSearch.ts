@@ -21,9 +21,11 @@ import { QuickJump } from '@graylog/server-api';
 
 import { defaultOnError } from 'util/conditional/onError';
 import { useGetEntityRoute } from 'routing/hooks/useShowRouteForEntity';
+import usePluginEntities from 'hooks/usePluginEntities';
 import useNavItems from 'components/quick-jump/hooks/useNavItems';
 import { PAGE_WEIGHT, BASE_SCORE } from 'components/quick-jump/Constants';
 import type { SearchResultItem } from 'components/quick-jump/Types';
+import type { StubResponse } from 'util/UtilityTypes';
 
 const compareSearchItems = (result1: SearchResultItem, result2: SearchResultItem) => {
   const scoreDifference = result2.score - result1.score;
@@ -62,7 +64,7 @@ const scoreResults = (items: Array<SearchResultItem>, query: string, weight = 1.
     return [{ ...item, score: score * weight }];
   });
 
-type ItemResultType = Awaited<ReturnType<typeof QuickJump.search>>['results'][number];
+type ItemResultType = StubResponse<typeof QuickJump.search>['results'][number];
 
 const useEntityResultMapper = () => {
   const getEntityRoute = useGetEntityRoute();
@@ -77,9 +79,29 @@ const useEntityResultMapper = () => {
   );
 };
 
+// Offers to do something with the typed text, after everything that matches it.
+const useQueryActionItems = (searchQuery: string): Array<SearchResultItem> => {
+  // Every action's hook runs, whether it is shown or not, so their order stays the same.
+  const queryActions = usePluginEntities('quickJump.queryActions')
+    .map((action) => ({ ...action, availability: action.useAvailability?.() ?? { status: 'available' as const } }))
+    .filter(({ availability }) => availability.status !== 'hidden');
+  const query = searchQuery.trim();
+
+  return query === ''
+    ? []
+    : queryActions.map(({ key, item, availability }) => {
+        const result = item(query);
+
+        return availability.status === 'disabled'
+          ? { key, ...result, disabledReason: availability.reason }
+          : { key, ...result };
+      });
+};
+
 const useQuickJumpSearch = (searchQuery: string) => {
   const mapEntityResult = useEntityResultMapper();
   const navItems = useNavItems();
+  const queryActionItems = useQueryActionItems(searchQuery);
 
   const { data: searchResultItems, isLoading } = useQuery({
     queryKey: ['quick-jump', searchQuery],
@@ -102,7 +124,7 @@ const useQuickJumpSearch = (searchQuery: string) => {
   });
 
   return {
-    searchResults: searchResultItems ?? [],
+    searchResults: [...(searchResultItems ?? []), ...queryActionItems],
     isLoading,
   };
 };

@@ -74,12 +74,12 @@ describe('AreaVisualization', () => {
     expect(GenericPlot).toHaveBeenCalledWith(
       expect.objectContaining({
         layout: expect.objectContaining({
-          xaxis: {
+          xaxis: expect.objectContaining({
             range: ['2019-11-28T16:21:00.486+01:00', '2019-11-28T16:25:57.000+01:00'],
             type: 'date',
             fixedrange: false,
             title: expect.objectContaining({ text: undefined, standoff: 10 }),
-          },
+          }),
           legend: { y: -0.14 },
         }),
         chartData: [
@@ -95,7 +95,7 @@ describe('AreaVisualization', () => {
             ],
             y: [24558.239393939395, 3660.5666666666666, 49989.69, 2475.225, 10034.822222222223],
             fill: 'tozeroy',
-            line: { shape: 'linear' },
+            line: { shape: 'linear', smoothing: 0.5, width: 1 },
             originalName: 'avg(nf_bytes)',
             fullPath: 'avg(nf_bytes)',
             yaxis: 'y',
@@ -112,7 +112,7 @@ describe('AreaVisualization', () => {
             ],
             y: [14967, 1239, 20776, 1285, 4377],
             fill: 'tozeroy',
-            line: { shape: 'linear' },
+            line: { shape: 'linear', smoothing: 0.5, width: 1 },
             originalName: 'sum(nf_pkts)',
             fullPath: 'sum(nf_pkts)',
             yaxis: 'y',

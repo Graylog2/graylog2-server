@@ -60,10 +60,10 @@ import java.util.regex.Pattern;
 import static com.google.common.collect.Sets.symmetricDifference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_FLEET_ID;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_INSTANCE_UID;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_RECEIVER_TYPE;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_SOURCE_ID;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_FLEET_ID;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_ID;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_RECEIVER_TYPE;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_SOURCE_ID;
 import static org.graylog.schema.GraylogSchemaFields.FIELD_ILLUMINATE_EVENT_CATEGORY;
 import static org.graylog2.plugin.streams.Stream.DEFAULT_STREAM_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -278,6 +278,49 @@ public class MessageTest {
 
         // getIndexSets is a copy and doesn't change after mutations
         assertThat(indexSets).containsOnly(indexSet1);
+    }
+
+    @Test
+    public void removeStreamMatchesStreamInstanceWithSameId() {
+        final IndexSet indexSet = mock(IndexSet.class);
+        final IndexSet otherIndexSet = mock(IndexSet.class);
+        final Stream routedStream = mockStream("stream-1", indexSet);
+        final Stream cachedStream = mock(Stream.class);
+        when(cachedStream.getId()).thenReturn("stream-1");
+        final Stream otherStream = mockStream("stream-2", otherIndexSet);
+
+        message.addStreams(List.of(routedStream, otherStream));
+        final long sizeWithStreams = message.getSize();
+
+        assertThat(message.removeStream(cachedStream)).isTrue();
+        assertThat(message.getStreams()).containsOnly(otherStream);
+        assertThat(message.getIndexSets()).containsOnly(otherIndexSet);
+        assertThat(message.getSize()).isEqualTo(sizeWithStreams - 8);
+        assertThat(message.removeStream(cachedStream)).isFalse();
+    }
+
+    @Test
+    public void addStreamReplacesStreamInstanceWithSameId() {
+        final IndexSet staleIndexSet = mock(IndexSet.class);
+        final IndexSet freshIndexSet = mock(IndexSet.class);
+        final Stream routedStream = mockStream("stream-1", staleIndexSet);
+        final Stream cachedStream = mockStream("stream-1", freshIndexSet);
+
+        message.addStream(routedStream);
+        final long sizeWithStream = message.getSize();
+
+        message.addStream(cachedStream);
+
+        assertThat(message.getStreams()).containsExactly(cachedStream);
+        assertThat(message.getIndexSets()).containsExactly(freshIndexSet);
+        assertThat(message.getSize()).isEqualTo(sizeWithStream);
+    }
+
+    private static Stream mockStream(String id, IndexSet indexSet) {
+        final Stream stream = mock(Stream.class);
+        when(stream.getId()).thenReturn(id);
+        when(stream.getIndexSet()).thenReturn(indexSet);
+        return stream;
     }
 
     @Test
@@ -557,10 +600,10 @@ public class MessageTest {
         assertThat(message.getSize()).isEqualTo(45);
 
         // None of the collector metadata fields should contribute to the overall message size.
-        message.addField(FIELD_COLLECTOR_RECEIVER_TYPE, "filelog");
-        message.addField(FIELD_COLLECTOR_INSTANCE_UID, "uid-42");
-        message.addField(FIELD_COLLECTOR_SOURCE_ID, "source-abc");
-        message.addField(FIELD_COLLECTOR_FLEET_ID, "fleet-xyz");
+        message.addField(FIELD_AGENT_RECEIVER_TYPE, "filelog");
+        message.addField(FIELD_AGENT_ID, "uid-42");
+        message.addField(FIELD_AGENT_SOURCE_ID, "source-abc");
+        message.addField(FIELD_AGENT_FLEET_ID, "fleet-xyz");
         assertThat(message.getSize()).isEqualTo(45);
 
         // A non-excluded field should still increase the size.
@@ -938,5 +981,31 @@ public class MessageTest {
         assertThat(msg).isNotEmpty();
         assertThat(msg.getMessage()).isNull();
         assertThat(msg.toString()).isNotEmpty();
+    }
+
+    @Test
+    public void isInternalField() {
+        assertThat(Message.isInternalField(Message.FIELD_ID)).isTrue();
+        assertThat(Message.isInternalField(Message.FIELD_GL2_SOURCE_INPUT)).isTrue();
+        assertThat(Message.isInternalField(Message.FIELD_GL2_MESSAGE_ID)).isTrue();
+        assertThat(Message.isInternalField("gl2_custom_plugin_field")).isTrue();
+
+        assertThat(Message.isInternalField(Message.FIELD_MESSAGE)).isFalse();
+        assertThat(Message.isInternalField(Message.FIELD_SOURCE)).isFalse();
+        assertThat(Message.isInternalField(Message.FIELD_TIMESTAMP)).isFalse();
+        assertThat(Message.isInternalField(Message.FIELD_INDEX)).isFalse();
+        assertThat(Message.isInternalField("my_gl2_field")).isFalse();
+    }
+
+    @Test
+    public void isReservedNonSettableField() {
+        assertThat(Message.isReservedNonSettableField(Message.FIELD_ID)).isTrue();
+        assertThat(Message.isReservedNonSettableField(Message.FIELD_INDEX)).isTrue();
+        assertThat(Message.isReservedNonSettableField("_source")).isTrue();
+
+        assertThat(Message.isReservedNonSettableField(Message.FIELD_MESSAGE)).isFalse();
+        assertThat(Message.isReservedNonSettableField(Message.FIELD_TIMESTAMP)).isFalse();
+        assertThat(Message.isReservedNonSettableField(Message.FIELD_GL2_SOURCE_INPUT)).isFalse();
+        assertThat(Message.isReservedNonSettableField("custom_field")).isFalse();
     }
 }

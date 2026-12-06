@@ -26,6 +26,7 @@ import com.google.common.collect.Sets;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.graylog.failure.FailureSubmissionService;
+import org.graylog2.indexer.IncompleteBulkResponseException;
 import org.graylog2.indexer.InvalidWriteTargetException;
 import org.graylog2.indexer.MasterNotDiscoveredException;
 import org.graylog2.indexer.results.ResultMessage;
@@ -67,7 +68,8 @@ public class Messages {
         return RetryerBuilder.<IndexingResults>newBuilder()
                 .retryIfException(t -> ExceptionUtils.hasCauseOf(t, IOException.class)
                         || t instanceof InvalidWriteTargetException
-                        || t instanceof MasterNotDiscoveredException)
+                        || t instanceof MasterNotDiscoveredException
+                        || t instanceof IncompleteBulkResponseException)
                 .withWaitStrategy(WaitStrategies.exponentialWait(MAX_WAIT_TIME.getQuantity(), MAX_WAIT_TIME.getUnit()))
                 .withRetryListener(new RetryListener() {
                     @Override
@@ -140,7 +142,11 @@ public class Messages {
 
         final IndexingResults finalResults = retryBlockResults.mergeWith(indexingResults.successes(), List.of());
 
-        recordTimestamp(finalResults.successes());
+        // The processing status tracks how far received messages have been indexed. System traffic such as events
+        // never passes through the journal, so recording it would make a backlogged or idle node look up to date.
+        if (!isSystemTraffic) {
+            recordTimestamp(finalResults.successes());
+        }
         accountTotalMessageSizes(finalResults.successes(), isSystemTraffic);
 
         if (!finalResults.errors().isEmpty()) {

@@ -19,6 +19,8 @@ package org.graylog.datanode.opensearch.configuration.beans.impl;
 import com.github.joschi.jadconfig.RepositoryException;
 import com.github.joschi.jadconfig.ValidationException;
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.InstanceOfAssertFactories;
+import org.assertj.core.api.ListAssert;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.OpensearchDistribution;
 import org.graylog.datanode.configuration.DatanodeConfiguration;
@@ -34,7 +36,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -78,11 +79,7 @@ class OpensearchClusterConfigurationBeanTest {
         final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
 
         // initial cluster manager nodes should only contain nodes that publish cluster_manager role, ignore all other nodes
-        final String initialManagerNodes = configurationPart.properties().get("cluster.initial_cluster_manager_nodes");
-        Assertions.assertThat(initialManagerNodes).isNotEmpty();
-        final List<String> managerNodes = Arrays.asList(initialManagerNodes.split(","));
-
-        Assertions.assertThat(managerNodes)
+        managerNodes(configurationPart)
                 .containsOnly("my_manager_node", "my_other_manager_node", "this_node_can_be_manager");
     }
 
@@ -94,12 +91,51 @@ class OpensearchClusterConfigurationBeanTest {
         final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
 
         // initial cluster manager nodes should only contain nodes that publish cluster_manager role, ignore all other nodes
-        final String initialManagerNodes = configurationPart.properties().get("cluster.initial_cluster_manager_nodes");
-        Assertions.assertThat(initialManagerNodes).isNotEmpty();
-        final List<String> managerNodes = Arrays.asList(initialManagerNodes.split(","));
-
-        Assertions.assertThat(managerNodes)
+        managerNodes(configurationPart)
                 .containsOnly("my_manager_node", "my_other_manager_node");
+    }
+
+    @Test
+    void testManagerNodesUseNodeNames(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        testNodeService.registerServer(DataNodeDto.builder()
+                .setId(Tools.generateServerId())
+                .setTransportAddress("https://named_manager_host:9200")
+                .setHostname("named_manager_host")
+                .setOpensearchNodeName("named_manager_node")
+                .setDataNodeStatus(DataNodeStatus.AVAILABLE)
+                .setOpensearchRoles(List.of(OpensearchNodeRole.CLUSTER_MANAGER))
+                .build());
+
+        final OpensearchClusterConfigurationBean configurationBean = new OpensearchClusterConfigurationBean(DatanodeTestUtils.datanodeConfiguration(
+                Map.of("hostname", "this_node_hostname", "node_name", "this_node_name", "node_roles", OpensearchNodeRole.CLUSTER_MANAGER), tempDir), testNodeService);
+
+        final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
+
+        Assertions.assertThat(configurationPart.properties().get("node.name")).isEqualTo("this_node_name");
+
+        // entries have to match node.name; nodes without a reported node name fall back to their hostname
+        managerNodes(configurationPart)
+                .containsOnly("my_manager_node", "my_other_manager_node", "named_manager_node", "this_node_name");
+    }
+
+    @Test
+    void testPublishHostDefaultsToHostname(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final OpensearchClusterConfigurationBean configurationBean = new OpensearchClusterConfigurationBean(DatanodeTestUtils.datanodeConfiguration(
+                Map.of("hostname", "this_node_hostname"), tempDir), testNodeService);
+
+        final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
+
+        Assertions.assertThat(configurationPart.properties().get("network.publish_host")).isEqualTo("this_node_hostname");
+    }
+
+    @Test
+    void testPublishHostOverride(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final OpensearchClusterConfigurationBean configurationBean = new OpensearchClusterConfigurationBean(DatanodeTestUtils.datanodeConfiguration(
+                Map.of("hostname", "this_node_hostname", "opensearch_network_publish_host", "externally-routable.example.org"), tempDir), testNodeService);
+
+        final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
+
+        Assertions.assertThat(configurationPart.properties().get("network.publish_host")).isEqualTo("externally-routable.example.org");
     }
 
     @Test
@@ -110,11 +146,37 @@ class OpensearchClusterConfigurationBeanTest {
         final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
 
         // initial cluster manager nodes should only contain nodes that publish cluster_manager role, ignore all other nodes
-        final String initialManagerNodes = configurationPart.properties().get("cluster.initial_cluster_manager_nodes");
-        Assertions.assertThat(initialManagerNodes).isNotEmpty();
-        final List<String> managerNodes = Arrays.asList(initialManagerNodes.split(","));
-
-        Assertions.assertThat(managerNodes)
+        managerNodes(configurationPart)
                 .containsOnly("my_manager_node", "my_other_manager_node", "this_node_can_be_manager");
+    }
+
+    @Test
+    void testConfiguredManagerNodes(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final OpensearchClusterConfigurationBean configurationBean = new OpensearchClusterConfigurationBean(DatanodeTestUtils.datanodeConfiguration(
+                Map.of("hostname", "this_node_hostname", "initial_cluster_manager_nodes", "first_node, second_node,,third_node"), tempDir), testNodeService);
+
+        final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
+
+        managerNodes(configurationPart)
+                .containsExactly("first_node", "second_node", "third_node");
+    }
+
+    @Test
+    void testDiscoverySeedHosts(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final OpensearchClusterConfigurationBean configurationBean = new OpensearchClusterConfigurationBean(DatanodeTestUtils.datanodeConfiguration(
+                Map.of("hostname", "this_node_hostname", "opensearch_discovery_seed_hosts", "first_host:9300,second_host:9300"), tempDir), testNodeService);
+
+        final DatanodeConfigurationPart configurationPart = configurationBean.buildConfigurationPart(new OpensearchConfigurationParams(DatanodeTestUtils.mockDatanodeConfiguration(tempDir), tempDir));
+
+        Assertions.assertThat(configurationPart.properties())
+                .extractingByKey("discovery.seed_hosts")
+                .asInstanceOf(InstanceOfAssertFactories.list(String.class))
+                .containsExactly("first_host:9300", "second_host:9300");
+    }
+
+    private static ListAssert<String> managerNodes(DatanodeConfigurationPart configurationPart) {
+        return Assertions.assertThat(configurationPart.properties())
+                .extractingByKey("cluster.initial_cluster_manager_nodes")
+                .asInstanceOf(InstanceOfAssertFactories.list(String.class));
     }
 }

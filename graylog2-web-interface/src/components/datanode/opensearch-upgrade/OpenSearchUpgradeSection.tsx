@@ -19,7 +19,9 @@ import styled, { css } from 'styled-components';
 
 import { Alert, Button, ButtonToolbar, Col, Row } from 'components/bootstrap';
 import { Title } from 'components/common';
+import HelpText, { HelpTextHeading, HelpTextList } from 'components/datanode/HelpText';
 import useIncompatibleIndices from 'components/indices/hooks/useIncompatibleIndices';
+import IncompatibleIndicesTable from 'components/indices/incompatible-indices/IncompatibleIndicesTable';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -28,7 +30,6 @@ import StartUpgradeConfirmDialog from './StartUpgradeConfirmDialog';
 import useOpenSearchClusterStats from './hooks/useOpenSearchClusterStats';
 import useOpenSearchRollingRestart, { rollingRestartStartError } from './hooks/useOpenSearchRollingRestart';
 import useOpenSearchUpgradeStatus from './hooks/useOpenSearchUpgradeStatus';
-import IncompatibleIndicesTable from './IncompatibleIndicesTable';
 import OpenSearchUpgradeInfo from './OpenSearchUpgradeInfo';
 import OpenSearchRollingUpgradeNodes from './OpenSearchRollingUpgradeNodes';
 import { isRollingRestartPaused, isRollingRestartTerminalState } from './rollingRestartTypes';
@@ -51,12 +52,63 @@ const DisabledHint = styled.p(
 
 const ActionsRow = styled(Row)(
   ({ theme }) => css`
+    margin-top: ${theme.spacings.lg};
+  `,
+);
+
+const Heading = styled.h4(
+  ({ theme }) => css`
     margin-top: ${theme.spacings.md};
+    margin-bottom: ${theme.spacings.sm};
+  `,
+);
+
+const TableContainer = styled.div(
+  ({ theme }) => css`
+    margin-top: ${theme.spacings.lg};
   `,
 );
 
 const MIN_NODES_FOR_ROLLING_UPGRADE = 3;
-const TELEMETRY_DEFAULTS = { app_pathname: 'datanode', app_section: 'opensearch-upgrade' } as const;
+const TELEMETRY_DEFAULTS = { app_pathname: 'datanode' } as const;
+
+const IncompatibleIndicesInfo = () => (
+  <HelpText>
+    <HelpTextHeading>Before upgrading</HelpTextHeading>
+    <HelpTextList>
+      <li>
+        OpenSearch 3 cannot read indices created with versions earlier than OpenSearch 2. If these indices remain during
+        the upgrade, their data will become unavailable.
+      </li>
+      <li>Use the table below to reindex system indices and archive or delete data indices before continuing.</li>
+    </HelpTextList>
+  </HelpText>
+);
+
+const UpgradeProcessInfo = ({ isRollingUpgrade }: { isRollingUpgrade: boolean }) => (
+  <Row>
+    <Col xs={12}>
+      <HelpText>
+        <HelpTextHeading>Upgrade process</HelpTextHeading>
+        <HelpTextList>
+          <li>Each Data Node automatically upgrades its embedded OpenSearch to the target version.</li>
+          {isRollingUpgrade ? (
+            <>
+              <li>Data Nodes restart one at a time to minimize the impact.</li>
+              <li>Search functionality may be impaired while Data Nodes restart.</li>
+            </>
+          ) : (
+            <>
+              <li>All Data Nodes must restart for the upgrade to take effect.</li>
+              <li>Search and indexing are unavailable while Data Nodes restart.</li>
+            </>
+          )}
+          <li>Back up MongoDB, Data Node, and Data Lake storage before upgrading to ensure a smooth rollback path.</li>
+        </HelpTextList>
+      </HelpText>
+    </Col>
+  </Row>
+);
 
 const OpenSearchUpgradeSection = () => {
   const {
@@ -81,18 +133,22 @@ const OpenSearchUpgradeSection = () => {
     resumeRollingRestart,
     startRollingRestart,
   } = useOpenSearchRollingRestart();
-  const sendTelemetry = useSendTelemetry();
+  const sendTelemetry = useSendTelemetry('opensearch-upgrade');
   const [forceStartFailedChecks, setForceStartFailedChecks] = useState<Array<string>>([]);
   const [showStartConfirm, setShowStartConfirm] = useState(false);
   const isRollingUpgradePossible = numberOfDataNodes >= MIN_NODES_FOR_ROLLING_UPGRADE;
   const hasIncompatibleIndices = incompatibleIndices.length > 0;
+  const areIncompatibleIndicesResolved =
+    !isLoadingIncompatibleIndices && !isIncompatibleIndicesError && !hasIncompatibleIndices;
   const rollingRestartState = rollingRestart?.data?.sm_state;
   const hasRollingRestartJob = !!rollingRestart?.data;
-  const showIncompatibleIndices = !hasRollingRestartJob;
+  const showIncompatibleIndices = !hasRollingRestartJob && !areIncompatibleIndicesResolved;
   const showStartAction = openSearchStatus === 'outdated';
-  const isStartActionDisabled =
-    isStartingRollingRestart || isLoadingIncompatibleIndices || isIncompatibleIndicesError || hasIncompatibleIndices;
-  const startActionLabel = isRollingUpgradePossible ? 'Start OpenSearch Rolling Upgrade' : 'Restart';
+  const showUpgradeProcess = showStartAction && areIncompatibleIndicesResolved;
+  const isStartActionDisabled = isStartingRollingRestart || !areIncompatibleIndicesResolved;
+  const startActionLabel = isRollingUpgradePossible
+    ? 'Start OpenSearch Rolling Upgrade'
+    : 'Start OpenSearch Upgrade and Restart';
   const startActionLoadingLabel = isRollingUpgradePossible ? 'Starting OpenSearch Rolling Upgrade...' : 'Restarting...';
   const canResumeRollingRestart =
     isRollingRestartPaused(rollingRestart?.data?.sm_state) && !rollingRestart?.data?.abort_requested;
@@ -170,10 +226,16 @@ const OpenSearchUpgradeSection = () => {
       {showIncompatibleIndices && (
         <Row>
           <Col xs={12}>
-            <IncompatibleIndicesTable />
+            <Heading>Incompatible indices</Heading>
+            {hasIncompatibleIndices && <IncompatibleIndicesInfo />}
+            <TableContainer>
+              <IncompatibleIndicesTable />
+            </TableContainer>
           </Col>
         </Row>
       )}
+
+      {showUpgradeProcess && <UpgradeProcessInfo isRollingUpgrade={isRollingUpgradePossible} />}
 
       <ActionsRow>
         <Col xs={12}>

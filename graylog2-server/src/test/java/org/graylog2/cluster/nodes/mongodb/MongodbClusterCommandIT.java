@@ -22,6 +22,7 @@ import com.mongodb.MongoCommandException;
 import com.mongodb.client.MongoDatabase;
 import jakarta.annotation.Nonnull;
 import org.bson.Document;
+import org.graylog.testing.mongodb.MongoDBContainer;
 import org.graylog.testing.mongodb.MongoDBVersion;
 import org.graylog2.database.MongoConnection;
 import org.junit.jupiter.api.AfterAll;
@@ -30,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mongodb.MongoDBContainer;
 
 import java.util.Collections;
 import java.util.Locale;
@@ -51,7 +51,7 @@ class MongodbClusterCommandIT {
     private static final String TEST_DATABASE = "graylog";
 
     @Container
-    static MongoDBContainer mongoContainer = new MongoDBContainer("mongo:" + MongoDBVersion.DEFAULT.version())
+    static MongoDBContainer mongoContainer = MongoDBContainer.create(MongoDBVersion.DEFAULT)
             .withEnv("MONGO_INITDB_ROOT_USERNAME", ADMIN_USER)
             .withEnv("MONGO_INITDB_ROOT_PASSWORD", ADMIN_PASSWORD)
             .withEnv("MONGO_INITDB_DATABASE", TEST_DATABASE)

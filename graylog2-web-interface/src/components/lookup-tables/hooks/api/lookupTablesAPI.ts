@@ -14,28 +14,24 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { ClusterLookupTable, SystemLookup } from '@graylog/server-api';
+
 import { qualifyUrl } from 'util/URLUtils';
 import fetch from 'logic/rest/FetchProvider';
-import PaginationURL from 'util/PaginationURL';
 import deserializeLookupTables from 'components/lookup-tables/lookup-table-list/utils';
 import deserializeCaches from 'components/lookup-tables/cache-list/utils';
 import deserializeDataAdapters from 'components/lookup-tables/adapter-list/utils';
 import type { SearchParams } from 'stores/PaginationTypes';
-import type { LookupPreviewType } from 'components/lookup-tables/types';
 import type { LookupTable, LookupTableAdapter, LookupTableCache } from 'logic/lookup-tables/types';
 
 const _url = (path: string) => qualifyUrl(`/system/lookup/${path}`);
-const _urlClusterWise = (path: string) => qualifyUrl(`/cluster/system/lookup/${path}`);
 
 // Lookup Tables
 
-export const fetchAllLookupTables = async (resolve: boolean = false): Promise<Array<LookupTable>> => {
-  const url = _url(PaginationURL('tables', 1, 0, undefined, { resolve }));
+export const fetchAllLookupTables = async (resolve: boolean = false): Promise<Array<LookupTable>> =>
+  SystemLookup.tables(undefined, 1, 0, undefined, undefined, resolve).then((response: any) => response.lookup_tables);
 
-  return fetch('GET', url).then((response: any) => response.lookup_tables);
-};
-
-export const deleteLookupTable = async (tableId: string) => fetch('DELETE', _url(`tables/${tableId}`));
+export const deleteLookupTable = async (tableId: string) => SystemLookup.removeTable(tableId);
 
 export const fetchErrors = async ({
   lutNames = undefined,
@@ -52,7 +48,7 @@ export const fetchErrors = async ({
   if (cacheNames) request.caches = cacheNames;
   if (adapterNames) request.data_adapters = adapterNames;
 
-  return fetch('POST', _url('errorstates'), request);
+  return SystemLookup.errorStates(request);
 };
 
 export const fetchPaginatedLookupTables = async (searchParams: SearchParams) => {
@@ -60,32 +56,51 @@ export const fetchPaginatedLookupTables = async (searchParams: SearchParams) => 
   const sortField = sort?.attributeId;
   const sortOrder = sort?.direction;
 
-  const url = _url(
-    PaginationURL('tables', page, pageSize, query, { resolve: true, sort: sortField, order: sortOrder }),
-  );
-
-  return fetch('GET', url).then(deserializeLookupTables);
+  return SystemLookup.tables(
+    sortField as Parameters<typeof SystemLookup.tables>[0],
+    page,
+    pageSize,
+    sortOrder,
+    query || undefined,
+    true,
+  ).then(deserializeLookupTables);
 };
 
 export const fetchLookupTable = async (idOrName: string): Promise<{ lookup_tables: Array<LookupTable> }> =>
-  fetch('GET', _url(`tables/${idOrName}?resolve=true`));
+  SystemLookup.get(idOrName, true);
 
 export const createLookupTable = async (payload: LookupTableCache) => fetch('POST', _url('tables'), payload);
 
 export const updateLookupTable = async (payload: LookupTableCache) =>
   fetch('PUT', _url(`tables/${(payload as any).id}`), payload);
 
-export const purgeLookupTableKey = async ({ table, key }: { table: LookupTable; key: string }) =>
-  fetch('POST', _urlClusterWise(`tables/${table.id}/purge?key=${encodeURIComponent(key)}`));
+// The server builds the request body with required fields, so unset ones are sent empty and reported as such.
+export const validateLookupTable = async (table: LookupTable) =>
+  SystemLookup.validateTable({
+    ...table,
+    id: table.id ?? null,
+    _scope: table._scope ?? null,
+    content_pack: table.content_pack ?? null,
+    title: table.title ?? '',
+    description: table.description ?? '',
+    name: table.name ?? '',
+    cache_id: table.cache_id ?? '',
+    data_adapter_id: table.data_adapter_id ?? '',
+    default_single_value: table.default_single_value ?? '',
+    default_single_value_type: table.default_single_value_type ?? 'NULL',
+    default_multi_value: table.default_multi_value ?? '',
+    default_multi_value_type: table.default_multi_value_type ?? 'NULL',
+  });
 
-export const purgeAllLookupTableKey = async (table: LookupTable) =>
-  fetch('POST', _urlClusterWise(`tables/${table.id}/purge`));
+export const purgeLookupTableKey = async ({ table, key }: { table: LookupTable; key: string }) =>
+  ClusterLookupTable.performPurge(table.id, key);
+
+export const purgeAllLookupTableKey = async (table: LookupTable) => ClusterLookupTable.performPurge(table.id);
 
 export const testLookupTableKey = async ({ tableName, key }: { tableName: string; key: string }) =>
-  fetch('GET', _url(`tables/${tableName}/query?key=${encodeURIComponent(key)}`));
+  SystemLookup.performLookup(tableName, key);
 
-export const fetchLookupPreview = async (idOrName: string, size: number): Promise<LookupPreviewType> =>
-  fetch('GET', qualifyUrl(`/system/lookup/tables/preview/${idOrName}?size=${size}`));
+export const fetchLookupPreview = async (idOrName: string, size: number) => SystemLookup.getPreview(idOrName, size);
 
 // Caches
 
@@ -94,15 +109,18 @@ export const fetchPaginatedCaches = async (searchParams: SearchParams) => {
   const sortField = sort?.attributeId;
   const sortOrder = sort?.direction;
 
-  const url = _url(PaginationURL('caches', page, pageSize, query, { sort: sortField, order: sortOrder }));
-
-  return fetch('GET', url).then(deserializeCaches);
+  return SystemLookup.caches(
+    sortField as Parameters<typeof SystemLookup.caches>[0],
+    page,
+    pageSize,
+    sortOrder,
+    query || undefined,
+  ).then(deserializeCaches);
 };
 
-export const fetchCache = async (idOrName: string): Promise<LookupTableCache> =>
-  fetch('GET', _url(`caches/${idOrName}`));
+export const fetchCache = async (idOrName: string): Promise<LookupTableCache> => SystemLookup.getCache(idOrName);
 
-export const fetchCacheTypes = async () => fetch('GET', _url('types/caches'));
+export const fetchCacheTypes = async () => SystemLookup.availableCacheTypes();
 
 export const validateCache = async (cache: LookupTableCache) => fetch('POST', _url('caches/validate'), cache);
 
@@ -111,7 +129,7 @@ export const createCache = async (payload: LookupTableCache) => fetch('POST', _u
 export const updateCache = async (payload: LookupTableCache) =>
   fetch('PUT', _url(`caches/${(payload as any).id}`), payload);
 
-export const deleteCache = async (cacheId: string) => fetch('DELETE', _url(`caches/${cacheId}`));
+export const deleteCache = async (cacheId: string) => SystemLookup.deleteCache(cacheId);
 
 // Data Adapters
 
@@ -120,15 +138,19 @@ export const fetchPaginatedDataAdapters = async (searchParams: SearchParams) => 
   const sortField = sort?.attributeId;
   const sortOrder = sort?.direction;
 
-  const url = _url(PaginationURL('adapters', page, pageSize, query, { sort: sortField, order: sortOrder }));
-
-  return fetch('GET', url).then(deserializeDataAdapters);
+  return SystemLookup.adapters(
+    sortField as Parameters<typeof SystemLookup.adapters>[0],
+    page,
+    pageSize,
+    sortOrder,
+    query || undefined,
+  ).then(deserializeDataAdapters);
 };
 
 export const fetchDataAdapter = async (idOrName: string): Promise<LookupTableAdapter> =>
-  fetch('GET', _url(`adapters/${idOrName}`));
+  SystemLookup.getAdapter(idOrName);
 
-export const fetchDataAdapterTypes = async () => fetch('GET', _url('types/adapters'));
+export const fetchDataAdapterTypes = async () => SystemLookup.availableAdapterTypes();
 
 export const createDataAdapter = async (payload: LookupTableCache) => fetch('POST', _url('adapters'), payload);
 
@@ -138,7 +160,7 @@ export const updateDataAdapter = async (payload: LookupTableCache) =>
 export const validateDataAdapter = async (adapter: LookupTableAdapter) =>
   fetch('POST', _url('adapters/validate'), adapter);
 
-export const deleteDataAdapter = async (adapterId: string) => fetch('DELETE', _url(`adapters/${adapterId}`));
+export const deleteDataAdapter = async (adapterId: string) => SystemLookup.deleteAdapter(adapterId);
 
 export const lookupDataAdapter = async (adapterName: string, key: string) =>
-  fetch('GET', _url(`adapters/${adapterName}/query?key=${encodeURIComponent(key)}`));
+  SystemLookup.performAdapterLookup(adapterName, key);

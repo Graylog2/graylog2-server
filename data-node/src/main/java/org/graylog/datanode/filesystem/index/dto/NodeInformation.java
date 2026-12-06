@@ -25,6 +25,7 @@ import javax.annotation.Nullable;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 public record NodeInformation(@JsonIgnore java.nio.file.Path nodePath, List<IndexInformation> indices,
@@ -37,6 +38,15 @@ public record NodeInformation(@JsonIgnore java.nio.file.Path nodePath, List<Inde
         return indices.isEmpty();
     }
 
+    /**
+     * Whether opensearch has ever run on this node directory. Unlike {@link #isEmpty()}, this is also true for nodes
+     * without any indices, e.g. dedicated cluster managers, as long as they left a node state file behind.
+     */
+    @JsonIgnore
+    public boolean isInitialized() {
+        return stateFile != null || !indices.isEmpty();
+    }
+
     @JsonProperty
     public String nodeVersion() {
         return Optional.ofNullable(stateFile).map(sf -> (Integer) sf.document().get("node_version"))
@@ -45,6 +55,11 @@ public record NodeInformation(@JsonIgnore java.nio.file.Path nodePath, List<Inde
     }
 
     private String parseFromIndices() {
-        return indices.stream().map(IndexInformation::indexVersionCreated).distinct().findFirst().orElse(null);
+        // Indices without a state file have no version, Stream#findFirst would throw on those
+        return indices.stream()
+                .map(IndexInformation::indexVersionCreated)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 }

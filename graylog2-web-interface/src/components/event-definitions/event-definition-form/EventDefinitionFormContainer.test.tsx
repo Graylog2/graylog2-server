@@ -16,10 +16,16 @@
  */
 
 import * as React from 'react';
+import * as Immutable from 'immutable';
 import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { defaultUser as mockDefaultUser } from 'defaultMockValues';
 
+import { EventsEntityTypes } from '@graylog/server-api';
+
+import selectEvent from 'helpers/selectEvent';
+import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
+import { createEntityShareState, everyone, viewer } from 'fixtures/entityShareState';
 import useLocation from 'routing/useLocation';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { asMock } from 'helpers/mocking';
@@ -32,7 +38,6 @@ import { SYSTEM_EVENT_DEFINITION_TYPE as mockSYSTEM_EVENT_DEFINITION_TYPE } from
 import type { PermissionsByScopeReturnType } from 'hooks/useScopePermissions';
 import type { GenericEntityType } from 'logic/lookup-tables/types';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
-import fetch from 'logic/rest/FetchProvider';
 
 import EventDefinitionFormContainer from './EventDefinitionFormContainer';
 
@@ -101,6 +106,11 @@ jest.mock('logic/rest/FetchProvider', () => {
 
   return { __esModule: true, default: mockFetch, Builder: MockBuilder };
 });
+
+jest.mock('@graylog/server-api', () => ({
+  ...jest.requireActual('@graylog/server-api'),
+  EventsEntityTypes: { all: jest.fn() },
+}));
 
 const mockEntityTypes = {
   aggregation_functions: [
@@ -176,12 +186,11 @@ jest.mock('stores/configurations/ConfigurationsStore', () => ({
   },
 }));
 
-jest.mock('stores/users/CurrentUserStore', () => ({
+jest.mock('logic/users/CurrentUser', () => ({
   __esModule: true,
-  CurrentUserStore: {
-    listen: () => jest.fn(),
-    getInitialState: () => ({ currentUser: mockDefaultUser.toJSON() }),
-  },
+  default: jest
+    .requireActual('helpers/mocking')
+    .ExternalStoreMock(() => ({ currentUser: mockDefaultUser.toJSON() }), { reload: jest.fn(() => Promise.resolve()) }),
 }));
 
 jest.mock('logic/telemetry/withTelemetry', () => ({
@@ -198,6 +207,11 @@ jest.mock('logic/telemetry/withTelemetry', () => ({
   ),
 }));
 
+jest.mock('domainActions/permissions/EntityShareDomain');
+
+// Rendered once the form is dirty and relies on `useBlocker`, which needs a data router.
+jest.mock('components/common/ConfirmLeaveDialog', () => () => null);
+
 jest.mock('components/event-definitions/hooks/useEventDefinitionConfigFromLocalStorage');
 jest.mock('routing/useLocation');
 jest.mock('logic/telemetry/useSendTelemetry');
@@ -207,7 +221,7 @@ jest.mock('hooks/usePluginEntities');
 
 describe('EventDefinitionFormContainer', () => {
   beforeEach(() => {
-    asMock(fetch).mockResolvedValue(mockEntityTypes);
+    asMock(EventsEntityTypes.all).mockResolvedValue(mockEntityTypes);
 
     asMock(useLocation).mockImplementation(() => ({
       pathname: '/event-definitions',
@@ -357,5 +371,32 @@ describe('EventDefinitionFormContainer', () => {
     await userEvent.click(tab);
 
     expect(screen.getByRole('button', { name: /update event definition/i })).toBeVisible();
+  });
+
+  it('keeps the selected collaborators when navigating away from and back to the Share step', async () => {
+    // Mirrors the server: the prepared state reflects exactly the capabilities that were sent.
+    asMock(EntityShareDomain.prepareCreate).mockImplementation((_type, _title, payload?: any) =>
+      Promise.resolve(
+        createEntityShareState
+          .toBuilder()
+          .selectedGranteeCapabilities(payload?.selected_grantee_capabilities ?? Immutable.Map())
+          .build(),
+      ),
+    );
+
+    render(<EventDefinitionFormContainer action="create" eventDefinition={mockAggregationEventDefinition} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /^share$/i }));
+
+    await selectEvent.chooseOption('Search for users and teams', everyone.title);
+    await selectEvent.chooseOption('Select a capability', viewer.title);
+    await userEvent.click(await screen.findByRole('button', { name: /add collaborator/i }));
+
+    expect(await screen.findByText(everyone.title)).toBeVisible();
+
+    await userEvent.click(await screen.findByRole('button', { name: /^summary$/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /^share$/i }));
+
+    expect(await screen.findByText(everyone.title)).toBeVisible();
   });
 });

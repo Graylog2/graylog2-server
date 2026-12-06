@@ -101,12 +101,12 @@ const OverlayTrigger = (
             ref={setControl}
             role="button"
             aria-label={triggerTitle ?? (typeof title === 'string' ? title : undefined)}
-            title={triggerTitle}
+            title={hover ? undefined : triggerTitle}
             onClick={click ? toggle : undefined}
             onMouseEnter={hover ? open : undefined}
             onMouseLeave={hover ? close : undefined}
             onFocus={focus ? open : undefined}
-            onBlur={focus ? open : undefined}>
+            onBlur={focus ? close : undefined}>
             {children}
           </TriggerWrap>
         </Popover.Target>

@@ -16,9 +16,15 @@
  */
 import * as React from 'react';
 
-import { Alert, Modal, Table } from 'components/bootstrap';
-import { Spinner } from 'components/common';
+import ProductName from 'brand-customization/ProductName';
+import { Alert, Button, Modal } from 'components/bootstrap';
+import { ExternalLink } from 'components/common';
+import useRunsWithDataNode from 'components/datanode/hooks/useRunsWithDataNode';
 import useIncompatibleIndices from 'components/indices/hooks/useIncompatibleIndices';
+import DataNodeMigrationLink from 'components/indices/incompatible-indices/DataNodeMigrationLink';
+import IncompatibleIndicesTable from 'components/indices/incompatible-indices/IncompatibleIndicesTable';
+import useSearchVersionCheck from 'hooks/useSearchVersionCheck';
+import DocsHelper from 'util/DocsHelper';
 
 type Props = {
   show: boolean;
@@ -26,56 +32,51 @@ type Props = {
 };
 
 const IncompatibleIndicesModal = ({ show, onClose }: Props) => {
-  const { data: incompatibleIndices, isError, isLoading } = useIncompatibleIndices();
+  const { data: runsWithDataNode } = useRunsWithDataNode();
+  const { data: incompatibleIndices } = useIncompatibleIndices();
+  const { data: openSearchVersionCheck } = useSearchVersionCheck('opensearch', '^2.0.0');
+  const showUnsupportedUpgradeWarning =
+    runsWithDataNode === false && openSearchVersionCheck?.satisfied === true && incompatibleIndices.length > 0;
 
   return (
-    <Modal show={show} onHide={onClose}>
+    <Modal show={show} onHide={onClose} bsSize="xl">
       <Modal.Header>
         <Modal.Title>Index Versions</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {isLoading && <Spinner />}
-
-        {!isLoading && isError && <Alert bsStyle="danger">Could not load incompatible indices.</Alert>}
-
-        {!isLoading && !isError && incompatibleIndices.length > 0 && (
-          <>
-            <Alert bsStyle="info">
-              Found <strong>{incompatibleIndices.length}</strong>{' '}
-              {incompatibleIndices.length === 1 ? 'index' : 'indices'} that were created with an incompatible, previous
-              major version of OpenSearch. These indices may need to be re-indexed for compatibility with future
-              OpenSearch major versions.
-            </Alert>
-            <Table condensed>
-              <thead>
-                <tr>
-                  <th>Index</th>
-                  <th>Version</th>
-                  <th>Graylog-managed</th>
-                  <th>Warm</th>
-                </tr>
-              </thead>
-              <tbody>
-                {incompatibleIndices.map(({ index_name, version, warm_index, managed_index }) => (
-                  <tr key={index_name}>
-                    <td>{index_name}</td>
-                    <td>{version}</td>
-                    <td>{managed_index ? 'Yes' : 'No'}</td>
-                    <td>{warm_index ? 'Yes' : 'No'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </>
-        )}
-
-        {!isLoading && !isError && incompatibleIndices.length === 0 && (
-          <Alert bsStyle="success">
-            All indices are up to date. No indices created with incompatible, previous major versions of OpenSearch were
-            found.
+        {showUnsupportedUpgradeWarning && (
+          <Alert bsStyle="warning">
+            <p>
+              The presence of incompatible indices prevents this cluster from upgrading to OpenSearch 3.x at this time -
+              doing so would be a destructive action.
+            </p>
+            <p>
+              The recommended upgrade path is to <DataNodeMigrationLink text="migrate from OpenSearch to Data Node" />{' '}
+              using the provided wizard (
+              <ExternalLink href={DocsHelper.toString(DocsHelper.PAGES.DATA_NODE_MIGRATION)}>
+                documentation
+                <span className="sr-only"> (opens in a new tab)</span>
+              </ExternalLink>
+              ), and then use the built-in Data Node upgrade automation to proceed.
+            </p>
+            <p>
+              <ProductName /> does not currently support the direct OpenSearch 2.x to 3.x upgrade process where
+              incompatible indices are present, due to the risks involved. A subsequent release will add support for
+              this path, or if it is urgent, please reach out to <ProductName /> to discuss a Professional Services
+              engagement.
+            </p>
+            <p>OpenSearch 2.x remains in support until November 2027.</p>
           </Alert>
         )}
+        <Alert bsStyle="info">
+          Any indices created with an incompatible, previous major version of OpenSearch need to be archived, deleted or
+          reindexed before the search backend can be upgraded to the next major version.
+        </Alert>
+        <IncompatibleIndicesTable withoutURLParams />
       </Modal.Body>
+      <Modal.Footer>
+        <Button onClick={onClose}>Close</Button>
+      </Modal.Footer>
     </Modal>
   );
 };

@@ -46,8 +46,6 @@ import org.graylog2.plugin.inputs.failure.InputProcessingException;
 import org.graylog2.plugin.inputs.transports.NettyTransport;
 import org.graylog2.plugin.journal.RawMessage;
 import org.joda.time.DateTime;
-import org.jooq.lambda.Seq;
-import org.jooq.lambda.tuple.Tuple2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -142,7 +140,9 @@ public class IpfixCodec extends AbstractCodec implements MultiMessageCodec {
      * @return
      */
     private static String toMessageString(Flow record) {
-        LOG.debug("IPFIX message being assembled from flow record [{}].", record.fields());
+        if (LOG.isTraceEnabled()) {
+            LOG.trace("IPFIX message being assembled from flow record [{}].", record.fields());
+        }
         final ImmutableMap<String, Object> fields = record.fields();
         final long packetCount = (long) fields.getOrDefault("packetDeltaCount", 0L);
         long octetCount = (long) fields.getOrDefault("octetDeltaCount", 0L);
@@ -194,9 +194,9 @@ public class IpfixCodec extends AbstractCodec implements MultiMessageCodec {
             final IpfixJournal.RawIpfix rawIpfix = IpfixJournal.RawIpfix.parseFrom(rawMessage.getPayload());
             final Map<Integer, ByteString> templatesMap = rawIpfix.getTemplatesMap();
 
-            final Map<Integer, TemplateRecord> templateRecordMap = Seq.seq(templatesMap)
-                    .map(entry -> entry.map2(byteString -> parser.parseTemplateRecord(Unpooled.wrappedBuffer(byteString.toByteArray()))))
-                    .toMap(Tuple2::v1, Tuple2::v2);
+            final Map<Integer, TemplateRecord> templateRecordMap = templatesMap.entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey,
+                            entry -> parser.parseTemplateRecord(Unpooled.wrappedBuffer(entry.getValue().toByteArray()))));
 
             return rawIpfix.getDataSetsList().stream()
                     .flatMap(dataSet -> {

@@ -41,7 +41,10 @@ export interface EventDefinitionType {
   sortOrder: number;
   description: string;
   defaultConfig: EventDefinition['config'];
-  formComponent: React.ComponentType<{
+  // Optional so types with no editable/viewable representation (e.g. system-generated types
+  // that are never created or edited through the wizard) can still be registered as filter
+  // options without supplying unused components.
+  formComponent?: React.ComponentType<{
     eventDefinition: EventDefinition;
     entityTypes: {
       aggregation_functions: Array<{}>;
@@ -51,7 +54,7 @@ export interface EventDefinitionType {
     onChange: (name: string, newConfig: EventDefinition['config']) => void;
     action: string;
   }>;
-  summaryComponent: React.ComponentType<{
+  summaryComponent?: React.ComponentType<{
     currentUser: User;
     config: EventDefinition['config'];
     definitionId?: string;
@@ -74,6 +77,8 @@ export type TacticsTechniquesEditorPlugin = {
 export type TacticsTechniquesColumnPlugin = {
   attribute: Attribute;
   component: React.ComponentType<{ entity: EventDefinition }>;
+  // Renders an active filter chip for this attribute (e.g. the MITRE name instead of the raw ID).
+  filterValueRenderer?: (value: string) => React.ReactNode;
   // Hook evaluated inside EventDefinitionsContainer to decide whether to render the column.
   // Lets the plugin gate on license/feature state without OSS knowing about it.
   useCondition?: () => boolean;
@@ -93,10 +98,19 @@ export type TacticsTechniquesSummaryPlugin = {
   useCondition?: () => boolean;
 };
 
+export type SigmaImportPlugin = {
+  component: React.FC;
+  key: string;
+  // The import page renders as not found when this returns false.
+  useCondition?: () => boolean;
+};
+
 declare module 'graylog-web-plugin/plugin' {
   interface PluginExports {
     'eventDefinitionTypes'?: Array<EventDefinitionType>;
-    'eventDefinitions.components.searchForm'?: Array<() => SearchBarControl | null>;
+    'eventDefinitions.components.searchForm'?: Array<
+      () => (SearchBarControl & { component: React.ComponentType<{ isParentMutable?: boolean }> }) | null
+    >;
     'eventDefinitions.components.editSigmaModal'?: Array<{ component: React.FC; key: string }>;
     'eventDefinitions.components.overviewPageSections'?: Array<{
       key: string;
@@ -112,8 +126,8 @@ declare module 'graylog-web-plugin/plugin' {
     'eventDefinitions.components.tacticsTechniquesColumn'?: Array<TacticsTechniquesColumnPlugin>;
     'eventDefinitions.components.tacticsTechniquesSummary'?: Array<TacticsTechniquesSummaryPlugin>;
     'events.components.tacticsTechniquesDetailRow'?: Array<TacticsTechniquesDetailRowPlugin>;
-    'eventDefinitions.components.sigmaGitImport'?: Array<{ component: React.FC; key: string }>;
-    'eventDefinitions.components.sigmaFileUpload'?: Array<{ component: React.FC; key: string }>;
+    'eventDefinitions.components.sigmaGitImport'?: Array<SigmaImportPlugin>;
+    'eventDefinitions.components.sigmaFileUpload'?: Array<SigmaImportPlugin>;
     'eventDefinitions.components.sigmaOptions'?: Array<{ component: React.FC; key: string }>;
     'eventDefinitions.components.searchQueryPreview'?: Array<{
       component: React.ComponentType<{ queryString: string; filters: SearchFilter[] }>;

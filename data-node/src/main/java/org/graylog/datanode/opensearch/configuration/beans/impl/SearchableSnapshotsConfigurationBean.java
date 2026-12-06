@@ -18,6 +18,7 @@ package org.graylog.datanode.opensearch.configuration.beans.impl;
 
 import com.google.common.collect.ImmutableMap;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 import org.apache.commons.io.FileUtils;
@@ -25,6 +26,7 @@ import org.graylog.datanode.Configuration;
 import org.graylog.datanode.configuration.DatanodeConfiguration;
 import org.graylog.datanode.configuration.OpensearchConfigurationException;
 import org.graylog.datanode.configuration.snapshots.RepositoryConfiguration;
+import org.graylog.datanode.configuration.snapshots.RepositoryConfigurationProvider;
 import org.graylog.datanode.opensearch.configuration.OpensearchConfigurationParams;
 import org.graylog.datanode.opensearch.configuration.OpensearchUsableSpace;
 import org.graylog.datanode.process.configuration.beans.DatanodeConfigurationBean;
@@ -36,14 +38,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
  * This opensearch configuration bean manages searchable snapshots and their S3 or local filesystem configuration.
@@ -60,8 +67,7 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
 
     private final Configuration localConfiguration;
 
-    private final Set<RepositoryConfiguration> repositoryConfigurations;
-
+    private final Set<RepositoryConfigurationProvider> repositoryProviders;
 
     private final Provider<OpensearchUsableSpace> usableSpaceProvider;
 
@@ -69,10 +75,10 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
     public SearchableSnapshotsConfigurationBean(
             Configuration localConfiguration,
             DatanodeConfiguration datanodeConfiguration,
-            Set<RepositoryConfiguration> repositoryConfigurations,
+            Set<RepositoryConfigurationProvider> repositoryProviders,
             Provider<OpensearchUsableSpace> usableSpaceProvider) {
         this.localConfiguration = localConfiguration;
-        this.repositoryConfigurations = repositoryConfigurations;
+        this.repositoryProviders = repositoryProviders;
         this.usableSpaceProvider = usableSpaceProvider;
     }
 
@@ -80,9 +86,15 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
     public DatanodeConfigurationPart buildConfigurationPart(OpensearchConfigurationParams configurationParams) {
         final String searchableSnapshotsRole = configurationParams.datanodeConfiguration().opensearchDistribution().distributionProperties().searchableSnapshotsRole();
 
-        final Set<RepositoryConfiguration> enabledRepositories = repositoryConfigurations.stream()
-                .filter(RepositoryConfiguration::isRepositoryEnabled)
-                .collect(Collectors.toSet());
+        final List<RepositoryConfiguration> enabledRepositories = new ArrayList<>();
+        boolean requiredRepositories = false;
+        for (RepositoryConfigurationProvider provider : repositoryProviders) {
+            final List<RepositoryConfiguration> enabled = provider.get().stream()
+                    .filter(RepositoryConfiguration::isRepositoryEnabled)
+                    .toList();
+            enabledRepositories.addAll(enabled);
+            requiredRepositories |= !enabled.isEmpty() && !provider.isOptional();
+        }
 
         if (!enabledRepositories.isEmpty()) {
             LOG.info("Searchable snapshots are configured, adding opensearch configuration");
@@ -91,7 +103,16 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
             final boolean searchRoleEnabled = searchRoleEnabled(searchableSnapshotsRole);
             if (searchRoleEnabled) {
                 LOG.info("Search role enabled, validating usable space and adding search role to opensearch configuration");
-                validateUsableSpace();
+                try {
+                    validateUsableSpace();
+                } catch (OpensearchConfigurationException | PreflightCheckException e) {
+                    if (requiredRepositories || searchRoleExplicitlyConfigured(searchableSnapshotsRole)) {
+                        throw e;
+                    }
+                    LOG.error("Skipping the optional snapshot repositories, opensearch starts without the {} role. {}",
+                            searchableSnapshotsRole, e.getMessage());
+                    return DatanodeConfigurationPart.builder().build();
+                }
                 builder.addNodeRole(searchableSnapshotsRole);
             }
             return builder
@@ -108,12 +129,18 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
     }
 
     private boolean searchRoleExplicitlyConfigured(String searchableSnapshotsRole) {
-        return localConfiguration.getNodeRoles() != null && localConfiguration.getNodeRoles().contains(searchableSnapshotsRole);
+        final List<String> roles = configuredRoles(searchableSnapshotsRole);
+        return roles != null && roles.contains(searchableSnapshotsRole);
+    }
+
+    @Nullable
+    private List<String> configuredRoles(String searchableSnapshotsRole) {
+        return OpensearchCommonConfigurationBean.translateRoles(localConfiguration.getNodeRoles(), searchableSnapshotsRole);
     }
 
     private boolean searchRoleEnabled(String searchableSnapshotsRole) {
-        final boolean rolesNotConfigured = localConfiguration.getNodeRoles() == null || localConfiguration.getNodeRoles().isEmpty();
-        return rolesNotConfigured || localConfiguration.getNodeRoles().contains(searchableSnapshotsRole);
+        final List<String> roles = configuredRoles(searchableSnapshotsRole);
+        return roles == null || roles.isEmpty() || roles.contains(searchableSnapshotsRole);
     }
 
     private void validateUsableSpace() throws OpensearchConfigurationException {
@@ -166,23 +193,30 @@ public class SearchableSnapshotsConfigurationBean implements DatanodeConfigurati
         return returnValue;
     }
 
-    private Map<String, String> properties(boolean searchRoleEnabled, Set<RepositoryConfiguration> enabledRepositories) {
-        final ImmutableMap.Builder<String, String> builder = ImmutableMap.builder();
+    private Map<String, String> properties(boolean searchRoleEnabled, List<RepositoryConfiguration> enabledRepositories) {
+        final Map<String, String> properties = new LinkedHashMap<>();
 
         if (searchRoleEnabled) { // configure cache only if we also have the search role
-            builder.put("node.search.cache.size", localConfiguration.getNodeSearchCacheSize());
+            properties.put("node.search.cache.size", localConfiguration.getNodeSearchCacheSize());
         }
 
-        enabledRepositories.stream()
-                .map(RepositoryConfiguration::opensearchProperties)
-                .forEach(builder::putAll);
+        enabledRepositories.forEach(repo -> repo.opensearchProperties().forEach((key, value) ->
+                properties.merge(key, value, (existing, conflicting) -> Objects.equals(existing, conflicting)
+                        ? existing
+                        : repo.mergeProperty(key, existing, conflicting))));
 
-        return builder.build();
+        return ImmutableMap.copyOf(properties);
     }
 
-    private Collection<OpensearchKeystoreItem> keystoreItems(Set<RepositoryConfiguration> enabledRepositories, OpensearchConfigurationParams configurationParams) {
-        return enabledRepositories.stream()
+    private Collection<OpensearchKeystoreItem> keystoreItems(List<RepositoryConfiguration> enabledRepositories, OpensearchConfigurationParams configurationParams) {
+        final Map<String, OpensearchKeystoreItem> items = new LinkedHashMap<>();
+        enabledRepositories.stream()
                 .flatMap(repo -> repo.keystoreItems(configurationParams.datanodeConfiguration().datanodeDirectories()).stream())
-                .collect(Collectors.toSet());
+                .forEach(item -> {
+                    if (items.putIfAbsent(item.key(), item) != null) {
+                        throw new OpensearchConfigurationException(f("Conflicting snapshot repository configuration, keystore item %s is provided by more repositories. Please use distinct client names.", item.key()));
+                    }
+                });
+        return List.copyOf(items.values());
     }
 }

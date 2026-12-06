@@ -21,6 +21,8 @@ import styled from 'styled-components';
 
 import { Button } from 'components/bootstrap';
 import { Icon } from 'components/common';
+import zIndices from 'theme/z-indices';
+import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
 
 import MDBaseEditor from './BaseEditor';
 import Preview from './Preview';
@@ -31,7 +33,7 @@ const Backdrop = styled.div`
   flex-direction: column;
   align-items: center;
   inset: 0;
-  z-index: 1051;
+  z-index: ${zIndices.confirmModalOverlay};
 
   background-color: rgb(0 0 0 / 50%);
 `;
@@ -138,7 +140,10 @@ function EditorModal({
                     />
                   </div>
                   <div style={{ width: '50%' }}>
-                    <Preview show value={localValue} height={height} />
+                    {/* The overlay of enlarged images and diagrams would open behind this modal. */}
+                    <MediaPreviewContext.Provider value={false}>
+                      <Preview show value={localValue} height={height} />
+                    </MediaPreviewContext.Provider>
                   </div>
                 </>
               )}

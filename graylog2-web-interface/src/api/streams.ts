@@ -14,14 +14,17 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { Streams } from '@graylog/server-api';
+
 import fetch from 'logic/rest/FetchProvider';
 import ApiRoutes from 'routing/ApiRoutes';
 import { qualifyUrl } from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
 import PaginationURL from 'util/PaginationURL';
-import { CurrentUserStore } from 'stores/users/CurrentUserStore';
+import CurrentUser from 'logic/users/CurrentUser';
 import type { Attributes } from 'stores/PaginationTypes';
 import type { Stream, MatchData } from 'logic/streams/types';
+import type { StubResponse } from 'util/UtilityTypes';
 
 type StreamSummaryResponse = {
   total: number;
@@ -58,12 +61,7 @@ type SearchStreamsAdditional = {
   filters: Array<string> | undefined;
 };
 
-export type CloneStreamRequest = {
-  title: string;
-  description: string;
-  index_set_id?: string;
-  remove_matches_from_default_stream?: boolean;
-};
+export type CloneStreamRequest = Parameters<typeof Streams.cloneStream>[1];
 
 type TestMatchMessage = {
   message: { [field: string]: unknown };
@@ -108,49 +106,45 @@ export const searchStreamsPaginated = (
   });
 };
 
-export const updateStream = (streamId: string, data: Partial<Stream>): Promise<Stream> =>
-  fetch('PUT', qualifyUrl(ApiRoutes.StreamsApiController.update(streamId).url), data).catch((errorThrown): never => {
+export const updateStream = (streamId: string, data: Partial<Stream>): Promise<StubResponse<typeof Streams.update>> =>
+  Streams.update(streamId, data).catch((errorThrown): never => {
     UserNotification.error(`Updating Stream failed with status: ${errorThrown}`, 'Could not update Stream');
 
     throw errorThrown;
   });
 
 export const removeStream = (streamId: string): Promise<unknown> =>
-  fetch('DELETE', qualifyUrl(ApiRoutes.StreamsApiController.delete(streamId).url)).then(() =>
-    CurrentUserStore.reload(),
-  );
+  Streams.remove(streamId).then(() => CurrentUser.reload());
 
 export const pauseStream = (streamId: string): Promise<unknown> =>
-  fetch('POST', qualifyUrl(ApiRoutes.StreamsApiController.pause(streamId).url)).catch((errorThrown): never => {
+  Streams.pause(streamId).catch((errorThrown): never => {
     UserNotification.error(`Pausing Stream failed with status: ${errorThrown}`, 'Could not pause Stream');
 
     throw errorThrown;
   });
 
 export const resumeStream = (streamId: string): Promise<unknown> =>
-  fetch('POST', qualifyUrl(ApiRoutes.StreamsApiController.resume(streamId).url)).catch((errorThrown): never => {
+  Streams.resume(streamId).catch((errorThrown): never => {
     UserNotification.error(`Resuming Stream failed with status: ${errorThrown}`, 'Could not resume Stream');
 
     throw errorThrown;
   });
 
 export const cloneStream = (streamId: string, data: CloneStreamRequest): Promise<unknown> =>
-  fetch('POST', qualifyUrl(ApiRoutes.StreamsApiController.cloneStream(streamId).url), data)
+  Streams.cloneStream(streamId, data)
     .catch((errorThrown): never => {
       UserNotification.error(`Cloning Stream failed with status: ${errorThrown}`, 'Could not clone Stream');
 
       throw errorThrown;
     })
-    .then(() => CurrentUserStore.reload());
+    .then(() => CurrentUser.reload());
 
 export const testMatch = (streamId: string, message: TestMatchMessage): Promise<MatchData> =>
-  fetch('POST', qualifyUrl(ApiRoutes.StreamsApiController.testMatch(streamId).url), message).catch(
-    (error: Error): never => {
-      UserNotification.error(
-        `Testing stream rules of stream failed with status: ${error.message}`,
-        'Could not test stream rules of stream',
-      );
+  Streams.testMatch(streamId, message).catch((error: Error): never => {
+    UserNotification.error(
+      `Testing stream rules of stream failed with status: ${error.message}`,
+      'Could not test stream rules of stream',
+    );
 
-      throw error;
-    },
-  );
+    throw error;
+  });

@@ -17,6 +17,7 @@
 package org.graylog.storage.opensearch3;
 
 import com.google.common.base.Stopwatch;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import org.graylog.events.event.EventDto;
@@ -56,7 +57,6 @@ import org.opensearch.client.opensearch._types.aggregations.RangeAggregation;
 import org.opensearch.client.opensearch._types.mapping.FieldType;
 import org.opensearch.client.opensearch._types.query_dsl.BoolQuery;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
-import org.opensearch.client.opensearch._types.query_dsl.TermsQueryField;
 import org.opensearch.client.opensearch.core.SearchResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,6 +80,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
+import static org.graylog.storage.opensearch3.SearchRequestFactoryOS.termsQuery;
 
 public class MoreSearchAdapterOS implements MoreSearchAdapter {
     private static final Logger LOG = LoggerFactory.getLogger(MoreSearchAdapterOS.class);
@@ -110,10 +111,11 @@ public class MoreSearchAdapterOS implements MoreSearchAdapter {
     @Override
     public MoreSearch.Result eventSearch(String queryString, TimeRange timerange, Set<String> affectedIndices,
                                          Sorting sorting, int page, int perPage, Set<String> eventStreams,
-                                         String filterString, SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters) {
+                                         String filterString, SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters,
+                                         Set<String> excludedEventIds) {
 
         final org.opensearch.client.opensearch.core.SearchRequest newSearchRequest = org.opensearch.client.opensearch.core.SearchRequest.of(builder -> {
-            builder.query(createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters));
+            builder.query(createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters, excludedEventIds));
             builder.from((page - 1) * perPage);
             builder.size(perPage);
             builder.trackTotalHits(th -> th.enabled(true));
@@ -153,6 +155,11 @@ public class MoreSearchAdapterOS implements MoreSearchAdapter {
     }
 
     private Query createQuery(String queryString, TimeRange timerange, Set<String> eventStreams, String filterString, SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters) {
+        return createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters, Set.of());
+    }
+
+    Query createQuery(String queryString, TimeRange timerange, Set<String> eventStreams, String filterString, SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters,
+                      Set<String> excludedEventIds) {
 
         final BoolQuery.Builder boolQuery = BoolQuery.builder();
 
@@ -197,17 +204,18 @@ public class MoreSearchAdapterOS implements MoreSearchAdapter {
             boolQuery.filter(termsQuery(EventDto.FIELD_SOURCE_STREAMS, sourceStreamFilter.streamIds()));
         }
 
+        // A terms filter, not query-string text: the query string is capped by
+        // search.query.max_query_string_length (32000 by default).
+        if (!excludedEventIds.isEmpty()) {
+            boolQuery.mustNot(termsQuery(EventDto.FIELD_ID, excludedEventIds));
+        }
+
         return Query.of(b -> b.bool(boolQuery.build()));
     }
 
 
     private Query timerangeQuery(TimeRange timerange) {
         return Query.builder().range(TimeRangeQueryFactory.createTimeRangeQuery(timerange)).build();
-    }
-
-    private Query termsQuery(String field, Set<String> eventStreams) {
-        final List<FieldValue> values = eventStreams.stream().map(FieldValue::of).collect(Collectors.toList());
-        return Query.builder().terms(terms -> terms.field(field).terms(TermsQueryField.builder().value(values).build())).build();
     }
 
     private Query queryStringQuery(String queryString, Boolean allowLeadingWildcard) {
@@ -343,10 +351,17 @@ public class MoreSearchAdapterOS implements MoreSearchAdapter {
     @Override
     public List<Slice> aggregateSlicesForColumn(String queryString, TimeRange timerange, Set<String> affectedIndices,
                                                 Set<String> eventStreams, String filterString, SourceStreamFilter sourceStreamFilter,
-                                                Map<String, Set<String>> extraFilters, String slicingColumn, Map<String, Object> meta, int maxBuckets) {
+                                                Map<String, Set<String>> extraFilters, String slicingColumn, @Nullable String bucketPattern,
+                                                Map<String, Object> meta, int maxBuckets) {
         final var filter = createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters);
         final var aggregation = Aggregation.builder()
-                .terms(terms -> terms.field(slicingColumn).size(maxBuckets))
+                .terms(terms -> {
+                    terms.field(slicingColumn).size(maxBuckets);
+                    if (bucketPattern != null) {
+                        terms.include(inc -> inc.regexp(bucketPattern));
+                    }
+                    return terms;
+                })
                 .build();
 
         final var searchResult = executeAggregation(filter, affectedIndices, SLICES_AGGREGATION_NAME, aggregation);

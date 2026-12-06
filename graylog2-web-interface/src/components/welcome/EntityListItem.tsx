@@ -15,32 +15,32 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import styled, { css } from 'styled-components';
-import type { DefaultTheme } from 'styled-components';
 
 import { Link, RelativeTime } from 'components/common';
-import { ListGroupItem, Label } from 'components/bootstrap';
-import getTitleForEntityType from 'util/getTitleForEntityType';
+import { ListGroupItem } from 'components/bootstrap';
+import useEntityTypeTitle from 'hooks/useEntityTypeTitle';
 import { getValuesFromGRN } from 'logic/permissions/GRN';
 import useHasEntityPermissionByGRN from 'hooks/useHasEntityPermissionByGRN';
 import useShowRouteFromGRN from 'routing/hooks/useShowRouteFromGRN';
 
-const StyledListGroupItem = styled(ListGroupItem)`
+export const StyledListGroupItem = styled(ListGroupItem)`
   display: flex;
   gap: 16px;
   align-items: flex-start;
+  justify-content: space-between;
 `;
 
-export const StyledLabel = styled(Label)`
-  cursor: default;
-  width: 110px;
-  display: block;
+const Title = styled.span`
+  text-transform: capitalize;
 `;
 
-const LastOpenedTime = styled.i(
-  ({ theme }: { theme: DefaultTheme }) => css`
-    color: ${theme.colors.gray[60]};
+export const TimeInfo = styled.span(
+  ({ theme }) => css`
+    flex-shrink: 0;
+    white-space: nowrap;
+    color: ${theme.colors.text.secondary};
   `,
 );
 
@@ -53,19 +53,21 @@ type Props = {
 const EntityItem = ({ title, grn, timestamp = undefined }: Props) => {
   const { id, type } = getValuesFromGRN(grn);
   const hasReadPermission = useHasEntityPermissionByGRN(grn, 'read');
-  const entityTypeTitle = useMemo(() => getTitleForEntityType(type, false) ?? 'unknown', [type]);
+  const entityTypeTitle = useEntityTypeTitle(type) ?? 'unknown';
   const entityLink = useShowRouteFromGRN(grn);
   const entityTitle = title ?? id;
   const showLink = !!entityLink && hasReadPermission;
 
   return (
     <StyledListGroupItem>
-      <StyledLabel bsStyle="info">{entityTypeTitle}</StyledLabel>
-      {!showLink ? <i>{entityTitle}</i> : <Link to={entityLink}>{entityTitle}</Link>}
+      <Title>
+        {`${entityTypeTitle} `}
+        {!showLink ? <i>{entityTitle}</i> : <Link to={entityLink}>{entityTitle}</Link>}
+      </Title>
       {timestamp ? (
-        <LastOpenedTime>
+        <TimeInfo>
           <RelativeTime dateTime={timestamp} />
-        </LastOpenedTime>
+        </TimeInfo>
       ) : null}
     </StyledListGroupItem>
   );

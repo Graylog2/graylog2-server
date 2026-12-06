@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { Builder } from 'logic/rest/FetchProvider';
+import Session from 'logic/session/Session';
 
 import request from './request';
 
@@ -47,7 +48,43 @@ describe('request', () => {
     mockSetHeaders.mockClear();
     mockJson.mockClear();
     mockBuild.mockClear();
+    // eslint-disable-next-line no-restricted-syntax -- Builder is a class, asMock only takes functions
     (Builder as unknown as jest.Mock).mockClear();
+    Session.setUsername('alice');
+  });
+
+  afterEach(() => {
+    Session.setUsername(undefined);
+  });
+
+  it('waits for the login before sending the request', async () => {
+    Session.setUsername(undefined);
+    let completeLogin: () => void;
+    const waitForLogin = jest.spyOn(Session, 'waitForLogin').mockReturnValue(
+      new Promise<void>((resolve) => {
+        completeLogin = resolve;
+      }),
+    );
+
+    const response = request('GET', '/foo', null, {}, {});
+    await Promise.resolve();
+
+    expect(mockBuild).not.toHaveBeenCalled();
+
+    completeLogin();
+    await response;
+
+    expect(mockBuild).toHaveBeenCalledTimes(1);
+
+    waitForLogin.mockRestore();
+  });
+
+  it('sends the request right away when it does not require a session', () => {
+    Session.setUsername(undefined);
+
+    request('GET', '/foo', null, {}, {}, { requireSession: false });
+
+    expect(mockBuild).toHaveBeenCalledTimes(1);
   });
 
   it('does not set the session-extension header when no options are provided', () => {
@@ -81,6 +118,12 @@ describe('request', () => {
       'X-Custom': 'value',
       'X-Graylog-No-Session-Extension': true,
     });
+  });
+
+  it('drops headers without a value', () => {
+    request('PUT', '/foo', null, {}, { Accept: ['application/json'], 'If-Match': undefined, 'X-Empty': null });
+
+    expect(mockSetHeaders).toHaveBeenCalledWith({ Accept: ['application/json'] });
   });
 
   it('passes method and qualified URL to the Builder', () => {

@@ -15,9 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useRef } from 'react';
 
 import AppConfig from 'util/AppConfig';
 import { Spinner } from 'components/common';
+import type { Input } from 'components/bootstrap';
 import { IndexSetConfigurationForm } from 'components/indices';
 import Routes from 'routing/Routes';
 import { createIndexSet } from 'stores/indices/IndexSetsStore';
@@ -27,8 +29,7 @@ import { adjustFormat } from 'util/DateTime';
 import useHistory from 'routing/useHistory';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import useCurrentUser from 'hooks/useCurrentUser';
-import { isPermitted } from 'util/PermissionsMixin';
+import usePermissions from 'hooks/usePermissions';
 import useIndicesConfiguration from 'hooks/useIndicesConfiguration';
 
 type Props = {
@@ -41,8 +42,9 @@ const CreateIndexSet = ({ showSelectTemplateModal, setShowSelectTemplateModal }:
   const history = useHistory();
   const sendTelemetry = useSendTelemetry();
   const { retentionStrategies, rotationStrategies, retentionStrategiesContext } = useIndicesConfiguration();
+  const titleInputRef = useRef<Input>(null);
 
-  const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
 
   const _saveConfiguration = (indexSetItem: IndexSet) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.INDICES.INDEX_SET_CREATED, {
@@ -56,6 +58,11 @@ const CreateIndexSet = ({ showSelectTemplateModal, setShowSelectTemplateModal }:
     return createIndexSet(copy).then(() => {
       history.push(Routes.SYSTEM.INDICES.LIST);
     });
+  };
+
+  const hideSelectTemplateModal = () => {
+    setShowSelectTemplateModal(false);
+    titleInputRef.current?.getInputDOMNode()?.focus();
   };
 
   const isLoading = () => !rotationStrategies || !retentionStrategies;
@@ -75,12 +82,10 @@ const CreateIndexSet = ({ showSelectTemplateModal, setShowSelectTemplateModal }:
         create
         cancelLink={Routes.SYSTEM.INDICES.LIST}
         onUpdate={_saveConfiguration}
+        titleInputRef={titleInputRef}
       />
-      {!isCloud && isPermitted(currentUser.permissions, 'indexset_templates:read') && showSelectTemplateModal && (
-        <SelectIndexSetTemplateModal
-          show={showSelectTemplateModal}
-          hideModal={() => setShowSelectTemplateModal(false)}
-        />
+      {!isCloud && isPermitted('indexset_templates:read') && showSelectTemplateModal && (
+        <SelectIndexSetTemplateModal show={showSelectTemplateModal} hideModal={hideSelectTemplateModal} />
       )}
     </>
   );

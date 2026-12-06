@@ -14,24 +14,29 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useMemo, useCallback, useEffect } from 'react';
+import React, { useMemo, useCallback } from 'react';
 
+import { Alert } from 'components/bootstrap';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
+import useSendTelemetryOnMount from 'logic/telemetry/useSendTelemetryOnMount';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import { getPathnameWithoutId } from 'util/URLUtils';
 import useLocation from 'routing/useLocation';
 import ProfileForm from 'components/indices/IndexSetFieldTypeProfiles/ProfileForm';
 import type { IndexSetFieldTypeProfileForm } from 'components/indices/IndexSetFieldTypeProfiles/types';
 import useProfileMutations from 'components/indices/IndexSetFieldTypeProfiles/hooks/useProfileMutations';
 import Routes from 'routing/Routes';
 import useHistory from 'routing/useHistory';
+import StringUtils from 'util/StringUtils';
 
 const CreateProfile = () => {
   const sendTelemetry = useSendTelemetry();
-  const { pathname } = useLocation();
   const { createProfile } = useProfileMutations();
-  const telemetryPathName = useMemo(() => getPathnameWithoutId(pathname), [pathname]);
-  const location = useLocation<{ customFieldMappings: any }>();
+  const location = useLocation<{
+    customFieldMappings: any;
+    name?: string;
+    description?: string;
+    skippedFieldsCount?: number;
+  }>();
   const history = useHistory();
   const initialValues = useMemo<IndexSetFieldTypeProfileForm>(() => {
     const defaultCustomFieldMappings = location?.state?.customFieldMappings;
@@ -39,51 +44,56 @@ const CreateProfile = () => {
     if (defaultCustomFieldMappings) {
       return {
         customFieldMappings: defaultCustomFieldMappings,
-        name: null,
-        description: null,
+        name: location.state.name ?? null,
+        description: location.state.description ?? null,
       };
     }
 
     return undefined;
-  }, [location?.state?.customFieldMappings]);
+  }, [location?.state?.customFieldMappings, location?.state?.name, location?.state?.description]);
 
   const onSubmit = useCallback(
     (profile: IndexSetFieldTypeProfileForm) => {
       createProfile(profile).then(() => {
         sendTelemetry(TELEMETRY_EVENT_TYPE.INDEX_SET_FIELD_TYPE_PROFILE.CREATED, {
-          app_pathname: telemetryPathName,
           app_action_value: { mappingsQuantity: profile?.customFieldMappings?.length },
         });
 
         history.push(Routes.SYSTEM.INDICES.FIELD_TYPE_PROFILES.OVERVIEW);
       });
     },
-    [createProfile, history, sendTelemetry, telemetryPathName],
+    [createProfile, history, sendTelemetry],
   );
 
-  useEffect(() => {
-    sendTelemetry(TELEMETRY_EVENT_TYPE.INDEX_SET_FIELD_TYPE_PROFILE.NEW_OPENED, {
-      app_pathname: telemetryPathName,
-      app_action_value: 'create-new-index-set-field-type-profile-opened',
-    });
-  }, [sendTelemetry, telemetryPathName]);
+  useSendTelemetryOnMount(sendTelemetry, TELEMETRY_EVENT_TYPE.INDEX_SET_FIELD_TYPE_PROFILE.NEW_OPENED, {
+    app_action_value: 'create-new-index-set-field-type-profile-opened',
+  });
 
   const onCancel = useCallback(() => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.INDEX_SET_FIELD_TYPE_PROFILE.NEW_CANCELED, {
-      app_pathname: telemetryPathName,
       app_action_value: 'create-new-index-set-field-type-profile-canceled',
     });
     history.goBack();
-  }, [history, sendTelemetry, telemetryPathName]);
+  }, [history, sendTelemetry]);
+
+  const skippedFieldsCount = location?.state?.skippedFieldsCount ?? 0;
 
   return (
-    <ProfileForm
-      initialValues={initialValues}
-      onCancel={onCancel}
-      submitButtonText="Create profile"
-      submitLoadingText="Creating profile..."
-      onSubmit={onSubmit}
-    />
+    <>
+      {skippedFieldsCount > 0 && (
+        <Alert bsStyle="info">
+          {skippedFieldsCount} {StringUtils.pluralize(skippedFieldsCount, 'field was', 'fields were')} left out because
+          a profile cannot map reserved fields or fields of this type.
+        </Alert>
+      )}
+      <ProfileForm
+        initialValues={initialValues}
+        onCancel={onCancel}
+        submitButtonText="Create profile"
+        submitLoadingText="Creating profile..."
+        onSubmit={onSubmit}
+      />
+    </>
   );
 };
 

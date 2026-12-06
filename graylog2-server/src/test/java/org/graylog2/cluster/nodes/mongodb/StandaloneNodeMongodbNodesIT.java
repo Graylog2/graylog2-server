@@ -21,30 +21,27 @@ import com.mongodb.MongoClient;
 import com.mongodb.client.MongoDatabase;
 import jakarta.annotation.Nonnull;
 import org.assertj.core.api.Assertions;
+import org.graylog.testing.mongodb.MongoDBContainer;
 import org.graylog.testing.mongodb.MongoDBVersion;
 import org.graylog2.database.MongoConnection;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.mongodb.MongoDBContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 
+@Testcontainers
 class StandaloneNodeMongodbNodesIT {
 
-    private MongoDBContainer mongoDBContainer;
+    @Container
+    private static final MongoDBContainer mongoDBContainer = MongoDBContainer.create(MongoDBVersion.DEFAULT);
+
     private StandaloneNodeMongodbNodes standaloneNodes;
 
     @BeforeEach
     void setUp() {
-        mongoDBContainer = new MongoDBContainer("mongo:" + MongoDBVersion.DEFAULT.version());
-        mongoDBContainer.start();
         standaloneNodes = new StandaloneNodeMongodbNodes(createMongoConnection());
-    }
-
-    @AfterEach
-    void tearDown() {
-        mongoDBContainer.stop();
     }
 
 
@@ -65,7 +62,7 @@ class StandaloneNodeMongodbNodesIT {
         return new MongoConnection() {
             @Override
             public MongoClient connect() {
-                return new MongoClient(mongoDBContainer.getConnectionString());
+                return new MongoClient(mongoDBContainer.getHost(), mongoDBContainer.getFirstMappedPort());
             }
 
             @Override

@@ -24,18 +24,18 @@ export type EventReplayInfo = {
 };
 
 export interface Event {
-  timerange_end: string;
+  timerange_end?: string;
   timestamp_processing: string;
   origin_context?: string;
   scores?: {
     [_key: string]: number;
   };
-  replay_info: EventReplayInfo;
+  replay_info?: EventReplayInfo;
   streams?: string[];
   source_streams: string[];
   source?: string;
   priority: number;
-  message: string;
+  message?: string;
   associated_assets?: string[];
   tactics_techniques?: string[];
   tags?: string[];
@@ -50,12 +50,12 @@ export interface Event {
   fields: {
     [_key: string]: string;
   };
-  key: string;
+  key?: string;
   aggregation_conditions?: {
     [_key: string]: number;
   };
   timestamp: string;
-  timerange_start: string;
+  timerange_start?: string;
 }
 
 export type EventDefinitionContext = {

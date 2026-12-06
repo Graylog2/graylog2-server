@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import flatten from 'lodash/flatten';
 import isEqual from 'lodash/isEqual';
 import styled, { css } from 'styled-components';
@@ -33,10 +33,11 @@ import fieldTypeFor from 'views/logic/fieldtypes/FieldTypeFor';
 import SortConfig from 'views/logic/aggregationbuilder/SortConfig';
 import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import { Icon } from 'components/common';
-import InteractiveContext from 'views/components/contexts/InteractiveContext';
+import { useIsInteractiveMode } from 'views/components/contexts/InteractiveContext';
 
 import FieldSortIcon from './FieldSortIcon';
 import TableHeaderCell from './TableHeaderCell';
+import { SelectAllHeaderCell } from './SelectionCells';
 
 const CenteredTh = styled(TableHeaderCell)`
   text-align: center;
@@ -250,6 +251,7 @@ type Props = {
   togglePin: (field: string) => void;
   setLoadingState: (loading: boolean) => void;
   showRowNumbers?: boolean;
+  selectableRowIds?: Array<string>;
 };
 
 const Headers = ({
@@ -268,10 +270,11 @@ const Headers = ({
   togglePin,
   setLoadingState,
   showRowNumbers = true,
+  selectableRowIds = undefined,
 }: Props) => {
   const rowFieldNames = rowPivots.flatMap((pivot) => pivot.fields);
   const columnFieldNames = columnPivots.flatMap((pivot) => pivot.fields);
-  const interactive = useContext(InteractiveContext);
+  const interactive = useIsInteractiveMode();
 
   const headerField = ({
     field,
@@ -304,7 +307,7 @@ const Headers = ({
     />
   );
 
-  const lineNumberOffset = showRowNumbers ? 1 : 0;
+  const lineNumberOffset = (showRowNumbers ? 1 : 0) + (selectableRowIds ? 1 : 0);
   const rowPivotFields = rowFieldNames.map((fieldName, index) =>
     headerField({
       field: fieldName,
@@ -343,7 +346,7 @@ const Headers = ({
       ),
     ),
   );
-  const offset = (rollup ? rowFieldNames.length + series.length : rowFieldNames.length) + (showRowNumbers ? 1 : 0);
+  const offset = (rollup ? rowFieldNames.length + series.length : rowFieldNames.length) + lineNumberOffset;
 
   return (
     <>
@@ -356,6 +359,7 @@ const Headers = ({
         offset={offset}
       />
       <tr className="pivot-header-row">
+        {selectableRowIds && <SelectAllHeaderCell rowIds={selectableRowIds} />}
         {showRowNumbers && <RowNumberHeader $isNumeric>#</RowNumberHeader>}
         {rowPivotFields}
         {rollup && seriesFields}

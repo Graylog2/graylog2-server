@@ -45,6 +45,7 @@ export const TELEMETRY_EVENT_TYPE = {
     WIDGET_EDIT_CANCEL_CLICKED: 'Search Widget Edit Cancel Clicked',
     WIDGET_CONFIG_UPDATED: 'Search Widget Config Updated',
     EXPORT: 'Search Widget Exported',
+    VISUALIZATION_TYPE_SELECTED: 'Search Widget Visualization Type Selected',
   },
   FAVORITE_FIELDS: {
     EDIT_OPEN: 'Favorite Fields Edit Open',
@@ -96,6 +97,8 @@ export const TELEMETRY_EVENT_TYPE = {
   SEARCH_SIDEBAR_UNDO: 'Search Sidebar Undo',
   DASHBOARD_ACTION: {
     DASHBOARD_NEW_SAVED: 'Dashboard New Saved',
+    ILLUMINATE_DASHBOARD_CLONED: 'Illuminate Dashboard Cloned',
+    ILLUMINATE_DASHBOARD_VIEWED: 'Illuminate Dashboard Viewed',
     DASHBOARD_SAVED: 'Dashboard Saved',
     DASHBOARD_UPDATED: 'Dashboard Updated',
     DASHBOARD_CREATE_CLICKED: 'Dashboard Create Clicked',
@@ -121,6 +124,7 @@ export const TELEMETRY_EVENT_TYPE = {
   },
   EVENTDEFINITION_CREATE_BUTTON_CLICKED: 'EventDefinition Create Button Clicked',
   EVENTDEFINITION_DUPLICATED: 'EventDefinition Duplicated',
+  ILLUMINATE_EVENTDEFINITION_CLONED: 'Illuminate EventDefinition Cloned',
   EVENTDEFINITION_NEXT_CLICKED: 'EventDefinition Next Clicked',
   EVENTDEFINITION_PREVIOUS_CLICKED: 'EventDefinition Previous Clicked',
   EVENTDEFINITION_REPLAY_SEARCH_CLICKED: 'EventDefinition Replay Search Clicked',
@@ -260,6 +264,7 @@ export const TELEMETRY_EVENT_TYPE = {
     GEOLOCATION_CONFIGURATION_UPDATED: 'Configurations Geolocation Configuration Updated',
     MARKDOWN_UPDATED: 'Configurations Markdown Updated',
     PASSWORD_COMPLEXITY_UPDATED: 'Configurations Password Complexity Updated',
+    WELCOME_PAGE_UPDATED: 'Configurations Welcome Page Updated',
   },
   INPUTS: {
     INPUT_SELECTED: 'Inputs Input Selected',
@@ -369,6 +374,8 @@ export const TELEMETRY_EVENT_TYPE = {
     CHANGE_FOR_INDEX_CHANGED: 'Index Set Field Type Profile Change For Index Changed',
     CHANGE_FOR_INDEX_REMOVED: 'Index Set Field Type Profile Change For Index Removed',
     CREATE_PROFILE_FROM_SELECTED_RAN: 'Index Set Field Type Profile Create From Selected Ran',
+    DUPLICATE_RAN: 'Index Set Field Type Profile Duplicate Ran',
+    IMPORT_RAN: 'Index Set Field Type Profile Import Ran',
   },
   INDEX_SET_TEMPLATE: {
     NEW_OPENED: 'Index Set Template Create Opened',
@@ -408,6 +415,7 @@ export const TELEMETRY_EVENT_TYPE = {
     INPLACE_JOURNAL_SIZE_DOWNTIME_WARNING_NEXT_CLICKED:
       'Datanode Migration Inplace Journal Size Downtime Warning Next Clicked',
     INPLACE_STOP_MESSAGE_PROCESSING_NEXT_CLICKED: 'Datanode Migration Inplace Stop Message Processing Next Clicked',
+    // eslint-disable-next-line graylog/no-literal-product-name -- renaming the event would break existing telemetry data
     INPLACE_RESTART_GRAYLOG_NEXT_CLICKED: 'Datanode Migration Inplace Restart Graylog Next Clicked',
   },
   DATANODE_OPENSEARCH_UPGRADE: {
@@ -452,6 +460,7 @@ export const TELEMETRY_EVENT_TYPE = {
       UPDATED: 'Fleet Updated',
       DELETED: 'Fleet Deleted',
       TAB_SELECTED: 'Fleet Tab Selected',
+      RECEIVED_MESSAGES_CLICKED: 'Fleet Received Messages Clicked',
     },
     SOURCE: {
       CREATE_OPENED: 'Collector Source Create Opened',
@@ -459,9 +468,15 @@ export const TELEMETRY_EVENT_TYPE = {
       CREATED: 'Collector Source Created',
       UPDATED: 'Collector Source Updated',
       DELETED: 'Collector Source Deleted',
+      EDIT_OPENED: 'Collector Source Edit Opened',
+      EDIT_CANCELLED: 'Collector Source Edit Cancelled',
+      RECEIVED_MESSAGES_CLICKED: 'Collector Source Received Messages Clicked',
     },
     INSTANCE: {
       VIEW_LOGS_CLICKED: 'Collector Instance View Logs Clicked',
+      RECEIVED_MESSAGES_CLICKED: 'Collector Instance Received Messages Clicked',
+      FLEET_OPENED: 'Collector Instance Fleet Opened',
+      TRANSACTIONS_TOGGLED: 'Collector Instance Queued Transactions Toggled',
       DETAILS_OPENED: 'Collector Instance Details Opened',
       REASSIGNED: 'Collector Instance Reassigned',
       DELETED: 'Collector Instance Deleted',
@@ -469,18 +484,38 @@ export const TELEMETRY_EVENT_TYPE = {
     },
     ENROLLMENT_TOKEN: {
       FLEET_SELECTED: 'Collector Deployment Fleet Selected',
+      MODE_SELECTED: 'Collector Enrollment Token Mode Selected',
       EXPIRY_SELECTED: 'Collector Enrollment Token Expiry Selected',
       GENERATED: 'Collector Enrollment Token Generated',
+      GENERATE_FAILED: 'Collector Enrollment Token Generate Failed',
+      CHANGE_CLICKED: 'Collector Enrollment Token Change Clicked',
       TOKEN_COPIED: 'Collector Enrollment Token Copied',
       DELETED: 'Collector Enrollment Token Deleted',
       BULK_DELETED: 'Collector Enrollment Tokens Bulk Deleted',
+    },
+    DEPLOYMENT: {
+      TAB_SELECTED: 'Collector Deployment Tab Selected',
+      FLEET_CLEARED: 'Collector Deployment Fleet Cleared',
+      FIRST_HOST_ENROLLED: 'Collector Deployment First Host Enrolled',
+      HOST_SETUP_TOGGLED: 'Collector Deployment Host Setup Toggled',
+      LINK_CLICKED: 'Collector Deployment Link Clicked',
+    },
+    INSTALL: {
+      PLATFORM_SELECTED: 'Collector Install Platform Selected',
+      COMMAND_COPIED: 'Collector Install Command Copied',
     },
     SETTINGS: {
       UPDATED: 'Collector Settings Updated',
       DIAGNOSTICS_OPENED: 'Collector Settings Diagnostics Opened',
     },
     ONBOARDING: {
+      FLEET_CLEARED: 'Collector Onboarding Fleet Cleared',
+      CONNECTED: 'Collector Onboarding Collector Connected',
       COMPLETED: 'Collector Onboarding Completed',
+      CONNECTION_LOST: 'Collector Onboarding Connection Lost',
+      AWAITING_DATA: 'Collector Onboarding Awaiting Data',
+      NEXT_STEP_CLICKED: 'Collector Onboarding Next Step Clicked',
+      CHECK_AGAIN_CLICKED: 'Collector Onboarding Check Again Clicked',
     },
   },
   RIGHT_SIDEBAR: {
@@ -490,6 +525,10 @@ export const TELEMETRY_EVENT_TYPE = {
     EXPANDED: 'Right Sidebar Expanded',
     NAVIGATED_BACK: 'Right Sidebar Navigated Back',
     NAVIGATED_FORWARD: 'Right Sidebar Navigated Forward',
+  },
+  SCRATCHPAD: {
+    OPENED: 'Scratchpad Opened',
+    CLOSED: 'Scratchpad Closed',
   },
   WELCOME: {
     SETUP_COLLECTOR_CLICKED: 'Welcome Enroll Collector Clicked',

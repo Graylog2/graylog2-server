@@ -22,25 +22,24 @@ import ClusterConfigurationPageNavigation from 'components/cluster-configuration
 import HideOnCloud from 'util/conditional/HideOnCloud';
 import IndexerClusterHealth from 'components/indexers/IndexerClusterHealth';
 import ClusterConfigurationNodes from 'components/cluster-configuration/ClusterConfigurationNodes';
-import useCurrentUser from 'hooks/useCurrentUser';
-import { isPermitted } from 'util/PermissionsMixin';
+import usePermissions from 'hooks/usePermissions';
 import Routes from 'routing/Routes';
 
 const ClusterConfigurationPage = () => {
-  const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
   const { push } = useHistory();
 
   useEffect(() => {
-    if (!isPermitted(currentUser.permissions, 'clusterconfiguration:read')) {
+    if (!isPermitted('clusterconfiguration:read')) {
       push(Routes.NOTFOUND);
     }
-  }, [currentUser.permissions, push]);
+  }, [isPermitted, push]);
 
   return (
-    <DocumentTitle title="Cluster Configuration">
+    <DocumentTitle title="Cluster Nodes">
       <ClusterConfigurationPageNavigation />
       <div>
-        <PageHeader title="Cluster Configuration">
+        <PageHeader title="Cluster Nodes">
           <span>
             This page provides a real-time overview of the nodes in your cluster. You can pause message processing at
             any time. The process buffers will not accept any new messages until you resume it. If the message journal

@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 import styled from 'styled-components';
-import { useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 
 import type { WidgetComponentProps, MessageResult } from 'views/types';
 import { Messages } from 'views/Constants';
@@ -38,9 +38,9 @@ import useAutoRefresh from 'views/hooks/useAutoRefresh';
 import useSearchResult from 'views/hooks/useSearchResult';
 import BulkActionsDropdown from 'components/common/EntityDataTable/BulkActionsDropdown';
 import useMessageListPluggableBulkActions from 'views/components/widgets/useMessageListPluggableBulkActions';
-import InteractiveContext from 'views/components/contexts/InteractiveContext';
+import { useIsInteractiveMode } from 'views/components/contexts/InteractiveContext';
 
-import RenderCompletionCallback from './RenderCompletionCallback';
+import useRenderCompletionCallback from './useRenderCompletionCallback';
 import MessageTableSelectedEntitiesProvider from './MessageTableSelectedEntitiesProvider';
 import SelectableMessageTableMessagesProvider from './SelectableMessageTableMessagesProvider';
 
@@ -118,12 +118,12 @@ const useResetScrollPositionOnPageChange = (currentPage: number) => {
   return scrollContainerRef;
 };
 
-const useRenderCompletionCallback = () => {
-  const renderCompletionCallback = useContext(RenderCompletionCallback);
+const useReportRenderCompleteAfterFetchingInputs = () => {
+  const onRenderComplete = useRenderCompletionCallback();
 
   useEffect(() => {
-    fetchInputs().then(() => renderCompletionCallback && renderCompletionCallback());
-  }, [renderCompletionCallback]);
+    fetchInputs().then(() => onRenderComplete());
+  }, [onRenderComplete]);
 };
 
 const usePageErrors = (searchTypeId: string) => {
@@ -143,7 +143,7 @@ const MessageList = ({
   editing,
 }: Props) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const interactive = useContext(InteractiveContext);
+  const interactive = useIsInteractiveMode();
   const { pluggableBulkActions, pluggableBulkActionModals } = useMessageListPluggableBulkActions();
   const { stopAutoRefresh } = useAutoRefresh();
 
@@ -152,7 +152,7 @@ const MessageList = ({
   const scrollContainerRef = useResetScrollPositionOnPageChange(currentPage);
   const dispatch = useViewsDispatch();
   useResetPaginationOnSearchExecution(setCurrentPage, currentPage);
-  useRenderCompletionCallback();
+  useReportRenderCompleteAfterFetchingInputs();
   const displayBulkSelectCol = !!pluggableBulkActions && !editing && interactive;
 
   const bulkSelection = useMemo(

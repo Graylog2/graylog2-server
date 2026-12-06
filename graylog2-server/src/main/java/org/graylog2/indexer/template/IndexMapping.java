@@ -23,11 +23,11 @@ import org.graylog2.indexer.indexset.IndexSetMappingTemplate;
 import org.graylog2.indexer.indices.Template;
 import org.graylog2.plugin.Message;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 
 import static org.graylog2.plugin.Message.FIELDS_UNCHANGEABLE_BY_CUSTOM_MAPPINGS;
-import static org.graylog2.plugin.Message.FIELD_GL2_MESSAGE_ID;
 
 /**
  * Representing the message type mapping in Elasticsearch. This is giving ES more
@@ -38,6 +38,7 @@ public abstract class IndexMapping extends AbstractMapping {
     public static final String PROPERTIES = "properties";
     public static final String DYNAMIC_TEMPLATES = "dynamic_templates";
     public static final String SOURCE = "_source";
+    public static final String DYNAMIC = "dynamic";
 
     @Override
     public Template toTemplate(final IndexSetMappingTemplate indexSetConfig,
@@ -45,7 +46,9 @@ public abstract class IndexMapping extends AbstractMapping {
         return messageTemplate(indexSetConfig.indexWildcard(),
                 indexSetConfig.indexAnalyzer(),
                 order,
-                indexSetConfig.customFieldMappings());
+                indexSetConfig.customFieldMappings(),
+                indexSetConfig.fieldLimit(),
+                Boolean.TRUE.equals(indexSetConfig.dynamicMappingDisabled()));
     }
 
     protected Map<String, Object> analyzerKeyword() {
@@ -57,13 +60,15 @@ public abstract class IndexMapping extends AbstractMapping {
     public Template messageTemplate(final String indexPattern,
                                     final String analyzer,
                                     final Long order,
-                                    final CustomFieldMappings customFieldMappings) {
-        var settings = new Template.Settings(Map.of(
-                "index", Map.of(
-                        "analysis", analysisSettings()
-                )
-        ));
-        var mappings = mapping(analyzer, customFieldMappings);
+                                    final CustomFieldMappings customFieldMappings,
+                                    @Nullable final Integer fieldLimit,
+                                    final boolean dynamicMappingDisabled) {
+        final var indexSettings = ImmutableMap.<String, Object>builder().put("analysis", analysisSettings());
+        if (fieldLimit != null) {
+            indexSettings.put("mapping", Map.of("total_fields", Map.of("limit", fieldLimit)));
+        }
+        var settings = new Template.Settings(Map.of("index", indexSettings.build()));
+        var mappings = mapping(analyzer, customFieldMappings, dynamicMappingDisabled);
 
         return createTemplate(indexPattern, order, settings, mappings);
     }
@@ -77,16 +82,59 @@ public abstract class IndexMapping extends AbstractMapping {
     }
 
     protected Template.Mappings mapping(final String analyzer,
-                                        final CustomFieldMappings customFieldMappings) {
-        return new Template.Mappings(ImmutableMap.of(TYPE_MESSAGE, messageMapping(analyzer, customFieldMappings)));
+                                        final CustomFieldMappings customFieldMappings,
+                                        final boolean dynamicMappingDisabled) {
+        return new Template.Mappings(ImmutableMap.of(TYPE_MESSAGE, messageMapping(analyzer, customFieldMappings, dynamicMappingDisabled)));
     }
 
     protected Map<String, Object> messageMapping(final String analyzer,
                                                  final CustomFieldMappings customFieldMappings) {
+        return messageMapping(analyzer, customFieldMappings, false);
+    }
+
+    protected Map<String, Object> messageMapping(final String analyzer,
+                                                 final CustomFieldMappings customFieldMappings,
+                                                 final boolean dynamicMappingDisabled) {
+        if (!dynamicMappingDisabled) {
+            return ImmutableMap.of(
+                    PROPERTIES, fieldProperties(analyzer, customFieldMappings),
+                    DYNAMIC_TEMPLATES, dynamicTemplate(),
+                    SOURCE, enabled());
+        }
+        // The search backend ignores dynamic templates when dynamic mapping is off, so the internal fields
+        // they would map need explicit mappings to stay searchable.
         return ImmutableMap.of(
-                PROPERTIES, fieldProperties(analyzer, customFieldMappings),
-                DYNAMIC_TEMPLATES, dynamicTemplate(),
+                PROPERTIES, ImmutableMap.<String, Map<String, Object>>builder()
+                        .putAll(fieldProperties(analyzer, customFieldMappings))
+                        .putAll(internalFieldProperties())
+                        .build(),
+                DYNAMIC, false,
                 SOURCE, enabled());
+    }
+
+    /**
+     * Mappings for all of Graylog's own {@code gl2_*} fields, for other templates that turn off dynamic mapping.
+     */
+    public Map<String, Map<String, Object>> gl2FieldProperties() {
+        return ImmutableMap.<String, Map<String, Object>>builder()
+                .putAll(gl2ProcessingFields())
+                .putAll(internalFieldProperties())
+                .build();
+    }
+
+    private Map<String, Map<String, Object>> internalFieldProperties() {
+        return ImmutableMap.<String, Map<String, Object>>builder()
+                .put(Message.FIELD_GL2_PROCESSING_ERROR, notAnalyzedString())
+                .put(Message.FIELD_GL2_REMOTE_HOSTNAME, notAnalyzedString())
+                .put(Message.FIELD_GL2_REMOTE_IP, notAnalyzedString())
+                .put(Message.FIELD_GL2_REMOTE_PORT, typeLong())
+                .put(Message.FIELD_GL2_SOURCE_COLLECTOR, notAnalyzedString())
+                .put(Message.FIELD_GL2_SOURCE_INPUT, notAnalyzedString())
+                .put(Message.FIELD_GL2_SOURCE_NODE, notAnalyzedString())
+                .put(Message.FIELD_GL2_FORWARDER_INPUT, notAnalyzedString())
+                .put(Message.FIELD_GL2_SOURCE_CLUSTER_ID, notAnalyzedString())
+                .put(Message.FIELD_GL2_SOURCE_NODE_ID, notAnalyzedString())
+                .build();
     }
 
     private Map<String, Map<String, Object>> internalFieldsMapping() {
@@ -115,18 +163,11 @@ public abstract class IndexMapping extends AbstractMapping {
                 // http://joda-time.sourceforge.net/api-release/org/joda/time/format/DateTimeFormat.html
                 // http://www.elasticsearch.org/guide/reference/mapping/date-format.html
                 .put(Message.FIELD_TIMESTAMP, typeTimeWithMillis())
-                .put(Message.FIELD_GL2_ACCOUNTED_MESSAGE_SIZE, typeLong())
-                .put(Message.FIELD_GL2_INPUT_MESSAGE_SIZE, typeLong())
-                .put(Message.FIELD_GL2_RECEIVE_TIMESTAMP, typeTimeWithMillis())
-                .put(Message.FIELD_GL2_ORIGINAL_TIMESTAMP, typeTimeWithMillis())
-                .put(Message.FIELD_GL2_PROCESSING_TIMESTAMP, typeTimeWithMillis())
-                .put(Message.FIELD_GL2_PROCESSING_DURATION_MS, typeInteger())
-                .put(FIELD_GL2_MESSAGE_ID, notAnalyzedString())
-                .put(Message.GL2_SECOND_SORT_FIELD, aliasTo(FIELD_GL2_MESSAGE_ID))
                 .put(Message.FIELD_STREAMS, notAnalyzedString())
                 // to support wildcard searches in source we need to lowercase the content (wildcard search lowercases search term)
                 .put(Message.FIELD_SOURCE, analyzedString("analyzer_keyword", true));
 
+        builder.putAll(gl2ProcessingFields());
 
         if (customFieldMappings != null) {
             customFieldMappings.stream()
@@ -142,34 +183,11 @@ public abstract class IndexMapping extends AbstractMapping {
         return builder.build();
     }
 
-    Map<String, Object> notAnalyzedString() {
-        return ImmutableMap.of("type", "keyword");
-    }
-
-    Map<String, Object> aliasTo(String path) {
-        return Map.of("type", "alias",
-                "path", path);
-    }
-
     Map<String, Object> analyzedString(String analyzer, boolean fieldData) {
         return ImmutableMap.of(
                 "type", "text",
                 "analyzer", analyzer,
                 "fielddata", fieldData);
-    }
-
-    protected Map<String, Object> typeTimeWithMillis() {
-        return ImmutableMap.of(
-                "type", "date",
-                "format", dateFormat());
-    }
-
-    protected Map<String, Object> typeLong() {
-        return ImmutableMap.of("type", "long");
-    }
-
-    protected Map<String, Object> typeInteger() {
-        return ImmutableMap.of("type", "integer");
     }
 
     protected Map<String, Object> type(final String type) {

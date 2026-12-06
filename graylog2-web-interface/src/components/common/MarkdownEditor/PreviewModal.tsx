@@ -21,6 +21,8 @@ import styled from 'styled-components';
 
 import { Button } from 'components/bootstrap';
 import { Icon } from 'components/common';
+import zIndices from 'theme/z-indices';
+import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
 
 import Preview from './Preview';
 
@@ -30,7 +32,7 @@ const Backdrop = styled.div`
   flex-direction: column;
   align-items: center;
   inset: 0;
-  z-index: 1051;
+  z-index: ${zIndices.confirmModalOverlay};
 
   background-color: rgb(0 0 0 / 50%);
 `;
@@ -94,7 +96,10 @@ function PreviewModal({ value, show, onClose }: Props) {
               <h2 style={{ marginBottom: '1rem' }}>Markdown Preview</h2>
               <CloseIcon name="close" onClick={() => onClose()} />
             </Row>
-            <Preview value={value} height={height} show />
+            {/* The overlay of enlarged images and diagrams would open behind this modal. */}
+            <MediaPreviewContext.Provider value={false}>
+              <Preview value={value} height={height} show />
+            </MediaPreviewContext.Provider>
             <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
               <Button bsStyle="primary" role="button" onClick={() => onClose()}>
                 Close

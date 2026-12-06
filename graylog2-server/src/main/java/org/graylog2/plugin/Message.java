@@ -35,7 +35,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.common.net.InetAddresses;
 import com.google.common.primitives.Ints;
-import org.apache.commons.lang.ObjectUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.graylog.failure.FailureCause;
 import org.graylog.failure.ProcessingFailureCause;
@@ -75,10 +75,10 @@ import static com.google.common.base.CharMatcher.anyOf;
 import static com.google.common.base.CharMatcher.inRange;
 import static com.google.common.base.Predicates.equalTo;
 import static com.google.common.base.Predicates.not;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_FLEET_ID;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_INSTANCE_UID;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_RECEIVER_TYPE;
-import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_COLLECTOR_SOURCE_ID;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_FLEET_ID;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_ID;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_RECEIVER_TYPE;
+import static org.graylog.collectors.input.CollectorIngestCodec.FIELD_AGENT_SOURCE_ID;
 import static org.graylog.schema.GraylogSchemaFields.FIELD_ILLUMINATE_EVENT_CATEGORY;
 import static org.graylog.schema.GraylogSchemaFields.FIELD_ILLUMINATE_EVENT_SUBCATEGORY;
 import static org.graylog.schema.GraylogSchemaFields.FIELD_ILLUMINATE_EVENT_TYPE;
@@ -217,6 +217,16 @@ public class Message implements Messages, Indexable, Acknowledgeable {
     public static final String FIELD_GL2_FORWARDER_INPUT = "gl2_forwarder_input";
 
     /**
+     * Will be set to the ID of the cluster that forwarded the message.
+     */
+    public static final String FIELD_GL2_SOURCE_CLUSTER_ID = "gl2_source_cluster_id";
+
+    /**
+     * Will be set to the ID of the node that forwarded the message.
+     */
+    public static final String FIELD_GL2_SOURCE_NODE_ID = "gl2_source_node_id";
+
+    /**
      * Will be set to the ID of the node that received the message.
      */
     public static final String FIELD_GL2_SOURCE_NODE = "gl2_source_node";
@@ -251,10 +261,12 @@ public class Message implements Messages, Indexable, Acknowledgeable {
             FIELD_GL2_REMOTE_HOSTNAME,
             FIELD_GL2_REMOTE_IP,
             FIELD_GL2_REMOTE_PORT,
+            FIELD_GL2_SOURCE_CLUSTER_ID,
             FIELD_GL2_SOURCE_COLLECTOR,
             FIELD_GL2_SOURCE_COLLECTOR_INPUT,
             FIELD_GL2_SOURCE_INPUT,
             FIELD_GL2_SOURCE_NODE,
+            FIELD_GL2_SOURCE_NODE_ID,
             FIELD_GL2_SOURCE_RADIO,
             FIELD_GL2_SOURCE_RADIO_INPUT,
             FIELD_GL2_FORWARDER_INPUT
@@ -277,10 +289,10 @@ public class Message implements Messages, Indexable, Acknowledgeable {
     );
 
     private static final Set<String> COLLECTOR_FIELDS = ImmutableSet.of(
-            FIELD_COLLECTOR_RECEIVER_TYPE,
-            FIELD_COLLECTOR_SOURCE_ID,
-            FIELD_COLLECTOR_FLEET_ID,
-            FIELD_COLLECTOR_INSTANCE_UID
+            FIELD_AGENT_RECEIVER_TYPE,
+            FIELD_AGENT_SOURCE_ID,
+            FIELD_AGENT_FLEET_ID,
+            FIELD_AGENT_ID
     );
 
     private static final ImmutableSet<String> CORE_MESSAGE_FIELDS = ImmutableSet.of(
@@ -656,7 +668,7 @@ public class Message implements Messages, Indexable, Acknowledgeable {
         final String trimmedKey = key.trim();
 
         // Don't accept protected keys. (some are allowed though lol)
-        if ((RESERVED_FIELDS.contains(trimmedKey) && !RESERVED_SETTABLE_FIELDS.contains(trimmedKey)) || !validKey(trimmedKey)) {
+        if (isReservedNonSettableField(trimmedKey) || !validKey(trimmedKey)) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Ignoring invalid or reserved key {} for message {}", trimmedKey, getId());
             } else {
@@ -767,6 +779,29 @@ public class Message implements Messages, Indexable, Acknowledgeable {
         return accounted;
     }
 
+    /**
+     * Checks whether the given field name denotes an internal field, i.e. Graylog metadata (fields starting with
+     * {@link #INTERNAL_FIELD_PREFIX}) or the message ID ({@link #FIELD_ID}). Internal fields are not meant to be
+     * presented to or processed as user data.
+     * <p>
+     * Note: this differs from the fields excluded from the message size accounting, which use an explicit list.
+     *
+     * @param name the field name
+     * @return {@code true} if the field is internal
+     */
+    public static boolean isInternalField(final String name) {
+        return (name != null && name.startsWith(INTERNAL_FIELD_PREFIX)) || FIELD_ID.equals(name);
+    }
+
+    /**
+     * @param name the field name
+     * @return {@code true} if the field is reserved and must not be set from outside (e.g. by inputs, extractors or
+     * static fields)
+     */
+    public static boolean isReservedNonSettableField(final String name) {
+        return RESERVED_FIELDS.contains(name) && !RESERVED_SETTABLE_FIELDS.contains(name);
+    }
+
     public static boolean validKey(final String key) {
         return VALID_KEY_CHAR_MATCHER.matchesAllOf(key);
     }
@@ -856,13 +891,17 @@ public class Message implements Messages, Indexable, Acknowledgeable {
     }
 
     /**
-     * Assign the given stream to this message.
+     * Assign the given stream to this message. An already assigned instance of the same stream is replaced.
      *
      * @param stream the stream to route this message into
      */
     public void addStream(Stream stream) {
+        final boolean replaced = streams.removeIf(s -> s != stream && isSameStream(s, stream));
+        if (replaced) {
+            rebuildIndexSets();
+        }
         indexSets.add(stream.getIndexSet());
-        if (streams.add(stream)) {
+        if (streams.add(stream) && !replaced) {
             sizeCounter.inc(8);
             if (LOG.isTraceEnabled()) {
                 LOG.trace("[Message size update][{}] stream added: {}", getId(), sizeCounter.getCount());
@@ -888,13 +927,10 @@ public class Message implements Messages, Indexable, Acknowledgeable {
      * @return <tt>true</tt> if this message was assigned to the stream
      */
     public boolean removeStream(Stream stream) {
-        final boolean removed = streams.remove(stream);
+        final boolean removed = streams.removeIf(s -> isSameStream(s, stream));
 
         if (removed) {
-            indexSets.clear();
-            for (Stream s : streams) {
-                indexSets.add(s.getIndexSet());
-            }
+            rebuildIndexSets();
             sizeCounter.dec(8);
             if (LOG.isTraceEnabled()) {
                 LOG.trace("[Message size update][{}] stream removed: {}", getId(), sizeCounter.getCount());
@@ -902,6 +938,19 @@ public class Message implements Messages, Indexable, Acknowledgeable {
         }
 
         return removed;
+    }
+
+    // Stream instances from different caches can differ in value (e.g. index set config) while representing the same stream.
+    private static boolean isSameStream(Stream a, Stream b) {
+        final String id = a.getId();
+        return id != null ? id.equals(b.getId()) : a.equals(b);
+    }
+
+    private void rebuildIndexSets() {
+        indexSets.clear();
+        for (Stream s : streams) {
+            indexSets.add(s.getIndexSet());
+        }
     }
 
     /**

@@ -101,6 +101,7 @@ import org.graylog2.shared.users.Role;
 import org.graylog2.shared.users.UserManagementService;
 import org.graylog2.users.PaginatedUserService;
 import org.graylog2.users.PasswordComplexityConfig;
+import org.graylog2.users.PrivilegeEscalationGuard;
 import org.graylog2.users.RoleService;
 import org.graylog2.users.RoleServiceImpl;
 import org.graylog2.users.UserConfiguration;
@@ -159,6 +160,7 @@ public class UsersResource extends RestResource {
     private final SearchQueryParser searchQueryParser;
     private final UserSessionTerminationService sessionTerminationService;
     private final DefaultSecurityManager securityManager;
+    private final PrivilegeEscalationGuard privilegeEscalationGuard;
     private final GlobalAuthServiceConfig globalAuthServiceConfig;
     private final ClusterConfigService clusterConfigService;
     private final AuditEventSender auditEventSender;
@@ -180,7 +182,8 @@ public class UsersResource extends RestResource {
                          DefaultSecurityManager securityManager,
                          GlobalAuthServiceConfig globalAuthServiceConfig,
                          ClusterConfigService clusterConfigService,
-                         AuditEventSender auditEventSender) {
+                         AuditEventSender auditEventSender,
+                         PrivilegeEscalationGuard privilegeEscalationGuard) {
         this.userManagementService = userManagementService;
         this.accessTokenService = accessTokenService;
         this.roleService = roleService;
@@ -188,6 +191,7 @@ public class UsersResource extends RestResource {
         this.paginatedUserService = paginatedUserService;
         this.sessionTerminationService = sessionTerminationService;
         this.securityManager = securityManager;
+        this.privilegeEscalationGuard = privilegeEscalationGuard;
         this.searchQueryParser = new SearchQueryParser(UserOverviewDTO.FIELD_FULL_NAME, SEARCH_FIELD_MAPPING);
         this.globalAuthServiceConfig = globalAuthServiceConfig;
         this.clusterConfigService = clusterConfigService;
@@ -324,12 +328,12 @@ public class UsersResource extends RestResource {
                                                       @Parameter(name = "per_page") @QueryParam("per_page") @DefaultValue("50") int perPage,
                                                       @Parameter(name = "query") @QueryParam("query") @DefaultValue("") String query,
                                                       @Parameter(name = "sort",
-                                                              description = "The field to sort the result on",
-                                                              required = true,
-                                                              schema = @Schema(allowableValues = {"username", "full_name", "email"}))
+                                                                 description = "The field to sort the result on",
+                                                                 required = true,
+                                                                 schema = @Schema(allowableValues = {"username", "full_name", "email"}))
                                                       @DefaultValue(UserOverviewDTO.FIELD_FULL_NAME) @QueryParam("sort") String sort,
                                                       @Parameter(name = "order", description = "The sort direction",
-                                                              schema = @Schema(allowableValues = {"asc", "desc"}))
+                                                                 schema = @Schema(allowableValues = {"asc", "desc"}))
                                                       @DefaultValue("asc") @QueryParam("order") SortOrder order) {
 
         SearchQuery searchQuery;
@@ -387,8 +391,9 @@ public class UsersResource extends RestResource {
             @ApiResponse(responseCode = "400", description = "Missing or invalid user details.")
     })
     @AuditEvent(type = AuditEventTypes.USER_CREATE)
-    public Response create(@RequestBody(description = "Must contain username, full_name, email, password and a list of permissions.", required = true)
-                               @Valid @NotNull CreateUserRequest cr,
+    @SuppressWarnings("removal")
+    public Response create(@RequestBody(description = "The user account to create", required = true)
+                           @Valid @NotNull CreateUserRequest cr,
                            @Context UserContext userContext) throws ValidationException {
         if (isUserNameInUse(cr.username())) {
             final String msg = "Cannot create user " + cr.username() + ". Username is already taken.";
@@ -398,7 +403,13 @@ public class UsersResource extends RestResource {
         if (rolesContainAdmin(cr.roles()) && cr.isServiceAccount()) {
             throw new BadRequestException("Cannot assign Admin role to service account");
         }
+        privilegeEscalationGuard.validatePermissionsAndRoles(cr, userContext);
         validatePasswordComplexity(cr.password());
+
+        if (!cr.permissions().isEmpty()) {
+            LOG.warn("Request 'POST /users' creates user <{}> with direct permissions. Direct user permissions are " +
+                    "deprecated and will be removed in version 8.0. Assign roles instead.", cr.username());
+        }
 
         // Create user.
         User user = userManagementService.create();
@@ -433,6 +444,7 @@ public class UsersResource extends RestResource {
 
         return Response.created(userUri).build();
     }
+
 
     @GET
     @RequiresPermissions(RestPermissions.USERS_CREATE)
@@ -537,6 +549,7 @@ public class UsersResource extends RestResource {
             @ApiResponse(responseCode = "400", description = "Missing or invalid user details.")
     })
     @AuditEvent(type = AuditEventTypes.USER_UPDATE)
+    @SuppressWarnings("removal")
     public void changeUser(@Parameter(name = "userId", description = "The ID of the user to modify.", required = true)
                            @PathParam("userId") String userId,
                            @RequestBody(description = "Updated user information.", required = true)
@@ -546,10 +559,10 @@ public class UsersResource extends RestResource {
         final User user = loadUserById(userId);
         final String username = user.getName();
         checkPermission(USERS_EDIT, username);
-
         if (user.isReadOnly()) {
             throw new BadRequestException("Cannot modify readonly user " + username);
         }
+
         // We only allow setting a subset of the fields in ChangeUserRequest
         if (!user.isExternalUser()) {
             if (cr.email() != null) {
@@ -561,11 +574,19 @@ public class UsersResource extends RestResource {
         }
         final boolean permitted = isPermitted(USERS_PERMISSIONSEDIT, user.getName());
         if (permitted && cr.permissions() != null) {
+            privilegeEscalationGuard.validatePermissions(cr.permissions(), userContext);
+
+            if (!cr.permissions().isEmpty()) {
+                LOG.warn("Request 'PUT /users/{}' sets direct permissions on user <{}>. Direct user permissions " +
+                        "are deprecated and will be removed in version 8.0. Assign roles instead.", userId, username);
+            }
+
             user.setPermissions(getEffectiveUserPermissions(user, cr.permissions()));
         }
 
         if (isPermitted(USERS_ROLESEDIT, user.getName())) {
-            checkAdminRoleForServiceAccount(cr, user);
+            validateAdminRoleNotGrantedToServiceAccount(cr, user);
+            privilegeEscalationGuard.validateRolePermissions(cr.roles(), userContext);
             setUserRoles(cr.roles(), user, userContext);
         }
 
@@ -623,7 +644,7 @@ public class UsersResource extends RestResource {
         return roles != null && roles.stream().anyMatch(RoleServiceImpl.ADMIN_ROLENAME::equalsIgnoreCase);
     }
 
-    private void checkAdminRoleForServiceAccount(ChangeUserRequest cr, User user) {
+    private void validateAdminRoleNotGrantedToServiceAccount(ChangeUserRequest cr, User user) {
         if (user.isServiceAccount() && rolesContainAdmin(cr.roles())) {
             throw new BadRequestException("Cannot assign Admin role to service account");
         }
@@ -669,23 +690,37 @@ public class UsersResource extends RestResource {
         }
     }
 
+    /**
+     * @deprecated This endpoint will be removed in version 8.0. Assign roles instead of direct user permissions.
+     */
+    @Deprecated(since = "7.3.0", forRemoval = true)
     @PUT
     @Path("{username}/permissions")
     @RequiresPermissions(RestPermissions.USERS_PERMISSIONSEDIT)
-    @Operation(summary = "Update a user's permission set.")
+    @Operation(summary = "Update a user's permission set.", deprecated = true,
+               description = "Deprecated: this endpoint will be removed in version 8.0. Assign roles instead of " +
+                       "direct user permissions.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Success"),
             @ApiResponse(responseCode = "400", description = "Missing or invalid permission data.")
     })
     @AuditEvent(type = AuditEventTypes.USER_PERMISSIONS_UPDATE)
+    @SuppressWarnings("removal")
     public void editPermissions(@Parameter(name = "username", description = "The name of the user to modify.", required = true)
                                 @PathParam("username") String username,
                                 @RequestBody(description = "The list of permissions to assign to the user.", required = true)
-                                @Valid @NotNull PermissionEditRequest permissionRequest) throws ValidationException {
+                                @Valid @NotNull PermissionEditRequest permissionRequest,
+                                @Context UserContext userContext) throws ValidationException {
         final User user = userManagementService.load(username);
         if (user == null) {
             throw new NotFoundException("Couldn't find user " + username);
         }
+
+        privilegeEscalationGuard.validatePermissions(permissionRequest.permissions(), userContext);
+
+        LOG.warn("Request 'PUT /users/{}/permissions' sets direct permissions on user <{}>. This endpoint will be " +
+                        "removed in version 8.0. Assign roles instead of direct user permissions.",
+                username, username);
 
         user.setPermissions(getEffectiveUserPermissions(user, permissionRequest.permissions()));
         userManagementService.save(user);
@@ -714,10 +749,17 @@ public class UsersResource extends RestResource {
         userManagementService.save(user);
     }
 
+    /**
+     * @deprecated This endpoint will be removed in version 8.0. Assign roles instead of direct user permissions.
+     */
+    @SuppressWarnings("removal")
+    @Deprecated(since = "7.3.0", forRemoval = true)
     @DELETE
     @Path("{username}/permissions")
     @RequiresPermissions(RestPermissions.USERS_PERMISSIONSEDIT)
-    @Operation(summary = "Revoke all permissions for a user without deleting the account.")
+    @Operation(summary = "Revoke all permissions for a user without deleting the account.", deprecated = true,
+               description = "Deprecated: this endpoint will be removed in version 8.0. Assign roles instead of " +
+                       "direct user permissions.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Success"),
             @ApiResponse(responseCode = "500", description = "When saving the user failed.")
@@ -729,6 +771,11 @@ public class UsersResource extends RestResource {
         if (user == null) {
             throw new NotFoundException("Couldn't find user " + username);
         }
+
+        LOG.warn("Request 'DELETE /users/{}/permissions' clears direct permissions of user <{}>. This endpoint will " +
+                        "be removed in version 8.0. Assign roles instead of direct user permissions.",
+                username, username);
+
         user.setPermissions(Collections.emptyList());
         userManagementService.save(user);
     }
@@ -765,7 +812,7 @@ public class UsersResource extends RestResource {
         // users with the wildcard permission for password change do not have to supply the old password, unless they try to change their own password.
         // the rationale is to prevent accidental or malicious change of admin passwords (e.g. to prevent locking out legitimate admins)
         if (getSubject().isPermitted(RestPermissions.USERS_PASSWORDCHANGE + ":*")) {
-            if (username.equals(getSubject().getPrincipal())) {
+            if (user.getId().equals(getSubject().getPrincipal())) {
                 LOG.debug("User {} is allowed to change the password of any user, but attempts to change own password. Must supply the old password.", getSubject().getPrincipal());
                 checkOldPassword = true;
             } else {
@@ -790,6 +837,7 @@ public class UsersResource extends RestResource {
             } else {
                 userManagementService.changePassword(user, cr.password());
             }
+            terminateSessions(user);
         } else {
             throw new BadRequestException("Old password is missing or incorrect.");
         }
@@ -804,7 +852,7 @@ public class UsersResource extends RestResource {
             @Parameter(name = "userId", description = "The id of the user whose status to change.", required = true)
             @PathParam("userId") @NotBlank String userId,
             @Parameter(name = "newStatus", description = "The account status to be set", required = true,
-                      schema = @Schema(allowableValues = {"enabled", "disabled", "deleted"}))
+                       schema = @Schema(allowableValues = {"enabled", "disabled", "deleted"}))
             @PathParam("newStatus") @NotBlank String newStatusString,
             @Context UserContext userContext) throws ValidationException {
 
@@ -1019,7 +1067,7 @@ public class UsersResource extends RestResource {
             String[] parts = permission.toString().split(":");
             boolean hasUsername = parts.length == USERNAME_PERMISSION_PARTS_LENGTH && USER_PERMISSION_DOMAIN.equals(parts[0]);
             if (hasUsername) {
-                String username = parts[parts.length-1];
+                String username = parts[parts.length - 1];
                 String userId = userIdCache.computeIfAbsent(username, name -> {
                     final User loadedUser = userManagementService.load(name);
                     return loadedUser != null ? loadedUser.getId() : null;

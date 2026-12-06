@@ -21,13 +21,14 @@ import { PluginStore } from 'graylog-web-plugin/plugin';
 import { FormSubmit, Select, Spinner } from 'components/common';
 import { Alert, Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
-import withTelemetry from 'logic/telemetry/withTelemetry';
-import { getPathnameWithoutId } from 'util/URLUtils';
+import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import withLocation from 'routing/withLocation';
 import EntityCreateShareFormGroup from 'components/permissions/EntityCreateShareFormGroup';
 import type { EntitySharePayload } from 'actions/permissions/EntityShareActions';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
+import usePermissions from 'hooks/usePermissions';
+
+import notificationTypeOptions from './notificationTypeOptions';
 
 const getNotificationPlugin = (type: string) => {
   if (type === undefined) {
@@ -36,9 +37,6 @@ const getNotificationPlugin = (type: string) => {
 
   return PluginStore.exports('eventNotificationTypes').find((n) => n.type === type);
 };
-
-const formattedEventNotificationTypes = () =>
-  PluginStore.exports('eventNotificationTypes').map((type) => ({ label: type.displayName, value: type.type }));
 
 type EventNotificationFormProps = {
   action?: 'create' | 'edit';
@@ -55,8 +53,6 @@ type EventNotificationFormProps = {
   onCancel: (...args: any[]) => void;
   onSubmit: (...args: any[]) => void;
   onTest: (...args: any[]) => void;
-  sendTelemetry: (...args: any[]) => void;
-  location: any;
 };
 
 const EventNotificationForm = ({
@@ -68,12 +64,15 @@ const EventNotificationForm = ({
   validation,
   testResult,
   onSubmit,
-  sendTelemetry,
-  location,
   onChange,
   onTest,
 }: EventNotificationFormProps) => {
+  const sendTelemetry = useSendTelemetry();
   const [isSubmitEnabled, setIsSubmitEnabled] = useState(true);
+  const { isPermitted } = usePermissions();
+  const notificationTypes = PluginStore.exports('eventNotificationTypes');
+  // Every condition hook runs on each render so the hook order never changes.
+  const metConditions = Object.fromEntries(notificationTypes.map((type) => [type.type, type.useCondition?.() ?? true]));
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     sendTelemetry(
@@ -81,9 +80,9 @@ const EventNotificationForm = ({
         ? TELEMETRY_EVENT_TYPE.NOTIFICATIONS.CREATE_CLICKED
         : TELEMETRY_EVENT_TYPE.NOTIFICATIONS.EDIT_CLICKED,
       {
-        app_pathname: getPathnameWithoutId(location.pathname),
         app_section: 'event-notification',
         app_action_value: `${action}-button`,
+        notification_type: notification.config.type,
       },
     );
 
@@ -108,7 +107,6 @@ const EventNotificationForm = ({
 
   const handleTypeChange = (nextType: string) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.EVENTDEFINITION_NOTIFICATIONS.NOTIFICATION_TYPE_SELECTED, {
-      app_pathname: getPathnameWithoutId(location.pathname),
       app_section: 'event-definition-notifications',
       app_action_value: 'notification-type-select',
       notification_type: nextType,
@@ -122,7 +120,6 @@ const EventNotificationForm = ({
 
   const handleTestTrigger = () => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.NOTIFICATIONS.EXECUTE_TEST_CLICKED, {
-      app_pathname: getPathnameWithoutId(location.pathname),
       app_section: 'event-notification',
       app_action_value: 'execute-test-button',
     });
@@ -179,7 +176,12 @@ const EventNotificationForm = ({
             <ControlLabel>Notification Type</ControlLabel>
             <Select
               id="notification-type"
-              options={formattedEventNotificationTypes()}
+              options={notificationTypeOptions(
+                notificationTypes,
+                isPermitted,
+                action === 'edit' ? notification.config.type : undefined,
+                (type) => metConditions[type.type],
+              )}
               value={notification.config.type}
               onChange={handleTypeChange}
               clearable={false}
@@ -232,4 +234,4 @@ const EventNotificationForm = ({
   );
 };
 
-export default withLocation(withTelemetry(EventNotificationForm));
+export default EventNotificationForm;

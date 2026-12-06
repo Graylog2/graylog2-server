@@ -30,6 +30,7 @@ import type { SearchesConfig } from 'components/search/SearchConfig';
 import { isTypeRelativeWithEnd } from 'views/typeGuards/timeRange';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import type { BsSize } from 'components/bootstrap/types';
+import Routes from 'routing/Routes';
 
 type PresetOption = {
   eventKey?: TimeRange;
@@ -48,18 +49,20 @@ const AdminMenuItem: React.ComponentType<React.ComponentProps<typeof MenuItem>> 
   `,
 );
 
-const relativeStartTimeForTimeRange = (timeRange: TimeRange) => {
+const durationForTimeRange = (timeRange: TimeRange) => {
   switch (timeRange.type) {
     case 'relative':
       if (isTypeRelativeWithEnd(timeRange)) {
-        return timeRange.from;
+        return timeRange.from - (timeRange.to ?? 0);
       }
 
       return timeRange.range;
     case 'absolute':
-      return moment().diff(timeRange.from, 'seconds');
+      return moment(timeRange.to).diff(timeRange.from, 'seconds');
     case 'keyword':
-      return testNaturalDate(timeRange.keyword, timeRange.timezone).then(({ from }) => moment().diff(from, 'seconds'));
+      return testNaturalDate(timeRange.keyword, timeRange.timezone).then(({ from, to }) =>
+        moment(to).diff(from, 'seconds'),
+      );
     default:
       throw Error("Time range type doesn't not exist");
   }
@@ -71,9 +74,9 @@ const filterOptionsByLimit = async (
 ) => {
   const filteredOptions = await Promise.all(
     presets?.map(async (preset) => {
-      const relativeStartTime = await relativeStartTimeForTimeRange(preset.timerange);
+      const duration = await durationForTimeRange(preset.timerange);
 
-      return relativeStartTime && relativeStartTime <= timeRangeLimit ? preset : null;
+      return duration && duration <= timeRangeLimit ? preset : null;
     }),
   );
 
@@ -137,7 +140,7 @@ const TimeRangePresetDropdown = ({
   bsSize = 'small',
   header = undefined,
 }: Props) => {
-  const sendTelemetry = useSendTelemetry();
+  const sendTelemetry = useSendTelemetry('search-bar');
   const { formatTime } = useUserDateTime();
   const { options, setOptions: setDropdownOptions } = usePresetOptions(disabled, limitDuration);
 
@@ -148,7 +151,6 @@ const TimeRangePresetDropdown = ({
       }
 
       sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_TIMERANGE_PRESET_SELECTED, {
-        app_section: 'search-bar',
         app_action_value: 'timerange-preset-selector',
         event_details: { timerange },
       });
@@ -192,7 +194,7 @@ const TimeRangePresetDropdown = ({
       )}
       <IfPermitted permissions="clusterconfigentry:edit">
         <MenuItem divider />
-        <AdminMenuItem href="/system/configurations" target="_blank">
+        <AdminMenuItem href={Routes.SYSTEM.CONFIGURATIONS} target="_blank">
           Configure presets <ExternalIcon name="open_in_new" />
         </AdminMenuItem>
       </IfPermitted>

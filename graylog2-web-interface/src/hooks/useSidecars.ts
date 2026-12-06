@@ -15,12 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { useQuery } from '@tanstack/react-query';
-import URI from 'urijs';
+
+import { Sidecar } from '@graylog/server-api';
 
 import fetch from 'logic/rest/FetchProvider';
 import { qualifyUrl } from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
 import type { SidecarSummary, SidecarCollectorPairType, Configuration } from 'components/sidecars/types';
+import type { StubResponse } from 'util/UtilityTypes';
 
 const SOURCE_URL = '/sidecars';
 const QUERY_KEY = ['sidecars', 'list'] as const;
@@ -34,19 +36,7 @@ export type PaginationOptions = {
   onlyActive: string | boolean;
 };
 
-type ListResponse = {
-  sidecars: SidecarSummary[];
-  query: string;
-  only_active: boolean;
-  pagination: {
-    total: number;
-    count: number;
-    page: number;
-    per_page: number;
-  };
-  sort: string;
-  order: string;
-};
+type ListResponse = StubResponse<typeof Sidecar.sidecars>;
 
 const fetchSidecarsList = ({
   query = '',
@@ -55,23 +45,18 @@ const fetchSidecarsList = ({
   onlyActive = false,
   sortField = 'node_name',
   order = 'asc',
-}: Partial<PaginationOptions>): Promise<ListResponse> => {
-  const search = {
-    query,
+}: Partial<PaginationOptions>): Promise<ListResponse> =>
+  Sidecar.sidecars(
+    sortField as Parameters<typeof Sidecar.sidecars>[0],
     page,
-    per_page: pageSize,
-    only_active: onlyActive,
-    sort: sortField,
-    order,
-  };
-
-  const uri = URI(SOURCE_URL).search(search).toString();
-
-  return fetch('GET', qualifyUrl(uri));
-};
+    pageSize,
+    query || undefined,
+    order as Parameters<typeof Sidecar.sidecars>[4],
+    String(onlyActive) === 'true',
+  );
 
 export const fetchSidecar = (sidecarId: string): Promise<SidecarSummary> => {
-  const promise: Promise<SidecarSummary> = fetch('GET', qualifyUrl(`${SOURCE_URL}/${sidecarId}`));
+  const promise: Promise<SidecarSummary> = Sidecar.get(sidecarId);
 
   promise.catch((error) => {
     let errorMessage = `Fetching Sidecar failed with status: ${error}`;
@@ -129,7 +114,7 @@ export const assignConfigurations = (
     return { node_id: sidecar.node_id, assignments };
   });
 
-  const promise = fetch('PUT', qualifyUrl(`${SOURCE_URL}/configurations`), { nodes });
+  const promise = Sidecar.assignConfiguration({ nodes });
 
   promise.then(
     (response) => {

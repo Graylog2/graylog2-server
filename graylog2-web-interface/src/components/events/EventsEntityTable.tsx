@@ -20,11 +20,16 @@ import { OrderedMap } from 'immutable';
 import { Events } from '@graylog/server-api';
 
 import useTableElements from 'components/events/events/hooks/useTableComponents';
-import { eventsTableElements } from 'components/events/Constants';
+import { eventsTableElements, nonInfoPriorities } from 'components/events/Constants';
 import eventsSliceRenderers from 'components/events/SliceRenderers';
 import PaginatedEntityTable from 'components/common/PaginatedEntityTable';
 import FilterValueRenderers from 'components/events/FilterValueRenderers';
-import fetchEvents, { keyFn, parseFilters, getConcatenatedQuery } from 'components/events/fetchEvents';
+import fetchEvents, {
+  keyFn,
+  parseFilters,
+  getConcatenatedQuery,
+  defaultTimeRange,
+} from 'components/events/fetchEvents';
 import type { SearchParams } from 'stores/PaginationTypes';
 import type { Event, EventsAdditionalData } from 'components/events/events/types';
 import useQuery from 'routing/useQuery';
@@ -34,23 +39,19 @@ import QueryHelper from 'components/common/QueryHelper';
 import EventsWidgets from 'components/events/EventsWidgets';
 import EventsRefreshProvider from 'components/events/EventsRefreshProvider';
 import type { UrlQueryFilters } from 'components/common/EntityFilters/types';
-import EventDefinitionPriorityEnum from 'logic/alerts/EventDefinitionPriorityEnum';
+import { serializeTimeRange } from 'components/common/EntityFilters/helpers/timeRange';
 
 const additionalSearchFields = {
+  message: 'Search for a string in the message of the event',
   key: 'The key of the event',
 };
 
-const nonInfoPriorities = Object.keys(EventDefinitionPriorityEnum.properties)
-  .reverse()
-  .filter((key) => key !== String(EventDefinitionPriorityEnum.INFO));
-const defaultFilters = OrderedMap({ priority: nonInfoPriorities });
+const defaultFilters = OrderedMap({ priority: nonInfoPriorities, timestamp: [serializeTimeRange(defaultTimeRange)] });
 
 const EventsEntityTable = () => {
   const { stream_id: streamId } = useQuery();
   const _fetchEvents = (searchParams: SearchParams) => fetchEvents(searchParams, streamId as string);
-  const { entityActions, expandedSections, bulkSelection } = useTableElements({
-    defaultLayout: eventsTableElements.defaultLayout,
-  });
+  const { entityActions, expandedSections, bulkSelection } = useTableElements();
 
   const _fetchSlices = (column: string, query: string, filters: UrlQueryFilters) => {
     const { filter, timerange } = parseFilters(filters);
@@ -68,7 +69,29 @@ const EventsEntityTable = () => {
     <EventsRefreshProvider>
       <PaginatedEntityTable<Event, EventsAdditionalData>
         humanName="events"
-        queryHelpComponent={<QueryHelper entityName="event" fieldMap={additionalSearchFields} />}
+        queryHelpComponent={
+          <QueryHelper
+            entityName="event"
+            commonFields={['id']}
+            fieldMap={additionalSearchFields}
+            example={
+              <>
+                <p>
+                  Find all events with a message containing security:
+                  <br />
+                  <code>message:security</code>
+                  <br />
+                </p>
+                <p>
+                  Find an event with the id 5f4dfb9c69be46153b9a9a7b:
+                  <br />
+                  <code>id:5f4dfb9c69be46153b9a9a7b</code>
+                  <br />
+                </p>
+              </>
+            }
+          />
+        }
         entityActions={entityActions}
         tableLayout={eventsTableElements.defaultLayout}
         defaultFilters={defaultFilters}

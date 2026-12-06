@@ -14,15 +14,15 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useContext, useEffect } from 'react';
+import React from 'react';
 import styled, { css } from 'styled-components';
 
 import { Button } from 'components/bootstrap';
-import RenderCompletionCallback from 'views/components/widgets/RenderCompletionCallback';
+import useReportRenderComplete from 'views/components/widgets/useReportRenderComplete';
 import { UPDATE_WIDGET_BTN_TEXT } from 'views/components/widgets/SaveOrCancelButtons';
 import { UPDATE_WIDGET_PREVIEW_BTN_TEXT } from 'views/components/aggregationwizard/ElementsConfigurationActions';
 
-import InteractiveContext from '../contexts/InteractiveContext';
+import { useIsInteractiveMode } from '../contexts/InteractiveContext';
 
 type Props = {
   toggleEdit: () => void;
@@ -44,15 +44,9 @@ const SpacedHeading = styled.h2(
 );
 
 const EmptyAggregationContent = ({ toggleEdit, editing = false }: Props) => {
-  const onRenderComplete = useContext(RenderCompletionCallback);
+  useReportRenderComplete();
 
-  useEffect(() => {
-    if (onRenderComplete) {
-      onRenderComplete();
-    }
-  }, [onRenderComplete]);
-
-  const interactive = useContext(InteractiveContext);
+  const interactive = useIsInteractiveMode();
   const text = editing ? (
     <p>
       You are now editing the widget.

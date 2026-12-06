@@ -21,28 +21,29 @@ import com.mongodb.MongoClient;
 import com.mongodb.client.MongoDatabase;
 import jakarta.annotation.Nonnull;
 import org.assertj.core.api.Assertions;
+import org.graylog.testing.mongodb.MongoDBContainer;
 import org.graylog.testing.mongodb.MongoDBVersion;
 import org.graylog2.database.MongoConnection;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.DockerClientFactory;
-import org.testcontainers.mongodb.MongoDBContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 
+@Testcontainers
 class ReplicaSetMongodbNodesIT {
 
-    private MongoDBContainer mongoDBContainer;
+    @Container
+    private static final MongoDBContainer mongoDBContainer = MongoDBContainer.create(MongoDBVersion.DEFAULT).withReplicaSet();
+
     private ReplicaSetMongodbNodes replicaSetNodes;
 
     private DockerMongodbConnectionResolver dockerMongodbConnectionResolver;
 
     @BeforeEach
     void setUp() {
-        mongoDBContainer = new MongoDBContainer("mongo:" + MongoDBVersion.DEFAULT.version())
-                .withReplicaSet();
-        mongoDBContainer.start();
         final MongoConnection mongoConnection = createMongoConnection();
         this.dockerMongodbConnectionResolver = new DockerMongodbConnectionResolver(mongoDBContainer);
         replicaSetNodes = new ReplicaSetMongodbNodes(mongoConnection, new MongodbClusterCommand(mongoConnection, this.dockerMongodbConnectionResolver));
@@ -51,7 +52,6 @@ class ReplicaSetMongodbNodesIT {
     @AfterEach
     void tearDown() {
         dockerMongodbConnectionResolver.close();
-        mongoDBContainer.stop();
     }
 
 

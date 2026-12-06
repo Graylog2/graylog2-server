@@ -25,7 +25,7 @@ import useLastOpened from 'components/welcome/hooks/useLastOpened';
 import useFavoriteItems from 'components/welcome/hooks/useFavoriteItems';
 import useRecentActivity from 'components/welcome/hooks/useRecentActivity';
 import useCurrentUser from 'hooks/useCurrentUser';
-import { carol, sam } from 'fixtures/users';
+import usePluginEntities from 'hooks/usePluginEntities';
 
 jest.mock('components/content-stream/ContentStreamSection', () => 'content-stream-section');
 
@@ -96,35 +96,22 @@ jest.mock('components/welcome/hooks/useRecentActivity', () =>
 );
 
 jest.mock('hooks/useCurrentUser');
+jest.mock('hooks/usePluginEntities');
 
 describe('Welcome', () => {
   beforeEach(() => {
     asMock(useCurrentUser).mockReturnValue(defaultUser);
+    asMock(usePluginEntities).mockReturnValue([]);
   });
 
-  describe('Page header', () => {
-    it('Shows link to edit profile in case user is not readOnly and has no defined starting page', async () => {
-      render(<Welcome />);
+  it('shows sections of plugins', async () => {
+    asMock(usePluginEntities).mockImplementation((key) =>
+      key === 'welcomePage.sections' ? [{ key: 'section', component: () => <span>Ask something</span> }] : [],
+    );
 
-      await screen.findByText(
-        'This is your personal start page, allowing easy access to the content most relevant for you.',
-      );
-      const linkToEditProfile = await screen.findByText('edit profile');
+    render(<Welcome />);
 
-      expect(linkToEditProfile).toHaveAttribute('href', '/system/users/edit/admin-id');
-    });
-
-    it('Shows appropriate message without link for readOnly users', async () => {
-      asMock(useCurrentUser).mockReturnValue(sam);
-      render(<Welcome />);
-      await screen.findByText('This is your personal page, allowing easy access to the content most relevant for you.');
-    });
-
-    it('Shows appropriate message without link for users with defined starting page', async () => {
-      asMock(useCurrentUser).mockReturnValue(carol);
-      render(<Welcome />);
-      await screen.findByText('This is your personal page, allowing easy access to the content most relevant for you.');
-    });
+    await screen.findByText('Ask something');
   });
 
   describe('Last opened list', () => {

@@ -18,6 +18,7 @@ package org.graylog.storage.elasticsearch7;
 
 import com.google.common.base.Stopwatch;
 import com.google.common.collect.Streams;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import org.graylog.events.event.EventDto;
@@ -116,8 +117,9 @@ public class MoreSearchAdapterES7 implements MoreSearchAdapter {
     @Override
     public MoreSearch.Result eventSearch(String queryString, TimeRange timerange, Set<String> affectedIndices,
                                          Sorting sorting, int page, int perPage, Set<String> eventStreams,
-                                         String filterString, SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters) {
-        final var filter = createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters);
+                                         String filterString, SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters,
+                                         Set<String> excludedEventIds) {
+        final var filter = createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters, excludedEventIds);
 
         final SearchSourceBuilder searchSourceBuilder = new SearchSourceBuilder()
                 .query(filter)
@@ -220,6 +222,12 @@ public class MoreSearchAdapterES7 implements MoreSearchAdapter {
 
     private QueryBuilder createQuery(String queryString, TimeRange timerange, Set<String> eventStreams, String filterString,
                                      SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters) {
+        return createQuery(queryString, timerange, eventStreams, filterString, sourceStreamFilter, extraFilters, Set.of());
+    }
+
+    QueryBuilder createQuery(String queryString, TimeRange timerange, Set<String> eventStreams, String filterString,
+                             SourceStreamFilter sourceStreamFilter, Map<String, Set<String>> extraFilters,
+                             Set<String> excludedEventIds) {
         final QueryBuilder query = QueryStringUtils.isEmptyOrMatchAllQueryString(queryString)
                 ? matchAllQuery()
                 : queryStringQuery(queryString).allowLeadingWildcard(allowLeadingWildcard);
@@ -261,6 +269,12 @@ public class MoreSearchAdapterES7 implements MoreSearchAdapter {
 
         if (!sourceStreamFilter.isAllAllowed()) {
             filter.filter(termsQuery(EventDto.FIELD_SOURCE_STREAMS, sourceStreamFilter.streamIds()));
+        }
+
+        // A terms filter, not query-string text: the query string is capped by
+        // search.query.max_query_string_length (32000 by default).
+        if (!excludedEventIds.isEmpty()) {
+            filter.mustNot(termsQuery(EventDto.FIELD_ID, excludedEventIds));
         }
 
         return filter;
@@ -330,10 +344,14 @@ public class MoreSearchAdapterES7 implements MoreSearchAdapter {
     @Override
     public List<Slice> aggregateSlicesForColumn(String queryString, TimeRange timerange, Set<String> affectedIndices,
                                                 Set<String> eventStreams, String filterString, SourceStreamFilter sourceStreamFilter,
-                                                Map<String, Set<String>> extraFilters, String slicingColumn, Map<String, Object> meta, int maxBuckets) {
+                                                Map<String, Set<String>> extraFilters, String slicingColumn, @Nullable String bucketPattern,
+                                                Map<String, Object> meta, int maxBuckets) {
         final var builder = AggregationBuilders.terms(slicesAggregationName)
                 .field(slicingColumn)
                 .size(maxBuckets);
+        if (bucketPattern != null) {
+            builder.includeExclude(new IncludeExclude(bucketPattern, null));
+        }
 
         return aggregateSlices(queryString, timerange, affectedIndices, eventStreams, filterString, sourceStreamFilter, extraFilters, meta, builder);
     }

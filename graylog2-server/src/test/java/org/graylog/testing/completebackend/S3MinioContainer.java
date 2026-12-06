@@ -16,7 +16,7 @@
  */
 package org.graylog.testing.completebackend;
 
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.HttpWaitStrategy;
@@ -30,8 +30,12 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
 
+/**
+ * S3-compatible test container. Historically backed by MinIO, which no longer publishes container images,
+ * so this now runs RustFS (Apache-2.0, S3-compatible).
+ */
 public class S3MinioContainer extends GenericContainer<S3MinioContainer> {
-    public static final String MINIO_LATEST = "minio/minio:latest";
+    public static final String DEFAULT_IMAGE = "rustfs/rustfs:1.0.0";
     private static final int PORT = 9000;
     private final String accessKey;
     private final String secretKey;
@@ -52,7 +56,7 @@ public class S3MinioContainer extends GenericContainer<S3MinioContainer> {
     }
 
     public S3MinioContainer(Network network, final boolean closeNetwork) {
-        this(MINIO_LATEST, network, closeNetwork);
+        this(DEFAULT_IMAGE, network, closeNetwork);
     }
 
     public S3MinioContainer(String imageName, Network network, final boolean closeNetwork) {
@@ -60,20 +64,18 @@ public class S3MinioContainer extends GenericContainer<S3MinioContainer> {
         this.closeNetwork = closeNetwork;
         this.network = Optional.of(network);
 
-        accessKey = RandomStringUtils.randomAlphanumeric(10);
-        secretKey = RandomStringUtils.randomAlphanumeric(10);
+        accessKey = RandomStringUtils.insecure().nextAlphanumeric(10);
+        secretKey = RandomStringUtils.insecure().nextAlphanumeric(10);
 
-        withCommand("server /data");
         withNetwork(network);
         withNetworkAliases("minio");
         withExposedPorts(PORT);
         // Try to support virtual-host-style requests.
-        withEnv("MINIO_DOMAIN", "localhost," + String.join(",", getNetworkAliases()));
-        withEnv("MINIO_ACCESS_KEY", accessKey);
-        withEnv("MINIO_SECRET_KEY", secretKey);
-        withEnv("MINIO_BROWSER", "off");
+        withEnv("RUSTFS_SERVER_DOMAINS", "localhost," + String.join(",", getNetworkAliases()));
+        withEnv("RUSTFS_ACCESS_KEY", accessKey);
+        withEnv("RUSTFS_SECRET_KEY", secretKey);
 
-        waitingFor(new HttpWaitStrategy().forPath("/minio/health/ready").forPort(PORT).withStartupTimeout(Duration.ofSeconds(10)));
+        waitingFor(new HttpWaitStrategy().forPath("/health/ready").forPort(PORT).withStartupTimeout(Duration.ofSeconds(10)));
     }
 
     public URI getEndpointURI() {
@@ -102,9 +104,11 @@ public class S3MinioContainer extends GenericContainer<S3MinioContainer> {
                 .build();
     }
 
+    // The Testcontainers JUnit extension (@Container) calls stop(), not close(). Since close() delegates to stop(),
+    // removing the network here covers both. The network can only be removed after the container has been stopped.
     @Override
-    public void close() {
-        super.close();
+    public void stop() {
+        super.stop();
         if (closeNetwork) {
             network.ifPresent(Network::close);
         }
