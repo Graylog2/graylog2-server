@@ -16,17 +16,23 @@
  */
 package org.graylog.security.certutil.keystore.storage;
 
+import jakarta.annotation.Nullable;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import java.security.KeyStoreException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.Signature;
+import java.util.Collections;
 import java.util.Enumeration;
+import java.util.Optional;
 
 import static org.graylog.security.certutil.CertConstants.PKCS12;
 import static org.graylog.security.certutil.CertConstants.SIGNING_ALGORITHM;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class KeystoreUtils {
     public static KeyStore newStoreCopyContent(KeyStore originalKeyStore,
@@ -58,6 +64,29 @@ public class KeystoreUtils {
             }
         }
         return newKeyStore;
+    }
+
+    /**
+     * The given alias, validated to point to a private key entry, or the first private key entry of the keystore
+     * if no alias is given. This is the same rule opensearch uses to pick the key of a keystore.
+     *
+     * @param keyAlias alias of the private key entry, or null to use the first private key entry
+     * @return the alias, or empty if no alias is given and the keystore doesn't contain any private key entry
+     * @throws IllegalArgumentException if the keyAlias is given but doesn't point to a private key entry
+     */
+    public static Optional<String> findPrivateKeyAlias(KeyStore keystore, @Nullable String keyAlias) throws KeyStoreException {
+        if (keyAlias != null) {
+            if (!keystore.entryInstanceOf(keyAlias, KeyStore.PrivateKeyEntry.class)) {
+                throw new IllegalArgumentException(f("Keystore alias %s doesn't exist or is not a private key entry", keyAlias));
+            }
+            return Optional.of(keyAlias);
+        }
+        for (String alias : Collections.list(keystore.aliases())) {
+            if (keystore.entryInstanceOf(alias, KeyStore.PrivateKeyEntry.class)) {
+                return Optional.of(alias);
+            }
+        }
+        return Optional.empty();
     }
 
     private static final String SAMPLE_CHALLANGE = "Grayloggers! Grayloggers! Grayloggers! Grayloggers!";
