@@ -1,0 +1,5 @@
+type = "a"
+message = "Add Google Workspace support to OAuth 2.0 (XOAUTH2) authentication for sending emails via SMTP, using a service account with domain-wide delegation."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16433"]
+pulls = ["28430"]
