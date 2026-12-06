@@ -24,6 +24,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -41,6 +42,7 @@ import org.graylog2.decorators.Decorator;
 import org.graylog2.decorators.DecoratorImpl;
 import org.graylog2.decorators.DecoratorService;
 import org.graylog2.plugin.configuration.ConfigurableTypeInfo;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.decorators.SearchResponseDecorator;
 import org.graylog2.shared.rest.PublicCloudAPI;
 import org.graylog2.shared.rest.resources.RestResource;
@@ -100,6 +102,7 @@ public class DecoratorResource extends RestResource {
         if (decorator.stream().isPresent()) {
             checkPermission(RestPermissions.STREAMS_EDIT, decorator.stream().get());
         }
+        validate(decorator);
         return this.decoratorService.save(decorator);
     }
 
@@ -132,6 +135,19 @@ public class DecoratorResource extends RestResource {
         if (originalDecorator.stream().isPresent()) {
             checkPermission(RestPermissions.STREAMS_EDIT, originalDecorator.stream().get());
         }
+        validate(decorator);
         return this.decoratorService.save(decorator.toBuilder().id(originalDecorator.id()).build());
+    }
+
+    private void validate(Decorator decorator) {
+        final SearchResponseDecorator.Factory factory = searchResponseDecorators.get(decorator.type());
+        if (factory == null) {
+            return;
+        }
+        try {
+            factory.getConfig().validate(decorator.config());
+        } catch (ConfigurationException e) {
+            throw new BadRequestException(e.getMessage(), e);
+        }
     }
 }
