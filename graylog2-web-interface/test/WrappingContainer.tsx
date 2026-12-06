@@ -31,6 +31,9 @@ type Props = {
 const noopMetricsContext = {
   metrics: {},
   isLoading: false,
+  isComplete: true,
+  isError: false,
+  fetchedNames: [],
   subscribe: () => {},
   unsubscribe: () => {},
 };
