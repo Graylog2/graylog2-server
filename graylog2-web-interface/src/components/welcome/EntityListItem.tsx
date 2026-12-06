@@ -16,6 +16,7 @@
  */
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import styled, { css } from 'styled-components';
 
 import { Link, RelativeTime } from 'components/common';
@@ -53,7 +54,8 @@ type Props = {
 const EntityItem = ({ title, grn, timestamp = undefined }: Props) => {
   const { id, type } = getValuesFromGRN(grn);
   const hasReadPermission = useHasEntityPermissionByGRN(grn, 'read');
-  const entityTypeTitle = useEntityTypeTitle(type) ?? 'unknown';
+  const { t } = useTranslation('welcome');
+  const entityTypeTitle = useEntityTypeTitle(type) ?? t('unknown_type');
   const entityLink = useShowRouteFromGRN(grn);
   const entityTitle = title ?? id;
   const showLink = !!entityLink && hasReadPermission;
