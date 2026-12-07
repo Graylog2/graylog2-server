@@ -21,6 +21,7 @@ import type { FilterType } from 'views/logic/queries/Query';
 import type { AggregationHandler } from 'views/logic/valueactions/createEventDefinition/types';
 import { seriesToMetrics } from 'views/components/aggregationwizard/metric/MetricElement';
 import type Widget from 'views/logic/widgets/Widget';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 import type Parameter from 'views/logic/parameters/Parameter';
 import type ValueParameter from 'views/logic/parameters/ValueParameter';
 import type LookupTableParameter from 'views/logic/parameters/LookupTableParameter';
@@ -150,7 +151,7 @@ export const logsValueHandler: AggregationHandler = ({ value, field, type }) => 
 });
 
 export const getAggregationHandler = ({ widget, field }: { widget: Widget; field: string }): AggregationHandler => {
-  if (widget.type === 'AGGREGATION') {
+  if (widget instanceof AggregationWidget) {
     const isMetrics = !!widget.config.series.find((series) => series.function === field);
 
     return isMetrics ? aggregationMetricValueHandler : aggregationValueHandler;

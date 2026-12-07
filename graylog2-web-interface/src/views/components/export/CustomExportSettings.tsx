@@ -17,17 +17,20 @@
 import * as React from 'react';
 
 import type Widget from 'views/logic/widgets/Widget';
-import { widgetDefinition } from 'views/logic/Widgets';
+import { withWidgetDefinition } from 'views/logic/Widgets';
 
 type Props = {
   widget: Widget;
 };
 
 const CustomExportSettings = ({ widget }: Props) => {
-  const { exportComponent: ExportComponent = () => null } = (widget?.type && widgetDefinition(widget.type)) ?? {};
+  if (!widget) {
+    return null;
+  }
 
-  // eslint-disable-next-line react-hooks/static-components
-  return <ExportComponent widget={widget} />;
+  return withWidgetDefinition(widget, (typedWidget, { exportComponent: ExportComponent }) =>
+    ExportComponent ? <ExportComponent widget={typedWidget} /> : null,
+  );
 };
 
 export default CustomExportSettings;
