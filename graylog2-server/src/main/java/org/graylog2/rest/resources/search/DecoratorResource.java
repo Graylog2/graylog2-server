@@ -106,6 +106,15 @@ public class DecoratorResource extends RestResource {
         return this.decoratorService.save(decorator);
     }
 
+    @POST
+    @Timed
+    @Path("/validate")
+    @Operation(summary = "Validates a message decoration configuration without saving it",
+               description = "Responds with 400 and a message describing the problem if the configuration is invalid.")
+    public void validateConfiguration(@RequestBody(required = true) @Valid @NotNull DecoratorImpl decorator) {
+        validate(decorator);
+    }
+
     @DELETE
     @Path("/{decoratorId}")
     @Timed
