@@ -18,24 +18,31 @@ import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
+import { alice } from 'fixtures/users';
+
 import TemplateFieldValueProviderForm from './TemplateFieldValueProviderForm';
 
 jest.mock('./TemplateFieldValueProviderPreview', () => () => <div>preview</div>);
 
 describe('TemplateFieldValueProviderForm', () => {
   const configWith = (overrides: { require_values?: boolean; exclude_empty_fields?: boolean }) => ({
+    data_type: 'string' as const,
     providers: [
       {
         type: 'template-v1',
         template: 'hello',
         require_values: false,
         exclude_empty_fields: true,
+        table_name: '',
+        key_field: '',
         ...overrides,
       },
     ],
   });
 
   const defaultProps = {
+    fieldName: 'source',
+    currentUser: alice,
     validation: { errors: {} },
   };
 

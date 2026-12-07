@@ -17,6 +17,8 @@
 import Qs from 'qs';
 
 import { Builder } from 'logic/rest/FetchProvider';
+import CancellablePromise from 'logic/rest/CancellablePromise';
+import Session from 'logic/session/Session';
 import * as URLUtils from 'util/URLUtils';
 import type { Method } from 'routing/types';
 
@@ -24,6 +26,8 @@ type Query = { [key: string]: string | number | boolean | string[] };
 type Headers = { [key: string]: string | number | boolean | string[] };
 export type RequestOptions = {
   requestShouldExtendSession?: boolean;
+  // Like `fetch`, requests wait for the login unless this is `false`.
+  requireSession?: boolean;
 };
 
 const headersFromOptions = (options: RequestOptions): Headers => {
@@ -51,7 +55,14 @@ const request = (
     Object.entries({ ...headers, ...optionHeaders }).filter(([, value]) => value !== undefined && value !== null),
   );
 
-  return new Builder(method, URLUtils.qualifyUrl(pathWithQueryParameters)).json(body).setHeaders(_headers).build();
+  const promise = () =>
+    new Builder(method, URLUtils.qualifyUrl(pathWithQueryParameters)).json(body).setHeaders(_headers).build();
+
+  if (options.requireSession === false || Session.isLoggedIn()) {
+    return promise();
+  }
+
+  return CancellablePromise.of(Session.waitForLogin().then(promise));
 };
 
 export default request;

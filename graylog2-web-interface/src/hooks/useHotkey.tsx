@@ -26,7 +26,7 @@ import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 export const DEFAULT_SPLIT_KEY = ',';
 export const DEFAULT_COMBINATION_KEY = '+';
-const defaultOptions: ReactHotKeysHookOptions & Options = {
+const defaultOptions: Omit<ReactHotKeysHookOptions, 'splitKey'> & Options = {
   preventDefault: true,
   enabled: true,
   enableOnContentEditable: false,
@@ -37,6 +37,7 @@ const defaultOptions: ReactHotKeysHookOptions & Options = {
   description: undefined,
   document: undefined,
   ignoreModifiers: false,
+  useKey: true,
   displayInOverview: undefined,
 };
 
@@ -74,10 +75,11 @@ const useHotkey = <T extends HTMLElement>({
   const mergedOptions = useMemo(
     () => ({
       ...defaultOptions,
+      combinationKey: hotKeysCollections[scope].actions[actionKey].combinationKey ?? DEFAULT_COMBINATION_KEY,
       ...options,
       scopes: scope,
     }),
-    [options, scope],
+    [actionKey, hotKeysCollections, options, scope],
   );
 
   const callbackWithTelemetry = useCallback(
@@ -116,10 +118,12 @@ const useHotkey = <T extends HTMLElement>({
     mergedOptions.splitKey,
   ]);
 
+  const { combinationKey, splitKey, displayInOverview: _displayInOverview, ...hotkeysOptions } = mergedOptions;
+
   return originalUseHotkeys<T>(
     hotKeysCollections?.[scope]?.actions?.[actionKey]?.keys,
     callbackWithTelemetry,
-    mergedOptions,
+    { ...hotkeysOptions, splitKey: combinationKey, delimiter: splitKey },
     dependencies,
   );
 };

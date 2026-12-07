@@ -55,6 +55,8 @@ export type ChartDefinition = Partial<Omit<PlotData, 'type' | 'colorbar'>> & {
   meta?: string;
   yaxis?: string;
   hole?: number;
+  sort?: boolean;
+  direction?: 'clockwise' | 'counterclockwise';
   labels?: Array<string>;
   originalLabels?: Array<string>;
   domain?: { x: [number, number]; y: [number, number] };

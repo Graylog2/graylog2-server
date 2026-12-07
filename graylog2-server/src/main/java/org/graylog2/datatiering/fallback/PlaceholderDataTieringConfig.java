@@ -36,4 +36,10 @@ public class PlaceholderDataTieringConfig implements DataTieringConfig {
     public Period indexLifetimeMax() {
         return Period.ZERO;
     }
+
+    @Override
+    public DataTieringConfig withIndexLifetimes(Period indexLifetimeMin, Period indexLifetimeMax) {
+        throw new UnsupportedOperationException("A placeholder for a data tiering config that is not set has no index "
+                + "lifetimes");
+    }
 }

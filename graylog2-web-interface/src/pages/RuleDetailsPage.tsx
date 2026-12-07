@@ -44,7 +44,8 @@ const RuleDetailsPage = () => {
   const history = useHistory();
   const { rule_builder } = useQuery();
 
-  const isRuleBuilder = rule_builder === 'true';
+  // Existing rules open in the editor they were made with, whatever links say.
+  const isRuleBuilder = isNewRule ? rule_builder === 'true' : Boolean(currentRule?.rule_builder);
   const title = currentRule?.title || '';
   const pageTitle = isNewRule ? 'New pipeline rule' : `Pipeline rule ${title}`;
 

@@ -28,7 +28,7 @@ import { useAllCollectorConfigurations } from 'hooks/useCollectorConfigurations'
 import { useCollectorsAll } from 'hooks/useCollectors';
 import { assignConfigurations } from 'hooks/useSidecars';
 import type { PaginationQueryParameterResult } from 'hooks/usePaginationQueryParameter';
-import type { SidecarCollectorPairType, Configuration, Collector } from 'components/sidecars/types';
+import type { SidecarCollectorPairType, ConfigurationSummary, Collector } from 'components/sidecars/types';
 import useSidecarsAdministration, { useSetSidecarAction } from 'hooks/useSidecarsAdministration';
 
 import CollectorsAdministration, { PAGE_SIZES } from './CollectorsAdministration';
@@ -94,7 +94,7 @@ const CollectorsAdministrationContainer = ({ ...props }: Props) => {
   const handleConfigurationChange = useCallback(
     (
       selectedSidecars: SidecarCollectorPairType[],
-      selectedConfigurations: Configuration[],
+      selectedConfigurations: ConfigurationSummary[],
       doneCallback: () => void,
     ) => {
       assignConfigurations(selectedSidecars, selectedConfigurations).then((response) => {

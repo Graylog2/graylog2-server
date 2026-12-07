@@ -61,10 +61,6 @@
         <skip.web.build>false</skip.web.build>
         <skip.web.tests>false</skip.web.tests>
 
-        <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
-        <!-- to work around filtering bug, which makes maven.build.timestamp inaccessible -->
-        <build.timestamp>${maven.build.timestamp}</build.timestamp>
-
         <!-- OpenAPI generation parameters (for generate-openapi profile) - can be overridden via -D flags -->
         <openapi.server.output.file>${project.build.directory}/openapi.yaml</openapi.server.output.file>
         <openapi.server.config.file>${project.basedir}/../misc/graylog.conf</openapi.server.config.file>
@@ -283,6 +279,10 @@
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-text</artifactId>
         </dependency>
 
         <dependency>
@@ -731,10 +731,6 @@
             <artifactId>antlr4-runtime</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.jooq</groupId>
-            <artifactId>jool</artifactId>
-        </dependency>
-        <dependency>
             <groupId>org.freemarker</groupId>
             <artifactId>freemarker</artifactId>
             <version>${freemarker.version}</version>
@@ -856,10 +852,6 @@
         </dependency>
         <dependency>
             <groupId>io.grpc</groupId>
-            <artifactId>grpc-alts</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.grpc</groupId>
             <artifactId>grpc-services</artifactId>
         </dependency>
         <dependency>
@@ -886,6 +878,10 @@
         <dependency>
             <groupId>com.github.victools</groupId>
             <artifactId>jsonschema-module-jackson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
         </dependency>
         <dependency>
             <groupId>com.github.victools</groupId>
@@ -1056,7 +1052,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.8.0</version>
+                    <version>3.9.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -1591,7 +1587,7 @@
                                 <phase>compile</phase>
                                 <configuration>
                                     <arguments>install</arguments>
-                                    <workingDirectory>${webInterface.path}/docs/graylog-luma</workingDirectory>
+                                    <workingDirectory>${webInterface.path}/docs</workingDirectory>
                                 </configuration>
                             </execution>
 
@@ -1603,7 +1599,7 @@
                                 <phase>compile</phase>
                                 <configuration>
                                     <arguments>tsc</arguments>
-                                    <workingDirectory>${webInterface.path}/docs/graylog-luma</workingDirectory>
+                                    <workingDirectory>${webInterface.path}/docs</workingDirectory>
                                 </configuration>
                             </execution>
 

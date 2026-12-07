@@ -34,6 +34,7 @@ module.exports = {
     require.resolve('./lib/setup-files/mock-crypto-getrandomvalues.js'),
     require.resolve('./lib/setup-files/mock-styled-components.js'),
     require.resolve('./lib/setup-files/mock-AppConfig.js'),
+    require.resolve('./lib/setup-files/skip-login-wait.js'),
     /* eslint-enable no-undef */
     'jest-canvas-mock',
   ],
@@ -73,6 +74,6 @@ module.exports = {
   },
   // Only checks the innermost package, as dependencies can have their own versions of the packages below, e.g. d3.
   transformIgnorePatterns: [
-    'node_modules/(?!.*node_modules/)(?!(@react-hook|uuid|@?react-leaflet|jest-preset-graylog|graylog-web-plugin|styled-components|p-debounce|marked|d3-(interpolate|color))/)',
+    'node_modules/(?!.*node_modules/)(?!(@react-hook|uuid|@?react-leaflet|jest-preset-graylog|graylog-web-plugin|styled-components|p-debounce|marked|d3-(interpolate|color)|react-hotkeys-hook)/)',
   ],
 };

@@ -38,6 +38,7 @@ import org.graylog.security.certutil.csr.KeystoreInformation;
 import org.graylog2.indexer.security.IndexerAdminCertConstants;
 import org.graylog2.security.JwtSecret;
 import org.graylog2.security.TruststoreCreator;
+import org.graylog2.security.TruststoreUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -76,7 +77,18 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
      */
     public static final String TARGET_DATANODE_TRANSPORT_KEYSTORE_FILENAME = "transport-keystore.p12";
 
+    /**
+     * Truststore for outgoing connections of the opensearch JVM (e.g. snapshot repositories like S3, Azure, GCS).
+     * Contains the JVM default CAs, because setting javax.net.ssl.trustStore replaces them entirely.
+     */
     private static final Path TRUSTSTORE_FILE = Path.of("datanode-truststore.p12");
+
+    /**
+     * Truststore of the opensearch security plugin, used to verify certificates of connections on the transport
+     * and HTTP layers. It contains only what's needed to verify datanode and Graylog certificates: the chains
+     * of the configured node certificates, their root CAs and the Graylog CA.
+     */
+    private static final Path TLS_TRUSTSTORE_FILE = Path.of("datanode-tls-truststore.p12");
 
     private final Set<OpensearchCertificatesProvider> opensearchCertificatesProviders;
     private final Configuration localConfiguration;
@@ -109,31 +121,42 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
 
         final String truststorePassword = RandomStringUtils.secure().nextAlphabetic(256);
 
-        final TruststoreCreator truststoreCreator = TruststoreCreator.newDefaultJvm();
+        final TruststoreCreator tlsTruststoreCreator = TruststoreCreator.newEmpty();
 
         opensearchCertificates.filter(OpensearchCertificates::hasCertificates).ifPresent(c -> {
             try {
                 // only the chain of the key opensearch actually uses (configured alias or the first private key)
-                truststoreCreator.addCertificates(c.getHttpKeystore().get(), c.getHttpKeyAlias());
-                truststoreCreator.addCertificates(c.getTransportKeystore().get(), c.getTransportKeyAlias());
+                tlsTruststoreCreator.addCertificates(c.getHttpKeystore().get(), c.getHttpKeyAlias());
+                tlsTruststoreCreator.addCertificates(c.getTransportKeystore().get(), c.getTransportKeyAlias());
+                // Chains often don't include their root CA. Other nodes may use other intermediate CAs of the same
+                // root, so the root has to be trusted too. It's taken from the JVM truststore, nothing else from there.
+                final Optional<KeyStore> jvmTruststore = TruststoreUtils.loadJvmTruststore();
+                if (jvmTruststore.isPresent()) {
+                    tlsTruststoreCreator.addIssuersFrom(jvmTruststore.get());
+                }
                 // Graylog server authenticates some requests (e.g. outdated indices check) with a short-lived client
                 // certificate signed by the Graylog CA. User-provided certificates don't have the Graylog CA
                 // in their chain, without it opensearch would reject the client certificate with 401.
                 final Optional<KeyStore> graylogCa = graylogCaTruststore();
                 if (graylogCa.isPresent()) {
-                    truststoreCreator.addCertificates(graylogCa.get());
+                    tlsTruststoreCreator.addCertificates(graylogCa.get());
                 }
             } catch (KeyStoreException e) {
                 throw new RuntimeException(e);
             }
         });
 
+        // Outgoing connections trust everything the security plugin trusts plus the JVM default CAs. The certificates
+        // of the nodes are needed too, e.g. for S3 compatible storage with certificates issued by the same private CA.
+        final TruststoreCreator truststoreCreator = outgoingTruststore(tlsTruststoreCreator.getTruststore());
+
         return configurationBuilder
                 .properties(properties(opensearchCertificates))
                 .keystoreItems(keystoreItems(truststorePassword, opensearchCertificates))
                 .javaOpts(javaOptions(truststorePassword))
                 .trustStore(truststoreCreator.getTruststore())
-                .withConfigFile(truststoreFile(truststoreCreator, truststorePassword))
+                .withConfigFile(truststoreFile(TRUSTSTORE_FILE, truststoreCreator, truststorePassword))
+                .withConfigFile(truststoreFile(TLS_TRUSTSTORE_FILE, tlsTruststoreCreator, truststorePassword))
                 .withConfigFile(new OpensearchSecurityConfigurationFile(jwtSecret, localConfiguration.getIndexerJwtAuthTokenClockSkewTolerance()))
                 .build();
     }
@@ -152,10 +175,18 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
         }
     }
 
+    private static TruststoreCreator outgoingTruststore(KeyStore tlsTruststore) {
+        try {
+            return TruststoreCreator.newDefaultJvm().addCertificates(tlsTruststore);
+        } catch (KeyStoreException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Nonnull
-    private KeystoreConfigFile truststoreFile(TruststoreCreator truststoreCreator, String truststorePassword) {
+    private KeystoreConfigFile truststoreFile(Path path, TruststoreCreator truststoreCreator, String truststorePassword) {
         final InMemoryKeystoreInformation keystore = new InMemoryKeystoreInformation(truststoreCreator.getTruststore(), truststorePassword.toCharArray());
-        return new KeystoreConfigFile(TRUSTSTORE_FILE, keystore);
+        return new KeystoreConfigFile(path, keystore);
     }
 
 
@@ -180,7 +211,7 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
                     .ifPresent(alias -> config.put("plugins.security.ssl.transport.keystore_alias", alias));
 
             config.put("plugins.security.ssl.transport.truststore_type", TRUSTSTORE_FORMAT);
-            config.put("plugins.security.ssl.transport.truststore_filepath", TRUSTSTORE_FILE.toString());
+            config.put("plugins.security.ssl.transport.truststore_filepath", TLS_TRUSTSTORE_FILE.toString());
 
             config.put("plugins.security.ssl.http.enabled", "true");
 
@@ -191,7 +222,7 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
                     .ifPresent(alias -> config.put("plugins.security.ssl.http.keystore_alias", alias));
 
             config.put("plugins.security.ssl.http.truststore_type", TRUSTSTORE_FORMAT);
-            config.put("plugins.security.ssl.http.truststore_filepath", TRUSTSTORE_FILE.toString());
+            config.put("plugins.security.ssl.http.truststore_filepath", TLS_TRUSTSTORE_FILE.toString());
 
             // enable client cert auth
             config.put("plugins.security.ssl.http.clientauth_mode", "OPTIONAL");
