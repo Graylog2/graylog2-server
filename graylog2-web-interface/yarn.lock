@@ -7465,7 +7465,7 @@ escodegen@^1.11.1:
     eslint-plugin-graylog "file:packages/eslint-plugin-graylog"
     eslint-plugin-import "2.32.0"
     eslint-plugin-jest "29.17.2"
-    eslint-plugin-jest-dom "5.11.0"
+    eslint-plugin-jest-dom "5.12.0"
     eslint-plugin-jest-formatting "4.0.0"
     eslint-plugin-jsx-a11y "6.10.2"
     eslint-plugin-react "7.37.5"
@@ -7546,10 +7546,10 @@ eslint-plugin-import@2.32.0:
     string.prototype.trimend "^1.0.9"
     tsconfig-paths "^3.15.0"
 
-eslint-plugin-jest-dom@5.11.0:
-  version "5.11.0"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-jest-dom/-/eslint-plugin-jest-dom-5.11.0.tgz#c3509c80a6106f42a9100b7f313ca3f166968e39"
-  integrity sha512-w6ejV2uyb9vLpII6ga8J62IKjHIbU68V4cBWkqNylTXxAPn5uAJ71OlLJhZ9kJF2UJZtAQSxcgH/SR0HjxnHtg==
+eslint-plugin-jest-dom@5.12.0:
+  version "5.12.0"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-jest-dom/-/eslint-plugin-jest-dom-5.12.0.tgz#0184184f8fbf448fbc4490978a85a14abe60950d"
+  integrity sha512-BjrUlnrjJn7qLEDXBVUv1OtkaAOupp+FxR5q2Qwjq4lsXp8elJvcd8QA9b2Nb4bChIX9C5G+QQvwFWmFQiPC0g==
   dependencies:
     requireindex "^1.2.0"
 
@@ -8598,11 +8598,11 @@ glob@^13.0.6:
     path-scurry "^2.0.2"
 
 glob@^15.0.0:
-  version "15.0.0"
-  resolved "https://registry.yarnpkg.com/glob/-/glob-15.0.0.tgz#24c9eee52c056525883ffe2a857b51ba8508922c"
-  integrity sha512-tiRK5MxAsWTadBLU7T3r2hanLM785BdqH9cfQ9wSTQNU+yULR5gTNiHjB1jpp88qIbX1U+rdrCUXhNv9A2G91g==
+  version "15.0.1"
+  resolved "https://registry.yarnpkg.com/glob/-/glob-15.0.1.tgz#a2e4325525f2530a3a6b4751601f9645e4ac9320"
+  integrity sha512-mQfY9fTZDtdq7E4kkuYRAeJgOQiT3/DbPB1fXy1+xCYngvQE8O4W6wB2QY6oEY3fZjfu/4gjx63l8JUjnBfBfw==
   dependencies:
-    minimatch "^11.0.5"
+    minimatch "^11.0.8"
     path-scurry "^4.1.0"
 
 global-modules@^2.0.0:
@@ -11276,7 +11276,7 @@ minimatch@^10.2.2:
   dependencies:
     brace-expansion "^5.0.8"
 
-minimatch@^11.0.5:
+minimatch@^11.0.8:
   version "11.0.10"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.10.tgz#082ab490cc2f93849ecd04eed8175060fdd7c5c8"
   integrity sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==
