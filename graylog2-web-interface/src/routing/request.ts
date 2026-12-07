@@ -28,6 +28,8 @@ export type RequestOptions = {
   requestShouldExtendSession?: boolean;
   // Like `fetch`, requests wait for the login unless this is `false`.
   requireSession?: boolean;
+  // Like `Builder.ignoreUnauthorized`: a 403 does not redirect to the unauthorized page.
+  ignoreUnauthorized?: boolean;
 };
 
 const headersFromOptions = (options: RequestOptions): Headers => {
@@ -55,8 +57,11 @@ const request = (
     Object.entries({ ...headers, ...optionHeaders }).filter(([, value]) => value !== undefined && value !== null),
   );
 
-  const promise = () =>
-    new Builder(method, URLUtils.qualifyUrl(pathWithQueryParameters)).json(body).setHeaders(_headers).build();
+  const promise = () => {
+    const builder = new Builder(method, URLUtils.qualifyUrl(pathWithQueryParameters)).json(body).setHeaders(_headers);
+
+    return (options.ignoreUnauthorized ? builder.ignoreUnauthorized() : builder).build();
+  };
 
   if (options.requireSession === false || Session.isLoggedIn()) {
     return promise();
