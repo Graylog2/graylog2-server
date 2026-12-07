@@ -97,6 +97,8 @@ export const TELEMETRY_EVENT_TYPE = {
   SEARCH_SIDEBAR_UNDO: 'Search Sidebar Undo',
   DASHBOARD_ACTION: {
     DASHBOARD_NEW_SAVED: 'Dashboard New Saved',
+    ILLUMINATE_DASHBOARD_CLONED: 'Illuminate Dashboard Cloned',
+    ILLUMINATE_DASHBOARD_VIEWED: 'Illuminate Dashboard Viewed',
     DASHBOARD_SAVED: 'Dashboard Saved',
     DASHBOARD_UPDATED: 'Dashboard Updated',
     DASHBOARD_CREATE_CLICKED: 'Dashboard Create Clicked',
@@ -122,6 +124,7 @@ export const TELEMETRY_EVENT_TYPE = {
   },
   EVENTDEFINITION_CREATE_BUTTON_CLICKED: 'EventDefinition Create Button Clicked',
   EVENTDEFINITION_DUPLICATED: 'EventDefinition Duplicated',
+  ILLUMINATE_EVENTDEFINITION_CLONED: 'Illuminate EventDefinition Cloned',
   EVENTDEFINITION_NEXT_CLICKED: 'EventDefinition Next Clicked',
   EVENTDEFINITION_PREVIOUS_CLICKED: 'EventDefinition Previous Clicked',
   EVENTDEFINITION_REPLAY_SEARCH_CLICKED: 'EventDefinition Replay Search Clicked',
@@ -371,6 +374,8 @@ export const TELEMETRY_EVENT_TYPE = {
     CHANGE_FOR_INDEX_CHANGED: 'Index Set Field Type Profile Change For Index Changed',
     CHANGE_FOR_INDEX_REMOVED: 'Index Set Field Type Profile Change For Index Removed',
     CREATE_PROFILE_FROM_SELECTED_RAN: 'Index Set Field Type Profile Create From Selected Ran',
+    DUPLICATE_RAN: 'Index Set Field Type Profile Duplicate Ran',
+    IMPORT_RAN: 'Index Set Field Type Profile Import Ran',
   },
   INDEX_SET_TEMPLATE: {
     NEW_OPENED: 'Index Set Template Create Opened',
@@ -410,6 +415,7 @@ export const TELEMETRY_EVENT_TYPE = {
     INPLACE_JOURNAL_SIZE_DOWNTIME_WARNING_NEXT_CLICKED:
       'Datanode Migration Inplace Journal Size Downtime Warning Next Clicked',
     INPLACE_STOP_MESSAGE_PROCESSING_NEXT_CLICKED: 'Datanode Migration Inplace Stop Message Processing Next Clicked',
+    // eslint-disable-next-line graylog/no-literal-product-name -- renaming the event would break existing telemetry data
     INPLACE_RESTART_GRAYLOG_NEXT_CLICKED: 'Datanode Migration Inplace Restart Graylog Next Clicked',
   },
   DATANODE_OPENSEARCH_UPGRADE: {
@@ -519,6 +525,10 @@ export const TELEMETRY_EVENT_TYPE = {
     EXPANDED: 'Right Sidebar Expanded',
     NAVIGATED_BACK: 'Right Sidebar Navigated Back',
     NAVIGATED_FORWARD: 'Right Sidebar Navigated Forward',
+  },
+  SCRATCHPAD: {
+    OPENED: 'Scratchpad Opened',
+    CLOSED: 'Scratchpad Closed',
   },
   WELCOME: {
     SETUP_COLLECTOR_CLICKED: 'Welcome Enroll Collector Clicked',

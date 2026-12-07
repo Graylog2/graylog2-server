@@ -17,36 +17,29 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { StartPage } from '@graylog/server-api';
+
 import type { PaginatedRecentActivity, PaginatedResponseRecentActivity, RequestQuery } from 'components/welcome/types';
 import { DEFAULT_PAGINATION } from 'components/welcome/Constants';
-import PaginationURL from 'util/PaginationURL';
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
 import { defaultOnError } from 'util/conditional/onError';
 
-const urlPrefix = '/startpage';
 export const RECENT_ACTIONS_QUERY_KEY = 'recent_actions_query_key';
 
-const fetchRecentActivities = async ({ page }: RequestQuery): Promise<PaginatedRecentActivity> => {
-  const url = PaginationURL(`${urlPrefix}/recentActivity`, page, 5, '');
-
-  return fetch('GET', qualifyUrl(url)).then(
-    (data: PaginatedResponseRecentActivity): PaginatedRecentActivity => ({
-      page: data.page,
-      per_page: data.per_page,
-      count: data.count,
-      total: data.total,
-      recentActivity: data.recentActivity.map((activity) => ({
-        id: activity.id,
-        itemTitle: activity.item_title,
-        timestamp: activity.timestamp,
-        activityType: activity.activity_type,
-        itemGrn: activity.item_grn,
-        userName: activity.user_name,
-      })),
-    }),
-  );
-};
+const fetchRecentActivities = async ({ page }: RequestQuery): Promise<PaginatedRecentActivity> =>
+  StartPage.getRecentActivity(page, 5).then((data: PaginatedResponseRecentActivity): PaginatedRecentActivity => ({
+    page: data.page,
+    per_page: data.per_page,
+    count: data.count,
+    total: data.total,
+    recentActivity: data.recentActivity.map((activity) => ({
+      id: activity.id,
+      itemTitle: activity.item_title,
+      timestamp: activity.timestamp,
+      activityType: activity.activity_type,
+      itemGrn: activity.item_grn,
+      userName: activity.user_name,
+    })),
+  }));
 
 const useRecentActivity = (pagination: RequestQuery): { data: PaginatedRecentActivity; isFetching: boolean } =>
   useQuery({

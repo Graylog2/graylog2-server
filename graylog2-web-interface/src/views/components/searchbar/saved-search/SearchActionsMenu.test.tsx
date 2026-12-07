@@ -59,26 +59,8 @@ jest.mock('hooks/useCurrentUser');
 jest.mock('hooks/useScopePermissions');
 jest.mock('views/logic/views/OnSaveViewAction', () => jest.fn(() => () => {}));
 jest.mock('logic/generateObjectId', () => jest.fn(() => 'new-search-id'));
-jest.mock('api/entity-share', () => ({
-  prepareEntityShare: jest.fn(() => Promise.resolve()),
-  updateEntityShare: jest.fn(() => Promise.resolve()),
-  loadUserSharesPaginated: jest.fn(() =>
-    Promise.resolve({
-      list: Immutable.List(),
-      pagination: { page: 1, perPage: 10, query: '', total: 0, count: 0 },
-    }),
-  ),
-}));
-jest.mock('hooks/useEntityShareState', () => {
-  const mockSetEntityShareState = jest.fn();
-
-  return {
-    __esModule: true,
-    default: jest.fn(() => ({ data: undefined })),
-    useSetEntityShareState: jest.fn(() => mockSetEntityShareState),
-    entityShareQueryKey: jest.fn((grn) => ['entity-share', grn ?? 'new']),
-  };
-});
+jest.mock('api/entity-share');
+jest.mock('hooks/useEntityShareState');
 
 jest.mock('views/api/views', () => ({
   createView: jest.fn((v) => Promise.resolve(v)).mockName('create'),
@@ -143,7 +125,7 @@ describe('SearchActionsMenu', () => {
     asMock(useView).mockReturnValue(defaultView);
     asMock(useIsDirty).mockReturnValue(false);
     asMock(useIsNew).mockReturnValue(false);
-    asMock(useEntityShareState).mockReturnValue({ data: createEntityShareState } as any);
+    asMock(useEntityShareState).mockReturnValue({ data: createEntityShareState });
     // @ts-expect-error context return type is not complete
     asMock(useFormikContext).mockReturnValue({ dirty: false });
     asMock(useScopePermissions).mockReturnValue({
@@ -300,7 +282,7 @@ describe('SearchActionsMenu', () => {
     it('should save search when pressing related keyboard shortcut', async () => {
       asMock(useView).mockReturnValue(_createView('some-id'));
       render(<SimpleSearchActionsMenu />);
-      await userEvent.keyboard('{Meta>}s{/Meta}');
+      await userEvent.keyboard('{Control>}s{/Control}');
 
       await waitFor(() => expect(OnSaveViewAction).toHaveBeenCalledTimes(1));
     });
@@ -310,7 +292,7 @@ describe('SearchActionsMenu', () => {
       asMock(useView).mockReturnValue(_createView('some-id'));
       asMock(useIsDirty).mockReturnValue(true);
       render(<SimpleSearchActionsMenu />);
-      await userEvent.keyboard('{Meta>}s{/Meta}');
+      await userEvent.keyboard('{Control>}s{/Control}');
 
       await waitFor(() => {
         expect(OnSaveViewAction).toHaveBeenCalledTimes(1);
@@ -351,7 +333,7 @@ describe('SearchActionsMenu', () => {
 
       it('opens the save form instead of saving when pressing related keyboard shortcut', async () => {
         render(<SimpleSearchActionsMenu />);
-        await userEvent.keyboard('{Meta>}s{/Meta}');
+        await userEvent.keyboard('{Control>}s{/Control}');
 
         await findCreateNewButton();
 

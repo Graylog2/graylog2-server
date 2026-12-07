@@ -16,11 +16,11 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
-import ApiRoutes from 'routing/ApiRoutes';
+import { System } from '@graylog/server-api';
 
-export type Locales = { language_tag: string; display_name: string };
+import type { StubResponse } from 'util/UtilityTypes';
+
+export type Locales = StubResponse<typeof System.locales>['locales'];
 
 type SystemInfo = {
   cluster_id: string;
@@ -38,13 +38,11 @@ type SystemInfo = {
   version: string;
 };
 
-export const fetchSystemInfo = (): Promise<SystemInfo> =>
-  fetch('GET', qualifyUrl(ApiRoutes.SystemApiController.info().url));
+export const fetchSystemInfo = (): Promise<SystemInfo> => System.system();
 
-export const fetchSystemJvm = () => fetch('GET', qualifyUrl(ApiRoutes.SystemApiController.jvm().url));
+export const fetchSystemJvm = () => System.jvm();
 
-export const fetchSystemLocales = (): Promise<{ locales: Array<Locales> }> =>
-  fetch('GET', qualifyUrl(ApiRoutes.SystemApiController.locales().url));
+export const fetchSystemLocales = () => System.locales();
 
 const useSystemInfo = () => useQuery({ queryKey: ['system', 'info'], queryFn: fetchSystemInfo });
 

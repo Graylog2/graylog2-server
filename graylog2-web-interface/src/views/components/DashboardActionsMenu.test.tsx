@@ -15,10 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import * as mockImmutable from 'immutable';
+import * as Immutable from 'immutable';
 import { render, screen, within, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
-import Immutable from 'immutable';
 
 import { asMock } from 'helpers/mocking';
 import { adminUser } from 'fixtures/users';
@@ -35,6 +34,8 @@ import OnSaveViewAction from 'views/logic/views/OnSaveViewAction';
 import HotkeysProvider from 'contexts/HotkeysProvider';
 import SearchPageLayoutProvider from 'views/components/contexts/SearchPageLayoutProvider';
 import { createView } from 'views/api/views';
+import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
+import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 import DashboardActionsMenu from './DashboardActionsMenu';
 
@@ -42,32 +43,15 @@ jest.mock('views/logic/views/OnSaveViewAction', () => jest.fn(() => () => {}));
 jest.mock('views/hooks/useSaveViewFormControls');
 jest.mock('hooks/useCurrentUser');
 jest.mock('hooks/useScopePermissions');
+jest.mock('logic/telemetry/useSendTelemetry');
 jest.mock('logic/generateObjectId', () => jest.fn(() => 'new-dashboard-id'));
 
 jest.mock('views/api/views', () => ({
   createView: jest.fn((v) => Promise.resolve(v)).mockName('create'),
 }));
 
-jest.mock('api/entity-share', () => ({
-  prepareEntityShare: jest.fn(() => Promise.resolve()),
-  updateEntityShare: jest.fn(() => Promise.resolve()),
-  loadUserSharesPaginated: jest.fn(() =>
-    Promise.resolve({
-      list: Immutable.List(),
-      pagination: { page: 1, perPage: 10, query: '', total: 0, count: 0 },
-    }),
-  ),
-}));
-jest.mock('hooks/useEntityShareState', () => {
-  const mockSetEntityShareState = jest.fn();
-
-  return {
-    __esModule: true,
-    default: jest.fn(() => ({ data: undefined })),
-    useSetEntityShareState: jest.fn(() => mockSetEntityShareState),
-    entityShareQueryKey: jest.fn((grn) => ['entity-share', grn ?? 'new']),
-  };
-});
+jest.mock('api/entity-share');
+jest.mock('hooks/useEntityShareState');
 
 describe('DashboardActionsMenu', () => {
   const mockView = View.create()
@@ -113,12 +97,16 @@ describe('DashboardActionsMenu', () => {
     await userEvent.click(saveAsMenuItem);
   };
 
+  const sendTelemetry = jest.fn();
+
   beforeEach(() => {
+    sendTelemetry.mockClear();
+    asMock(useSendTelemetry).mockReturnValue(sendTelemetry);
     asMock(useCurrentUser).mockReturnValue(
       adminUser
         .toBuilder()
-        .grnPermissions(mockImmutable.List(['entity:own:grn::::dashboard:view-id']))
-        .permissions(mockImmutable.List(['dashboards:edit:view-id', 'view:edit:view-id']))
+        .grnPermissions(Immutable.List(['entity:own:grn::::dashboard:view-id']))
+        .permissions(Immutable.List(['dashboards:edit:view-id', 'view:edit:view-id']))
         .build(),
     );
 
@@ -163,6 +151,24 @@ describe('DashboardActionsMenu', () => {
       .build();
 
     await waitFor(() => expect(createView).toHaveBeenCalledWith(updatedDashboard, null, 'view-id'));
+  });
+
+  it('does not send Illuminate clone telemetry when duplicating a non-Illuminate dashboard', async () => {
+    render(<SUT view={mockView} />);
+
+    await openDashboardSaveForm();
+    await submitDashboardSaveForm();
+
+    await waitFor(() => expect(createView).toHaveBeenCalled());
+
+    expect(sendTelemetry).toHaveBeenCalledWith(
+      TELEMETRY_EVENT_TYPE.DASHBOARD_ACTION.DASHBOARD_NEW_SAVED,
+      expect.anything(),
+    );
+    expect(sendTelemetry).not.toHaveBeenCalledWith(
+      TELEMETRY_EVENT_TYPE.DASHBOARD_ACTION.ILLUMINATE_DASHBOARD_CLONED,
+      expect.anything(),
+    );
   });
 
   it('should open edit dashboard meta information modal', async () => {
@@ -226,7 +232,7 @@ describe('DashboardActionsMenu', () => {
 
   it('should save view when pressing related keyboard shortcut', async () => {
     render(<SUT />);
-    await userEvent.keyboard('{Meta>}s{/Meta}');
+    await userEvent.keyboard('{Control>}s{/Control}');
     await waitFor(() => expect(OnSaveViewAction).toHaveBeenCalledTimes(1));
   });
 
@@ -250,6 +256,25 @@ describe('DashboardActionsMenu', () => {
       await userEvent.click(await screen.findByRole('button', { name: /more actions/i }));
 
       expect(await screen.findByRole('menuitem', { name: /edit metadata/i })).toBeDisabled();
+    });
+
+    it('sends only Illuminate clone telemetry with the original title when saving as a new dashboard', async () => {
+      render(<SUT view={immutableView} />);
+
+      await openDashboardSaveForm();
+      await submitDashboardSaveForm();
+
+      await waitFor(() =>
+        expect(sendTelemetry).toHaveBeenCalledWith(TELEMETRY_EVENT_TYPE.DASHBOARD_ACTION.ILLUMINATE_DASHBOARD_CLONED, {
+          app_pathname: 'dashboard',
+          app_action_value: 'illuminate-dashboard-clone',
+          event_details: { dashboard_title: 'View title' },
+        }),
+      );
+      expect(sendTelemetry).not.toHaveBeenCalledWith(
+        TELEMETRY_EVENT_TYPE.DASHBOARD_ACTION.DASHBOARD_NEW_SAVED,
+        expect.anything(),
+      );
     });
 
     it('still allows saving as a new dashboard', async () => {
@@ -278,7 +303,7 @@ describe('DashboardActionsMenu', () => {
       render(<SUT view={immutableView} />);
 
       await screen.findByRole('button', { name: 'Save dashboard' });
-      await userEvent.keyboard('{Meta>}s{/Meta}');
+      await userEvent.keyboard('{Control>}s{/Control}');
 
       expect(OnSaveViewAction).not.toHaveBeenCalled();
     });

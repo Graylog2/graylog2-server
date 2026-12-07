@@ -44,6 +44,7 @@ import SearchPagePreferencesProvider from 'views/components/contexts/SearchPageP
 import WidgetFocusProvider from 'views/components/contexts/WidgetFocusProvider';
 import WidgetFocusContext from 'views/components/contexts/WidgetFocusContext';
 import useCurrentUser from 'hooks/useCurrentUser';
+import usePermissions from 'hooks/usePermissions';
 import SynchronizeUrl from 'views/components/SynchronizeUrl';
 import useView from 'views/hooks/useView';
 import useViewsDispatch from 'views/stores/useViewsDispatch';
@@ -55,6 +56,7 @@ import useSearchConfiguration from 'hooks/useSearchConfiguration';
 import useViewTitle from 'views/hooks/useViewTitle';
 import { executeActiveQuery } from 'views/logic/slices/viewSlice';
 import AsideElements from 'views/components/AsideElements';
+import SearchPageAssistantContext from 'views/components/assistant/SearchPageAssistantContext';
 
 import ExternalValueActionsProvider from './ExternalValueActionsProvider';
 import ViewsFieldActionsProvider from './ViewsFieldActionsProvider';
@@ -79,18 +81,20 @@ const SearchArea = styled(PageContentLayout)(() => {
   const { focusedWidget } = useContext(WidgetFocusContext);
 
   return css`
-    ${focusedWidget?.id &&
-    css`
-      .page-content-grid {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        width: 100%;
+    ${
+      focusedWidget?.id &&
+      css`
+        .page-content-grid {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          width: 100%;
 
-        /* overflow auto is required to display the message table widget height correctly */
-        overflow: ${focusedWidget?.id ? 'auto' : 'visible'};
-      }
-    `}
+          /* overflow auto is required to display the message table widget height correctly */
+          overflow: ${focusedWidget?.id ? 'auto' : 'visible'};
+        }
+      `
+    }
   `;
 });
 
@@ -117,15 +121,17 @@ const ViewAdditionalContextProvider = ({ children }: { children: React.ReactNode
   const { config: searchesClusterConfig } = useSearchConfiguration();
   const { parameters, parameterBindings } = useParameters();
   const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
   const contextValue = useMemo(
     () => ({
       view,
       analysisDisabledFields: searchesClusterConfig?.analysis_disabled_fields,
       currentUser,
+      isPermitted,
       parameters,
       parameterBindings,
     }),
-    [currentUser, parameterBindings, parameters, searchesClusterConfig?.analysis_disabled_fields, view],
+    [currentUser, isPermitted, parameterBindings, parameters, searchesClusterConfig?.analysis_disabled_fields, view],
   );
 
   return <AdditionalContext.Provider value={contextValue}>{children}</AdditionalContext.Provider>;
@@ -149,9 +155,10 @@ const useOnWindowUnload = () => {
 
 type Props = {
   forceSideBarPinned?: boolean;
+  loadingPlaceholder?: React.ReactNode;
 };
 
-const Search = ({ forceSideBarPinned = false }: Props) => {
+const Search = ({ forceSideBarPinned = false, loadingPlaceholder = undefined }: Props) => {
   const dispatch = useViewsDispatch();
   const queryClient = useQueryClient();
   const refreshSearch = useCallback(() => dispatch(executeActiveQuery()), [dispatch]);
@@ -196,6 +203,7 @@ const Search = ({ forceSideBarPinned = false }: Props) => {
                       <IfDashboard>
                         <WindowLeaveMessage />
                       </IfDashboard>
+                      <SearchPageAssistantContext />
                     </IfInteractive>
                     <SearchPagePreferencesProvider>
                       <DefaultFieldTypesProvider>
@@ -225,7 +233,7 @@ const Search = ({ forceSideBarPinned = false }: Props) => {
                                   <IfDashboard>{!focusingWidget && <QueryBar />}</IfDashboard>
                                 </IfInteractive>
                                 <HighlightMessageInQuery>
-                                  <SearchResult />
+                                  <SearchResult loadingPlaceholder={loadingPlaceholder} />
                                 </HighlightMessageInQuery>
                               </SearchArea>
                               <IfInteractive>

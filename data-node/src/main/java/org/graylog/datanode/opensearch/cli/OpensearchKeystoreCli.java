@@ -19,9 +19,11 @@ package org.graylog.datanode.opensearch.cli;
 import org.graylog.datanode.process.Environment;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class OpensearchKeystoreCli extends AbstractOpensearchCli {
 
@@ -50,11 +52,34 @@ public class OpensearchKeystoreCli extends AbstractOpensearchCli {
     }
 
     /**
+     * Add several secrets to the store with one command. Every command starts a JVM, which takes seconds, so this is
+     * much faster than adding the secrets one by one. The values are read from STDIN, one line each, like
+     * {@link #add} reads its single value.
+     */
+    public void addAll(Map<String, String> secrets) {
+        if (secrets.isEmpty()) {
+            return;
+        }
+        final List<String> keys = List.copyOf(secrets.keySet());
+        final List<String> args = new ArrayList<>(List.of("add", "-x"));
+        args.addAll(keys);
+        runWithStdin(keys.stream().map(secrets::get).toList(), args.toArray(String[]::new));
+    }
+
+    /**
      * Add secrets to the store. The command is interactive, it will ask for the secret value (to avoid recording the value
      * in the command line history). So we have to work around that and provide the value in STDIN.
      */
     public void addFile(String key, Path file) {
         runWithStdin(List.of(), "add-file", key, file.toAbsolutePath().toString()); // -x allows input from stdin, bypassing the prompt
+    }
+
+    /**
+     * Add a file secret to the store without writing its content to disk. The add-file command accepts only a path,
+     * so it reads the content from its own STDIN and the content is piped there.
+     */
+    public void addFile(String key, byte[] content) {
+        runWithStdin(content, "add-file", key, "/dev/stdin");
     }
 
     public List<String> list() {

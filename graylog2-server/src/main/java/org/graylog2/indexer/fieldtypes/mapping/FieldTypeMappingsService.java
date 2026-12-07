@@ -41,7 +41,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class FieldTypeMappingsService {
 
@@ -125,19 +129,77 @@ public class FieldTypeMappingsService {
 
     public void removeProfileFromIndexSets(final Set<String> indexSetsIds,
                                            final boolean rotateImmediately) {
-        for (String indexSetId : indexSetsIds) {
+        final List<IndexSetConfig> indexSetConfigs = indexSetService.findByIds(indexSetsIds);
+        checkNoIndexSetNeedsProfileForDisabledDynamicMapping(indexSetConfigs);
+        for (IndexSetConfig indexSetConfig : indexSetConfigs) {
             try {
-                indexSetService.get(indexSetId).ifPresent(indexSetConfig -> {
-                    var updatedIndexSetConfig = removeProfileFromIndexSet(indexSetConfig);
-                    if (rotateImmediately) {
-                        updatedIndexSetConfig.ifPresent(this::cycleIndexSet);
-                    }
-                });
+                var updatedIndexSetConfig = removeProfileFromIndexSet(indexSetConfig);
+                if (rotateImmediately) {
+                    updatedIndexSetConfig.ifPresent(this::cycleIndexSet);
+                }
             } catch (Exception ex) {
-                LOG.error("Failed to update field type in index set : " + indexSetId, ex);
+                LOG.error("Failed to update field type in index set : " + indexSetConfig.id(), ex);
                 throw ex;
             }
         }
+    }
+
+    public Map<String, BulkOperationResponse> bulkSetProfile(final Set<String> indexSetsIds,
+                                                             final String profileId,
+                                                             final boolean rotateImmediately) {
+        checkProfile(profileId);
+        return changeProfileOfEach(indexSetsIds, rotateImmediately, IndexSetConfig::canHaveProfile,
+                indexSetConfig -> setProfileForIndexSet(profileId, indexSetConfig));
+    }
+
+    public Map<String, BulkOperationResponse> bulkRemoveProfile(final Set<String> indexSetsIds,
+                                                                final boolean rotateImmediately) {
+        return changeProfileOfEach(indexSetsIds, rotateImmediately, indexSetConfig -> true, this::removeProfileFromIndexSet);
+    }
+
+    /**
+     * Changes each index set independently. A change that was stored but whose rotation failed is reported
+     * as a success with an error and is never rolled back.
+     */
+    private Map<String, BulkOperationResponse> changeProfileOfEach(final Set<String> indexSetsIds,
+                                                                   final boolean rotateImmediately,
+                                                                   final Predicate<IndexSetConfig> eligible,
+                                                                   final Function<IndexSetConfig, Optional<IndexSetConfig>> change) {
+        return indexSetsIds.stream().collect(Collectors.toMap(Function.identity(),
+                indexSetId -> changeProfile(indexSetId, rotateImmediately, eligible, change)));
+    }
+
+    private BulkOperationResponse changeProfile(final String indexSetId,
+                                                final boolean rotateImmediately,
+                                                final Predicate<IndexSetConfig> eligible,
+                                                final Function<IndexSetConfig, Optional<IndexSetConfig>> change) {
+        final Optional<IndexSetConfig> updatedIndexSetConfig;
+        try {
+            final Optional<IndexSetConfig> indexSetConfig = indexSetService.get(indexSetId);
+            if (indexSetConfig.isEmpty()) {
+                return failure(indexSetId, "Index set not found");
+            }
+            if (!eligible.test(indexSetConfig.get())) {
+                return failure(indexSetId, "Index set " + indexSetConfig.get().title() + " cannot have a field type profile");
+            }
+            updatedIndexSetConfig = change.apply(indexSetConfig.get());
+        } catch (Exception ex) {
+            LOG.error("Failed to change field type profile of index set: " + indexSetId, ex);
+            return failure(indexSetId, ex.getMessage());
+        }
+        if (rotateImmediately) {
+            try {
+                updatedIndexSetConfig.ifPresent(this::cycleIndexSet);
+            } catch (Exception ex) {
+                LOG.error("Failed to rotate index set after changing its field type profile: " + indexSetId, ex);
+                return new BulkOperationResponse(1, List.of(), List.of("Profile change applied, but rotation failed: " + ex.getMessage()));
+            }
+        }
+        return new BulkOperationResponse(1, List.of());
+    }
+
+    private static BulkOperationResponse failure(final String indexSetId, final String explanation) {
+        return new BulkOperationResponse(0, List.of(new BulkOperationFailure(indexSetId, explanation)));
     }
 
     public Map<String, BulkOperationResponse> removeCustomMappingForFields(final List<String> fieldNames,
@@ -222,6 +284,9 @@ public class FieldTypeMappingsService {
         if (indexSetConfig.fieldTypeProfile() == null) {
             return Optional.empty();
         }
+        if (needsProfileForDisabledDynamicMapping(indexSetConfig)) {
+            throw new BadRequestException(profileNeededMessage(List.of(indexSetConfig)));
+        }
         return Optional.of(indexSetService.save(
                 indexSetConfig.toBuilder()
                         .fieldTypeProfile(null)
@@ -255,6 +320,23 @@ public class FieldTypeMappingsService {
         if (!indexSetConfigs.isEmpty()) {
             throw new BadRequestException("Unable to change profile in indices : " + indexSetConfigs.stream().map(IndexSetConfig::title).toList());
         }
+    }
+
+    private void checkNoIndexSetNeedsProfileForDisabledDynamicMapping(final List<IndexSetConfig> indexSetConfigs) {
+        final List<IndexSetConfig> needingProfile = indexSetConfigs.stream()
+                .filter(FieldTypeMappingsService::needsProfileForDisabledDynamicMapping)
+                .toList();
+        if (!needingProfile.isEmpty()) {
+            throw new BadRequestException(profileNeededMessage(needingProfile));
+        }
+    }
+
+    private static boolean needsProfileForDisabledDynamicMapping(final IndexSetConfig indexSetConfig) {
+        return indexSetConfig.fieldTypeProfile() != null && Boolean.TRUE.equals(indexSetConfig.dynamicMappingDisabled());
+    }
+
+    private static String profileNeededMessage(final List<IndexSetConfig> indexSetConfigs) {
+        return f("Unable to remove the profile, dynamic mapping is disabled in index sets: %s", indexSetConfigs.stream().map(IndexSetConfig::title).collect(Collectors.joining(", ")));
     }
 
     private List<IndexSetConfig> filterOutIndicesThatCannotHaveFieldTypeChanged(final Set<String> indexSetsIds) {

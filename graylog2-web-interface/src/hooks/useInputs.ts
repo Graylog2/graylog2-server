@@ -17,21 +17,21 @@
 import { useContext } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
+import { SystemInputs } from '@graylog/server-api';
+
 import UserNotification from 'util/UserNotification';
 import type { Input, ConfiguredInput } from 'components/messageloaders/Types';
 import InputsContext from 'contexts/InputsContext';
+import type { StubResponse } from 'util/UtilityTypes';
 
-const SOURCE_URL = '/system/inputs';
 const INPUTS_QUERY_KEY = ['inputs', 'list'] as const;
 
-export const fetchInputs = (): Promise<{ inputs: Array<Input>; total: number }> => fetch('GET', qualifyUrl(SOURCE_URL));
+export const fetchInputs = (): Promise<{ inputs: Array<Input>; total: number }> => SystemInputs.list();
 
-export const fetchInput = (inputId: string): Promise<Input> => fetch('GET', qualifyUrl(`${SOURCE_URL}/${inputId}`));
+export const fetchInput = (inputId: string): Promise<Input> => SystemInputs.get(inputId);
 
 export const createInput = (input: ConfiguredInput): Promise<{ id: string }> => {
-  const promise = fetch('POST', qualifyUrl(`${SOURCE_URL}?setup_wizard=true`), input);
+  const promise = SystemInputs.create(input, true);
 
   promise.then(
     () => {
@@ -45,8 +45,8 @@ export const createInput = (input: ConfiguredInput): Promise<{ id: string }> => 
   return promise;
 };
 
-export const updateInput = (id: string, input: ConfiguredInput): Promise<void> => {
-  const promise = fetch('PUT', qualifyUrl(`${SOURCE_URL}/${id}`), input);
+export const updateInput = (id: string, input: ConfiguredInput): Promise<StubResponse<typeof SystemInputs.update>> => {
+  const promise = SystemInputs.update(input, id);
 
   promise.then(
     () => {
@@ -61,7 +61,7 @@ export const updateInput = (id: string, input: ConfiguredInput): Promise<void> =
 };
 
 export const deleteInput = (input: Input): Promise<void> => {
-  const promise = fetch('DELETE', qualifyUrl(`${SOURCE_URL}/${input.id}`));
+  const promise = SystemInputs.terminate(input.id);
 
   promise.then(
     () => {

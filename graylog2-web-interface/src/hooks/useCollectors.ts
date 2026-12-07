@@ -14,21 +14,19 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import URI from 'urijs';
 import merge from 'lodash/merge';
 import { useQuery } from '@tanstack/react-query';
 
-import * as URLUtils from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
-import UserNotification from 'util/UserNotification';
-import type { Collector } from 'components/sidecars/types';
+import { SidecarCollectors } from '@graylog/server-api';
 
-const SOURCE_URL = '/sidecar';
+import UserNotification from 'util/UserNotification';
+import type { Collector, CollectorRequest } from 'components/sidecars/types';
+
 export const COLLECTORS_QUERY_KEY = ['collectors'] as const;
 
 type ListResponse = {
   collectors: Array<Collector>;
-  query: string;
+  query?: string;
   total: number;
   pagination: {
     page: number;
@@ -48,17 +46,8 @@ type PaginatedCollectorsState = {
   };
 };
 
-const _fetch = ({ query, page, pageSize }: { query?: string; page?: number; pageSize?: number }) => {
-  const search = {
-    query,
-    page,
-    per_page: pageSize,
-  };
-
-  const uri = URI(`${SOURCE_URL}/collectors/summary`).search(search).toString();
-
-  return fetch('GET', URLUtils.qualifyUrl(uri));
-};
+const _fetch = ({ query, page, pageSize }: { query?: string; page?: number; pageSize?: number }) =>
+  SidecarCollectors.listSummary(undefined, page, pageSize, query);
 
 export const fetchCollectorsAll = (): Promise<{ collectors: Array<Collector> }> => {
   const promise = _fetch({ pageSize: 0 });
@@ -89,7 +78,7 @@ export const fetchCollectorsPaginated = ({
 };
 
 export const fetchCollector = (collectorId: string): Promise<Collector> => {
-  const promise = fetch('GET', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/${collectorId}`));
+  const promise = SidecarCollectors.getCollector(collectorId);
 
   promise.catch((error) => {
     let errorMessage = `Fetching Collector failed with status: ${error}`;
@@ -104,8 +93,8 @@ export const fetchCollector = (collectorId: string): Promise<Collector> => {
   return promise;
 };
 
-export const createCollector = (collector: Collector): Promise<unknown> => {
-  const promise = fetch('POST', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors`), collector);
+export const createCollector = (collector: CollectorRequest): Promise<unknown> => {
+  const promise = SidecarCollectors.createCollector(collector);
 
   promise.then(
     () => UserNotification.success('', 'Collector successfully created'),
@@ -117,8 +106,8 @@ export const createCollector = (collector: Collector): Promise<unknown> => {
   return promise;
 };
 
-export const updateCollector = (collector: Collector): Promise<unknown> => {
-  const promise = fetch('PUT', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/${collector.id}`), collector);
+export const updateCollector = (collector: CollectorRequest): Promise<unknown> => {
+  const promise = SidecarCollectors.updateCollector(collector.id, collector);
 
   promise.then(
     () => UserNotification.success('', 'Collector successfully updated'),
@@ -131,8 +120,7 @@ export const updateCollector = (collector: Collector): Promise<unknown> => {
 };
 
 export const deleteCollector = (collector: Collector): Promise<unknown> => {
-  const url = URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/${collector.id}`);
-  const promise = fetch('DELETE', url);
+  const promise = SidecarCollectors.deleteCollector(collector.id);
 
   promise.then(
     () => UserNotification.success('', `Collector "${collector.name}" successfully deleted`),
@@ -148,8 +136,7 @@ export const deleteCollector = (collector: Collector): Promise<unknown> => {
 };
 
 export const copyCollector = (collectorId: string, name: string): Promise<unknown> => {
-  const url = URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/${collectorId}/${name}`);
-  const promise = fetch('POST', url);
+  const promise = SidecarCollectors.copyCollector(collectorId, name);
 
   promise.then(
     () => UserNotification.success('', `Collector "${name}" successfully copied`),
@@ -164,17 +151,18 @@ export const copyCollector = (collectorId: string, name: string): Promise<unknow
   return promise;
 };
 
-export const validateCollector = (collector: Collector): Promise<{ errors: { name: string[] }; failed: boolean }> => {
-  const payload: Partial<Collector> = {
-    id: ' ',
-    service_type: 'exec',
-    executable_path: ' ',
-    default_template: ' ',
-  };
+export const validateCollector = (collector: Collector) => {
+  const payload = merge(
+    {
+      id: ' ',
+      service_type: 'exec',
+      executable_path: ' ',
+      default_template: ' ',
+    },
+    collector,
+  );
 
-  merge(payload, collector);
-
-  const promise = fetch('POST', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/validate`), payload);
+  const promise = SidecarCollectors.validateCollector(payload);
 
   promise.then(
     (response) => response,

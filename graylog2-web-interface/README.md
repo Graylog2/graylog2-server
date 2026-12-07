@@ -4,16 +4,16 @@
 - [Node.js](https://nodejs.org/)
 - [Yarn](https://yarnpkg.com/)
 
-**Note:** NPM v5 changed completely the way it builds local modules, breaking the Graylog web interface build. Please use Yarn instead of NPM v5.
+**Note:** Use Yarn (v1), not npm.
 
 ## Development Setup
 
 * Install the requirements listed above
 * Run `yarn install`
-* Run `yarn start` to build the project for development and start the development server. You can exclude any Graylog frontend plugins from the build by running `disable_plugins=true npm start` instead
+* Run `yarn start` to build the project for development and start the development server. You can exclude any Graylog frontend plugins from the build by running `disable_plugins=true yarn start` instead
 * Open http://localhost:8080 in your browser to access the Graylog web interface
 
-The `yarn start` (or `disable_plugins=true yarn start`) command will run an [Express](http://expressjs.com) web server which is configured to do a full page reload in your browser every time that you save a file. This ensures that you will always use the latest version of your code.
+The `yarn start` (or `disable_plugins=true yarn start`) command runs the webpack dev server (`webpack serve`), which rebuilds when you save a file.
 
 ### Run development server in a different host and port
 
@@ -28,22 +28,8 @@ E.g. `yarn start --host=0.0.0.0 --port=8000` will start the development server i
 
 Please have a look at the [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute, and at [CONVENTIONS.md](CONVENTIONS.md) for our coding conventions and best practices.
 
-## Frontend documentation and component gallery
-There's an online version of the frontend documentation and component gallery at:
-
-[https://graylog2.github.io/frontend-documentation/](https://graylog2.github.io/frontend-documentation/)
-
-The online version is automatically deployed and reflects the current state of the `master` branch in this repository.
-
-Note: We are migrating to a new design system. Please refer to the new design system at [https://graylog2.github.io/design-system](https://graylog2.github.io/design-system) for up-to-date component documentation and guidelines.
-
-### Run documentation locally
-You may also run the documentation locally to contribute to it or see a different version than the current master:
-
-1. Change to `docs` folder: `cd docs`
-2. Run `yarn install`
-3. Run `yarn run docs:server`
-4. Go to [http://localhost:6060](http://localhost:6060) on your favourite browser to see the local documentation
+## Design system
+The [graylog-luma design system](https://graylog2.github.io/design-system) documents our shared components, foundations and UI patterns. Its sources live in `docs/`.
 
 ## Configure your editor
 

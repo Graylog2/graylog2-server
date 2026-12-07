@@ -46,15 +46,6 @@ const ApiRoutes = {
     update: (serviceId: string) => ({ url: `/system/authentication/services/backends/${serviceId}` }),
     updateConfiguration: () => ({ url: '/system/authentication/services/configuration' }),
   },
-  AuthzRolesController: {
-    load: (roleId: string) => ({ url: `/authz/roles/${roleId}` }),
-    delete: (roleId: string) => ({ url: `/authz/roles/${roleId}` }),
-    list: () => ({ url: '/authz/roles' }),
-    removeMember: (roleId: string, username: string) => ({ url: `/authz/roles/${roleId}/assignee/${username}` }),
-    addMembers: (roleId: string) => ({ url: `/authz/roles/${roleId}/assignees` }),
-    loadRolesForUser: (username: string) => ({ url: `/authz/roles/user/${username}` }),
-    loadUsersForRole: (roleId: string) => ({ url: `/authz/roles/${roleId}/assignees` }),
-  },
   CatalogsController: {
     showEntityIndex: () => ({ url: '/system/catalog' }),
     queryEntities: () => ({ url: '/system/catalog' }),
@@ -133,8 +124,6 @@ const ApiRoutes = {
     getScope: () => ({ url: '/entity_scopes' }),
   },
   EntityShareController: {
-    prepare: (entityGRN: string) => ({ url: `/authz/shares/entities/${entityGRN}/prepare` }),
-    prepareEntityCreate: () => ({ url: `/authz/shares/entities/prepare` }),
     update: (entityGRN: string) => ({ url: `/authz/shares/entities/${entityGRN}` }),
     userSharesPaginated: (username: string) => ({ url: `/authz/shares/user/${username}` }),
     entityScopes: () => ({ url: '/entity_scopes' }),
@@ -186,20 +175,9 @@ const ApiRoutes = {
     list: (stats: boolean, only_open: boolean = false) => ({
       url: `/system/indices/index_sets?stats=${stats}&only_open=${only_open}`,
     }),
-    listPaginated: (skip: number, limit: number, stats: boolean) => ({
-      url: `/system/indices/index_sets?skip=${skip}&limit=${limit}&stats=${stats}`,
-    }),
     get: (indexSetId: string) => ({ url: `/system/indices/index_sets/${indexSetId}` }),
     getIndexSetStats: (indexSetId: string) => ({ url: `/system/indices/index_sets/${indexSetId}/stats` }),
     create: () => ({ url: '/system/indices/index_sets' }),
-    delete: (indexSetId: string, deleteIndices: boolean) => ({
-      url: `/system/indices/index_sets/${indexSetId}?delete_indices=${deleteIndices}`,
-    }),
-    searchPaginated: (searchTerm: string, skip: number, limit: number, stats: boolean) => ({
-      url: `/system/indices/index_sets/search?searchTitle=${searchTerm}&skip=${skip}&limit=${limit}&stats=${stats}`,
-    }),
-    setDefault: (indexSetId: string) => ({ url: `/system/indices/index_sets/${indexSetId}/default` }),
-    stats: () => ({ url: '/system/indices/index_sets/stats' }),
   },
   IndicesApiController: {
     close: (indexName: string) => ({ url: `/system/indexer/indices/${indexName}/close` }),
@@ -265,9 +243,6 @@ const ApiRoutes = {
     create: () => ({ url: '/search/saved' }),
     delete: (savedSearchId: string) => ({ url: `/search/saved/${savedSearchId}` }),
     update: (savedSearchId: string) => ({ url: `/search/saved/${savedSearchId}` }),
-  },
-  SessionsApiController: {
-    validate: () => ({ url: '/system/sessions' }),
   },
   StreamsApiController: {
     index: () => ({ url: '/streams' }),

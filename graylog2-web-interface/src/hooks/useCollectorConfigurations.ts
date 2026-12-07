@@ -14,31 +14,21 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import URI from 'urijs';
 import merge from 'lodash/merge';
 import { useQuery } from '@tanstack/react-query';
+
+import { SidecarConfigurations } from '@graylog/server-api';
 
 import * as URLUtils from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
-import type { Configuration, ConfigurationSidecarsResponse } from 'components/sidecars/types';
+import type { Configuration, ConfigurationSidecarsResponse, ConfigurationSummary } from 'components/sidecars/types';
 
 const SOURCE_URL = '/sidecar';
 export const COLLECTOR_CONFIGURATIONS_QUERY_KEY = ['collector-configurations'] as const;
 
-type ListResponse = {
-  configurations: Array<Configuration>;
-  query: string;
-  total: number;
-  pagination: {
-    page: number;
-    per_page: number;
-    total: number;
-  };
-};
-
 type PaginatedConfigurationsState = {
-  paginatedConfigurations: Array<Configuration>;
+  paginatedConfigurations: Array<ConfigurationSummary>;
   query: string;
   total: number;
   pagination: {
@@ -48,19 +38,10 @@ type PaginatedConfigurationsState = {
   };
 };
 
-const _fetch = ({ query, page, pageSize }: { query?: string; page?: number; pageSize?: number }) => {
-  const search = {
-    query,
-    page,
-    per_page: pageSize,
-  };
+const _fetch = ({ query, page, pageSize }: { query?: string; page?: number; pageSize?: number }) =>
+  SidecarConfigurations.listConfigurations(undefined, page, pageSize, query || undefined);
 
-  const uri = URI(`${SOURCE_URL}/configurations`).search(search).toString();
-
-  return fetch('GET', URLUtils.qualifyUrl(uri));
-};
-
-export const fetchAllConfigurations = (): Promise<{ configurations: Array<Configuration> }> => {
+export const fetchAllConfigurations = () => {
   const promise = _fetch({ pageSize: 0 });
 
   promise.catch((error) => {
@@ -81,7 +62,7 @@ export const fetchConfigurationsPaginated = ({
   query?: string;
   page?: number;
   pageSize?: number;
-}): Promise<ListResponse> => {
+}) => {
   const promise = _fetch({ query, page, pageSize });
 
   promise.catch((error) => {
@@ -95,7 +76,7 @@ export const fetchConfigurationsPaginated = ({
 };
 
 export const fetchConfiguration = (configurationId: string): Promise<Configuration> => {
-  const promise = fetch('GET', URLUtils.qualifyUrl(`${SOURCE_URL}/configurations/${configurationId}`));
+  const promise = SidecarConfigurations.getConfigurations(configurationId);
 
   promise.catch((error) => {
     let errorMessage = `Fetching Configuration failed with status: ${error}`;
@@ -111,7 +92,7 @@ export const fetchConfiguration = (configurationId: string): Promise<Configurati
 };
 
 export const fetchConfigurationSidecars = (configurationId: string): Promise<ConfigurationSidecarsResponse> => {
-  const promise = fetch('GET', URLUtils.qualifyUrl(`${SOURCE_URL}/configurations/${configurationId}/sidecars`));
+  const promise = SidecarConfigurations.getConfigurationSidecars(configurationId);
 
   promise.catch((error) => {
     let errorMessage = `Fetching Configuration failed with status: ${error}`;
@@ -127,7 +108,7 @@ export const fetchConfigurationSidecars = (configurationId: string): Promise<Con
 };
 
 export const renderConfigurationPreview = (template: string): Promise<{ preview: string }> => {
-  const promise = fetch('POST', URLUtils.qualifyUrl(`${SOURCE_URL}/configurations/render/preview`), { template });
+  const promise = SidecarConfigurations.renderConfiguration({ template });
 
   promise.catch((error) => {
     UserNotification.error(`Fetching configuration preview failed with status: ${error}`, 'Could not retrieve preview');
@@ -137,8 +118,7 @@ export const renderConfigurationPreview = (template: string): Promise<{ preview:
 };
 
 export const createConfiguration = (configuration: Configuration): Promise<unknown> => {
-  const url = URLUtils.qualifyUrl(`${SOURCE_URL}/configurations`);
-  const promise = fetch('POST', url, configuration);
+  const promise = SidecarConfigurations.createConfiguration(configuration);
 
   promise.then(
     () => UserNotification.success('', 'Configuration successfully created'),
@@ -154,8 +134,7 @@ export const createConfiguration = (configuration: Configuration): Promise<unkno
 };
 
 export const updateConfiguration = (configuration: Configuration): Promise<unknown> => {
-  const url = URLUtils.qualifyUrl(`${SOURCE_URL}/configurations/${configuration.id}`);
-  const promise = fetch('PUT', url, configuration);
+  const promise = SidecarConfigurations.updateConfiguration(configuration.id, configuration);
 
   promise.then(
     () => UserNotification.success('', 'Configuration successfully updated'),
@@ -171,8 +150,7 @@ export const updateConfiguration = (configuration: Configuration): Promise<unkno
 };
 
 export const copyConfiguration = (configurationId: string, name: string): Promise<unknown> => {
-  const url = URLUtils.qualifyUrl(`${SOURCE_URL}/configurations/${configurationId}/${name}`);
-  const promise = fetch('POST', url);
+  const promise = SidecarConfigurations.copyConfiguration(configurationId, name);
 
   promise.then(
     () => UserNotification.success('', `Configuration "${name}" successfully copied`),
@@ -187,9 +165,8 @@ export const copyConfiguration = (configurationId: string, name: string): Promis
   return promise;
 };
 
-export const deleteConfiguration = (configuration: Configuration): Promise<unknown> => {
-  const url = URLUtils.qualifyUrl(`${SOURCE_URL}/configurations/${configuration.id}`);
-  const promise = fetch('DELETE', url);
+export const deleteConfiguration = (configuration: ConfigurationSummary): Promise<unknown> => {
+  const promise = SidecarConfigurations.deleteConfiguration(configuration.id);
 
   promise.then(
     () => UserNotification.success('', `Configuration "${configuration.name}" successfully deleted`),
