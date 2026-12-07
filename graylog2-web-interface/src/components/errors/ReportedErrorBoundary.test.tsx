@@ -15,11 +15,10 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { render, waitFor, screen } from 'wrappedTestingLibrary';
+import { render, waitFor, screen, act } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
-import suppressConsole from 'helpers/suppressConsole';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import type { ReportedError } from 'logic/errors/ReportedErrors';
 import { createReactError, createUnauthorizedError, createNotFoundError } from 'logic/errors/ReportedErrors';
 import FetchError from 'logic/errors/FetchError';
@@ -35,9 +34,7 @@ jest.mock('routing/withLocation', () => (Component) => (props) => (
 jest.mock('brand-customization/useProductName');
 
 const triggerError = async (error: ReportedError) => {
-  await suppressConsole(() => {
-    ErrorsActions.report(error);
-  });
+  act(() => ErrorReporter.report(error));
   await waitFor(() => expect(screen.queryByText('Hello World!')).toBeNull());
 };
 

@@ -14,17 +14,19 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import Reflux from 'reflux';
-
-import { singletonActions } from 'logic/singleton';
+import createEventEmitter from 'logic/createEventEmitter';
+import { singleton } from 'logic/singleton';
 import type { ReportedError } from 'logic/errors/ReportedErrors';
 
-type ErrorsActionsType = {
-  report: (error: ReportedError) => Promise<void>;
+const createErrorReporter = () => {
+  const emitter = createEventEmitter<{ report: ReportedError }>();
+
+  return {
+    report: (error: ReportedError) => emitter.emit('report', error),
+    onReport: (listener: (error: ReportedError) => void) => emitter.on('report', listener),
+  };
 };
 
-const ErrorsActions = singletonActions('Errors', () =>
-  Reflux.createActions<ErrorsActionsType>({ report: { asyncResult: false } }),
-);
+const ErrorReporter = singleton('core.ErrorReporter', createErrorReporter);
 
-export default ErrorsActions;
+export default ErrorReporter;

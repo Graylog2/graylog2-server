@@ -19,7 +19,7 @@ import { useCallback, useState, useEffect } from 'react';
 
 import useLocation from 'routing/useLocation';
 import ErrorPage from 'components/errors/ErrorPage';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import type { ReportedError } from 'logic/errors/ReportedErrors';
 import {
   ReactErrorType,
@@ -74,7 +74,7 @@ const ReportedErrorBoundary = ({ children }: Props) => {
 
   const report = useCallback((newError: ReportedError) => setReportedError(newError), []);
 
-  useEffect(() => ErrorsActions.report.listen(report), [report]);
+  useEffect(() => ErrorReporter.onReport(report), [report]);
 
   const location = useLocation();
 

@@ -16,14 +16,14 @@
  */
 import * as JSON from 'util/json';
 import FetchError from 'logic/errors/FetchError';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import CancellablePromise from 'logic/rest/CancellablePromise';
 import { reportError as reportServerError, reportSuccess as reportServerSuccess } from 'api/server-availability';
 import type { Method } from 'routing/types';
 import Session from 'logic/session/Session';
 
-const defaultOnUnauthorizedError = (error: FetchError) => ErrorsActions.report(createFromFetchError(error));
+const defaultOnUnauthorizedError = (error: FetchError) => ErrorReporter.report(createFromFetchError(error));
 
 const emptyToUndefined = (s: any) => (s && s !== '' ? s : undefined);
 
