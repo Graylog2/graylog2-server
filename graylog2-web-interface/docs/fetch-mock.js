@@ -1,1 +1,0 @@
-window.fetch = () => Promise.resolve();
