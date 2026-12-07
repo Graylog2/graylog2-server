@@ -25,13 +25,30 @@ import FetchError from 'logic/errors/FetchError';
 import { Link } from 'components/common';
 import useProductName, { DEFAULT_PRODUCT_NAME } from 'brand-customization/useProductName';
 import asMock from 'helpers/mocking/AsMock';
+import suppressConsole from 'helpers/suppressConsole';
+import useLocation from 'routing/useLocation';
 
 import ReportedErrorBoundary from './ReportedErrorBoundary';
+import RuntimeErrorBoundary from './RuntimeErrorBoundary';
 
 jest.mock('routing/withLocation', () => (Component) => (props) => (
   <Component {...props} location={{ pathname: '/' }} />
 ));
 jest.mock('brand-customization/useProductName');
+
+const Crash = () => {
+  throw new Error('The page crashed');
+};
+
+const CrashOnNavigation = () => {
+  const { search } = useLocation();
+
+  if (search.includes('crash')) {
+    throw new Error('The page crashed');
+  }
+
+  return <>Hello World!</>;
+};
 
 const triggerError = async (error: ReportedError) => {
   act(() => ErrorReporter.report(error));
@@ -133,6 +150,56 @@ describe('ReportedErrorBoundary', () => {
 
     const link = await screen.findByRole('link', { name: 'Go back' });
     await userEvent.click(link);
+
+    await screen.findByText('Hello World!');
+  });
+
+  it('displays error page when the page crashes while rendering for the first time', async () => {
+    await suppressConsole(async () => {
+      render(
+        <ReportedErrorBoundary>
+          <RuntimeErrorBoundary>
+            <Crash />
+          </RuntimeErrorBoundary>
+        </ReportedErrorBoundary>,
+      );
+
+      await screen.findByText('Something went wrong.');
+    });
+  });
+
+  it('reports a page crashing after navigation once', async () => {
+    const reportSpy = jest.spyOn(ErrorReporter, 'report');
+
+    await suppressConsole(async () => {
+      render(
+        <>
+          <Link to="/?crash=true">Crash</Link>
+          <ReportedErrorBoundary>
+            <RuntimeErrorBoundary>
+              <CrashOnNavigation />
+            </RuntimeErrorBoundary>
+          </ReportedErrorBoundary>
+        </>,
+      );
+
+      await screen.findByText('Hello World!');
+      await userEvent.click(screen.getByRole('link', { name: 'Crash' }));
+
+      await screen.findByText('Something went wrong.');
+    });
+
+    expect(reportSpy).toHaveBeenCalledTimes(1);
+
+    reportSpy.mockRestore();
+  });
+
+  it('does not display an error reported before it was mounted again', async () => {
+    const { unmount } = render(<ReportedErrorBoundary>Hello World!</ReportedErrorBoundary>);
+    await triggerError(createReactError(new Error('The error message'), { componentStack: 'The component stack' }));
+    unmount();
+
+    render(<ReportedErrorBoundary>Hello World!</ReportedErrorBoundary>);
 
     await screen.findByText('Hello World!');
   });

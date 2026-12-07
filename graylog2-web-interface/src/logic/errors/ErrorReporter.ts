@@ -14,16 +14,20 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import createEventEmitter from 'logic/createEventEmitter';
+import createExternalStore from 'logic/createExternalStore';
 import { singleton } from 'logic/singleton';
 import type { ReportedError } from 'logic/errors/ReportedErrors';
 
+export type ErrorReporterState = { reportedError: ReportedError | undefined };
+
 const createErrorReporter = () => {
-  const emitter = createEventEmitter<{ report: ReportedError }>();
+  const store = createExternalStore<ErrorReporterState>({ reportedError: undefined });
 
   return {
-    report: (error: ReportedError) => emitter.emit('report', error),
-    onReport: (listener: (error: ReportedError) => void) => emitter.on('report', listener),
+    getState: store.getState,
+    subscribe: store.subscribe,
+    report: (error: ReportedError) => store.setState({ reportedError: error }),
+    reset: () => store.setState({ reportedError: undefined }),
   };
 };
 

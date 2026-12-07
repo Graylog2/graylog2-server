@@ -15,11 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 import useLocation from 'routing/useLocation';
 import ErrorPage from 'components/errors/ErrorPage';
 import ErrorReporter from 'logic/errors/ErrorReporter';
+import useExternalStore from 'hooks/useExternalStore';
 import type { ReportedError } from 'logic/errors/ReportedErrors';
 import {
   ReactErrorType,
@@ -70,20 +71,22 @@ type Props = {
 };
 
 const ReportedErrorBoundary = ({ children }: Props) => {
-  const [reportedError, setReportedError] = useState<ReportedError | undefined>();
-
-  const report = useCallback((newError: ReportedError) => setReportedError(newError), []);
-
-  useEffect(() => ErrorReporter.onReport(report), [report]);
-
+  const reportedError = useExternalStore(ErrorReporter, (state) => state.reportedError);
   const location = useLocation();
+  const [lastLocation, setLastLocation] = useState(location);
+  const [dismissedError, setDismissedError] = useState<ReportedError | undefined>();
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReportedError(undefined);
-  }, [location]);
+  // Reset during render, so an error reported while rendering the new location is kept.
+  if (location !== lastLocation) {
+    setLastLocation(location);
+    setDismissedError(reportedError);
+  }
 
-  return reportedError ? <ReportedErrorPage reportedError={reportedError} /> : <>{children}</>;
+  useEffect(() => () => ErrorReporter.reset(), []);
+
+  const shownError = reportedError === dismissedError ? undefined : reportedError;
+
+  return shownError ? <ReportedErrorPage reportedError={shownError} /> : <>{children}</>;
 };
 
 export default ReportedErrorBoundary;
