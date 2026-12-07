@@ -116,7 +116,7 @@ export type EventDefinition = {
   matched_at: string;
   scheduler: Scheduler;
   event_summary_template: string;
-  tactics_techniques?: string[];
+  tactics_techniques: string[];
   share_request?: EntitySharePayload;
 };
 

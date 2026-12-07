@@ -398,7 +398,6 @@ const ApiRoutes = {
   UsersApiController: {
     changePassword: (userId: string) => ({ url: `/users/${userId}/password` }),
     create: () => ({ url: '/users' }),
-    list: () => ({ url: '/users' }),
     paginated: () => ({ url: '/users/paginated' }),
     load: (userId: string) => ({ url: `/users/id/${userId}` }),
     loadByUsername: (username: string) => ({ url: `/users/${username}` }),
