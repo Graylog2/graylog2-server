@@ -32,6 +32,7 @@ import org.graylog2.indexer.indexset.IndexSetService;
 import org.graylog2.plugin.database.ValidationException;
 import org.graylog2.plugin.streams.Output;
 import org.graylog2.plugin.streams.Stream;
+import org.graylog2.rest.models.streams.requests.UpdateStreamRequest;
 import org.graylog2.streams.events.StreamsChangedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,6 +113,28 @@ public class StreamServiceImplTest {
     public void streamTitleFromCache() {
         assertThat(streamService.streamTitleFromCache("565f02223b0c25a537197af2")).isEqualTo("Logins");
         assertThat(streamService.streamTitleFromCache("5628f4503b00deadbeef0002")).isNull();
+    }
+
+    @Test
+    @MongoDBFixtures("someStreamsWithAlertConditions.json")
+    public void updateKeepsDescriptionWhenMissingInRequest() throws Exception {
+        final String streamId = "565f02223b0c25a537197af2";
+
+        streamService.update(streamId, UpdateStreamRequest.create(null, null, "OR", null, null, null));
+
+        final Stream stream = streamService.load(streamId);
+        assertThat(stream.getDescription()).isEqualTo("all logins");
+        assertThat(stream.getMatchingType()).isEqualTo(Stream.MatchingType.OR);
+    }
+
+    @Test
+    @MongoDBFixtures("someStreamsWithAlertConditions.json")
+    public void updateClearsDescriptionWhenEmptyInRequest() throws Exception {
+        final String streamId = "565f02223b0c25a537197af2";
+
+        streamService.update(streamId, UpdateStreamRequest.create(null, "", null, null, null, null));
+
+        assertThat(streamService.load(streamId).getDescription()).isEmpty();
     }
 
     @Test
