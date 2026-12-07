@@ -23,7 +23,7 @@ import type { StorybookConfig } from '@storybook/react-webpack5';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const webInterfaceRoot = path.resolve(__dirname, '../../..');
+const webInterfaceRoot = path.resolve(__dirname, '../..');
 
 const require = createRequire(pathToFileURL(__filename).href);
 const { createBootstrapLessRule, lessRule } = require(path.resolve(webInterfaceRoot, 'webpack/bootstrap-less'));

@@ -6,7 +6,7 @@ export default defineConfig([
     extends: [graylog],
   },
   {
-    files: ['docs/graylog-luma/**'],
+    files: ['docs/**'],
     rules: {
       'graylog/no-literal-product-name': 'off',
     },
