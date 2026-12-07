@@ -54,8 +54,10 @@ const SelectedEntitiesProvider = <Entity extends EntityBase>({
 
   const contextValue = useMemo(
     () => ({
-      setSelectedEntities: (rows: Array<string>) =>
-        table.setRowSelection(Object.fromEntries(rows.map((id) => [id, true]))),
+      setSelectedEntities: (action: React.SetStateAction<Array<string>>) => {
+        const rows = typeof action === 'function' ? action(selectedEntities) : action;
+        table.setRowSelection(Object.fromEntries(rows.map((id) => [id, true])));
+      },
       selectedEntities,
       deselectEntity,
       selectEntity,

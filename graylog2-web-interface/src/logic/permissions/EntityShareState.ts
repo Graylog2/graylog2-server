@@ -16,7 +16,7 @@
  */
 import * as Immutable from 'immutable';
 
-import type { GranteeType, CapabilityType, SharedEntityType, ActiveShareType, GRN } from 'logic/permissions/types';
+import type { GranteeType, CapabilityType, EntityShareResponse, GRN } from 'logic/permissions/types';
 import { defaultCompare } from 'logic/DefaultCompare';
 
 import Capability from './Capability';
@@ -25,7 +25,6 @@ import ActiveShare from './ActiveShare';
 import SharedEntity from './SharedEntity';
 import SelectedGrantee from './SelectedGrantee';
 import type { GranteeInterface } from './GranteeInterface';
-import type { ValidationResultJSON } from './ValidationResult';
 import ValidationResult from './ValidationResult';
 
 export type GranteesList = Immutable.List<Grantee>;
@@ -87,19 +86,7 @@ type InternalState = {
   validationResults: ValidationResult;
 };
 
-export type EntityShareStateJson = {
-  entity: InternalState['entity'];
-  available_grantees: Array<GranteeType>;
-  available_capabilities: Array<CapabilityType>;
-  active_shares: Array<ActiveShareType>;
-  selected_grantee_capabilities:
-    | {
-        [grantee: string]: Capability['id'];
-      }
-    | {};
-  missing_permissions_on_dependencies: { [key: string]: Array<SharedEntityType> };
-  validation_result: ValidationResultJSON;
-};
+export type EntityShareStateJson = EntityShareResponse;
 
 export default class EntityShareState {
   _value: InternalState;
