@@ -37,7 +37,7 @@ import DiagnosisMessageErrors from 'components/inputs/InputDiagnosis/DiagnosisMe
 import { DIAGNOSIS_HELP } from 'components/inputs/InputDiagnosis/Constants';
 import HelpPopoverButton from 'components/common/HelpPopoverButton';
 
-const StyledListGroupItem = styled(ListGroupItem)`
+export const StyledListGroupItem = styled(ListGroupItem)`
   display: flex;
 `;
 
@@ -49,7 +49,7 @@ const StyledP = styled.p(
   `,
 );
 
-const StyledSectionGrid = styled(SectionGrid)<{ $rows?: string }>(
+export const StyledSectionGrid = styled(SectionGrid)<{ $rows?: string }>(
   ({ $rows, theme }) => css`
     grid-template-rows: ${$rows || '1fr'};
     gap: ${theme.spacings.xs};
@@ -69,7 +69,7 @@ const InputMessage = styled.p(
   `,
 );
 
-const StyledListGroup = styled(ListGroup)(
+export const StyledListGroup = styled(ListGroup)(
   ({ theme }) => css`
     border: 1px solid ${theme.colors.table.row.divider};
     background-color: ${theme.colors.global.contentBackground};
@@ -77,7 +77,7 @@ const StyledListGroup = styled(ListGroup)(
   `,
 );
 
-const StyledTitle = styled.p(
+export const StyledTitle = styled.p(
   ({ theme }) => css`
     font-weight: bold;
     margin-bottom: 0;
@@ -106,7 +106,7 @@ const StyledSpan = styled.span`
   padding-left: ${({ theme }) => theme.spacings.xs};
 `;
 
-const NodeListItemContent = styled.div(
+export const NodeListItemContent = styled.div(
   ({ theme }) => css`
     display: flex;
     flex-direction: column;
@@ -115,12 +115,12 @@ const NodeListItemContent = styled.div(
   `,
 );
 
-const NodeDetailsRow = styled.div`
+export const NodeDetailsRow = styled.div`
   display: flex;
   align-items: flex-start;
 `;
 
-const TroubleshootingContainer = styled.div`
+export const TroubleshootingContainer = styled.div`
   max-height: 400px;
   overflow-y: scroll;
 `;
