@@ -22,7 +22,18 @@ import asMock from './AsMock';
 
 type PluginEntities = { [K in keyof PluginExports]?: ReturnType<typeof usePluginEntities<K>> };
 
-const mockPluginEntities = (entities: PluginEntities) =>
-  asMock(usePluginEntities).mockImplementation((key) => entities[key]);
+let mockedEntities: PluginEntities = {};
+
+afterEach(() => {
+  mockedEntities = {};
+});
+
+// Merges with the entities mocked earlier in the same test.
+const mockPluginEntities = (entities: PluginEntities) => {
+  mockedEntities = { ...mockedEntities, ...entities };
+  const currentEntities = mockedEntities;
+
+  asMock(usePluginEntities).mockImplementation((key) => currentEntities[key]);
+};
 
 export default mockPluginEntities;
