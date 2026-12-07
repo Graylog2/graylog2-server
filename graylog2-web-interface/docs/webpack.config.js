@@ -19,7 +19,7 @@
 // Storybook uses .storybook/main.ts for its own bundling configuration.
 const path = require('path');
 
-const webInterfaceRoot = path.resolve(__dirname, '../..');
+const webInterfaceRoot = path.resolve(__dirname, '..');
 module.exports = {
   resolve: {
     extensions: ['.ts', '.tsx'],
