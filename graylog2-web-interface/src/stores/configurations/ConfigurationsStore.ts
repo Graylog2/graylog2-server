@@ -24,6 +24,8 @@ import ApiRoutes from 'routing/ApiRoutes';
 import UserNotification from 'util/UserNotification';
 import type { SearchesConfig } from 'components/search/SearchConfig';
 import { singletonStore, singletonActions } from 'logic/singleton';
+import readClusterConfig from 'logic/cluster-config/readClusterConfig';
+import type ConfigurationType from 'components/configurations/ConfigurationTypes';
 
 type ConfigurationsActionsType = {
   list: (configType: any) => Promise<unknown>;
@@ -32,9 +34,9 @@ type ConfigurationsActionsType = {
   listEventsClusterConfig: () => Promise<unknown>;
   listIndexSetsDefaultsClusterConfig: () => Promise<unknown>;
   listAllowListConfig: (configType: any) => Promise<unknown>;
-  listPermissionsConfig: (configType: string) => Promise<unknown>;
-  listUserConfig: (configType: string) => Promise<unknown>;
-  listPasswordComplexityConfig: (configType: string) => Promise<unknown>;
+  listPermissionsConfig: (configType: ConfigurationType.PERMISSIONS_CONFIG) => Promise<unknown>;
+  listUserConfig: (configType: ConfigurationType.USER_CONFIG) => Promise<unknown>;
+  listPasswordComplexityConfig: (configType: ConfigurationType.PASSWORD_COMPLEXITY_CONFIG) => Promise<unknown>;
   update: (configType: any, config: any) => Promise<void>;
   updateAllowlist: (configType: any, config: any) => Promise<void>;
   updateIndexSetDefaults: (configType: any, config: any) => Promise<void>;
@@ -138,14 +140,12 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
     },
 
     listSearchesClusterConfig() {
-      const promise = SystemClusterConfig.read('org.graylog2.indexer.searches.SearchesClusterConfig').then(
-        (response) => {
-          this.searchesClusterConfig = response;
-          this.propagateChanges();
+      const promise = readClusterConfig('org.graylog2.indexer.searches.SearchesClusterConfig').then((response) => {
+        this.searchesClusterConfig = response;
+        this.propagateChanges();
 
-          return response;
-        },
-      );
+        return response;
+      });
 
       ConfigurationsActions.listSearchesClusterConfig.promise(promise);
     },
@@ -172,8 +172,8 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
       ConfigurationsActions.listAllowListConfig.promise(promise);
     },
 
-    listPermissionsConfig(configType) {
-      const promise = (SystemClusterConfig.read(configType) as Promise<PermissionsConfigType>).then((response) => {
+    listPermissionsConfig(configType: ConfigurationType.PERMISSIONS_CONFIG) {
+      const promise = readClusterConfig(configType).then((response) => {
         this.configuration = {
           ...this.configuration,
           // default values bellow should be the same in backend.
@@ -191,8 +191,8 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
       ConfigurationsActions.listPermissionsConfig.promise(promise);
     },
 
-    listUserConfig(configType) {
-      const promise = (SystemClusterConfig.read(configType) as Promise<UserConfigType>).then((response) => {
+    listUserConfig(configType: ConfigurationType.USER_CONFIG) {
+      const promise = readClusterConfig(configType).then((response) => {
         this.configuration = {
           ...this.configuration,
           // default values bellow should be the same in backend.
@@ -210,25 +210,23 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
       ConfigurationsActions.listUserConfig.promise(promise);
     },
 
-    listPasswordComplexityConfig(configType) {
-      const promise = (SystemClusterConfig.read(configType) as Promise<PasswordComplexityConfigType>).then(
-        (response) => {
-          this.configuration = {
-            ...this.configuration,
-            [configType]: response || {
-              min_length: 6,
-              require_uppercase: false,
-              require_lowercase: false,
-              require_numbers: false,
-              require_special_chars: false,
-            },
-          };
+    listPasswordComplexityConfig(configType: ConfigurationType.PASSWORD_COMPLEXITY_CONFIG) {
+      const promise = readClusterConfig(configType).then((response) => {
+        this.configuration = {
+          ...this.configuration,
+          [configType]: response || {
+            min_length: 6,
+            require_uppercase: false,
+            require_lowercase: false,
+            require_numbers: false,
+            require_special_chars: false,
+          },
+        };
 
-          this.propagateChanges();
+        this.propagateChanges();
 
-          return response;
-        },
-      );
+        return response;
+      });
 
       ConfigurationsActions.listPasswordComplexityConfig.promise(promise);
     },
