@@ -17,7 +17,7 @@
 import * as React from 'react';
 import styled from 'styled-components';
 
-import type { EditWidgetComponentProps, WidgetComponentProps } from 'views/types';
+import type { WidgetComponentProps } from 'views/types';
 import { Icon } from 'components/common';
 import ClipboardButton from 'components/common/ClipboardButton';
 import useProductName from 'brand-customization/useProductName';
@@ -50,7 +50,7 @@ const OrderedList = styled.ol`
   list-style: decimal inside none;
 `;
 
-type Props = WidgetComponentProps & EditWidgetComponentProps;
+type Props = Pick<WidgetComponentProps, 'config' | 'type'>;
 const UnknownWidget = ({ config, type }: Props) => {
   const productName = useProductName();
 
