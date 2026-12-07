@@ -41,7 +41,7 @@ const useTableElements = () => {
   const [selectedEntitiesData, setSelectedEntitiesData] = useState<{ [eventId: string]: Event }>({});
   const bulkSelection = useMemo(
     () => ({
-      onChangeSelection: (selectedItemsIds: Array<string>, list: Array<Event>) => {
+      onChangeSelection: (selectedItemsIds: Array<string>, list: ReadonlyArray<Event>) => {
         setSelectedEntitiesData((cur) => {
           const selectedItemsIdsSet = new Set(selectedItemsIds);
           const filtratedCurrentItems: { [eventId: string]: Event } = pickBy(cur, (_, eventId) =>

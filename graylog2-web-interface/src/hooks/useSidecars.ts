@@ -21,7 +21,7 @@ import { Sidecar } from '@graylog/server-api';
 import fetch from 'logic/rest/FetchProvider';
 import { qualifyUrl } from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
-import type { SidecarSummary, SidecarCollectorPairType, Configuration } from 'components/sidecars/types';
+import type { SidecarSummary, SidecarCollectorPairType, ConfigurationSummary } from 'components/sidecars/types';
 import type { StubResponse } from 'util/UtilityTypes';
 
 const SOURCE_URL = '/sidecars';
@@ -100,7 +100,7 @@ export const restartCollector = (sidecarId: string, collector: string): Promise<
 
 export const assignConfigurations = (
   sidecars: SidecarCollectorPairType[],
-  configurations: Configuration[],
+  configurations: ConfigurationSummary[],
 ): Promise<unknown> => {
   const nodes = sidecars.map(({ sidecar, collector }) => {
     // Add all previous assignments, but the one that was changed

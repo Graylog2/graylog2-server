@@ -14,6 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import createEventEmitter from 'logic/createEventEmitter';
 import { singleton } from 'logic/singleton';
 
 // 'sent' = posthog.capture ran; 'suppressed' = posthog gates dropped it; 'disabled' = telemetry
@@ -37,7 +38,7 @@ const createTelemetryDebugStore = () => {
   let enabled = false;
   let entries: TelemetryDebugEntry[] = [];
   let nextId = 1;
-  const listeners = new Set<() => void>();
+  const emitter = createEventEmitter<{ change: void }>();
 
   try {
     enabled = localStorage.getItem(TELEMETRY_DEBUG_STORAGE_KEY) === 'true';
@@ -45,7 +46,7 @@ const createTelemetryDebugStore = () => {
     // localStorage unavailable (e.g. privacy mode) — debugging simply stays off.
   }
 
-  const notify = () => listeners.forEach((listener) => listener());
+  const notify = () => emitter.emit('change');
 
   return {
     isTelemetryDebugEnabled: () => enabled,
@@ -75,11 +76,7 @@ const createTelemetryDebugStore = () => {
 
         notify();
       },
-      subscribe: (listener: () => void) => {
-        listeners.add(listener);
-
-        return () => listeners.delete(listener);
-      },
+      subscribe: (listener: () => void) => emitter.on('change', listener),
     },
   };
 };
