@@ -19,12 +19,14 @@ import { useContext, useEffect, useId, useState, useSyncExternalStore } from 're
 
 import useLocation from 'routing/useLocation';
 import { singleton } from 'logic/singleton';
+import createEventEmitter from 'logic/createEventEmitter';
 import { stripPrefixFromPathname } from 'util/URLUtils';
 
 import type { Page, PageContext, PageTools, Panel } from './types';
 
 type ContextType = {
   setPage: (key: string, page: Page | undefined) => void;
+  setDescription: (key: string, description: string | undefined) => void;
   setPanel: (key: string, panel: Panel | undefined) => void;
   setTools: (key: string, tools: PageTools | undefined) => void;
   getSnapshot: () => PageContext;
@@ -41,12 +43,13 @@ type Store = ContextType & { setRoute: (route: string) => void; notify: () => vo
 
 const createStore = (initialRoute: string): Store => {
   const pages = new Map<string, Page>();
+  const descriptions = new Map<string, string>();
   const panels = new Map<string, Panel>();
   const tools = new Map<string, PageTools>();
-  const listeners = new Set<() => void>();
+  const emitter = createEventEmitter<{ change: void }>();
   let route = initialRoute;
 
-  const notify = () => listeners.forEach((listener) => listener());
+  const notify = () => emitter.emit('change');
 
   const set =
     <T,>(entries: Map<string, T>, notifies: boolean) =>
@@ -64,6 +67,7 @@ const createStore = (initialRoute: string): Store => {
 
   return {
     setPage: set(pages, true),
+    setDescription: set(descriptions, true),
     setPanel: set(panels, true),
     setTools: set(tools, false),
     setRoute: (newRoute: string) => {
@@ -71,19 +75,14 @@ const createStore = (initialRoute: string): Store => {
       notify();
     },
     notify,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener: () => void) => emitter.on('change', listener),
     // The page registered last wins, e.g. a nested route loaded after its parent; the earlier one comes back
     // when it unmounts.
     getSnapshot: () => ({
       version: 1,
       route,
       title: document.title,
+      description: [...descriptions.values()].at(-1),
       page: [...pages.values()].at(-1) ?? { type: 'generic' },
       panels: [...panels.values()],
     }),
@@ -127,6 +126,10 @@ const usePublish = <T,>(publish: ((key: string, entry: T | undefined) => void) |
 // Publishes what the page shows while it is mounted. Pass a memoized value.
 export const useAssistantPageContext = (page: Page | undefined) =>
   usePublish(useContext(AssistantPageContext)?.setPage, page);
+
+// Publishes what the page is for while it is mounted, e.g. the description in its header.
+export const useAssistantPageDescription = (description: string | undefined) =>
+  usePublish(useContext(AssistantPageContext)?.setDescription, description);
 
 // Publishes an open details sidebar while it is mounted. Pass a memoized value.
 export const useAssistantPanelContext = (panel: Panel | undefined) =>

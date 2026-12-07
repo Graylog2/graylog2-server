@@ -55,4 +55,9 @@ public abstract class FallbackDataTieringConfig implements DataTieringConfig {
     @Nullable
     @JsonProperty(FIELD_INDEX_HOT_LIFETIME_MIN)
     public abstract Period indexHotLifetimeMin();
+
+    @Override
+    public FallbackDataTieringConfig withIndexLifetimes(Period indexLifetimeMin, Period indexLifetimeMax) {
+        return create(indexLifetimeMin, indexLifetimeMax, warmTierEnabled(), indexHotLifetimeMin());
+    }
 }

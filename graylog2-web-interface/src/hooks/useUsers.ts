@@ -43,18 +43,26 @@ export type UserCreate = {
   first_name: UserJSON['first_name'];
   last_name: UserJSON['last_name'];
   password: string;
-  permissions: UserJSON['permissions'];
   roles: UserJSON['roles'];
   session_timeout_ms: UserJSON['session_timeout_ms'];
   timezone: UserJSON['timezone'];
   username: UserJSON['username'];
+  service_account?: UserJSON['service_account'];
+  startpage?: UserJSON['startpage'];
 };
 
+// Permissions must never be sent on update. The user response contains effective permissions, incl. permissions that
+// are derived e.g. from shares. Sending them back would store them as direct user permissions.
 export type UserUpdate = Partial<
-  UserCreate & {
+  Omit<UserCreate, 'permissions' | 'startpage'> & {
     old_password: string;
+    // null resets the startpage
+    startpage: UserJSON['startpage'] | null;
   }
->;
+> & {
+  permissions?: never;
+  grn_permissions?: never;
+};
 
 export type Token = StubResponse<typeof Users.generateNewToken>;
 
@@ -84,11 +92,7 @@ const usersUrl = ({ url = '', query = {} }) => {
   return qualifyUrl(uri.resource());
 };
 
-export const createUser = (user: UserCreate): Promise<void> => {
-  const url = qualifyUrl(ApiRoutes.UsersApiController.create().url);
-
-  return fetch('POST', url, user);
-};
+export const createUser = (user: UserCreate): Promise<StubResponse<typeof Users.create>> => Users.create(user);
 
 export const loadUser = (id: string): Promise<User> => {
   const url = qualifyUrl(ApiRoutes.UsersApiController.load(encodeURIComponent(id)).url);
@@ -102,11 +106,8 @@ export const loadUserByUsername = (username: string): Promise<User> => {
   return fetch('GET', url).then(User.fromJSON);
 };
 
-export const updateUser = (userId: string, request: UserUpdate): Promise<void> => {
-  const url = qualifyUrl(ApiRoutes.UsersApiController.update(encodeURIComponent(userId)).url);
-
-  return fetch('PUT', url, request);
-};
+export const updateUser = (userId: string, request: UserUpdate): Promise<void> =>
+  Users.changeUser(encodeURIComponent(userId), request);
 
 export const deleteUser = (userId: string): Promise<void> => Users.deleteUserById(encodeURIComponent(userId));
 

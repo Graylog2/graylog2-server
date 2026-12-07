@@ -17,7 +17,7 @@
 package org.graylog2.indexer.messages;
 
 import com.github.rholder.retry.Attempt;
-import org.apache.commons.lang.NotImplementedException;
+import org.apache.commons.lang3.NotImplementedException;
 
 import java.util.concurrent.ExecutionException;
 

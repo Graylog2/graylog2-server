@@ -19,21 +19,15 @@ import { OrderedMap } from 'immutable';
 import { defaultTimezone } from 'defaultMockValues';
 import * as React from 'react';
 
+import { SystemCatalog } from '@graylog/server-api';
+
 import { asMock } from 'helpers/mocking';
-import fetch from 'logic/rest/FetchProvider';
 import { attributes } from 'fixtures/entityListAttributes';
 import UserDateTimeProvider from 'contexts/UserDateTimeProvider';
 
 import useFiltersWithTitle from './useFiltersWithTitle';
 
-jest.mock('logic/rest/FetchProvider', () =>
-  jest.fn(() =>
-    Promise.resolve({
-      entities: [],
-      not_allowed_entities: [],
-    }),
-  ),
-);
+jest.mock('@graylog/server-api', () => ({ SystemCatalog: { getTitles: jest.fn() } }));
 
 describe('useFiltersWithTitle', () => {
   const urlQueryFilters = OrderedMap({
@@ -46,6 +40,10 @@ describe('useFiltersWithTitle', () => {
     <UserDateTimeProvider tz={defaultTimezone}>{children}</UserDateTimeProvider>
   );
 
+  beforeEach(() => {
+    asMock(SystemCatalog.getTitles).mockResolvedValue({ entities: [], not_permitted_to_view: [] });
+  });
+
   it('fetches titles only for filters related to attributes which have a related collection', async () => {
     const { result } = renderHook(() => useFiltersWithTitle(urlQueryFilters, attributes), { wrapper });
 
@@ -54,7 +52,7 @@ describe('useFiltersWithTitle', () => {
     await waitFor(() => expect(result.current.isInitialLoading).toBe(false));
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('POST', 'http://localhost:9000/api/system/catalog/entities/titles', {
+      expect(SystemCatalog.getTitles).toHaveBeenCalledWith({
         entities: [
           { id: 'index_set_id_1', type: 'index_sets' },
           { id: 'index_set_id_2', type: 'index_sets' },
@@ -64,12 +62,10 @@ describe('useFiltersWithTitle', () => {
   });
 
   it('generates correct filter names for all attribute types', async () => {
-    asMock(fetch).mockReturnValue(
-      Promise.resolve({
-        entities: [{ id: 'index_set_id_1', type: 'index_sets', title: 'Index set 1' }],
-        not_permitted_to_view: ['index_set_id_2'],
-      }),
-    );
+    asMock(SystemCatalog.getTitles).mockResolvedValue({
+      entities: [{ id: 'index_set_id_1', type: 'index_sets', title: 'Index set 1' }],
+      not_permitted_to_view: ['index_set_id_2'],
+    });
     const { result } = renderHook(() => useFiltersWithTitle(urlQueryFilters, attributes), { wrapper });
 
     await waitFor(() =>

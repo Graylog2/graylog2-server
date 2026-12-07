@@ -19,7 +19,7 @@ import React from 'react';
 import { LinkContainer, DataTable, PaginatedList, SearchForm } from 'components/common';
 import { Col, Row, Button } from 'components/bootstrap';
 import Routes from 'routing/Routes';
-import type { Collector } from 'components/sidecars/types';
+import type { Collector, CollectorValidation } from 'components/sidecars/types';
 
 import CollectorRow from './CollectorRow';
 import style from './CollectorList.css';
@@ -37,7 +37,7 @@ type CollectorListProps = {
   onDelete: (collector: Collector) => void;
   onPageChange: (page: number, pageSize: number) => void;
   onQueryChange: () => void;
-  validateCollector: (collector: Collector) => Promise<{ errors: { name: string[] } }>;
+  validateCollector: (collector: Collector) => Promise<CollectorValidation>;
 };
 
 const headerCellFormatter = (header: React.ReactNode) => {

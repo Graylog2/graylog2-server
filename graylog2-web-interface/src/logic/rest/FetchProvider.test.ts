@@ -122,6 +122,7 @@ describe('FetchProvider', () => {
   beforeAll(() => {
     server = setUpServer();
 
+    // @ts-expect-error node-fetch's types differ from the DOM's fetch, but it is compatible for these requests
     window.fetch = nodeFetch;
 
     // @ts-ignore Types do not match actual result for some reason

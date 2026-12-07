@@ -39,7 +39,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-import static org.apache.commons.lang.CharEncoding.UTF_8;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class SystemNotificationRenderService {
@@ -72,7 +72,7 @@ public class SystemNotificationRenderService {
         this.graylogConfig = graylogConfig;
         this.httpConfiguration = httpConfiguration;
 
-        cfg.setDefaultEncoding(UTF_8);
+        cfg.setDefaultEncoding(UTF_8.name());
         cfg.setTemplateExceptionHandler(TemplateExceptionHandler.RETHROW_HANDLER);
         cfg.setLogTemplateExceptions(false);
         cfg.setClassForTemplateLoading(SystemNotificationRenderService.class, TEMPLATE_BASE_PATH);
