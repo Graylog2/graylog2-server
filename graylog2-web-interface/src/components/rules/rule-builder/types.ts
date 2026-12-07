@@ -54,30 +54,33 @@ export interface RuleBuilderType extends ObjectWithErrors {
   actions: Array<RuleBlock>;
 }
 
-export enum RuleBuilderTypes {
-  Boolean = 'java.lang.Boolean',
-  Message = 'org.graylog2.plugin.Message',
-  Number = 'java.lang.Long',
-  Object = 'java.lang.Object',
-  String = 'java.lang.String',
-  Void = 'java.lang.Void',
-  DateTime = 'org.joda.time.DateTime',
-  DateTimeZone = 'org.joda.time.DateTimeZone',
-  DateTimeFormatter = 'org.joda.time.format.DateTimeFormatter',
-  Double = 'java.lang.Double',
-  List = 'java.util.List',
-  Map = 'java.util.Map',
-  Period = 'org.joda.time.Period',
-  IpAddress = 'org.graylog.plugins.pipelineprocessor.functions.ips.IpAddress',
-  SyslogPriority = 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriority',
-  SyslogPriorityAsString = 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriorityAsString',
-  URL = 'org.graylog.plugins.pipelineprocessor.functions.urls.URL',
-}
+export const RuleBuilderTypes = {
+  Boolean: 'java.lang.Boolean',
+  Message: 'org.graylog2.plugin.Message',
+  Number: 'java.lang.Long',
+  Object: 'java.lang.Object',
+  String: 'java.lang.String',
+  Void: 'java.lang.Void',
+  DateTime: 'org.joda.time.DateTime',
+  DateTimeZone: 'org.joda.time.DateTimeZone',
+  DateTimeFormatter: 'org.joda.time.format.DateTimeFormatter',
+  Double: 'java.lang.Double',
+  List: 'java.util.List',
+  Map: 'java.util.Map',
+  Period: 'org.joda.time.Period',
+  IpAddress: 'org.graylog.plugins.pipelineprocessor.functions.ips.IpAddress',
+  SyslogPriority: 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriority',
+  SyslogPriorityAsString: 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriorityAsString',
+  URL: 'org.graylog.plugins.pipelineprocessor.functions.urls.URL',
+} as const;
+
+type CoreRuleBuilderTypes = typeof RuleBuilderTypes;
 
 // Java types used by rule builder functions. Plugins add the types of their functions through declaration merging.
-export interface RuleBuilderTypeNames extends Record<`${RuleBuilderTypes}`, true> {}
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export interface RuleBuilderTypes extends CoreRuleBuilderTypes {}
 
-export type RuleBuilderTypeName = keyof RuleBuilderTypeNames;
+export type RuleBuilderTypeName = RuleBuilderTypes[keyof RuleBuilderTypes];
 
 export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
   RuleBuilderTypes.Boolean,
