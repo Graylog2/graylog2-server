@@ -16,7 +16,7 @@
  */
 import type * as React from 'react';
 
-export type RecentActivityType = 'create' | 'update' | 'share' | 'delete';
+export type RecentActivityType = 'create' | 'update' | 'share' | 'unshare' | 'delete';
 export type Pagination = {
   page: number;
   per_page: number;
@@ -94,8 +94,13 @@ export type WelcomePageMetricsPluginContext = {
   isValidSecurityLicense: boolean;
 };
 
-export type WelcomePageMetricsPlugin = {
-  label: string;
+type WelcomePageMetricsPluginTab =
+  // A plain text label also identifies the tab.
+  | { id?: string; label: string }
+  // Other labels, e.g. a component rendering a translated text, need an `id` to identify the tab.
+  | { id: string; label: Exclude<React.ReactNode, string> };
+
+export type WelcomePageMetricsPlugin = WelcomePageMetricsPluginTab & {
   component: React.ComponentType;
   isEnabled?: (context: WelcomePageMetricsPluginContext) => boolean;
 };
