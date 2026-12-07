@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import type { Layout } from 'plotly.js';
 import { render } from 'wrappedTestingLibrary';
 
 import asMock from 'helpers/mocking/AsMock';
@@ -27,7 +28,7 @@ jest.mock('views/components/visualizations/plotly/AsyncPlot', () => jest.fn(() =
 const lastLayout = () => {
   const { calls } = asMock(Plot).mock;
 
-  return calls[calls.length - 1][0].layout;
+  return calls[calls.length - 1][0].layout as Partial<Layout>;
 };
 
 describe('GenericPlot datarevision', () => {
