@@ -174,7 +174,7 @@
   },
   "resolutions": {
     "@types/react": "18.3.12",
-    "@types/plotly.js": "3.0.10",
+    "@types/plotly.js": "3.0.15",
     "maplibre-gl": "^6.4.1",
     "gopd": "^1.2.0",
     "es-define-property": "^1.0.1",
