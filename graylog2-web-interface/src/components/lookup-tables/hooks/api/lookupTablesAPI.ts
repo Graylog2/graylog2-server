@@ -48,7 +48,7 @@ export const fetchErrors = async ({
   if (cacheNames) request.caches = cacheNames;
   if (adapterNames) request.data_adapters = adapterNames;
 
-  return fetch('POST', _url('errorstates'), request);
+  return SystemLookup.errorStates(request);
 };
 
 export const fetchPaginatedLookupTables = async (searchParams: SearchParams) => {

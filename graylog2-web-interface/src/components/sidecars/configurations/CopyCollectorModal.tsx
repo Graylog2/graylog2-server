@@ -17,12 +17,14 @@
 import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
+import type { Collector, CollectorValidation } from 'components/sidecars/types';
+
 import CloneMenuModal from '../common/CloneMenuModal';
 
 type CopyCollectorModalProps = {
   collector: any;
   copyCollector: (...args: any[]) => void;
-  validateCollector: (...args: any[]) => Promise<{ errors: { name: string[] } }>;
+  validateCollector: (collector: Collector) => Promise<CollectorValidation>;
 };
 
 class CopyCollectorModal extends React.Component<

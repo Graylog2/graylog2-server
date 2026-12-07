@@ -47,13 +47,15 @@ const StyledStatusIcon = styled(StatusIcon)`
 `;
 const isEntitySelectable = (fieldType: IndexSetFieldType) => !fieldType.isReserved;
 const FilterValueRenderers = {
-  is_reserved: (value: 'true' | 'false', title: string) => (
+  is_reserved: (value: string, title: string) => (
     <>
       <StyledStatusIcon active={value === 'true'} />
       {title}
     </>
   ),
-  origin: (value: FieldTypeOrigin, title: string) => <OriginFilterValueRenderer title={title} origin={value} />,
+  origin: (value: string, title: string) => (
+    <OriginFilterValueRenderer title={title} origin={value as FieldTypeOrigin} />
+  ),
 };
 
 const IndexSetFieldTypesList = () => {
@@ -84,7 +86,7 @@ const IndexSetFieldTypesList = () => {
 
   const bulkSelection = useMemo(
     () => ({
-      onChangeSelection: (selectedItemsIds: Array<string>, list: Array<IndexSetFieldType>) => {
+      onChangeSelection: (selectedItemsIds: Array<string>, list: ReadonlyArray<IndexSetFieldType>) => {
         setSelectedEntitiesData((cur) => {
           const selectedItemsIdsSet = new Set(selectedItemsIds);
           const filtratedCurrentItems = pickBy(cur, (_, fieldName) => selectedItemsIdsSet.has(fieldName));
