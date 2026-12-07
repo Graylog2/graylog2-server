@@ -17,6 +17,7 @@
 import { useSyncExternalStore } from 'react';
 
 import Store from 'logic/local-storage/Store';
+import createEventEmitter from 'logic/createEventEmitter';
 
 export type SidebarBounds = { initial: number; min: number; max: number };
 
@@ -24,7 +25,7 @@ export const clampSize = (size: number, { min, max }: SidebarBounds) => Math.min
 
 // Used while local storage is unavailable, e.g. in private windows, so a size lasts until the page is reloaded.
 const unstoredSizes = new Map<string, number>();
-const listeners = new Map<string, Set<() => void>>();
+const sizeChanges = createEventEmitter<Record<string, void>>();
 
 const storedSize = (storageKey: string) => {
   try {
@@ -43,18 +44,10 @@ const storeSize = (storageKey: string, size: number) => {
     unstoredSizes.set(storageKey, size);
   }
 
-  listeners.get(storageKey)?.forEach((listener) => listener());
+  sizeChanges.emit(storageKey);
 };
 
-const subscribe = (storageKey: string) => (listener: () => void) => {
-  const keyListeners = listeners.get(storageKey) ?? new Set<() => void>();
-  keyListeners.add(listener);
-  listeners.set(storageKey, keyListeners);
-
-  return () => {
-    keyListeners.delete(listener);
-  };
-};
+const subscribe = (storageKey: string) => (listener: () => void) => sizeChanges.on(storageKey, listener);
 
 /**
  * The size of a resizable sidebar, its width or height, kept in the browser's local storage under `storageKey`.

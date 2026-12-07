@@ -19,6 +19,7 @@ import { useContext, useEffect, useId, useState, useSyncExternalStore } from 're
 
 import useLocation from 'routing/useLocation';
 import { singleton } from 'logic/singleton';
+import createEventEmitter from 'logic/createEventEmitter';
 import { stripPrefixFromPathname } from 'util/URLUtils';
 
 import type { Page, PageContext, PageTools, Panel } from './types';
@@ -43,10 +44,10 @@ const createStore = (initialRoute: string): Store => {
   const pages = new Map<string, Page>();
   const panels = new Map<string, Panel>();
   const tools = new Map<string, PageTools>();
-  const listeners = new Set<() => void>();
+  const emitter = createEventEmitter<{ change: void }>();
   let route = initialRoute;
 
-  const notify = () => listeners.forEach((listener) => listener());
+  const notify = () => emitter.emit('change');
 
   const set =
     <T,>(entries: Map<string, T>, notifies: boolean) =>
@@ -71,13 +72,7 @@ const createStore = (initialRoute: string): Store => {
       notify();
     },
     notify,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener: () => void) => emitter.on('change', listener),
     // The page registered last wins, e.g. a nested route loaded after its parent; the earlier one comes back
     // when it unmounts.
     getSnapshot: () => ({

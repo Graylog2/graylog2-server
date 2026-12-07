@@ -14,20 +14,15 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import createEventEmitter from 'logic/createEventEmitter';
 import { singleton } from 'logic/singleton';
 
 const createQueryValidationErrors = () => {
-  const listeners = new Set<() => void>();
+  const emitter = createEventEmitter<{ display: void }>();
 
   return {
-    display: () => [...listeners].forEach((listener) => listener()),
-    onDisplay: (listener: () => void) => {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    display: () => emitter.emit('display'),
+    onDisplay: (listener: () => void) => emitter.on('display', listener),
   };
 };
 
