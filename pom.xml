@@ -1001,7 +1001,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
-                    <version>3.7.0</version>
+                    <version>3.11.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -1016,7 +1016,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>versions-maven-plugin</artifactId>
-                    <version>2.25.2</version>
+                    <version>2.25.3</version>
                     <configuration>
                         <!-- versions:set (used by the release script) would otherwise replace the
                              ${maven.build.timestamp} reference in project.build.outputTimestamp with a fixed date -->
@@ -1309,6 +1309,7 @@
                     <signatures>
                         <![CDATA[
                             org.jboss.netty.** @ Migrate to Netty 4.x
+                            org.apache.commons.lang.** @ Use commons-lang3 or commons-text instead of commons-lang 2
 
                             @defaultMessage Use a custom thread factory to ensure proper thread naming.
                             java.util.concurrent.Executors#defaultThreadFactory()
