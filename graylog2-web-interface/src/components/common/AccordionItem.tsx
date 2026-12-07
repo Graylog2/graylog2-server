@@ -50,11 +50,15 @@ const Panel = styled(MantineAccordion.Panel)(
 );
 
 // Without an id, the name is used as key, so it has to be a string.
-type Props = React.PropsWithChildren<{ name: string } | { id: string; name: React.ReactNode }>;
+type Props = React.PropsWithChildren<
+  ({ name: string } | { id: string; name: React.ReactNode }) & {
+    disabled?: boolean;
+  }
+>;
 
-const AccordionItem = ({ children = undefined, ...item }: Props) => (
+const AccordionItem = ({ children = undefined, disabled = false, ...item }: Props) => (
   <Item value={toAccordionKey('id' in item ? item.id : item.name)}>
-    <Control>{item.name}</Control>
+    <Control disabled={disabled}>{item.name}</Control>
     <Panel>{children}</Panel>
   </Item>
 );
