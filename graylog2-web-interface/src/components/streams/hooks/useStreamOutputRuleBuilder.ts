@@ -18,28 +18,60 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { StreamDestinationsFiltersBuilder } from '@graylog/server-api';
 
-import type { BlockDict, RuleBuilderRule } from 'components/rules/rule-builder/types';
+import type { BlockDict, BlockFieldDict, RuleBlock, RuleBuilderType } from 'components/rules/rule-builder/types';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 import { defaultOnError } from 'util/conditional/onError';
 
-type ConditionsResponse = { conditions: Array<BlockDict> };
+type FunctionDescriptor = Awaited<
+  ReturnType<typeof StreamDestinationsFiltersBuilder.getConditions>
+>['conditions'][number];
+type ParameterDescriptor = FunctionDescriptor['params'][number];
+type ValidatedRuleBuilder = Awaited<
+  ReturnType<typeof StreamDestinationsFiltersBuilder.validateRule>
+>['rule_builder']['rule_builder'];
+type RuleBuilderStep = ValidatedRuleBuilder['conditions'][number];
+
+// The generated types mark fields as optional which the rule builder types require.
+const toBlockFieldDict = (param: ParameterDescriptor): BlockFieldDict => ({
+  ...param,
+  description: param.description,
+});
+
+const toBlockDict = (descriptor: FunctionDescriptor): BlockDict => ({
+  ...descriptor,
+  deprecated: descriptor.deprecated,
+  description: descriptor.description,
+  params: descriptor.params?.map(toBlockFieldDict),
+  rule_builder_name: descriptor.rule_builder_name,
+  rule_builder_title: descriptor.rule_builder_title,
+});
+
+const toRuleBlock = (step: RuleBuilderStep): RuleBlock => ({
+  ...step,
+  function: step.function,
+  id: step.id,
+  params: step.params,
+});
+
+const toRuleBuilder = (ruleBuilder: ValidatedRuleBuilder): RuleBuilderType => ({
+  ...ruleBuilder,
+  conditions: ruleBuilder.conditions?.map(toRuleBlock),
+  actions: ruleBuilder.actions?.map(toRuleBlock),
+});
+
 const fetchRuleConditions = async () =>
-  (StreamDestinationsFiltersBuilder.getConditions() as Promise<ConditionsResponse>).then((resp) => resp.conditions);
+  StreamDestinationsFiltersBuilder.getConditions().then((resp) => resp.conditions.map(toBlockDict));
 
 export const fetchValidateRule = async (currentRule: StreamOutputFilterRule): Promise<StreamOutputFilterRule> => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { stream_id, destination_type, status, source, rule: rule_builder, ...ruleToValidate }: any = currentRule;
 
-  return (
-    StreamDestinationsFiltersBuilder.validateRule({ rule_builder, ...ruleToValidate }) as Promise<{
-      rule_builder: RuleBuilderRule;
-    }>
-  ).then((resp) => {
+  return StreamDestinationsFiltersBuilder.validateRule({ rule_builder, ...ruleToValidate }).then((resp) => {
     const {
       rule_builder: { rule_builder: rule, ...validRule },
     } = resp;
 
-    return { ...currentRule, rule, ...validRule };
+    return { ...currentRule, rule: toRuleBuilder(rule), ...validRule };
   });
 };
 

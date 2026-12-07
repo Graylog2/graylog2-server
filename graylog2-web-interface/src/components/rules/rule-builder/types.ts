@@ -34,7 +34,7 @@ export type RuleBuilderRule = {
 };
 
 export type RuleBlockField = {
-  [key: string]: string | number | boolean;
+  [key: string]: unknown;
 };
 
 export interface RuleBlock extends ObjectWithErrors {
@@ -76,8 +76,8 @@ export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
 ] as const;
 
 export type BlockFieldDict = {
-  type: RuleBuilderTypes;
-  transformed_type: RuleBuilderTypes;
+  type: string;
+  transformed_type: string;
   name: string;
   optional: boolean;
   rule_builder_variable: boolean;
@@ -90,18 +90,18 @@ export type BlockDict = {
   name: string;
   pure: boolean;
   deprecated: boolean;
-  return_type: RuleBuilderTypes;
+  return_type: string;
   params: Array<BlockFieldDict>;
   description: string | null;
   rule_builder_enabled: boolean;
-  rule_builder_function_group: string;
+  rule_builder_function_group?: string;
   rule_builder_name: string;
   rule_builder_title: string | null;
 };
 
 export type OutputVariables = Array<{
   variableName: string;
-  variableType?: RuleBuilderTypes;
+  variableType?: string;
   stepOrder: number;
   blockId: string;
 }>;

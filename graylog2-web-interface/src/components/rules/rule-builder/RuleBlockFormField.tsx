@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useField } from 'formik';
 
 import { FormikFormGroup, InputOptionalInfo } from 'components/common';
@@ -33,7 +33,7 @@ type Props = {
   resetField: (fieldName: string) => void;
 };
 
-const SupportedFieldTypes = [
+const SupportedFieldTypes: Array<string> = [
   RuleBuilderTypes.String,
   RuleBuilderTypes.Object,
   RuleBuilderTypes.Number,
@@ -52,9 +52,12 @@ const RuleBlockFormField = ({
   const [primaryInputToggle, setPrimaryInputToggle] = useState<'custom' | 'select' | undefined>(undefined);
   const [field, fieldMeta] = useField(param.name);
 
-  useEffect(() => {
+  const [toggleFunctionName, setToggleFunctionName] = useState(functionName);
+
+  if (toggleFunctionName !== functionName) {
+    setToggleFunctionName(functionName);
     setPrimaryInputToggle(undefined);
-  }, [functionName]);
+  }
 
   const paramValueExists = (paramValue: string | number | boolean | undefined): boolean =>
     typeof paramValue !== 'undefined' && paramValue !== null;

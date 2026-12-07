@@ -126,7 +126,7 @@ const RuleBlockDisplay = ({
     setShowActions(!isDropdownOpen);
   };
 
-  const readableReturnType = (_type: RuleBuilderTypes): string | undefined => {
+  const readableReturnType = (_type: string): string | undefined => {
     switch (_type) {
       case RuleBuilderTypes.Number:
         return 'Number';
