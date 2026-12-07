@@ -14,21 +14,18 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import Reflux from 'reflux';
+import createEventEmitter from 'logic/createEventEmitter';
+import { singleton } from 'logic/singleton';
 
-import type { RefluxActions } from 'stores/StoreTypes';
-import { singletonActions } from 'logic/singleton';
+const createQueryValidationErrors = () => {
+  const emitter = createEventEmitter<{ display: void }>();
 
-type QueryValidationActionsType = RefluxActions<{
-  displayValidationErrors: () => Promise<void>;
-}>;
+  return {
+    display: () => emitter.emit('display'),
+    onDisplay: (listener: () => void) => emitter.on('display', listener),
+  };
+};
 
-const QueryValidationActions: QueryValidationActionsType = singletonActions('views.QueryValidation', () =>
-  Reflux.createActions({
-    displayValidationErrors: {
-      asyncResult: false,
-    },
-  }),
-);
+const QueryValidationErrors = singleton('views.QueryValidationErrors', createQueryValidationErrors);
 
-export default QueryValidationActions;
+export default QueryValidationErrors;
