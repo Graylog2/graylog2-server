@@ -20,10 +20,15 @@ import { Accordion as MantineAccordion } from '@mantine/core';
 
 import { toAccordionKey } from './Accordion';
 
+const Item = styled(MantineAccordion.Item)(
+  ({ theme }) => css`
+    --item-border-color: ${theme.colors.misc.divider};
+  `,
+);
+
 const Control = styled(MantineAccordion.Control)(
   ({ theme }) => css`
     background-color: ${theme.colors.variant.lightest.default};
-    color: ${theme.colors.global.link};
     font-size: ${theme.fonts.size.small};
     padding: 0 ${theme.spacings.sm};
 
@@ -48,10 +53,10 @@ const Panel = styled(MantineAccordion.Panel)(
 type Props = React.PropsWithChildren<{ name: string } | { id: string; name: React.ReactNode }>;
 
 const AccordionItem = ({ children = undefined, ...item }: Props) => (
-  <MantineAccordion.Item value={toAccordionKey('id' in item ? item.id : item.name)}>
+  <Item value={toAccordionKey('id' in item ? item.id : item.name)}>
     <Control>{item.name}</Control>
     <Panel>{children}</Panel>
-  </MantineAccordion.Item>
+  </Item>
 );
 
 export default AccordionItem;
