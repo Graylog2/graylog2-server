@@ -113,7 +113,8 @@ class GoogleServiceAccountAssertion {
         try {
             content = Files.readString(keyFile);
         } catch (CharacterCodingException e) {
-            throw new MessagingException(f("Google service account key file <%s> is not a JSON key file (P12 keys are not supported)", keyFile));
+            throw new MessagingException(f("Google service account key file <%s> is not a UTF-8 encoded JSON key file. "
+                    + "Save it as UTF-8, or create a JSON key if it is a P12 key (P12 keys are not supported)", keyFile));
         } catch (IOException e) {
             throw new MessagingException(f("Failed to read Google service account key file <%s>: %s", keyFile, e.getMessage()), e);
         }

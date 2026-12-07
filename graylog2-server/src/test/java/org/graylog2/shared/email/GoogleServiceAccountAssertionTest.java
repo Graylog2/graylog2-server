@@ -188,7 +188,19 @@ class GoogleServiceAccountAssertionTest {
 
         assertThatThrownBy(() -> assertion.create(keyFile, "graylog@example.com", SCOPE, TOKEN_URL))
                 .isInstanceOf(MessagingException.class)
-                .hasMessage(f("Google service account key file <%s> is not a JSON key file (P12 keys are not supported)", keyFile));
+                .hasMessage(f("Google service account key file <%s> is not a UTF-8 encoded JSON key file. "
+                        + "Save it as UTF-8, or create a JSON key if it is a P12 key (P12 keys are not supported)", keyFile));
+    }
+
+    @Test
+    void failsForUtf16KeyFile() throws Exception {
+        final ServiceAccount serviceAccount = ServiceAccount.write(tempDir);
+        // Notepad's "Unicode" encoding: UTF-16 little endian with a byte order mark
+        Files.writeString(serviceAccount.keyFile(), "﻿" + Files.readString(serviceAccount.keyFile()), StandardCharsets.UTF_16LE);
+
+        assertThatThrownBy(() -> assertion.create(serviceAccount.keyFile(), "graylog@example.com", SCOPE, TOKEN_URL))
+                .isInstanceOf(MessagingException.class)
+                .hasMessageContaining("is not a UTF-8 encoded JSON key file");
     }
 
     @Test
