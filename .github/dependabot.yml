@@ -193,7 +193,7 @@ updates:
     rebase-strategy: "disabled"
 
   - package-ecosystem: npm
-    directory: "/graylog2-web-interface/docs/graylog-luma"
+    directory: "/graylog2-web-interface/docs"
     schedule:
       interval: daily
       time: "02:00"

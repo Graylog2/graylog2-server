@@ -29,7 +29,7 @@ E.g. `yarn start --host=0.0.0.0 --port=8000` will start the development server i
 Please have a look at the [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute, and at [CONVENTIONS.md](CONVENTIONS.md) for our coding conventions and best practices.
 
 ## Design system
-The [graylog-luma design system](https://graylog2.github.io/design-system) documents our shared components, foundations and UI patterns. Its sources live in `docs/graylog-luma`.
+The [graylog-luma design system](https://graylog2.github.io/design-system) documents our shared components, foundations and UI patterns. Its sources live in `docs/`.
 
 ## Configure your editor
 
