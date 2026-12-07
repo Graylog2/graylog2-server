@@ -32,7 +32,9 @@ export interface ClusterConfigTypes {
 }
 
 // The endpoint returns a different type per config class, which the generated API types can't express.
-const readClusterConfig = <K extends keyof ClusterConfigTypes>(configClass: K) =>
-  SystemClusterConfig.read(configClass) as Promise<ClusterConfigTypes[K]>;
+function readClusterConfig<K extends keyof ClusterConfigTypes>(configClass: K): Promise<ClusterConfigTypes[K]>;
+function readClusterConfig(configClass: string): Promise<unknown> {
+  return SystemClusterConfig.read(configClass);
+}
 
 export default readClusterConfig;
