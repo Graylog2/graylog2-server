@@ -26,9 +26,12 @@ export const Properties = {
 
 export type Property = (typeof Properties)[keyof typeof Properties];
 
+const PROPERTY_VALUES: Array<string> = Object.values(Properties);
+const isProperty = (property: string): property is Property => PROPERTY_VALUES.includes(property);
+
 export type FieldTypeJSON = {
   type: string;
-  properties: Array<Property>;
+  properties: Array<string>;
   index_names: Array<string>;
 };
 
@@ -77,7 +80,7 @@ class FieldType {
   static fromJSON(value: FieldTypeJSON) {
     const { type, properties, index_names } = value;
 
-    return new FieldType(type, properties, index_names);
+    return new FieldType(type, properties.filter(isProperty), index_names);
   }
 
   static create(type: string, properties: Array<Property> = [], indexNames: Array<string> = []) {
