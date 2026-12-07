@@ -26,6 +26,7 @@ jest.mock('util/URLUtils', () => ({
 const mockSetHeaders = jest.fn();
 const mockJson = jest.fn();
 const mockBuild = jest.fn(() => Promise.resolve({}));
+const mockIgnoreUnauthorized = jest.fn(() => ({ build: mockBuild }));
 
 jest.mock('logic/rest/FetchProvider', () => ({
   Builder: jest.fn().mockImplementation(() => ({
@@ -36,7 +37,7 @@ jest.mock('logic/rest/FetchProvider', () => ({
         setHeaders: (headers: Record<string, unknown>) => {
           mockSetHeaders(headers);
 
-          return { build: mockBuild };
+          return { build: mockBuild, ignoreUnauthorized: mockIgnoreUnauthorized };
         },
       };
     },
@@ -48,6 +49,7 @@ describe('request', () => {
     mockSetHeaders.mockClear();
     mockJson.mockClear();
     mockBuild.mockClear();
+    mockIgnoreUnauthorized.mockClear();
     // eslint-disable-next-line no-restricted-syntax -- Builder is a class, asMock only takes functions
     (Builder as unknown as jest.Mock).mockClear();
     Session.setUsername('alice');
@@ -124,6 +126,20 @@ describe('request', () => {
     request('PUT', '/foo', null, {}, { Accept: ['application/json'], 'If-Match': undefined, 'X-Empty': null });
 
     expect(mockSetHeaders).toHaveBeenCalledWith({ Accept: ['application/json'] });
+  });
+
+  it('keeps the redirect for unauthorized requests by default', () => {
+    request('GET', '/foo', null, {}, {});
+
+    expect(mockIgnoreUnauthorized).not.toHaveBeenCalled();
+    expect(mockBuild).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores unauthorized responses when ignoreUnauthorized is set', () => {
+    request('GET', '/foo', null, {}, {}, { ignoreUnauthorized: true });
+
+    expect(mockIgnoreUnauthorized).toHaveBeenCalledTimes(1);
+    expect(mockBuild).toHaveBeenCalledTimes(1);
   });
 
   it('passes method and qualified URL to the Builder', () => {
