@@ -17,6 +17,7 @@
 import { SystemClusterConfig } from '@graylog/server-api';
 
 import type { SearchesConfig } from 'components/search/SearchConfig';
+import type { MarkdownConfigType } from 'components/common/types';
 import type {
   PasswordComplexityConfigType,
   PermissionsConfigType,
@@ -29,6 +30,7 @@ export interface ClusterConfigTypes {
   'org.graylog2.users.UserAndTeamsConfig': PermissionsConfigType;
   'org.graylog2.users.UserConfiguration': UserConfigType;
   'org.graylog2.users.PasswordComplexityConfig': PasswordComplexityConfigType;
+  'org.graylog2.configuration.MarkdownConfiguration': MarkdownConfigType;
 }
 
 // The endpoint returns a different type per config class, which the generated API types can't express.
