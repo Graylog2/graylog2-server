@@ -21,7 +21,7 @@ import { FormikFormGroup, InputOptionalInfo } from 'components/common';
 import { Button, ControlLabel } from 'components/bootstrap';
 
 import { RuleBuilderTypes } from './types';
-import type { OutputVariables, BlockFieldDict, BlockType } from './types';
+import type { OutputVariables, BlockFieldDict, BlockType, RuleBuilderTypeName } from './types';
 
 type Props = {
   param: BlockFieldDict;
@@ -33,7 +33,7 @@ type Props = {
   resetField: (fieldName: string) => void;
 };
 
-const SupportedFieldTypes: Array<string> = [
+const SupportedFieldTypes: Array<RuleBuilderTypeName> = [
   RuleBuilderTypes.String,
   RuleBuilderTypes.Object,
   RuleBuilderTypes.Number,

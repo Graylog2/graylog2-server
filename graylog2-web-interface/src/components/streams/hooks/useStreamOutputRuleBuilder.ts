@@ -18,7 +18,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { StreamDestinationsFiltersBuilder } from '@graylog/server-api';
 
-import type { BlockDict, BlockFieldDict, RuleBlock, RuleBuilderType } from 'components/rules/rule-builder/types';
+import type {
+  BlockDict,
+  BlockFieldDict,
+  RuleBlock,
+  RuleBuilderType,
+  RuleBuilderTypeName,
+} from 'components/rules/rule-builder/types';
+import { RuleBuilderTypes } from 'components/rules/rule-builder/types';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 import { defaultOnError } from 'util/conditional/onError';
 
@@ -31,14 +38,23 @@ type ValidatedRuleBuilder = Awaited<
 >['rule_builder']['rule_builder'];
 type RuleBuilderStep = ValidatedRuleBuilder['conditions'][number];
 
+const isRuleBuilderTypeName = (type: string): type is RuleBuilderTypeName =>
+  Object.values(RuleBuilderTypes).some((knownType) => knownType === type);
+
+// Stream filters only offer core conditions, which use core types.
+const toRuleBuilderTypeName = (type: string) => (isRuleBuilderTypeName(type) ? type : RuleBuilderTypes.Object);
+
 // The generated types mark fields as optional which the rule builder types require.
 const toBlockFieldDict = (param: ParameterDescriptor): BlockFieldDict => ({
   ...param,
+  type: toRuleBuilderTypeName(param.type),
+  transformed_type: toRuleBuilderTypeName(param.transformed_type),
   description: param.description,
 });
 
 const toBlockDict = (descriptor: FunctionDescriptor): BlockDict => ({
   ...descriptor,
+  return_type: toRuleBuilderTypeName(descriptor.return_type),
   deprecated: descriptor.deprecated,
   description: descriptor.description,
   params: descriptor.params?.map(toBlockFieldDict),

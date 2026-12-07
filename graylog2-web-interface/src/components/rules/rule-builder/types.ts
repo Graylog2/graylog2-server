@@ -64,7 +64,20 @@ export enum RuleBuilderTypes {
   DateTime = 'org.joda.time.DateTime',
   DateTimeZone = 'org.joda.time.DateTimeZone',
   DateTimeFormatter = 'org.joda.time.format.DateTimeFormatter',
+  Double = 'java.lang.Double',
+  List = 'java.util.List',
+  Map = 'java.util.Map',
+  Period = 'org.joda.time.Period',
+  IpAddress = 'org.graylog.plugins.pipelineprocessor.functions.ips.IpAddress',
+  SyslogPriority = 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriority',
+  SyslogPriorityAsString = 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriorityAsString',
+  URL = 'org.graylog.plugins.pipelineprocessor.functions.urls.URL',
 }
+
+// Java types used by rule builder functions. Plugins add the types of their functions through declaration merging.
+export interface RuleBuilderTypeNames extends Record<`${RuleBuilderTypes}`, true> {}
+
+export type RuleBuilderTypeName = keyof RuleBuilderTypeNames;
 
 export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
   RuleBuilderTypes.Boolean,
@@ -76,8 +89,8 @@ export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
 ] as const;
 
 export type BlockFieldDict = {
-  type: string;
-  transformed_type: string;
+  type: RuleBuilderTypeName;
+  transformed_type: RuleBuilderTypeName;
   name: string;
   optional: boolean;
   rule_builder_variable: boolean;
@@ -90,7 +103,7 @@ export type BlockDict = {
   name: string;
   pure: boolean;
   deprecated: boolean;
-  return_type: string;
+  return_type: RuleBuilderTypeName;
   params: Array<BlockFieldDict>;
   description: string | null;
   rule_builder_enabled: boolean;
@@ -101,7 +114,7 @@ export type BlockDict = {
 
 export type OutputVariables = Array<{
   variableName: string;
-  variableType?: string;
+  variableType?: RuleBuilderTypeName;
   stepOrder: number;
   blockId: string;
 }>;
