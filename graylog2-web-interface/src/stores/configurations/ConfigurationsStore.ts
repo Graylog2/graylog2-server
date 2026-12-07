@@ -173,7 +173,7 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
     },
 
     listPermissionsConfig(configType) {
-      const promise = SystemClusterConfig.read(configType).then((response: PermissionsConfigType) => {
+      const promise = (SystemClusterConfig.read(configType) as Promise<PermissionsConfigType>).then((response) => {
         this.configuration = {
           ...this.configuration,
           // default values bellow should be the same in backend.
@@ -192,7 +192,7 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
     },
 
     listUserConfig(configType) {
-      const promise = SystemClusterConfig.read(configType).then((response: UserConfigType) => {
+      const promise = (SystemClusterConfig.read(configType) as Promise<UserConfigType>).then((response) => {
         this.configuration = {
           ...this.configuration,
           // default values bellow should be the same in backend.
@@ -211,22 +211,24 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
     },
 
     listPasswordComplexityConfig(configType) {
-      const promise = SystemClusterConfig.read(configType).then((response: PasswordComplexityConfigType) => {
-        this.configuration = {
-          ...this.configuration,
-          [configType]: response || {
-            min_length: 6,
-            require_uppercase: false,
-            require_lowercase: false,
-            require_numbers: false,
-            require_special_chars: false,
-          },
-        };
+      const promise = (SystemClusterConfig.read(configType) as Promise<PasswordComplexityConfigType>).then(
+        (response) => {
+          this.configuration = {
+            ...this.configuration,
+            [configType]: response || {
+              min_length: 6,
+              require_uppercase: false,
+              require_lowercase: false,
+              require_numbers: false,
+              require_special_chars: false,
+            },
+          };
 
-        this.propagateChanges();
+          this.propagateChanges();
 
-        return response;
-      });
+          return response;
+        },
+      );
 
       ConfigurationsActions.listPasswordComplexityConfig.promise(promise);
     },

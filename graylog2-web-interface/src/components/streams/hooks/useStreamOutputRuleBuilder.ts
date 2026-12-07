@@ -24,21 +24,23 @@ import { defaultOnError } from 'util/conditional/onError';
 
 type ConditionsResponse = { conditions: Array<BlockDict> };
 const fetchRuleConditions = async () =>
-  StreamDestinationsFiltersBuilder.getConditions().then((resp: ConditionsResponse) => resp.conditions);
+  (StreamDestinationsFiltersBuilder.getConditions() as Promise<ConditionsResponse>).then((resp) => resp.conditions);
 
 export const fetchValidateRule = async (currentRule: StreamOutputFilterRule): Promise<StreamOutputFilterRule> => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { stream_id, destination_type, status, source, rule: rule_builder, ...ruleToValidate }: any = currentRule;
 
-  return StreamDestinationsFiltersBuilder.validateRule({ rule_builder, ...ruleToValidate }).then(
-    (resp: { rule_builder: RuleBuilderRule }) => {
-      const {
-        rule_builder: { rule_builder: rule, ...validRule },
-      } = resp;
+  return (
+    StreamDestinationsFiltersBuilder.validateRule({ rule_builder, ...ruleToValidate }) as Promise<{
+      rule_builder: RuleBuilderRule;
+    }>
+  ).then((resp) => {
+    const {
+      rule_builder: { rule_builder: rule, ...validRule },
+    } = resp;
 
-      return { ...currentRule, rule, ...validRule };
-    },
-  );
+    return { ...currentRule, rule, ...validRule };
+  });
 };
 
 const useStreamOutputRuleBuilder = () => {
