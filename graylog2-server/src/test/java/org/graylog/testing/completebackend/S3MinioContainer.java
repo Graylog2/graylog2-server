@@ -16,7 +16,7 @@
  */
 package org.graylog.testing.completebackend;
 
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.HttpWaitStrategy;
@@ -64,8 +64,8 @@ public class S3MinioContainer extends GenericContainer<S3MinioContainer> {
         this.closeNetwork = closeNetwork;
         this.network = Optional.of(network);
 
-        accessKey = RandomStringUtils.randomAlphanumeric(10);
-        secretKey = RandomStringUtils.randomAlphanumeric(10);
+        accessKey = RandomStringUtils.insecure().nextAlphanumeric(10);
+        secretKey = RandomStringUtils.insecure().nextAlphanumeric(10);
 
         withNetwork(network);
         withNetworkAliases("minio");

@@ -23,7 +23,7 @@ import type { Filters } from 'components/common/EntityFilters/types';
 type Props = {
   allActiveFilters: Filters | undefined;
   attribute: Attribute;
-  filterValueRenderer: (value: unknown, title: string) => React.ReactNode | undefined;
+  filterValueRenderer: (value: string, title: string) => React.ReactNode | undefined;
   onSubmit: (filter: { title: string; value: string }) => void;
 };
 

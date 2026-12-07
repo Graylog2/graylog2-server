@@ -20,6 +20,8 @@ import styled, { createGlobalStyle, css, useTheme } from 'styled-components';
 import DOMPurify from 'dompurify';
 
 import Spinner from 'components/common/Spinner';
+import MediaPreview, { PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from 'components/common/MediaPreview';
+import ClipboardIconButton from 'components/common/ClipboardIconButton';
 import { COLOR_SCHEME_DARK } from 'theme/sawmill';
 import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
 
@@ -31,6 +33,23 @@ const Diagram = styled.div(
     text-align: center;
   `,
 );
+
+const DiagramPreview = styled(MediaPreview)`
+  display: block;
+  width: 100%;
+`;
+
+// Mermaid limits the diagram to its natural width with an inline `max-width`.
+const EnlargedDiagram = styled.div`
+  svg {
+    width: ${PREVIEW_MAX_WIDTH};
+    height: auto;
+    max-height: ${PREVIEW_MAX_HEIGHT};
+  }
+`;
+
+// Pasted into Markdown, e.g. of another widget, it shows the same diagram.
+const codeBlockOf = (source: string) => ['```mermaid', source.trim(), '```'].join('\n');
 
 const ID_PREFIX = 'mermaid-';
 const GANTT_WIDTH = 800;
@@ -171,7 +190,12 @@ const MermaidDiagram = ({ source }: Props) => {
   return (
     <>
       <LabelReset />
-      <Diagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
+      <DiagramPreview
+        title="diagram"
+        actions={<ClipboardIconButton text={codeBlockOf(source)} buttonTitle="Copy diagram source" />}
+        preview={<EnlargedDiagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />}>
+        <Diagram role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
+      </DiagramPreview>
     </>
   );
 };

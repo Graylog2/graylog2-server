@@ -19,13 +19,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { SystemInputs } from '@graylog/server-api';
 
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
 import type { Input, ConfiguredInput } from 'components/messageloaders/Types';
 import InputsContext from 'contexts/InputsContext';
+import type { StubResponse } from 'util/UtilityTypes';
 
-const SOURCE_URL = '/system/inputs';
 const INPUTS_QUERY_KEY = ['inputs', 'list'] as const;
 
 export const fetchInputs = (): Promise<{ inputs: Array<Input>; total: number }> => SystemInputs.list();
@@ -33,7 +31,7 @@ export const fetchInputs = (): Promise<{ inputs: Array<Input>; total: number }> 
 export const fetchInput = (inputId: string): Promise<Input> => SystemInputs.get(inputId);
 
 export const createInput = (input: ConfiguredInput): Promise<{ id: string }> => {
-  const promise = fetch('POST', qualifyUrl(`${SOURCE_URL}?setup_wizard=true`), input);
+  const promise = SystemInputs.create(input, true);
 
   promise.then(
     () => {
@@ -47,8 +45,8 @@ export const createInput = (input: ConfiguredInput): Promise<{ id: string }> => 
   return promise;
 };
 
-export const updateInput = (id: string, input: ConfiguredInput): Promise<void> => {
-  const promise = fetch('PUT', qualifyUrl(`${SOURCE_URL}/${id}`), input);
+export const updateInput = (id: string, input: ConfiguredInput): Promise<StubResponse<typeof SystemInputs.update>> => {
+  const promise = SystemInputs.update(input, id);
 
   promise.then(
     () => {

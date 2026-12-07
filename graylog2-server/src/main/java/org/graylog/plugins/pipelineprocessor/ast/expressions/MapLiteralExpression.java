@@ -21,9 +21,8 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.antlr.v4.runtime.Token;
 import org.graylog.plugins.pipelineprocessor.EvaluationContext;
-import org.jooq.lambda.Seq;
-import org.jooq.lambda.tuple.Tuple2;
 
+import java.util.AbstractMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -47,10 +46,11 @@ public class MapLiteralExpression extends BaseExpression {
     @Override
     public Map evaluateUnsafe(EvaluationContext context) {
         // evaluate all values for each key and return the resulting map
-        return Seq.seq(map)
-                .map(entry -> entry.map2(value -> value.evaluateUnsafe(context)))
-                .filter(entry -> entry.v2 != null) // filter out null values, which would throw exceptions.
-                .toMap(Tuple2::v1, Tuple2::v2);
+return map.entrySet().stream()
+        .map(entry -> new AbstractMap.SimpleEntry<>(entry.getKey(), entry.getValue().evaluateUnsafe(context)))
+        // skip null values, Collectors.toMap throws on them
+        .filter(entry -> entry.getValue() != null)
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @Override
