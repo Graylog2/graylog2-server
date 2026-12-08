@@ -17,7 +17,7 @@
 
 import React from 'react';
 import merge from 'lodash/merge';
-import type Plotly from 'plotly.js/lib/core';
+import type { PlotlyHTMLElement } from 'plotly.js';
 
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type ColorMapper from 'views/components/visualizations/ColorMapper';
@@ -48,7 +48,7 @@ export type Props = {
   plotLayout?: Partial<PlotLayout>;
   onZoom?: (from: string, to: string, userTimezone: string) => boolean;
   onClickMarker?: GenericPlotProps['onClickMarker'];
-  onInitialized?: (figure: unknown, graphDiv: Plotly.PlotlyHTMLElement) => void;
+  onInitialized?: (figure: unknown, graphDiv: PlotlyHTMLElement) => void;
 };
 
 const yLegendPosition = (containerHeight: number) => {
