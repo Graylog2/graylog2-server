@@ -36,6 +36,9 @@
         <Logger name="com.azure.core.amqp.implementation.ReactorReceiver" level="off"/>
         <Logger name="com.azure.core.amqp.implementation.ReactorDispatcher" level="off"/>
         <Logger name="com.azure.core.amqp.implementation.MessageFlux" level="off"/>
+        <!-- The BouncyCastle TLS provider of the collector ingest endpoint logs every failed handshake, which the input
+             already logs as an error, and warns about jdk.*.disabledAlgorithms entries it can't parse. -->
+        <Logger name="org.bouncycastle.jsse" level="error"/>
         <!-- Silence Apache Hadoop/Avro log chatter -->
         <Logger name="org.apache.hadoop" level="warn"/>
         <!-- hadoop-azure FNS blob listings return virtual directories without a Last-Modified value,

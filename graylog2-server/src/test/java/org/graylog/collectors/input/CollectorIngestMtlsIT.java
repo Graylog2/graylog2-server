@@ -29,7 +29,6 @@ import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.http.HttpObjectAggregator;
 import io.netty.handler.codec.http.HttpServerCodec;
-import io.netty.handler.ssl.SslContext;
 import io.opentelemetry.proto.collector.logs.v1.ExportLogsServiceRequest;
 import io.opentelemetry.proto.common.v1.AnyValue;
 import io.opentelemetry.proto.logs.v1.LogRecord;
@@ -37,6 +36,9 @@ import io.opentelemetry.proto.logs.v1.ResourceLogs;
 import io.opentelemetry.proto.logs.v1.ScopeLogs;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
+import org.bouncycastle.tls.AlertDescription;
+import org.bouncycastle.tls.TlsFatalAlertReceived;
 import org.graylog.collectors.CertBindingResolver;
 import org.graylog.collectors.CollectorCaCache;
 import org.graylog.collectors.CollectorCaKeyManager;
@@ -76,8 +78,6 @@ import org.threeten.extra.MutableClock;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
-import javax.net.ssl.SSLException;
-import javax.net.ssl.SSLHandshakeException;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509ExtendedKeyManager;
 import javax.net.ssl.X509ExtendedTrustManager;
@@ -233,13 +233,12 @@ class CollectorIngestMtlsIT {
     void rejectsConnectionWithoutClientCert() throws Exception {
         final int port = startServer();
 
-        final SSLContext sslContext = SSLContext.getInstance("TLS");
+        final SSLContext sslContext = SSLContext.getInstance("TLS", new BouncyCastleJsseProvider());
         sslContext.init(null, new TrustManager[]{new TrustAllManager()}, null);
         final HttpClient client = HttpClient.newBuilder().sslContext(sslContext).build();
 
         // The server requires client auth, so the handshake fails before any HTTP request is processed.
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLHandshakeException.class);
+        assertRejected(client, port, AlertDescription.certificate_required);
     }
 
     @Test
@@ -252,8 +251,7 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(unenrolled.key(), unenrolled.cert());
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     @Test
@@ -266,8 +264,7 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(agentKey, agentCert);
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     @Test
@@ -314,8 +311,7 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(agentKey, agentCert);
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     @Test
@@ -359,23 +355,20 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(foreign.key(), foreign.cert(), foreignCaCert);
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     // ----- Helpers -----
 
     private int startServer() throws Exception {
-        final SslContext sslContext = tlsUtils.newServerSslContextBuilder().build();
-
         final ServerBootstrap bootstrap = new ServerBootstrap()
                 .group(bossGroup, workerGroup)
                 .channel(NioServerSocketChannel.class)
                 .childHandler(new ChannelInitializer<SocketChannel>() {
                     @Override
-                    protected void initChannel(SocketChannel ch) {
+                    protected void initChannel(SocketChannel ch) throws Exception {
                         final ChannelPipeline pipeline = ch.pipeline();
-                        pipeline.addLast("ssl", sslContext.newHandler(ch.alloc()));
+                        pipeline.addLast("ssl", tlsUtils.newServerSslHandler(ch.alloc()));
                         pipeline.addLast("agent-cert-handler", new AgentCertChannelHandler());
                         pipeline.addLast("http-codec", new HttpServerCodec());
                         pipeline.addLast("http-aggregator", new HttpObjectAggregator(1024 * 1024));
@@ -398,6 +391,17 @@ class CollectorIngestMtlsIT {
                 HttpResponse.BodyHandlers.ofByteArray());
     }
 
+    /**
+     * Asserts that the server rejected the handshake with the given alert. How deep the client wraps the alert
+     * differs between JDK HttpClient versions, so this checks the root cause.
+     */
+    private void assertRejected(HttpClient client, int port, short alert) {
+        assertThatThrownBy(() -> postLogs(client, port))
+                .rootCause()
+                .isInstanceOfSatisfying(TlsFatalAlertReceived.class, e ->
+                        assertThat(e.getAlertDescription()).as(AlertDescription.getText(alert)).isEqualTo(alert));
+    }
+
     private CollectorJournal.Record capturedJournalRecord() throws Exception {
         final ArgumentCaptor<RawMessage> captor = ArgumentCaptor.forClass(RawMessage.class);
         verify(input).processRawMessage(captor.capture());
@@ -409,8 +413,10 @@ class CollectorIngestMtlsIT {
     }
 
     private HttpClient createMtlsClient(PrivateKey clientKey, X509Certificate clientCert, X509Certificate issuerCert) throws Exception {
+        // Like collectors, the client needs the hybrid key exchange, which the JRE's TLS implementation lacks before
+        // Java 21.0.14
         final X509ExtendedKeyManager km = new SimpleKeyManager(clientKey, clientCert, issuerCert);
-        final SSLContext sslContext = SSLContext.getInstance("TLS");
+        final SSLContext sslContext = SSLContext.getInstance("TLS", new BouncyCastleJsseProvider());
         sslContext.init(new KeyManager[]{km}, new TrustManager[]{new TrustAllManager()}, null);
         return HttpClient.newBuilder().sslContext(sslContext).build();
     }
