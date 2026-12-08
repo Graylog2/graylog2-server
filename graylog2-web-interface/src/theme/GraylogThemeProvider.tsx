@@ -17,6 +17,7 @@
 import * as React from 'react';
 import { ThemeProvider } from 'styled-components';
 import { MantineProvider } from '@mantine/core';
+import type { CSSVariablesResolver } from '@mantine/core';
 
 import type { ColorScheme } from 'theme/sawmill';
 import useThemes from 'theme/hooks/useThemes';
@@ -31,10 +32,13 @@ type Props = {
 
 const GraylogThemeProvider = ({ children, initialThemeModeOverride = undefined, userIsLoggedIn }: Props) => {
   const { scTheme, mantineTheme, colorScheme } = useThemes(initialThemeModeOverride, userIsLoggedIn);
+  // Disabled Mantine components use text.disabled for their text, like all other disabled components.
+  const disabledText = { '--mantine-color-disabled-color': scTheme.colors.text.disabled };
+  const cssVariablesResolver: CSSVariablesResolver = () => ({ variables: {}, light: disabledText, dark: disabledText });
 
   return (
     <ColorSchemeContext.Provider value={colorScheme}>
-      <MantineProvider theme={mantineTheme} forceColorScheme={colorScheme}>
+      <MantineProvider theme={mantineTheme} forceColorScheme={colorScheme} cssVariablesResolver={cssVariablesResolver}>
         <ThemeProvider theme={scTheme}>{children}</ThemeProvider>
       </MantineProvider>
     </ColorSchemeContext.Provider>

@@ -233,6 +233,41 @@ export type TColors = {
       danger: string;
     };
   };
+  textAccents: {
+    default: string;
+    cyan: string;
+    gray: string;
+    green: string;
+    red: string;
+    blue: string;
+    yellow: string;
+  };
+  surfaces: {
+    1: string;
+    2: string;
+    3: string;
+  };
+  border: {
+    1: string;
+    2: string;
+  };
+  componentBackgrounds: {
+    filled: {
+      blue: string;
+      gray: string;
+      red: string;
+      disabled: string;
+    };
+    secondary: {
+      cyan: string;
+      gray: string;
+      red: string;
+      green: string;
+      yellow: string;
+      lightCyan: string;
+      disabled: string;
+    };
+  };
 };
 
 export type TBreakpoint = {
