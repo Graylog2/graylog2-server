@@ -84,6 +84,7 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     public static final String FIELD_STREAM_CATEGORIES = "stream_categories";
     public static final String FIELD_DESCRIPTION = "description";
     public static final String FIELD_CONTEXT = "context";
+    public static final String FIELD_EMPTY_STATE = "empty_state";
 
     @JsonProperty(FIELD_ID)
     public abstract String id();
@@ -120,6 +121,10 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     @JsonProperty(FIELD_CONTEXT)
     @Nullable
     public abstract String context();
+
+    @JsonProperty(FIELD_EMPTY_STATE)
+    @Nullable
+    public abstract String emptyState();
 
     public static Builder builder() {
         return Builder.builder();
@@ -165,6 +170,9 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
         @JsonProperty(FIELD_CONTEXT)
         public abstract Builder context(@Nullable String context);
 
+        @JsonProperty(FIELD_EMPTY_STATE)
+        public abstract Builder emptyState(@Nullable String emptyState);
+
         public abstract WidgetEntity build();
 
         @JsonCreator
@@ -181,6 +189,7 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
         final WidgetDTO.Builder widgetBuilder = WidgetDTO.builder()
                 .description(this.description())
                 .context(this.context())
+                .emptyState(this.emptyState())
                 .config(this.config())
                 .filter(this.filter())
                 .filters(filters().stream().map(filter -> filter.toNativeEntity(parameters, nativeEntities)).toList())
