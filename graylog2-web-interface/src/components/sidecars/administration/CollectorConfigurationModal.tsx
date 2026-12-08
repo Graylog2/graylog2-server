@@ -25,7 +25,7 @@ import CollectorIndicator from 'components/sidecars/common/CollectorIndicator';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import Alert from 'components/bootstrap/Alert';
 
-import type { Collector, Configuration, SidecarSummary } from '../types';
+import type { Collector, ConfigurationSummary, SidecarSummary } from '../types';
 
 const ConfigurationContainer = styled.div`
   overflow: auto;
@@ -136,7 +136,7 @@ type Props = {
   initialPartiallyAssignedConfigs: string[];
   unassignedConfigs: string[];
   getRowData: (configName: string) => {
-    configuration: Configuration;
+    configuration: ConfigurationSummary;
     collector: Collector;
     sidecars: SidecarSummary[];
     autoAssignedTags: string[];

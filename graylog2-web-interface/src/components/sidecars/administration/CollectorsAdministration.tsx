@@ -36,7 +36,7 @@ import CollectorsAdministrationFilters from './CollectorsAdministrationFilters';
 import CollectorConfigurationModalContainer from './CollectorConfigurationModalContainer';
 import FiltersSummary from './FiltersSummary';
 
-import type { Collector, Configuration, SidecarCollectorPairType, SidecarSummary } from '../types';
+import type { Collector, ConfigurationSummary, SidecarCollectorPairType, SidecarSummary } from '../types';
 
 const HeaderComponentsWrapper = styled.div(
   ({ theme }) => css`
@@ -111,7 +111,7 @@ export const PAGE_SIZES = [10, 25, 50, 100];
 
 type Props = {
   collectors: Collector[];
-  configurations: Configuration[];
+  configurations: ConfigurationSummary[];
   sidecarCollectorPairs: SidecarCollectorPairType[];
   query: string;
   filters: { [_key: string]: string };
@@ -124,7 +124,11 @@ type Props = {
   onPageChange: (currentPage: number, pageSize: number) => void;
   onFilter: (name?: string, value?: string) => void;
   onQueryChange: (query?: string, callback?: () => void) => void;
-  onConfigurationChange: (pairs: SidecarCollectorPairType[], configs: Configuration[], callback: () => void) => void;
+  onConfigurationChange: (
+    pairs: SidecarCollectorPairType[],
+    configs: ConfigurationSummary[],
+    callback: () => void,
+  ) => void;
   onProcessAction: (action: string, collectorDict: { [sidecarId: string]: string[] }, callback: () => void) => void;
 };
 
@@ -164,7 +168,7 @@ const CollectorsAdministration = ({
 
   const handleConfigurationChange = (
     selectedSidecars: SidecarCollectorPairType[],
-    selectedConfigurations: Configuration[],
+    selectedConfigurations: ConfigurationSummary[],
     doneCallback: () => void,
   ) => {
     onConfigurationChange(selectedSidecars, selectedConfigurations, doneCallback);
@@ -266,7 +270,7 @@ const CollectorsAdministration = ({
     </ControlledTableList.Item>
   );
 
-  const formatCollector = (sidecar: SidecarSummary, collector: Collector, _configurations: Configuration[]) => {
+  const formatCollector = (sidecar: SidecarSummary, collector: Collector, _configurations: ConfigurationSummary[]) => {
     const collectorId = sidecarCollectorId(sidecar, collector);
     const configAssignmentIDs = sidecar.assignments
       .filter((assignment) => assignment.collector_id === collector.id)
@@ -338,7 +342,11 @@ const CollectorsAdministration = ({
     );
   };
 
-  const formatSidecar = (sidecar: SidecarSummary, _collectors: Collector[], _configurations: Configuration[]) => {
+  const formatSidecar = (
+    sidecar: SidecarSummary,
+    _collectors: Collector[],
+    _configurations: ConfigurationSummary[],
+  ) => {
     if (_collectors.length === 0) {
       return formatSidecarNoCollectors(sidecar);
     }

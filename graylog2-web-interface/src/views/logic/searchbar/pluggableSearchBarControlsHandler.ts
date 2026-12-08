@@ -72,7 +72,9 @@ export const useInitialDashboardWidgetValues = (currentWidget: Widget) => {
 const executeSubmitHandler = async <T>(
   dispatch: ViewsDispatch,
   values: CombinedSearchBarFormValues,
-  submitHandlers: Array<(values: CombinedSearchBarFormValues, dispatch: ViewsDispatch, entity?: T) => Promise<T>>,
+  submitHandlers: Array<
+    (values: CombinedSearchBarFormValues, dispatch: ViewsDispatch, entity?: T) => Promise<T | void>
+  >,
   currentEntity?: T,
 ): Promise<T> => {
   let updatedEntity = currentEntity;

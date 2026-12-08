@@ -72,6 +72,14 @@ public class KeyUtilNonParameterizedTest {
     }
 
     @Test
+    // Read an encrypted private key in the traditional OpenSSL (PKCS1) format
+    public void testPrivateKeyFromProtectedPKCS1() throws URISyntaxException, IOException, OperatorCreationException, PKCSException {
+        final PrivateKey privateKey = fileToKey(resourceToFile("server.key.protected.pkcs1"), "test");
+        final PrivateKey unprotectedKey = fileToKey(resourceToFile("server.key.unprotected.pkcs1"), null);
+        assertThat(privateKey).isEqualTo(unprotectedKey);
+    }
+
+    @Test
     public void testGeneratePKSC8PrivateKey() throws GeneralSecurityException, IOException, OperatorCreationException, PKCSException, URISyntaxException {
         final PrivateKey privateKey = fileToKey(resourceToFile("server.key.pem.pkcs8.unprotected"), null);
         final String tmpPassword = "dummypassword";

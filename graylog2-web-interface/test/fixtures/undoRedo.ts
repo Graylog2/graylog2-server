@@ -29,7 +29,7 @@ const getViewWithTitle = (title: string, idPrefix: string) =>
     .summary('summary')
     .description('Foo')
     .search(Search.create().toBuilder().id(`foosearch-${idPrefix}`).build())
-    .properties(Immutable.List())
+    .properties([])
     .state(Immutable.Map())
     .createdAt(new Date())
     .owner('admin')

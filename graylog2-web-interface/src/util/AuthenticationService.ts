@@ -16,7 +16,9 @@
  */
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
-export const getAuthServicePlugin = (type: string, throwError: boolean = false) => {
+import type { AuthenticationService } from 'components/authentication/types';
+
+export const getAuthServicePlugin = (type: string, throwError: boolean = false): AuthenticationService | undefined => {
   const authServices = PluginStore.exports('authentication.services') || [];
   const authService = authServices.find((service) => service.name === type);
 

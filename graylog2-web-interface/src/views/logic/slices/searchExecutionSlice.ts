@@ -50,7 +50,7 @@ import type Search from 'views/logic/search/Search';
 import { setParameters } from 'views/logic/slices/viewSlice';
 import type { WidgetMapping } from 'views/logic/views/types';
 
-const initialState = {
+const initialState: SearchExecution = {
   searchTypesToSearch: undefined,
   executionState: SearchExecutionState.empty(),
   isLoading: false,

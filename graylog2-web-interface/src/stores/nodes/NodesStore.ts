@@ -87,8 +87,8 @@ export const NodesStore = singletonStore('core.Nodes', () =>
     list() {
       const promise =
         this.promises.list ||
-        fetchPeriodically('GET', qualifyUrl(ApiRoutes.ClusterApiResource.list().url))
-          .then((response: NodesListResponse) => {
+        fetchPeriodically<NodesListResponse>('GET', qualifyUrl(ApiRoutes.ClusterApiResource.list().url))
+          .then((response) => {
             this.nodes = {};
 
             if (response.nodes) {
