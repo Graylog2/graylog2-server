@@ -31,6 +31,11 @@ import type Widget from 'views/logic/widgets/Widget';
 
 export const DEFAULT_TIME_RANGE_SECONDS = 86400;
 
+// The blank line after the title matters: a single newline renders as a soft break, i.e. on the same line.
+export const OPEN_WELCOME_EMPTY_STATE = `**No data available**
+
+No data has been found in the last day. If you have not done so already, please configure an [Input](${Routes.SYSTEM.INPUTS}) or [Collector](${Routes.SYSTEM.COLLECTORS.OVERVIEW}) to begin ingesting data.`;
+
 export type WelcomeWidgetEntry = {
   title: string;
   widget: Widget;
@@ -59,12 +64,15 @@ export const numberWidget = ({
   queryString = '',
   streams = [],
   link,
+  emptyState = undefined,
 }: {
   title: string;
   timeRange: RelativeTimeRangeWithEnd;
   queryString?: string;
   streams?: Array<string>;
   link?: string;
+  /** Markdown shown when the widget has no data; the default text is used when omitted. */
+  emptyState?: string;
 }): { title: string; widget: Widget } => ({
   title,
   widget: AggregationWidget.builder()
@@ -73,6 +81,7 @@ export const numberWidget = ({
     .context(link)
     .query(createElasticsearchQueryString(queryString))
     .streams(streams)
+    .emptyState(emptyState)
     .config(
       AggregationWidgetConfig.builder()
         .series([Series.forFunction('count()')])
