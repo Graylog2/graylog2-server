@@ -29,9 +29,9 @@ import EditEmptyStateButton from './EditEmptyStateButton';
 
 jest.mock('hooks/useFeature');
 jest.mock('hooks/usePermissions');
-jest.mock('components/common/MarkdownEditor', () => ({
-  ...jest.requireActual('components/common/MarkdownEditor'),
-  MarkdownEditor: ({ value }: { value: string }) => <textarea aria-label="Empty state markdown" value={value} readOnly />,
+jest.mock('components/common/MarkdownEditor/BaseEditor', () => ({
+  __esModule: true,
+  default: ({ value }: { value: string }) => <textarea aria-label="Empty state markdown" value={value} readOnly />,
 }));
 
 describe('EditEmptyStateButton', () => {

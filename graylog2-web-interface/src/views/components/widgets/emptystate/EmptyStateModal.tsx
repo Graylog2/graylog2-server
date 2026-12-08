@@ -20,7 +20,7 @@ import styled, { css } from 'styled-components';
 
 import { BootstrapModalWrapper, Modal } from 'components/bootstrap';
 import ModalSubmit from 'components/common/ModalSubmit';
-import { MarkdownEditor } from 'components/common/MarkdownEditor';
+import MDBaseEditor from 'components/common/MarkdownEditor/BaseEditor';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type Widget from 'views/logic/widgets/Widget';
 import { EmptyWidgetStateContent } from 'views/components/widgets/EmptyWidgetState';
@@ -97,7 +97,7 @@ const EmptyStateModal = ({ widget, onSave, onClose }: Props) => {
         <Preview data-testid="empty-state-preview">
           <EmptyWidgetStateContent widget={previewWidget} visualization={visualization} />
         </Preview>
-        <MarkdownEditor id="widget-empty-state" value={text} height={150} onChange={setText} />
+        <MDBaseEditor id="widget-empty-state" autoFocus value={text} height={180} onChange={setText} />
         <Counter $exceedsLimit={exceedsLimit}>{`${text.length} / ${EMPTY_STATE_MAX_LENGTH}`}</Counter>
         {exceedsLimit && (
           <div role="alert">The empty state text must not be longer than {EMPTY_STATE_MAX_LENGTH} characters.</div>
