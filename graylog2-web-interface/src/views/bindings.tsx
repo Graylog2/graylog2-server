@@ -17,7 +17,7 @@
 import React from 'react';
 import type { PluginExports } from 'graylog-web-plugin/plugin';
 
-import type { WidgetComponentProps, AdditionalViewsActionHandlerArguments } from 'views/types';
+import type { AdditionalViewsActionHandlerArguments } from 'views/types';
 import Routes from 'routing/Routes';
 import App from 'routing/App';
 import { MessageListHandler } from 'views/logic/searchtypes/messages';
@@ -41,6 +41,7 @@ import PivotTransformer from 'views/logic/searchresulttransformers/PivotTransfor
 import EventHandler from 'views/logic/searchtypes/events/EventHandler';
 import Widget from 'views/logic/widgets/Widget';
 import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
+import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import MessagesWidget from 'views/logic/widgets/MessagesWidget';
 import DataTable from 'views/components/datatable';
 import FieldStatisticsHandler from 'views/logic/fieldactions/FieldStatisticsHandler';
@@ -147,6 +148,7 @@ import eventsFilterComponents from './components/widgets/events/filters/filterCo
 Widget.registerSubtype(AggregationWidget.type, AggregationWidget);
 Widget.registerSubtype(MessagesWidget.type, MessagesWidget);
 Widget.registerSubtype(EventsWidget.type, EventsWidget);
+Widget.registerSubtype(TextWidget.type, TextWidget);
 VisualizationConfig.registerSubtype(WorldMapVisualization.type, WorldMapVisualizationConfig);
 VisualizationConfig.registerSubtype(BarVisualization.type, BarVisualizationConfig);
 VisualizationConfig.registerSubtype(NumberVisualization.type, NumberVisualizationConfig);
@@ -197,12 +199,11 @@ const exports: PluginExports = {
   ],
   enterpriseWidgets: [
     {
-      type: 'MESSAGES',
+      type: MessagesWidget.type,
       displayName: 'Message List',
       defaultHeight: 5,
       defaultWidth: 6,
-      // TODO: Subtyping needs to be taken into account
-      visualizationComponent: MessageList as unknown as React.ComponentType<WidgetComponentProps>,
+      visualizationComponent: MessageList,
       editComponent: EditMessageList,
       hasEditSubmitButton: true,
       needsControlledHeight: () => false,
@@ -211,14 +212,14 @@ const exports: PluginExports = {
       titleGenerator: () => MessagesWidget.defaultTitle,
     },
     {
-      type: 'AGGREGATION',
+      type: AggregationWidget.type,
       displayName: 'Results',
       defaultHeight: 4,
       defaultWidth: 4,
       visualizationComponent: AggregationBuilder,
       editComponent: AggregationWizard,
       hasEditSubmitButton: true,
-      needsControlledHeight: (widget: Widget) => {
+      needsControlledHeight: (widget: { config: AggregationWidgetConfig }) => {
         const widgetVisualization = widget?.config?.visualization;
         const flexibleHeightWidgets = [DataTable.type];
 
@@ -226,7 +227,7 @@ const exports: PluginExports = {
       },
       searchResultTransformer: PivotTransformer,
       searchTypes: PivotConfigGenerator,
-      titleGenerator: (widget: Widget) => {
+      titleGenerator: (widget: { config: AggregationWidgetConfig }) => {
         if (widget.config.rowPivots.length > 0) {
           return `Aggregating ${widget.config.series.map((s) => s.effectiveName).join(', ')} by ${widget.config.rowPivots.flatMap(({ fields }) => fields).join(', ')}`;
         }
@@ -239,7 +240,7 @@ const exports: PluginExports = {
       },
     },
     {
-      type: 'EVENTS',
+      type: EventsWidget.type,
       displayName: 'Events',
       defaultHeight: 4,
       defaultWidth: 6,
@@ -252,7 +253,7 @@ const exports: PluginExports = {
       searchResultTransformer: (data: Array<unknown>) => data?.[0],
     },
     {
-      type: 'TEXT',
+      type: TextWidget.type,
       displayName: 'Text/Markdown',
       defaultHeight: 3,
       defaultWidth: 3,

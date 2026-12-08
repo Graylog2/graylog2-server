@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PlotMouseEvent, PlotlyHTMLElement, PlotData } from 'plotly.js';
+import type { PlotMouseEvent, PlotlyHTMLElement, ScatterData } from 'plotly.js';
 import minBy from 'lodash/minBy';
 import uniqBy from 'lodash/uniqBy';
 
@@ -136,7 +136,7 @@ const getScatterLineElements = (
   pt: ClickPoint,
 ): Array<Omit<LineCandidate, 'type'> | null> => {
   // Get the full data for this trace (array of x/y values)
-  const fd: PlotData = pt.data ?? (gd as PlotlyHTMLElementWithInternals)._fullData?.[pt.curveNumber];
+  const fd: Partial<ScatterData> = pt.data ?? (gd as PlotlyHTMLElementWithInternals)._fullData?.[pt.curveNumber];
   const xs = fd?.x ?? [];
   const ys = fd?.y ?? [];
 

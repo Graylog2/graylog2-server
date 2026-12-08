@@ -83,7 +83,7 @@ export type VisualizationConfigDefinition<
   fromConfig: (config: ConfigType | undefined) => ConfigFormValuesType;
   toConfig: (formValues: ConfigFormValuesType) => ConfigType;
   createConfig?: () => Partial<ConfigFormValuesType>;
-  fields: Array<ConfigurationField>;
+  fields: Array<ConfigurationField<ConfigFormValuesType>>;
 };
 
 export type SortFormValues = {

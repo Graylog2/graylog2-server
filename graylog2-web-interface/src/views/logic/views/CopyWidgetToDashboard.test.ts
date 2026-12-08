@@ -27,7 +27,10 @@ jest.mock('logic/generateId', () => jest.fn(() => 'dead-beef'));
 jest.mock('logic/generateObjectId', () => jest.fn(() => 'new-search-id'));
 
 jest.mock('../Widgets', () => ({
-  widgetDefinition: () => ({ searchTypes: () => [{ type: 'pivot' }] }),
+  widgetDefinition: () => ({}),
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
+    searchTypes: () => [{ type: 'pivot' }],
+  }),
 }));
 
 jest.mock('../SearchType', () =>

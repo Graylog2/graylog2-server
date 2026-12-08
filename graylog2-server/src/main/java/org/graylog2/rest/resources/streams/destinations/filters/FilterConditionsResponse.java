@@ -14,17 +14,12 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import Reflux from 'reflux';
+package org.graylog2.rest.resources.streams.destinations.filters;
 
-import { singletonActions } from 'logic/singleton';
-import type { ReportedError } from 'logic/errors/ReportedErrors';
+import com.fasterxml.jackson.annotation.JsonProperty;
+import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 
-type ErrorsActionsType = {
-  report: (error: ReportedError) => Promise<void>;
-};
+import java.util.List;
 
-const ErrorsActions = singletonActions('Errors', () =>
-  Reflux.createActions<ErrorsActionsType>({ report: { asyncResult: false } }),
-);
-
-export default ErrorsActions;
+public record FilterConditionsResponse(@JsonProperty("conditions") List<FunctionDescriptor> conditions) {
+}

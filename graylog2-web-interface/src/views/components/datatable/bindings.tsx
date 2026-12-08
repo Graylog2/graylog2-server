@@ -25,7 +25,11 @@ type DataTableVisualizationConfigFormValues = {
   pinnedColumns: Array<string>;
   showRowNumbers: boolean;
 };
-const dataTable: VisualizationType<typeof DataTable.type> = {
+const dataTable: VisualizationType<
+  typeof DataTable.type,
+  DataTableVisualizationConfig,
+  DataTableVisualizationConfigFormValues
+> = {
   type: DataTable.type,
   displayName: 'Data Table',
   component: DataTable,

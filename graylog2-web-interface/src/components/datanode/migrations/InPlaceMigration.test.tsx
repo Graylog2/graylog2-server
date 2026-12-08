@@ -16,6 +16,7 @@
  */
 import React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import type { MigrationState, MigrationStateItem } from 'components/datanode/Types';
 
@@ -134,6 +135,16 @@ describe('InPlaceMigration', () => {
     });
 
     await screen.findByRole('heading', { name: /Journal downtime size warning/i });
+  });
+
+  it('opens earlier steps, but not later ones', async () => {
+    renderStep(MIGRATION_STATE.JOURNAL_SIZE_DOWNTIME_WARNING.key);
+
+    await userEvent.click(await screen.findByRole('button', { name: /1. Welcome to In-Place migration/i }));
+
+    await screen.findByRole('button', { name: /1. Welcome to In-Place migration/i, expanded: true });
+
+    expect(screen.getByRole('button', { name: /5. Stop message processing/i })).toBeDisabled();
   });
 
   it('should render StopMessageProcessing step', async () => {

@@ -14,69 +14,53 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React from 'react';
+import * as React from 'react';
 import styled, { css } from 'styled-components';
+import { Accordion as MantineAccordion } from '@mantine/core';
 
-import Panel from '../bootstrap/Panel';
+import { toAccordionKey } from './Accordion';
 
-type Props = {
-  children: React.ReactNode;
-  name: string;
-  id?: string;
-};
-
-const StyledPanel = styled(Panel)`
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-`;
-
-const PanelHeading = styled(Panel.Heading)(
+const Item = styled(MantineAccordion.Item)(
   ({ theme }) => css`
-    && {
-      padding: 0;
-      border-radius: 0;
-      background-color: ${theme.colors.variant.lightest.default};
-    }
+    --item-border-color: ${theme.colors.misc.divider};
   `,
 );
 
-const PanelTitle = styled(Panel.Title)(
+const Control = styled(MantineAccordion.Control)(
   ({ theme }) => css`
+    background-color: ${theme.colors.variant.lightest.default};
     font-size: ${theme.fonts.size.small};
-    color: ${theme.colors.global.link};
+    padding: 0 ${theme.spacings.sm};
 
-    > a {
-      padding: 3px 9px;
-      display: block;
+    .mantine-Accordion-label {
+      padding: ${theme.spacings.xs} 0;
     }
   `,
 );
 
-const PanelBody = styled(Panel.Body)(
+const Panel = styled(MantineAccordion.Panel)(
   ({ theme }) => css`
-    ${StyledPanel} > ${PanelHeading} + .panel-collapse > & {
-      background-color: ${theme.colors.global.contentBackground};
-      border-top-color: ${theme.colors.variant.lighter.default};
-      border-bottom-width: 0;
-      color: ${theme.colors.variant.darkest.default};
+    background-color: ${theme.colors.global.contentBackground};
+    color: ${theme.colors.variant.darkest.default};
+
+    .mantine-Accordion-content {
+      padding: ${theme.spacings.sm};
     }
   `,
 );
 
-const AccordionItem = ({ children, name, id = undefined, ...restProps }: Props) => {
-  const eventKey = id ?? name.replace(/[^0-9a-zA-Z]/g, '-').toLowerCase();
+// Without an id, the name is used as key, so it has to be a string.
+type Props = React.PropsWithChildren<
+  ({ name: string } | { id: string; name: React.ReactNode }) & {
+    disabled?: boolean;
+  }
+>;
 
-  return (
-    <StyledPanel {...restProps} id={id} eventKey={eventKey}>
-      <PanelHeading>
-        <PanelTitle toggle>{name}</PanelTitle>
-      </PanelHeading>
-      <Panel.Collapse>
-        <PanelBody>{children}</PanelBody>
-      </Panel.Collapse>
-    </StyledPanel>
-  );
-};
+const AccordionItem = ({ children = undefined, disabled = false, ...item }: Props) => (
+  <Item value={toAccordionKey('id' in item ? item.id : item.name)}>
+    <Control disabled={disabled}>{item.name}</Control>
+    <Panel>{children}</Panel>
+  </Item>
+);
 
 export default AccordionItem;
