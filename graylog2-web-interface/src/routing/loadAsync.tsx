@@ -17,7 +17,7 @@
 import * as React from 'react';
 import { useEffect } from 'react';
 
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import ErrorBoundary from 'components/errors/ErrorBoundary';
 import { createReactError } from 'logic/errors/ReportedErrors';
 
@@ -29,7 +29,7 @@ const ErrorComponent = ({ error }: Props) => {
   useEffect(() => {
     // eslint-disable-next-line no-console
     console.error(error);
-    ErrorsActions.report(createReactError(error, { componentStack: error.stack }));
+    ErrorReporter.report(createReactError(error, { componentStack: error.stack }));
   }, [error]);
 
   return null;

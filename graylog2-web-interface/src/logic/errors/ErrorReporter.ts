@@ -14,17 +14,23 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import Reflux from 'reflux';
-
-import { singletonActions } from 'logic/singleton';
+import createExternalStore from 'logic/createExternalStore';
+import { singleton } from 'logic/singleton';
 import type { ReportedError } from 'logic/errors/ReportedErrors';
 
-type ErrorsActionsType = {
-  report: (error: ReportedError) => Promise<void>;
+export type ErrorReporterState = { reportedError: ReportedError | undefined };
+
+const createErrorReporter = () => {
+  const store = createExternalStore<ErrorReporterState>({ reportedError: undefined });
+
+  return {
+    getState: store.getState,
+    subscribe: store.subscribe,
+    report: (error: ReportedError) => store.setState({ reportedError: error }),
+    reset: () => store.setState({ reportedError: undefined }),
+  };
 };
 
-const ErrorsActions = singletonActions('Errors', () =>
-  Reflux.createActions<ErrorsActionsType>({ report: { asyncResult: false } }),
-);
+const ErrorReporter = singleton('core.ErrorReporter', createErrorReporter);
 
-export default ErrorsActions;
+export default ErrorReporter;
