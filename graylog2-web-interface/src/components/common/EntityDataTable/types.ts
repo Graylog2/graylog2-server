@@ -45,6 +45,7 @@ export type ColumnRenderer<Entity extends EntityBase, Meta = unknown> = {
   // Method syntax: `value` is looked up by column id, so renderers may declare its type.
   renderCell?(value: unknown, entity: Entity, meta: Meta, additionalInfo?: unknown): React.ReactNode;
   renderHeader?: (title: string) => React.ReactNode;
+  // Applies to the cell and the header. See docs/stories/Patterns/Tables.mdx.
   textAlign?: string;
   // Width in px, or `matchHeader` to use the rendered header width. A px value smaller than the header width
   // will be increased to the header width.
