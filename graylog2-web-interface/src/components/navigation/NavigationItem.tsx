@@ -16,11 +16,12 @@
  */
 
 import * as React from 'react';
-import type { PluginNavigation } from 'graylog-web-plugin/plugin';
+import type { PageNavigation, PluginNavigation } from 'graylog-web-plugin/plugin';
 import styled, { css } from 'styled-components';
 
 import usePermissions from 'hooks/usePermissions';
-import isActiveRoute from 'components/navigation/util/isActiveRoute';
+import isActiveNavigationItem from 'components/navigation/util/isActiveNavigationItem';
+import usePluginEntities from 'hooks/usePluginEntities';
 import { NavDropdown } from 'components/bootstrap';
 import NavigationLink from 'components/navigation/NavigationLink';
 import shouldRenderNavigationItem from 'components/navigation/util/shouldRenderNavigationItem';
@@ -34,11 +35,20 @@ type PluginNavDropdownProps = {
   BadgeComponent: PluginNavigation['BadgeComponent'];
   menuItems: PluginNavigation['children'];
   pathname: string;
+  pageNavigations: Array<PageNavigation>;
 };
 
-const PluginNavDropdown = ({ menuItems, description, BadgeComponent, pathname }: PluginNavDropdownProps) => {
+const PluginNavDropdown = ({
+  menuItems,
+  description,
+  BadgeComponent,
+  pathname,
+  pageNavigations,
+}: PluginNavDropdownProps) => {
   const { isPermitted } = usePermissions();
-  const activeMenuItem = menuItems.filter(({ path, end }) => path && isActiveRoute(pathname, path, end));
+  const activeMenuItem = menuItems.filter(
+    ({ path, end }) => path && isActiveNavigationItem(pathname, path, end, pageNavigations),
+  );
   const title = activeMenuItem.length > 0 ? `${description} / ${activeMenuItem[0].description}` : description;
   const accessibleMenuItems = menuItems.filter(
     ({ requiredFeatureFlag, permissions, useCondition }) =>
@@ -91,6 +101,7 @@ const NavigationItem = ({
   pathname,
 }: Props) => {
   const { isPermitted } = usePermissions();
+  const pageNavigations = usePluginEntities('pageNavigation');
 
   if (!shouldRenderNavigationItem(requiredFeatureFlag, permissions, isPermitted)) {
     return null;
@@ -103,6 +114,7 @@ const NavigationItem = ({
         description={description}
         BadgeComponent={BadgeComponent}
         pathname={pathname}
+        pageNavigations={pageNavigations}
         key={description}
       />
     );
@@ -114,6 +126,7 @@ const NavigationItem = ({
         key={description}
         description={renderLinkTitle(description, BadgeComponent)}
         path={path}
+        active={isActiveNavigationItem(pathname, path, false, pageNavigations)}
         topLevel
       />
     </NavListItem>
