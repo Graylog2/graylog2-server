@@ -68,9 +68,9 @@ export type SearchFilter = {
 };
 
 export type EventDefinitionSeries = {
-  field: string;
   id: string;
-  type: string;
+  type?: string;
+  field?: string | null;
   percentile?: number;
   strategy?: string;
 };

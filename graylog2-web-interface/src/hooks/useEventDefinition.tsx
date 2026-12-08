@@ -46,7 +46,7 @@ const seriesFunction = (series: EventDefinitionSeries | undefined) =>
   series?.type
     ? seriesFunctionForMetric({
         function: series.type,
-        field: series.field,
+        field: series.field ?? undefined,
         percentile: series.percentile,
         strategy: series.strategy,
       })
