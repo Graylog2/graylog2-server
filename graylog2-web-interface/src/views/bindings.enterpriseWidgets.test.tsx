@@ -45,7 +45,7 @@ describe('Views bindings enterprise widgets', () => {
   const findWidgetConfig = (type) => enterpriseWidgets.find((widgetConfig) => widgetConfig.type === type);
 
   describe('Aggregations', () => {
-    const aggregationConfig: WidgetConfig = findWidgetConfig('AGGREGATION');
+    const aggregationConfig: WidgetConfig = findWidgetConfig(AggregationWidget.type);
 
     it('is present', () => {
       expect(aggregationConfig).toBeDefined();

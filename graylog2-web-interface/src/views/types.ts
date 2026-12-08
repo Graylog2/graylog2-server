@@ -24,6 +24,7 @@ import type { ExportPayload } from 'util/MessagesExportUtils';
 import type { IconName } from 'components/common/Icon';
 import type { ConfigurationSectionProps } from 'pages/configurations/ConfigurationSection';
 import type Widget from 'views/logic/widgets/Widget';
+import type { WidgetType, WidgetTypes } from 'views/logic/widgets/WidgetTypes';
 import type { ActionDefinition } from 'views/components/actions/ActionHandler';
 import type { VisualizationComponent } from 'views/components/aggregationbuilder/AggregationBuilder';
 import type { WidgetActionType } from 'views/components/widgets/Types';
@@ -118,20 +119,26 @@ export interface WidgetComponentProps<Config extends WidgetConfig = WidgetConfig
   width: number;
 }
 
-export interface WidgetExport<T extends WidgetConfig = WidgetConfig, W extends Widget = Widget> {
+export interface WidgetDefinition<Config extends WidgetConfig = WidgetConfig> {
   type: string;
   displayName?: string;
   defaultHeight?: number;
   defaultWidth?: number;
-  visualizationComponent: React.ComponentType<WidgetComponentProps<T, any>>;
-  editComponent: React.ComponentType<EditWidgetComponentProps<T>>;
+  visualizationComponent: React.ComponentType<WidgetComponentProps<Config, any>>;
+  editComponent: React.ComponentType<EditWidgetComponentProps<Config>>;
   hasEditSubmitButton?: boolean;
-  needsControlledHeight: (widget: { config: T }) => boolean;
+  needsControlledHeight: (widget: { config: Config }) => boolean;
   searchResultTransformer?: (data: Array<unknown>) => unknown;
-  searchTypes: (widget: W) => Array<any>;
-  titleGenerator?: (widget: { config: T }) => string;
-  exportComponent?: React.ComponentType<{ widget: W }>;
+  searchTypes: (widget: Widget<string, Config>) => Array<any>;
+  titleGenerator?: (widget: { config: Config }) => string;
+  exportComponent?: React.ComponentType<{ widget: Widget<string, Config> }>;
 }
+
+export type WidgetExport<K extends WidgetType> = WidgetDefinition<WidgetTypes[K]> & { type: K };
+
+export type WidgetExports = { [K in WidgetType]: WidgetExport<K> };
+
+export type DefaultWidgetExport = WidgetDefinition & { type: 'default' };
 
 type BaseField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = {
   title: string;
@@ -667,7 +674,7 @@ declare module 'graylog-web-plugin/plugin' {
   export interface PluginExports {
     'sidebar.components'?: Array<SidebarComponentPlugin>;
     creators?: Array<Creator>;
-    enterpriseWidgets?: Array<WidgetExport<any, any>>;
+    enterpriseWidgets?: Array<WidgetExports[WidgetType] | DefaultWidgetExport>;
     useExternalActions?: Array<() => ExternalActionsHookData>;
     fieldActions?: Array<ActionDefinition<AdditionalViewsActionHandlerArguments>>;
     fieldTypeValueRenderer?: Array<{

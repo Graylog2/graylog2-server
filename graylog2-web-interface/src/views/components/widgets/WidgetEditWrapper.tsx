@@ -15,9 +15,8 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useMemo } from 'react';
 
-import { widgetDefinition } from 'views/logic/Widgets';
+import { withWidgetDefinition } from 'views/logic/Widgets';
 import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
 import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
 import type WidgetType from 'views/logic/widgets/Widget';
@@ -26,7 +25,6 @@ import EditWidgetFrame from './EditWidgetFrame';
 
 type Props = {
   children: React.ReactElement;
-  config: WidgetConfig;
   editing: boolean;
   fields: FieldTypeMappingsList;
   id: string;
@@ -34,44 +32,42 @@ type Props = {
   onSubmit: (newWidget: WidgetType, hasChanges: boolean) => Promise<void>;
   onWidgetConfigChange: (newWidgetConfig: WidgetConfig) => void;
   showQueryControls?: boolean;
-  type: string;
+  widget: WidgetType;
 };
 
 const WidgetEditWrapper = ({
   children,
-  config,
   editing,
   fields,
   id,
   onCancelEdit,
   onSubmit,
   onWidgetConfigChange,
-  type,
+  widget,
   showQueryControls = undefined,
 }: Props) => {
-  const EditComponent = useMemo(() => widgetDefinition(type).editComponent, [type]);
-  const hasOwnSubmitButton = widgetDefinition(type).hasEditSubmitButton;
+  if (!editing) {
+    return children;
+  }
 
-  return editing ? (
+  return withWidgetDefinition(widget, (typedWidget, { editComponent: EditComponent, hasEditSubmitButton }) => (
     <EditWidgetFrame
       onSubmit={onSubmit}
       onCancel={onCancelEdit}
-      displaySubmitActions={!hasOwnSubmitButton}
+      displaySubmitActions={!hasEditSubmitButton}
       showQueryControls={showQueryControls}>
       <EditComponent
-        config={config}
+        config={typedWidget.config}
         fields={fields}
         editing={editing}
         id={id}
-        type={type}
+        type={typedWidget.type}
         onCancel={onCancelEdit}
         onChange={onWidgetConfigChange}>
         {children}
       </EditComponent>
     </EditWidgetFrame>
-  ) : (
-    children
-  );
+  ));
 };
 
 export default WidgetEditWrapper;

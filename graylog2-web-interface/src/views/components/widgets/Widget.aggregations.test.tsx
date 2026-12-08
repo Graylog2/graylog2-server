@@ -23,7 +23,7 @@ import selectEvent from 'helpers/selectEvent';
 import SeriesConfig from 'views/logic/aggregationbuilder/SeriesConfig';
 import Series from 'views/logic/aggregationbuilder/Series';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
-import WidgetModel from 'views/logic/widgets/Widget';
+import AggregationWidgetModel from 'views/logic/aggregationbuilder/AggregationWidget';
 import WidgetPosition from 'views/logic/widgets/WidgetPosition';
 import View from 'views/logic/views/View';
 import { createElasticsearchQueryString } from 'views/logic/queries/Query';
@@ -76,9 +76,8 @@ const setupUser = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTim
 describe('Aggregation Widget', () => {
   useViewsPlugin();
 
-  const dataTableWidget = WidgetModel.builder()
+  const dataTableWidget = AggregationWidgetModel.builder()
     .newId()
-    .type('AGGREGATION')
     .config(
       AggregationWidgetConfig.builder()
         .visualization(DataTable.type)
