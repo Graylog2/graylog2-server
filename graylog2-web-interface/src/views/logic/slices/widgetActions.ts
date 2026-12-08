@@ -171,3 +171,9 @@ export const updateDescription = (widget: Widget, newDescription: string) => asy
 
   return dispatch(updateWidget(widget.id, updatedWidget));
 };
+
+export const updateEmptyState = (widget: Widget, text: string | undefined) => async (dispatch: ViewsDispatch) => {
+  const emptyState = text?.trim() ? text : undefined;
+
+  return dispatch(updateWidget(widget.id, widget.withEmptyState(emptyState)));
+};

@@ -17,7 +17,7 @@
 import * as React from 'react';
 
 import type { WidgetResults } from 'views/types';
-import { withWidgetDefinition } from 'views/logic/Widgets';
+import { widgetDefinition, withWidgetDefinition } from 'views/logic/Widgets';
 import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
@@ -27,6 +27,7 @@ import type WidgetType from 'views/logic/widgets/Widget';
 
 import LoadingWidget from './LoadingWidget';
 import ErrorWidget from './ErrorWidget';
+import EmptyWidgetState from './EmptyWidgetState';
 
 type Props = {
   id: string;
@@ -57,6 +58,15 @@ const WidgetVisualization = ({
     return <ErrorWidget errors={errors} />;
   }
 
+  const visualization = widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined;
+
+  // An aggregation without metrics or groupings renders its own prompt to configure it, even without results.
+  const isUnconfiguredAggregation = widget.config instanceof AggregationWidgetConfig && widget.config.isEmpty;
+
+  if (data && !isUnconfiguredAggregation && widgetDefinition(widget.type).isEmptyResult?.(data)) {
+    return <EmptyWidgetState widget={widget} visualization={visualization} />;
+  }
+
   if (data) {
     return (
       <FullSizeContainer>
@@ -84,11 +94,7 @@ const WidgetVisualization = ({
     );
   }
 
-  return (
-    <LoadingWidget
-      visualization={widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined}
-    />
-  );
+  return <LoadingWidget visualization={visualization} />;
 };
 
 export default WidgetVisualization;
