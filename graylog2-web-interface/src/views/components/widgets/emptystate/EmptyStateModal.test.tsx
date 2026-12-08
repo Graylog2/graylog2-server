@@ -24,9 +24,9 @@ import { EMPTY_STATE_MAX_LENGTH } from 'views/logic/widgets/emptyState';
 import EmptyStateModal from './EmptyStateModal';
 
 // The real editor is backed by Ace, which does not expose its document through a textbox in jsdom.
-jest.mock('components/common/MarkdownEditor', () => ({
-  ...jest.requireActual('components/common/MarkdownEditor'),
-  MarkdownEditor: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+jest.mock('components/common/MarkdownEditor/BaseEditor', () => ({
+  __esModule: true,
+  default: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
     <textarea aria-label="Empty state markdown" value={value} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
