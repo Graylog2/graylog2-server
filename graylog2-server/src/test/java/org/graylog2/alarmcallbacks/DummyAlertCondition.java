@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-package org.graylog2.alerts.types;
+package org.graylog2.alarmcallbacks;
 
 import org.graylog2.alerts.AbstractAlertCondition;
 import org.graylog2.plugin.Tools;
@@ -23,20 +23,20 @@ import org.joda.time.DateTime;
 
 import java.util.Map;
 
-public class DummyAlertCondition extends AbstractAlertCondition {
-    final String description = "Dummy alert to test notifications";
+class DummyAlertCondition extends AbstractAlertCondition {
+    private static final String DESCRIPTION = "Dummy alert to test notifications";
 
-    public DummyAlertCondition(Stream stream, String id, DateTime createdAt, String creatorUserId, Map<String, Object> parameters, String title) {
-        super(stream, id, Type.DUMMY.toString(), createdAt, creatorUserId, parameters, title);
+    DummyAlertCondition(Stream stream, String id, DateTime createdAt, String creatorUserId, Map<String, Object> parameters, String title) {
+        super(stream, id, "for-tests", createdAt, creatorUserId, parameters, title);
     }
 
     @Override
     public String getDescription() {
-        return this.description;
+        return DESCRIPTION;
     }
 
     @Override
     public CheckResult runCheck() {
-        return new CheckResult(true, this, this.description, Tools.nowUTC(), null);
+        return new CheckResult(true, this, DESCRIPTION, Tools.nowUTC(), null);
     }
 }
