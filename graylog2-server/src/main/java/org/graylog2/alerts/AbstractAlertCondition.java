@@ -44,9 +44,6 @@ public abstract class AbstractAlertCondition implements EmbeddedPersistable, Ale
     protected static final String CK_QUERY_DEFAULT_VALUE = "*";
 
     public enum Type {
-        MESSAGE_COUNT,
-        FIELD_VALUE,
-        FIELD_CONTENT_VALUE,
         DUMMY;
 
         @JsonValue
