@@ -75,8 +75,8 @@ describe('Widgets', () => {
       expect(definitionTypeOf(new Widget('widget-id', 'unknown-type', {}))).toBe('default');
     });
 
-    it('passes the default definition for a widget which is not an instance of its registered class', () => {
-      expect(definitionTypeOf(new Widget('widget-id', TestWidget.type, {}))).toBe('default');
+    it('passes the definition of a known widget type for a widget which is not an instance of its registered class', () => {
+      expect(definitionTypeOf(new Widget('widget-id', TestWidget.type, {}))).toBe(TestWidget.type);
     });
 
     it('passes the default definition when the widget type has no definition', () => {

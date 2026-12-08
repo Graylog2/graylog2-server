@@ -237,14 +237,9 @@ class Widget<Type extends string = string, Config = any> {
     Object.assign(this.__registrations, { [type]: implementingClass });
   }
 
+  // Checks the type only: plugins bundle their own copies of the widget classes, so `instanceof` fails for widgets they build.
   static isKnown(widget: Widget): widget is KnownWidget {
-    if (!isRegisteredType(widget.type)) {
-      return false;
-    }
-
-    const implementingClass = Widget.__registrations[widget.type];
-
-    return implementingClass !== undefined && widget instanceof implementingClass;
+    return isRegisteredType(widget.type);
   }
 }
 
