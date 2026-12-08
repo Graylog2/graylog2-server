@@ -178,7 +178,5 @@ const parameterFor = ({ type, percentile, strategy }: SeriesFunctionDefinition) 
   }
 };
 
-const emptyToUndefined = (s: string | null | undefined) => (s?.trim() ? s : undefined);
-
 export const formatSeriesFunction = (definition: SeriesFunctionDefinition) =>
-  Series.create(definition.type, emptyToUndefined(definition.field), parameterFor(definition)).function;
+  Series.create(definition.type, definition.field?.trim(), parameterFor(definition)).function;
