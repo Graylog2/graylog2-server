@@ -55,3 +55,10 @@ export const PALETTE_NAMES: Record<string, string> = Object.fromEntries(
     ]),
   ),
 );
+
+// Hex value of a palette color, e.g. paletteHex('Gray', '2'). Unnamed palettes (Common) use their label: paletteHex(undefined, 'White').
+export const paletteHex = (paletteName: string | undefined, label: string) =>
+  Object.values(PALETTES)
+    .filter((palette: Palette) => palette.name === paletteName)
+    .flatMap((palette: Palette) => palette.swatches)
+    .find((swatch) => swatch.label === label)?.hex;
