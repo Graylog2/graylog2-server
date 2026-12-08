@@ -1,8 +1,0 @@
-type = "c"
-message = "The collector ingest endpoint now accepts TLS 1.3 with the hybrid key exchange X25519MLKEM768 only."
-
-details.user = """
-All collector releases support it, so no collector update is needed. The OpAMP connection is not affected.
-"""
-
-pulls = []
