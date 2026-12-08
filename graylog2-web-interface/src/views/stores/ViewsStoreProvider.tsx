@@ -26,7 +26,7 @@ import type { QueryId } from 'views/logic/queries/Query';
 import type { QuerySet } from 'views/logic/search/Search';
 import type SearchExecutionState from 'views/logic/search/SearchExecutionState';
 import type { UndoRedoState } from 'views/logic/slices/undoRedoSlice';
-import type { RootState } from 'views/types';
+import type { RootState, ExtraArguments } from 'views/types';
 import useSearchExecutors from 'views/components/contexts/useSearchExecutors';
 
 type Props = {
@@ -95,7 +95,7 @@ const ViewsStoreProvider = ({
   const initialState = useInitialState(undoRedoState, view, isNew, activeQuery, executionState, result);
   const searchExecutors = useSearchExecutors();
   const store = useMemo(
-    () => createStore<RootState>(reducers, initialState, { searchExecutors }),
+    () => createStore<RootState, ExtraArguments>(reducers, initialState, { searchExecutors }),
     [initialState, reducers, searchExecutors],
   );
 
