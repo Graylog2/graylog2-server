@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 
 type Props = {
   disabled: boolean;
@@ -28,7 +28,7 @@ type Props = {
 };
 
 const RelativeRangeValueInput = React.memo(({ fieldName, unsetRange, value, onChange, disabled, error }: Props) => (
-  <Input
+  <FormField
     id={`relative-timerange-${fieldName}-value`}
     name={`relative-timerange-${fieldName}-value`}
     disabled={disabled || unsetRange}

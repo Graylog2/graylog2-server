@@ -18,7 +18,8 @@ import React, { useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import UserNotification from 'util/UserNotification';
-import { BootstrapModalForm, Input, Button } from 'components/bootstrap';
+import { BootstrapModalForm, Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { createContentPack } from 'hooks/useContentPackMutations';
 import useProductName from 'brand-customization/useProductName';
 import Routes from 'routing/Routes';
@@ -89,7 +90,7 @@ const ContentPackUploadControls = () => {
         onSubmitForm={save}
         title="Upload Content Pack"
         submitButtonText="Upload">
-        <Input
+        <FormField
           ref={uploadInputRef}
           id="upload-content-pack"
           label="Choose File"

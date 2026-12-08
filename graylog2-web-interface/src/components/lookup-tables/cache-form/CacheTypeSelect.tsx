@@ -19,8 +19,7 @@ import { useCallback, useMemo } from 'react';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
 import usePluginEntities from 'hooks/usePluginEntities';
-import { Select } from 'components/common';
-import { Input } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
 import { useFetchCacheTypes } from 'components/lookup-tables/hooks/useLookupTablesAPI';
 import type { LookupTableCache } from 'logic/lookup-tables/types';
 
@@ -78,7 +77,7 @@ function CacheTypeSelect({ cacheConfigType, onCacheChange }: Props) {
   );
 
   return (
-    <Input id="cache-type-select" label="Cache Type" required help="The type of cache to configure.">
+    <FormField id="cache-type-select" label="Cache Type" required help="The type of cache to configure.">
       <Select
         placeholder="Select Cache Type"
         clearable={false}
@@ -86,7 +85,7 @@ function CacheTypeSelect({ cacheConfigType, onCacheChange }: Props) {
         onChange={handleTypeSelect}
         value={cacheConfigType}
       />
-    </Input>
+    </FormField>
   );
 }
 

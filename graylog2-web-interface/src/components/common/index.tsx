@@ -69,6 +69,7 @@ export { default as ExpandableCheckboxListItem } from './ExpandableCheckboxListI
 export { default as ExternalLink } from './ExternalLink';
 export { default as ExternalLinkButton } from './ExternalLinkButton';
 export { default as FlatContentRow } from './FlatContentRow';
+export { default as FormField } from './FormField';
 export { default as FormikFormGroup } from './FormikFormGroup';
 export { default as FormikInput } from './FormikInput';
 export { default as FormSubmit } from './FormSubmit';

@@ -39,8 +39,8 @@ import {
   TIME_BASED_SIZE_OPTIMIZING_ROTATION_STRATEGY,
   TIME_BASED_SIZE_OPTIMIZING_ROTATION_STRATEGY_TYPE,
 } from 'hooks/useIndices';
-import { Alert, Col, Input, Row } from 'components/bootstrap';
-import { Select } from 'components/common';
+import { Alert, Col, Row } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
 import { useIndexRetention } from 'components/indices/contexts/IndexRetentionContext';
 
 type IndexMaintenanceStrategiesFormValues = {
@@ -357,7 +357,7 @@ const IndexMaintenanceStrategiesConfiguration = ({
       )}
       <Row>
         <Col md={12}>
-          <Input
+          <FormField
             id="strategy-select"
             error={errors[`${name}_strategy_class`]}
             name={`${name}_strategy_class`}
@@ -370,7 +370,7 @@ const IndexMaintenanceStrategiesConfiguration = ({
               clearable={false}
               disabled={disabled}
             />
-          </Input>
+          </FormField>
         </Col>
       </Row>
       <Row>

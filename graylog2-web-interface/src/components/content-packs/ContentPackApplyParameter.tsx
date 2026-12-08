@@ -18,7 +18,8 @@ import React from 'react';
 import findIndex from 'lodash/findIndex';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
-import { Row, Col, Button, Input } from 'components/bootstrap';
+import { Row, Col, Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import DataTable from 'components/common/DataTable';
 import ValueReferenceData from 'util/ValueReferenceData';
 
@@ -163,7 +164,7 @@ class ContentPackApplyParameter extends React.Component<
         <form className="apply-parameter-form" id="apply-parameter-form" onSubmit={this._applyParameter}>
           <Row className={Style.applyParameter}>
             <Col smOffset={1} sm={5}>
-              <Input
+              <FormField
                 name="config_key"
                 id="config_key"
                 type="select"
@@ -172,10 +173,10 @@ class ContentPackApplyParameter extends React.Component<
                 label="Config Key"
                 required>
                 {configOptions}
-              </Input>
+              </FormField>
             </Col>
             <Col sm={5}>
-              <Input
+              <FormField
                 name="parameter"
                 id="parameter"
                 type="select"
@@ -184,7 +185,7 @@ class ContentPackApplyParameter extends React.Component<
                 label="Parameter"
                 required>
                 {parameterOptions}
-              </Input>
+              </FormField>
             </Col>
             <Col sm={1} />
           </Row>

@@ -18,7 +18,7 @@ import React from 'react';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 import isNumber from 'lodash/isNumber';
 
-import { Select, HoverForHelp } from 'components/common';
+import { Select, HoverForHelp, FormField } from 'components/common';
 import {
   Button,
   ButtonToolbar,
@@ -28,7 +28,6 @@ import {
   FormGroup,
   HelpBlock,
   InputGroup,
-  Input,
   Row,
 } from 'components/bootstrap';
 import EventKeyHelpPopover from 'components/event-definitions/common/EventKeyHelpPopover';
@@ -239,7 +238,7 @@ class FieldForm extends React.Component<
         <Col md={7} lg={6}>
           <h2 className={commonStyles.title}>{isEditingField ? `Custom Field "${fieldName}"` : 'New Custom Field'}</h2>
 
-          <Input
+          <FormField
             id="field-name"
             name="name"
             label="Name"

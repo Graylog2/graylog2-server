@@ -20,8 +20,8 @@ import React, { useState } from 'react';
 import { FieldArray, Field, useFormikContext } from 'formik';
 
 import type { IndexSetFieldTypeProfileForm } from 'components/indices/IndexSetFieldTypeProfiles/types';
-import { IconButton, Select, Spinner, Pagination } from 'components/common';
-import { Alert, Button, HelpBlock, Input } from 'components/bootstrap';
+import { IconButton, Select, Spinner, Pagination, FormField } from 'components/common';
+import { Alert, Button, HelpBlock } from 'components/bootstrap';
 import StringUtils from 'util/StringUtils';
 import {
   MAPPINGS_PAGE_SIZE,
@@ -85,7 +85,7 @@ const ProfileFormSelect = ({
   allowCreate,
 }: ProfileFormSelectProps) => (
   <SelectContainer>
-    <Input error={error} name={name} id={name}>
+    <FormField error={error} name={name} id={name}>
       <Select
         options={options}
         value={value}
@@ -97,7 +97,7 @@ const ProfileFormSelect = ({
         placeholder={placeholder}
         allowCreate={allowCreate}
       />
-    </Input>
+    </FormField>
   </SelectContainer>
 );
 
@@ -133,7 +133,7 @@ const ProfileMappings = ({ fields, fieldTypeOptions, isLoading }: Props) => {
           <MappingsToolbar>
             {isPaginated && (
               <SearchContainer>
-                <Input
+                <FormField
                   id="index-set-field-type-profile-mappings-search"
                   type="text"
                   placeholder="Search mappings by field name"

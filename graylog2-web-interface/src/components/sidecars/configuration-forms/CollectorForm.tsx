@@ -19,8 +19,8 @@ import cloneDeep from 'lodash/cloneDeep';
 import debounce from 'lodash/debounce';
 import upperCase from 'lodash/upperCase';
 
-import { FormSubmit, Select, SourceCodeEditor } from 'components/common';
-import { Col, ControlLabel, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import { FormSubmit, Select, SourceCodeEditor, FormField } from 'components/common';
+import { Col, ControlLabel, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import Routes from 'routing/Routes';
 import { fetchAllConfigurations } from 'hooks/useCollectorConfigurations';
 import { fetchCollectorsAll, createCollector, updateCollector, validateCollector } from 'hooks/useCollectors';
@@ -225,7 +225,7 @@ class CollectorForm extends React.Component<
       <div>
         <form onSubmit={this._onSubmit}>
           <fieldset>
-            <Input
+            <FormField
               type="text"
               id="name"
               label="Name"
@@ -283,7 +283,7 @@ class CollectorForm extends React.Component<
               </HelpBlock>
             </FormGroup>
 
-            <Input
+            <FormField
               type="text"
               id="executablePath"
               label="Executable Path"
@@ -300,7 +300,7 @@ class CollectorForm extends React.Component<
               required
             />
 
-            <Input
+            <FormField
               type="text"
               id="executeParameters"
               label={
@@ -318,7 +318,7 @@ class CollectorForm extends React.Component<
               value={executeParameters || ''}
             />
 
-            <Input
+            <FormField
               type="text"
               id="validationParameters"
               label={

@@ -19,7 +19,7 @@ import { useState } from 'react';
 
 import * as FormsUtils from 'util/FormsUtils';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 import type View from 'views/logic/views/View';
 import useSaveViewFormControls from 'views/hooks/useSaveViewFormControls';
 import EntityCreateShareFormGroup from 'components/permissions/EntityCreateShareFormGroup';
@@ -87,7 +87,7 @@ const DashboardPropertiesModal = ({
       submitButtonText={submitButtonText}
       bsSize="large">
       <>
-        <Input
+        <FormField
           id="title"
           type="text"
           name="title"
@@ -97,7 +97,7 @@ const DashboardPropertiesModal = ({
           onChange={_onChange}
           value={updatedDashboard.title}
         />
-        <Input
+        <FormField
           id="summary"
           type="text"
           name="summary"
@@ -106,7 +106,7 @@ const DashboardPropertiesModal = ({
           onChange={_onChange}
           value={updatedDashboard.summary}
         />
-        <Input
+        <FormField
           id="description"
           type="textarea"
           name="description"

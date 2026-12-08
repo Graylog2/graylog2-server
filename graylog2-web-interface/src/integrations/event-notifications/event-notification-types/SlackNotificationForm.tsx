@@ -19,18 +19,8 @@ import cloneDeep from 'lodash/cloneDeep';
 
 import { getValueFromInput } from 'util/FormsUtils';
 import type { SlackConfigType, SlackValidationType } from 'integrations/event-notifications/types';
-import {
-  Col,
-  Input,
-  Button,
-  ControlLabel,
-  FormControl,
-  FormGroup,
-  HelpBlock,
-  InputGroup,
-  Row,
-} from 'components/bootstrap';
-import { ColorPickerPopover, TimezoneSelect } from 'components/common';
+import { Col, Button, ControlLabel, FormControl, FormGroup, HelpBlock, InputGroup, Row } from 'components/bootstrap';
+import { ColorPickerPopover, TimezoneSelect, FormField } from 'components/common';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import DocumentationLink from 'components/support/DocumentationLink';
 import usePluggableLicenseCheck from 'hooks/usePluggableLicenseCheck';
@@ -49,7 +39,7 @@ function EventProcedureCheckbox({ checked, onChange, validation }: EventProcedur
   if (!validSecurityLicense) return null;
 
   return (
-    <Input
+    <FormField
       id="include_event_procedure"
       name="include_event_procedure"
       label="Include Event Procedure"
@@ -183,7 +173,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         </div>
         <HelpBlock>Choose a color to use for this configuration.</HelpBlock>
       </FormGroup>
-      <Input
+      <FormField
         id="notification-webhookUrl"
         name="webhook_url"
         label="Webhook URL"
@@ -194,7 +184,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         onChange={handleChange}
         required
       />
-      <Input
+      <FormField
         id="notification-channel"
         name="channel"
         label="Channel"
@@ -205,7 +195,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         onChange={handleChange}
         required
       />
-      <Input
+      <FormField
         id="notification-customMessage"
         name="custom_message"
         label="Custom Message (optional)"
@@ -220,7 +210,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         onChange={handleChange}
         validation={validation}
       />
-      <Input
+      <FormField
         id="notification-time-zone"
         help="Time zone used for timestamps in the notification body."
         label="Time zone for date/time values">
@@ -231,7 +221,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
           onChange={handleTimeZoneChange}
           clearable={false}
         />
-      </Input>
+      </FormField>
       <FormGroup>
         <ControlLabel>Message Backlog Limit (optional)</ControlLabel>
         <InputGroup>
@@ -259,7 +249,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         </HelpBlock>
       </FormGroup>
 
-      <Input
+      <FormField
         id="notification-userName"
         name="user_name"
         label="User Name (optional)"
@@ -271,7 +261,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
       />
       <Row>
         <Col md={4}>
-          <Input
+          <FormField
             id="include_title"
             name="include_title"
             label="Include Title"
@@ -286,7 +276,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
           />
         </Col>
         <Col md={4}>
-          <Input
+          <FormField
             id="notification-notifyChannel"
             name="notify_channel"
             label="Notify Channel"
@@ -300,7 +290,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
           />
         </Col>
         <Col md={4}>
-          <Input
+          <FormField
             id="notification-notifyHere"
             name="notify_here"
             label="Notify Here"
@@ -314,7 +304,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
           />
         </Col>
       </Row>
-      <Input
+      <FormField
         id="notification-linkNames"
         name="link_names"
         label="Link Names"
@@ -324,7 +314,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         checked={!!config.link_names}
         onChange={handleChange}
       />
-      <Input
+      <FormField
         id="notification-iconUrl"
         name="icon_url"
         label="Icon URL (optional)"
@@ -334,7 +324,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         value={config.icon_url || ''}
         onChange={handleChange}
       />
-      <Input
+      <FormField
         id="notification-iconEmoji"
         name="icon_emoji"
         label="Icon Emoji (optional)"

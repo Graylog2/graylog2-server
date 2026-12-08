@@ -20,8 +20,8 @@ import styled from 'styled-components';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import useSendTelemetryOnMount from 'logic/telemetry/useSendTelemetryOnMount';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import { ModalSubmit, Select } from 'components/common';
-import { Button, Input, Modal } from 'components/bootstrap';
+import { ModalSubmit, Select, FormField } from 'components/common';
+import { Button, Modal } from 'components/bootstrap';
 import useSetIndexSetProfileMutation from 'components/indices/IndexSetFieldTypes/hooks/useSetIndexSetProfileMutation';
 import useProfileOptions from 'components/indices/IndexSetFieldTypeProfiles/hooks/useProfileOptions';
 import useRemoveProfileFromIndexMutation from 'components/indices/IndexSetFieldTypes/hooks/useRemoveProfileFromIndexMutation';
@@ -149,7 +149,7 @@ const SetProfileModal = ({
             {problems.length > 0 && <ProfileChangeErrorAlert results={problems} titles={lastResult.titles} />}
             {isSetAction && (
               <>
-                <Input id="index_set_profile" label="Select profile">
+                <FormField id="index_set_profile" label="Select profile">
                   <StyledSelect
                     inputId="index_set_profile"
                     options={options}
@@ -159,7 +159,7 @@ const SetProfileModal = ({
                     disabled={profileOptionsIsLoading}
                     required
                   />
-                </Input>
+                </FormField>
                 {profile && <ProfileDetails profileId={profile} />}
               </>
             )}
@@ -169,7 +169,7 @@ const SetProfileModal = ({
               To see and use new profile setting (changing or removal) for index set, you have to rotate indices. You
               can automatically rotate affected indices after submitting this form or do that manually later.
             </p>
-            <Input
+            <FormField
               type="checkbox"
               id="rotate"
               name="rotate"

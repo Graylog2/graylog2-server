@@ -17,7 +17,7 @@
 import React, { useContext } from 'react';
 
 import ThrottlingCheckbox from 'integrations/components/ThrottlingCheckbox';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 import { AdvancedOptionsContext } from 'integrations/aws/context/AdvancedOptions';
 import AdditionalFields from 'integrations/aws/common/AdditionalFields';
@@ -50,7 +50,7 @@ const FormAdvancedOptions = ({ onChange }: FormAdvancedOptionsProps) => {
         onChange={onChange}
       />
 
-      <Input
+      <FormField
         id="awsCloudWatchAddFlowLogPrefix"
         type="checkbox"
         value="enable-logprefix"
@@ -60,7 +60,7 @@ const FormAdvancedOptions = ({ onChange }: FormAdvancedOptionsProps) => {
         help='Add field with the Flow Log prefix e. g. "src_addr" -> "flow_log_src_addr".'
       />
 
-      <Input
+      <FormField
         id="awsCloudWatchStoreFullMessage"
         type="checkbox"
         value="enable-store-full-message"
@@ -70,7 +70,7 @@ const FormAdvancedOptions = ({ onChange }: FormAdvancedOptionsProps) => {
         help="Store the original Kinesis/CloudWatch log event payload in the full_message field."
       />
 
-      <Input
+      <FormField
         id="overrideSource"
         type="text"
         value={overrideSource?.value}
@@ -79,7 +79,7 @@ const FormAdvancedOptions = ({ onChange }: FormAdvancedOptionsProps) => {
         help="The message source is set to aws-kinesis-raw-logs by default. If desired, you may override it with a custom value."
       />
 
-      <Input
+      <FormField
         id="awsCloudWatchBatchSize"
         type="number"
         value={awsCloudWatchBatchSize.value || awsCloudWatchBatchSize.defaultValue}

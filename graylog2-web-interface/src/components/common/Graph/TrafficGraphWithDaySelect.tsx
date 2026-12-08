@@ -20,7 +20,7 @@ import sum from 'lodash/sum';
 import styled, { css } from 'styled-components';
 import { useMemo } from 'react';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import { Spinner } from 'components/common';
 import { formatTrafficData } from 'util/TrafficUtils';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -103,7 +103,7 @@ const TrafficGraphWithDaySelect = ({
   return (
     <>
       <Wrapper className="form-inline graph-days pull-right">
-        <Input
+        <FormField
           id="graph-days"
           type="select"
           bsSize="small"
@@ -116,7 +116,7 @@ const TrafficGraphWithDaySelect = ({
               {size}
             </option>
           ))}
-        </Input>
+        </FormField>
       </Wrapper>
 
       <StyledH3 ref={graphContainerRef}>

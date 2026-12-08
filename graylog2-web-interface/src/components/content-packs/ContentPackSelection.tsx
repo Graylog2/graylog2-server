@@ -18,8 +18,8 @@ import * as React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 import styled, { css } from 'styled-components';
 
-import { Icon, SearchForm, Tooltip } from 'components/common';
-import { Button, ButtonToolbar, Col, HelpBlock, Row, Input } from 'components/bootstrap';
+import { Icon, SearchForm, Tooltip, FormField } from 'components/common';
+import { Button, ButtonToolbar, Col, HelpBlock, Row } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
 import { hasAcceptedProtocol } from 'util/URLUtils';
 import InputDescription from 'components/common/InputDescription';
@@ -288,7 +288,7 @@ class ContentPackSelection extends React.Component<
                 e.preventDefault();
               }}>
               <fieldset>
-                <Input
+                <FormField
                   name="name"
                   id="name"
                   type="text"
@@ -301,7 +301,7 @@ class ContentPackSelection extends React.Component<
                   error={this._error('name')}
                   required
                 />
-                <Input
+                <FormField
                   name="summary"
                   id="summary"
                   type="text"
@@ -314,7 +314,7 @@ class ContentPackSelection extends React.Component<
                   error={this._error('summary')}
                   required
                 />
-                <Input
+                <FormField
                   name="description"
                   id="description"
                   type="textarea"
@@ -325,7 +325,7 @@ class ContentPackSelection extends React.Component<
                   label="Description"
                   help="Give a long description of the content pack in markdown."
                 />
-                <Input
+                <FormField
                   name="vendor"
                   id="vendor"
                   type="text"
@@ -338,7 +338,7 @@ class ContentPackSelection extends React.Component<
                   error={this._error('vendor')}
                   required
                 />
-                <Input
+                <FormField
                   name="url"
                   id="url"
                   type="text"

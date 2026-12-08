@@ -21,8 +21,8 @@ import type { FormikProps } from 'formik';
 import { Formik, Form, Field } from 'formik';
 
 import { validateField, formHasErrors } from 'util/FormsUtils';
-import { FormikFormGroup, FormikInput, InputOptionalInfo as Opt } from 'components/common';
-import { Input, Button, ButtonToolbar } from 'components/bootstrap';
+import { FormikFormGroup, FormikInput, InputOptionalInfo as Opt, FormField } from 'components/common';
+import { Button, ButtonToolbar } from 'components/bootstrap';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -153,7 +153,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
             placeholder="Description"
           />
 
-          <Input id="uri-host" label="Server Address" labelClassName="col-sm-3" wrapperClassName="col-sm-9">
+          <FormField id="uri-host" label="Server Address" labelClassName="col-sm-3" wrapperClassName="col-sm-9">
             <>
               <ServerUrl className="input-group">
                 <FormikInput
@@ -180,7 +180,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
                 <Field name="transportSecurity">
                   {({ field: { name, onChange, onBlur, value } }) => (
                     <>
-                      <Input
+                      <FormField
                         defaultChecked={value === 'none'}
                         formGroupClassName=""
                         id={name}
@@ -190,7 +190,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
                         type="radio"
                         value="none"
                       />
-                      <Input
+                      <FormField
                         defaultChecked={value === 'tls'}
                         formGroupClassName=""
                         id={name}
@@ -200,7 +200,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
                         type="radio"
                         value="tls"
                       />
-                      <Input
+                      <FormField
                         defaultChecked={value === 'start_tls'}
                         formGroupClassName=""
                         id={name}
@@ -223,7 +223,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
                 />
               </ProtocolOptions>
             </>
-          </Input>
+          </FormField>
           <FormikFormGroup
             help={help.systemUserDn}
             error={backendValidationErrors?.systemUserDn}
@@ -235,7 +235,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
           />
 
           {backendHasPassword && values.systemUserPassword === undefined ? (
-            <Input
+            <FormField
               id="systemPassword"
               label={
                 <>
@@ -247,7 +247,7 @@ const ServerConfigStep = ({ formRef, help = {}, onSubmit, onSubmitAll, submitAll
               <Button type="button" onClick={() => setFieldValue('systemUserPassword', '')}>
                 Reset Password
               </Button>
-            </Input>
+            </FormField>
           ) : (
             <FormikFormGroup
               autoComplete="authentication-service-password"

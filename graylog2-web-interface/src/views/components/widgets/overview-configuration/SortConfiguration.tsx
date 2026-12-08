@@ -19,8 +19,7 @@ import styled from 'styled-components';
 import { useMemo } from 'react';
 import { Field, useFormikContext } from 'formik';
 
-import { Select } from 'components/common';
-import { Input } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
 import { defaultCompare } from 'logic/DefaultCompare';
 
 const Container = styled.div`
@@ -66,7 +65,11 @@ const SortConfiguration = ({
     <Container>
       <Field name={`${attributeName}.field`}>
         {({ field: { value, onChange, name } }) => (
-          <Input id="sort-configuration-column" label="Column" labelClassName="col-sm-3" wrapperClassName="col-sm-9">
+          <FormField
+            id="sort-configuration-column"
+            label="Column"
+            labelClassName="col-sm-3"
+            wrapperClassName="col-sm-9">
             <Select
               id="sort-configuration-column-select"
               placeholder="Select a column"
@@ -76,13 +79,13 @@ const SortConfiguration = ({
               onChange={(newColumn) => onChange({ target: { value: newColumn, name } })}
               value={isUnknownColumn ? 'Unknown' : value}
             />
-          </Input>
+          </FormField>
         )}
       </Field>
 
       <Field name={`${attributeName}.direction`}>
         {({ field: { value, onChange, name } }) => (
-          <Input
+          <FormField
             id="sort-configuration-direction"
             label="Direction"
             labelClassName="col-sm-3"
@@ -96,7 +99,7 @@ const SortConfiguration = ({
               onChange={(newDirection) => onChange({ target: { value: newDirection, name } })}
               value={value}
             />
-          </Input>
+          </FormField>
         )}
       </Field>
     </Container>

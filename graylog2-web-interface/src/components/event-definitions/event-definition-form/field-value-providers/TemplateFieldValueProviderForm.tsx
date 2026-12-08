@@ -18,8 +18,8 @@ import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 import type { FieldValueProvider } from 'graylog-web-plugin/plugin';
 
-import { ExternalLink } from 'components/common';
-import { Checkbox, Col, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import { ExternalLink, FormField } from 'components/common';
+import { Checkbox, Col, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import * as FormsUtils from 'util/FormsUtils';
 
 import TemplateFieldValueProviderPreview from './TemplateFieldValueProviderPreview';
@@ -73,7 +73,7 @@ class TemplateFieldValueProviderForm extends React.Component<
     return (
       <Row className="row-sm">
         <Col md={7} lg={6}>
-          <Input
+          <FormField
             id="template-provider-template"
             name="template"
             type="text"

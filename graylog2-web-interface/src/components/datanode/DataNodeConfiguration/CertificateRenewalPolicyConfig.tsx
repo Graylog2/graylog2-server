@@ -25,10 +25,10 @@ import moment from 'moment';
 
 import ModalSubmit from 'components/common/ModalSubmit';
 import UserNotification from 'util/UserNotification';
-import { Input, Button, Col, Modal, Row } from 'components/bootstrap';
+import { Button, Col, Modal, Row } from 'components/bootstrap';
 import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { IfPermitted, TimeUnitInput, Spinner } from 'components/common';
+import { IfPermitted, TimeUnitInput, Spinner, FormField } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import Select from 'components/common/Select';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -246,7 +246,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
                     <Col md={12}>
                       <Field name="mode">
                         {({ field: { name, value, onChange } }) => (
-                          <Input id={name} label="Certificate Renewal Mode" help={renewalModeExplanation}>
+                          <FormField id={name} label="Certificate Renewal Mode" help={renewalModeExplanation}>
                             <Select
                               options={certicateRenewalModes}
                               clearable={false}
@@ -256,7 +256,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
                               size="small"
                               onChange={(newValue) => onChange({ target: { name, value: newValue } })}
                             />
-                          </Input>
+                          </FormField>
                         )}
                       </Field>
                       <TimeUnitInput

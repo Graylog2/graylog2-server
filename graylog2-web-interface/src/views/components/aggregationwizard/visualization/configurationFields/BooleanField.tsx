@@ -18,7 +18,8 @@ import * as React from 'react';
 import { Field } from 'formik';
 import styled from 'styled-components';
 
-import { Input, HelpBlock } from 'components/bootstrap';
+import { HelpBlock } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import type { FieldComponentProps } from '../VisualizationConfigurationOptions';
 
@@ -30,9 +31,9 @@ const StyledField = styled(Field)`
 
 const BooleanField = ({ field, name, error, title }: FieldComponentProps) => (
   <>
-    <Input id={`${name}-input`} label={title} error={error} labelClassName="col-sm-11" wrapperClassName="col-sm-1">
+    <FormField id={`${name}-input`} label={title} error={error} labelClassName="col-sm-11" wrapperClassName="col-sm-1">
       <StyledField id={`${name}-input`} type="checkbox" className="pull-right" aria-label={field.title} name={name} />
-    </Input>
+    </FormField>
     <HelpBlock>{field.description}</HelpBlock>
   </>
 );

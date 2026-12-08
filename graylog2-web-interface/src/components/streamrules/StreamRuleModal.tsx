@@ -28,9 +28,10 @@ import {
   InputOptionalInfo,
   Spinner,
   BrandIcon,
+  FormField,
 } from 'components/common';
 import HumanReadableStreamRule from 'components/streamrules//HumanReadableStreamRule';
-import { Col, Well, Input, Modal, Row } from 'components/bootstrap';
+import { Col, Well, Modal, Row } from 'components/bootstrap';
 import { DocumentationLink } from 'components/support';
 import DocsHelper from 'util/DocsHelper';
 import useStreamRulesInputs from 'hooks/useStreamRulesInputs';
@@ -142,7 +143,7 @@ const StreamRuleModal = ({
 
                     <Field name="type">
                       {({ field: { name, value, onChange, onBlur }, meta: { error, touched } }) => (
-                        <Input label="Type" id="type" error={error && touched ? error : undefined}>
+                        <FormField label="Type" id="type" error={error && touched ? error : undefined}>
                           <Select
                             onBlur={onBlur}
                             onChange={(newValue: number) => {
@@ -163,7 +164,7 @@ const StreamRuleModal = ({
                             placeholder="Select a type"
                             value={value}
                           />
-                        </Input>
+                        </FormField>
                       )}
                     </Field>
 
@@ -171,7 +172,7 @@ const StreamRuleModal = ({
                       (values.type === STREAM_RULE_TYPES.MATCH_INPUT ? (
                         <Field name="value">
                           {({ field: { name, value, onChange, onBlur }, meta: { error, touched } }) => (
-                            <Input id="value" label="Input" error={error && touched ? error : undefined}>
+                            <FormField id="value" label="Input" error={error && touched ? error : undefined}>
                               <Select
                                 onBlur={onBlur}
                                 onChange={(newValue: string) => {
@@ -183,7 +184,7 @@ const StreamRuleModal = ({
                                 aria-label="Select an input"
                                 value={value}
                               />
-                            </Input>
+                            </FormField>
                           )}
                         </Field>
                       ) : (

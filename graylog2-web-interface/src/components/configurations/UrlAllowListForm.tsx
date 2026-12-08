@@ -20,7 +20,7 @@ import debounce from 'lodash/debounce';
 import map from 'lodash/map';
 import styled from 'styled-components';
 
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 // Explicit import to fix eslint import/no-cycle
 import Select from 'components/common/Select';
 import Icon from 'components/common/Icon';
@@ -163,7 +163,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
       <tr key={url.id}>
         <td style={{ verticalAlign: 'middle', textAlign: 'center' }}>{idx + 1}</td>
         <td>
-          <Input
+          <FormField
             type="text"
             id={`title-input${idx}`}
             ref={(elem) => {
@@ -190,7 +190,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
           />
         </td>
         <td>
-          <Input
+          <FormField
             type="text"
             id={`value-input${idx}`}
             ref={(elem) => {
@@ -217,7 +217,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
           />
         </td>
         <td>
-          <Input id={`url-input-type-${idx}`} required autoFocus>
+          <FormField id={`url-input-type-${idx}`} required autoFocus>
             <Select
               clearable={false}
               options={options}
@@ -225,7 +225,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
               onChange={(option: string) => _onUpdateType(idx, option)}
               value={url.type}
             />
-          </Input>
+          </FormField>
         </td>
         <td>
           <Button onClick={(event) => _onRemove(event, idx)}>
@@ -265,7 +265,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
 
   return (
     <>
-      <Input
+      <FormField
         type="checkbox"
         id="allowlist-disabled"
         label="Disable Allowlist"

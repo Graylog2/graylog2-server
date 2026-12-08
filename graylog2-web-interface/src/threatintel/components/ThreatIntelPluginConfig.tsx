@@ -17,8 +17,8 @@
 import * as React from 'react';
 import { useState } from 'react';
 
-import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
-import { IfPermitted } from 'components/common';
+import { Button, BootstrapModalForm } from 'components/bootstrap';
+import { IfPermitted, FormField } from 'components/common';
 import ObjectUtils from 'util/ObjectUtils';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import type { SystemConfigurationComponentProps } from 'views/types';
@@ -103,7 +103,7 @@ const ThreatIntelPluginConfig = ({ config: initialConfig = defaultConfig, update
         onCancel={_resetConfig}
         submitButtonText="Update configuration">
         <fieldset>
-          <Input
+          <FormField
             type="checkbox"
             id="tor-checkbox"
             label="Allow Tor exit node lookups?"
@@ -113,7 +113,7 @@ const ThreatIntelPluginConfig = ({ config: initialConfig = defaultConfig, update
             onChange={_onCheckboxClick}
           />
 
-          <Input
+          <FormField
             type="checkbox"
             id="spamhaus-checkbox"
             label="Allow Spamhaus DROP/EDROP lookups?"

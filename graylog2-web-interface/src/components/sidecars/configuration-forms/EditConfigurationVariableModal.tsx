@@ -18,7 +18,8 @@ import debounce from 'lodash/debounce';
 import cloneDeep from 'lodash/cloneDeep';
 import React from 'react';
 
-import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
+import { Button, BootstrapModalForm } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { validateConfigurationVariable } from 'api/configuration-variables';
 
 import ConfigurationHelperStyle from './ConfigurationHelper.css';
@@ -186,7 +187,7 @@ class EditConfigurationVariableModal extends React.Component<
           submitButtonDisabled={this._hasErrors()}
           submitButtonText="Save">
           <fieldset>
-            <Input
+            <FormField
               type="text"
               id={this._getId('variable-name')}
               label="Name"
@@ -199,7 +200,7 @@ class EditConfigurationVariableModal extends React.Component<
               spellCheck={false}
               required
             />
-            <Input
+            <FormField
               type="text"
               id={this._getId('variable-description')}
               label={
@@ -213,7 +214,7 @@ class EditConfigurationVariableModal extends React.Component<
               help="Type a description for this variable"
               spellCheck={false}
             />
-            <Input
+            <FormField
               type="textarea"
               id={this._getId('variable-content')}
               label="Content"

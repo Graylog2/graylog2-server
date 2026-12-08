@@ -23,7 +23,8 @@ import OverlayTrigger from 'components/common/OverlayTrigger';
 import PaginatedList from 'components/common/PaginatedList';
 import Spinner from 'components/common/Spinner';
 import Routes from 'routing/Routes';
-import { Button, ButtonGroup, Input, ListGroup, ListGroupItem } from 'components/bootstrap';
+import { Button, ButtonGroup, ListGroup, ListGroupItem } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import SurroundingSearchButton from 'components/search/SurroundingSearchButton';
 import usePluginEntities from 'hooks/usePluginEntities';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -65,7 +66,7 @@ const TestAgainstStreamButton = ({ index, id }: { index: string; id: string }) =
 
   const popoverContent = (
     <>
-      <Input
+      <FormField
         type="text"
         formGroupClassName=""
         placeholder="Filter streams"

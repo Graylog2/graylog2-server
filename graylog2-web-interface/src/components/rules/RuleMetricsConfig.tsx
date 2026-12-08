@@ -17,8 +17,8 @@
 import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { Spinner } from 'components/common';
-import { Alert, BootstrapModalForm, Input } from 'components/bootstrap';
+import { Spinner, FormField } from 'components/common';
+import { Alert, BootstrapModalForm } from 'components/bootstrap';
 import * as FormsUtils from 'util/FormsUtils';
 
 type RuleMetricsConfigProps = {
@@ -95,7 +95,7 @@ export default class RuleMetricsConfig extends React.Component<
           message processing and increase memory usage.
         </Alert>
         <fieldset>
-          <Input
+          <FormField
             type="radio"
             id="metrics-enabled"
             name="metrics_enabled"
@@ -105,7 +105,7 @@ export default class RuleMetricsConfig extends React.Component<
             checked={nextConfig.metrics_enabled}
           />
 
-          <Input
+          <FormField
             type="radio"
             id="metrics-disabled"
             name="metrics_enabled"

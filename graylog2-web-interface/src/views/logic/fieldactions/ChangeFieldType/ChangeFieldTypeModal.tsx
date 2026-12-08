@@ -19,8 +19,8 @@ import styled from 'styled-components';
 import mapValues from 'lodash/mapValues';
 import { Formik, Form, Field } from 'formik';
 
-import { Modal, Alert, Input } from 'components/bootstrap';
-import { Select, Spinner, FormikInput, Link } from 'components/common';
+import { Modal, Alert } from 'components/bootstrap';
+import { Select, Spinner, FormikInput, Link, FormField } from 'components/common';
 import StreamLink from 'components/streams/StreamLink';
 import IndexSetsTable from 'views/logic/fieldactions/ChangeFieldType/IndexSetsTable';
 import usePutFieldTypeMutation from 'views/logic/fieldactions/ChangeFieldType/hooks/useFieldTypeMutation';
@@ -209,7 +209,7 @@ const ChangeFieldTypeModal = ({
             <StyledLabel>{`Select Field Type For ${fieldName || 'Field'}`}</StyledLabel>
             <Field name="field_type">
               {({ field: { name, value, onChange } }) => (
-                <Input id={name}>
+                <FormField id={name}>
                   <StyledSelect
                     inputId={name}
                     options={fieldTypeOptions}
@@ -221,7 +221,7 @@ const ChangeFieldTypeModal = ({
                     aria-label="Select Field Type For Field"
                     required
                   />
-                </Input>
+                </FormField>
               )}
             </Field>
             {showSelectionTable && (

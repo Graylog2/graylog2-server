@@ -17,8 +17,8 @@
 import React, { useState } from 'react';
 import { Field, Form, Formik } from 'formik';
 
-import { IfPermitted, Select, TimeUnitInput, ModalSubmit, InputOptionalInfo } from 'components/common';
-import { Button, Col, Input, Modal, Row } from 'components/bootstrap';
+import { IfPermitted, Select, TimeUnitInput, ModalSubmit, InputOptionalInfo, FormField } from 'components/common';
+import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import { DocumentationLink } from 'components/support';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -166,7 +166,7 @@ const GeoIpResolverConfig = ({ config = defaultConfig, updateConfig }: Props) =>
                 </Row>
                 <Field id="db_vendor_type_select" name="db_vendor_type_field">
                   {() => (
-                    <Input id="db_vendor_type_input" label="Select the GeoIP database vendor">
+                    <FormField id="db_vendor_type_input" label="Select the GeoIP database vendor">
                       <Select
                         id="db_vendor_type"
                         name="db_vendor_type"
@@ -180,7 +180,7 @@ const GeoIpResolverConfig = ({ config = defaultConfig, updateConfig }: Props) =>
                           setFieldValue('db_vendor_type', option);
                         }}
                       />
-                    </Input>
+                    </FormField>
                   )}
                 </Field>
                 <FormikInput
@@ -215,7 +215,7 @@ const GeoIpResolverConfig = ({ config = defaultConfig, updateConfig }: Props) =>
 
                 <Field id="pull_from_cloud_select" name="pull_from_cloud_field">
                   {() => (
-                    <Input
+                    <FormField
                       id="pull_from_cloud_input"
                       label={
                         <>
@@ -239,7 +239,7 @@ const GeoIpResolverConfig = ({ config = defaultConfig, updateConfig }: Props) =>
                           setFieldValue('azure_container', undefined);
                         }}
                       />
-                    </Input>
+                    </FormField>
                   )}
                 </Field>
 

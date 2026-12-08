@@ -20,8 +20,7 @@ import styled from 'styled-components';
 import trim from 'lodash/trim';
 import { Field, useFormikContext } from 'formik';
 
-import { Input } from 'components/bootstrap';
-import { ColorPickerPopover, Select } from 'components/common';
+import { ColorPickerPopover, Select, FormField } from 'components/common';
 import { DEFAULT_CUSTOM_HIGHLIGHT_RANGE } from 'views/Constants';
 import ColorPreview, { GradientColorPreview } from 'views/components/sidebar/highlighting/ColorPreview';
 import { StaticColor } from 'views/logic/views/formatting/highlighting/HighlightingColor';
@@ -54,7 +53,7 @@ export type ColorType = StaticColorObject['type'] | GradientColorObject['type'];
 const StaticColorPicker = () => (
   <Field name="color.color">
     {({ field: { name, value, onChange }, meta }) => (
-      <Input id={name} error={meta?.error} label="Color">
+      <FormField id={name} error={meta?.error} label="Color">
         <ColorPickerPopover
           id="formatting-rule-color"
           placement="right"
@@ -66,7 +65,7 @@ const StaticColorPicker = () => (
             onChange({ target: { name, value: newColor } });
           }}
         />
-      </Input>
+      </FormField>
     )}
   </Field>
 );
@@ -124,19 +123,19 @@ const GradientColorPicker = () => (
       <>
         <Field name="color.gradient">
           {({ field: { name, value, onChange }, meta }) => (
-            <Input id={`${name}-name`} error={meta?.error} label="Gradient Name">
+            <FormField id={`${name}-name`} error={meta?.error} label="Gradient Name">
               <Select
                 options={GRADIENTS}
                 placeholder="Select gradient colors"
                 value={value}
                 onChange={(newGradient) => onChange({ target: { name, value: newGradient } })}
               />
-            </Input>
+            </FormField>
           )}
         </Field>
         <Field name="color.lower">
           {({ field: { name, value, onChange }, meta }) => (
-            <Input
+            <FormField
               id={name}
               placeholder="Specify lowest value"
               label="Lowest Value"
@@ -151,7 +150,7 @@ const GradientColorPicker = () => (
         </Field>
         <Field name="color.upper">
           {({ field: { name, value, onChange }, meta }) => (
-            <Input
+            <FormField
               id={name}
               aria-label="Specify highest value"
               label="Highest Value"
@@ -238,9 +237,9 @@ const HighlightingColorForm = ({ field }: Props) => {
     <Field name="color.type" validate={(value) => validateColoringType(value, isNumeric)}>
       {({ field: { name, value }, meta }) => (
         <>
-          <Input id={`${name}-coloring`} label="Coloring" error={meta?.error}>
+          <FormField id={`${name}-coloring`} label="Coloring" error={meta?.error}>
             <Container>
-              <Input
+              <FormField
                 checked={value === 'static'}
                 formGroupClassName=""
                 id={name}
@@ -249,7 +248,7 @@ const HighlightingColorForm = ({ field }: Props) => {
                 type="radio"
                 value="static"
               />
-              <Input
+              <FormField
                 checked={value === 'gradient'}
                 formGroupClassName=""
                 id={name}
@@ -260,7 +259,7 @@ const HighlightingColorForm = ({ field }: Props) => {
                 value="gradient"
               />
             </Container>
-          </Input>
+          </FormField>
           {value && <ColorForm type={value} />}
         </>
       )}

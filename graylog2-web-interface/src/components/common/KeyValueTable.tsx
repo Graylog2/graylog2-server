@@ -17,7 +17,8 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import { Button, Input, Table } from 'components/bootstrap';
+import { Button, Table } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import ObjectUtils from 'util/ObjectUtils';
 
 const StyledDiv = styled.div`
@@ -169,7 +170,7 @@ class KeyValueTable extends React.Component<
       <tr>
         <td>
           <StyledDiv>
-            <Input
+            <FormField
               type="text"
               name="newKey"
               id="newKey"
@@ -182,7 +183,7 @@ class KeyValueTable extends React.Component<
         </td>
         <td>
           <StyledDiv>
-            <Input
+            <FormField
               type="text"
               name="newValue"
               id="newValue"

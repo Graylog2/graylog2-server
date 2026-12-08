@@ -20,8 +20,8 @@ import { useQuery } from '@tanstack/react-query';
 import * as API from '@graylog/server-api';
 
 import * as JSON from 'util/json';
-import { ClipboardButton, Spinner } from 'components/common';
-import { Row, Col, Input } from 'components/bootstrap';
+import { ClipboardButton, Spinner, FormField } from 'components/common';
+import { Row, Col } from 'components/bootstrap';
 import Version from 'util/Version';
 
 const useExtractors = (inputId: string) =>
@@ -71,7 +71,7 @@ const ExportExtractors = ({ id }: Props) => {
         </Row>
         <Row>
           <Col md={12}>
-            <Input type="textarea" id="extractor-export-textarea" rows={30} value={formattedJSON} />
+            <FormField type="textarea" id="extractor-export-textarea" rows={30} value={formattedJSON} />
           </Col>
         </Row>
       </Col>

@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { BootstrapModalForm, Input } from 'components/bootstrap';
+import { BootstrapModalForm } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 type CloneMenuModalProps = {
   error?: string;
@@ -48,7 +49,7 @@ const CloneMenuModal = ({
     submitButtonDisabled={Boolean(error)}
     submitButtonText="Done">
     <fieldset>
-      <Input
+      <FormField
         type="text"
         id={id}
         label="Name"

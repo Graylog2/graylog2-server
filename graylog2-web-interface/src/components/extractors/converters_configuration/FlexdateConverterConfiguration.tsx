@@ -17,8 +17,8 @@
 import React from 'react';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { TimezoneSelect } from 'components/common';
-import { Row, Col, Input } from 'components/bootstrap';
+import { TimezoneSelect, FormField } from 'components/common';
+import { Row, Col } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 
@@ -71,7 +71,7 @@ class FlexdateConverterConfiguration extends React.Component<
 
     return (
       <div className="xtrc-converter">
-        <Input
+        <FormField
           type="checkbox"
           id={`enable-${this.props.type}-converter`}
           label="Flexibly parse date"
@@ -82,7 +82,7 @@ class FlexdateConverterConfiguration extends React.Component<
         <Row className="row-sm">
           <Col md={9} mdOffset={2}>
             <div className="xtrc-converter-subfields">
-              <Input
+              <FormField
                 label="Time Zone"
                 id={`${this.props.type}_converter_timezone`}
                 labelClassName="col-sm-3"
@@ -94,7 +94,7 @@ class FlexdateConverterConfiguration extends React.Component<
                   value={this.props.configuration.time_zone}
                   onChange={this._onChange('time_zone')}
                 />
-              </Input>
+              </FormField>
             </div>
           </Col>
         </Row>

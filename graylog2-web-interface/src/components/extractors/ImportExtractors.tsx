@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Row, Col, Button, Input } from 'components/bootstrap';
+import { Row, Col, Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import UserNotification from 'util/UserNotification';
 import { importExtractors } from 'hooks/useExtractors';
 
@@ -30,7 +31,7 @@ class ImportExtractors extends React.Component<
     [key: string]: any;
   }
 > {
-  private extractorsInput: Input;
+  private extractorsInput: FormField;
 
   _onSubmit = (event) => {
     event.preventDefault();
@@ -60,7 +61,7 @@ class ImportExtractors extends React.Component<
           <Row>
             <Col md={12}>
               <form onSubmit={this._onSubmit}>
-                <Input
+                <FormField
                   type="textarea"
                   ref={(extractorsInput) => {
                     this.extractorsInput = extractorsInput;

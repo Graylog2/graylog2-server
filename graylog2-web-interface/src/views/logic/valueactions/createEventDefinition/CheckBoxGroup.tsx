@@ -18,8 +18,7 @@ import React, { useCallback, useMemo } from 'react';
 import mapValues from 'lodash/mapValues';
 
 import type { Checked } from 'views/logic/valueactions/createEventDefinition/types';
-import { ExpandableCheckboxListItem } from 'components/common';
-import { Input } from 'components/bootstrap';
+import { ExpandableCheckboxListItem, FormField } from 'components/common';
 
 const CHECKBOX_STATES = {
   Checked: 'Checked',
@@ -78,7 +77,7 @@ const CheckBoxGroup = ({ groupLabel, checked, onChange, labels }: Props) => {
       indeterminate={value === CHECKBOX_STATES.Indeterminate}
       onChange={groupOnChange}>
       {Object.entries(checked).map(([key, isChecked]) => (
-        <Input
+        <FormField
           type="checkbox"
           label={labels[key]}
           formGroupClassName="no-bm"

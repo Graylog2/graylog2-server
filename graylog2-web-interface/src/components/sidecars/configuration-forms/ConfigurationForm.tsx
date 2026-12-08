@@ -20,8 +20,15 @@ import cloneDeep from 'lodash/cloneDeep';
 import debounce from 'lodash/debounce';
 import upperFirst from 'lodash/upperFirst';
 
-import { ColorPickerPopover, FormSubmit, InputDescription, Select, SourceCodeEditor } from 'components/common';
-import { Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import {
+  ColorPickerPopover,
+  FormSubmit,
+  InputDescription,
+  Select,
+  SourceCodeEditor,
+  FormField,
+} from 'components/common';
+import { Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import Routes from 'routing/Routes';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import { createConfiguration, updateConfiguration, validateConfiguration } from 'hooks/useCollectorConfigurations';
@@ -282,7 +289,7 @@ const ConfigurationForm = ({
         <div>
           <form onSubmit={_onSubmit}>
             <fieldset>
-              <Input
+              <FormField
                 type="text"
                 id="name"
                 label="Name"

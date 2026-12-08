@@ -19,8 +19,8 @@ import { useCallback, useState } from 'react';
 import isEmpty from 'lodash/isEmpty';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { Col, ControlLabel, FormGroup, Input, Row } from 'components/bootstrap';
-import { Radio } from 'components/common';
+import { Col, ControlLabel, FormGroup, Row } from 'components/bootstrap';
+import { Radio, FormField } from 'components/common';
 import * as FormsUtils from 'util/FormsUtils';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 import type { Stream } from 'logic/streams/types';
@@ -151,7 +151,7 @@ const FilterAggregationForm = ({ entityTypes, eventDefinition, streams, validati
           {conditionType === conditionTypes.FILTER && !onlyFilters && (
             <Row>
               <Col md={12}>
-                <Input
+                <FormField
                   id="event-limit"
                   name="event_limit"
                   label="Event Limit"

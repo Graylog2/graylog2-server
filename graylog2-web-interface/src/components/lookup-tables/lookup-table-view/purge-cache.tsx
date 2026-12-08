@@ -17,7 +17,8 @@
 import * as React from 'react';
 import { useState } from 'react';
 
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { Col, Row } from 'components/lookup-tables/layout-componets';
 import type { LookupTable } from 'logic/lookup-tables/types';
 import { usePurgeAllLookupTableKey, usePurgeLookupTableKey } from 'components/lookup-tables/hooks/useLookupTablesAPI';
@@ -67,7 +68,7 @@ function PurgeCache({ table }: Props) {
       </Col>
       <form onSubmit={handlePurgeKey} style={{ width: '100%' }}>
         <fieldset>
-          <Input
+          <FormField
             type="text"
             id="purge-key"
             name="purgekey"

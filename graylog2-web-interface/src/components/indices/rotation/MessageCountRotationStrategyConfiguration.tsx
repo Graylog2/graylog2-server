@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useState } from 'react';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 type MessageCountRotationStrategyConfigurationProps = {
   config: any;
@@ -45,7 +45,7 @@ const MessageCountRotationStrategyConfiguration = ({
 
   return (
     <div>
-      <Input
+      <FormField
         disabled={disabled}
         type="number"
         id="max-docs-per-index"

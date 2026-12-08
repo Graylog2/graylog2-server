@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import isFunction from 'lodash/isFunction';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import Select from 'components/common/Select';
 
 import type { FieldComponentProps } from '../VisualizationConfigurationOptions';
@@ -74,7 +74,7 @@ const MultiSelectField = ({ name, field, title, error, value, onChange, values, 
   }, [optionsSet, value, onSelect, selectedValue]);
 
   return (
-    <Input
+    <FormField
       id={`${name}-select`}
       label={title}
       error={error}
@@ -91,7 +91,7 @@ const MultiSelectField = ({ name, field, title, error, value, onChange, values, 
         displayKey="key"
         inputId="multi-select-visualization"
       />
-    </Input>
+    </FormField>
   );
 };
 

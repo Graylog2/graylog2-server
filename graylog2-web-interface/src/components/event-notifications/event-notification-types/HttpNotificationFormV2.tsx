@@ -18,8 +18,8 @@ import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 import styled from 'styled-components';
 
-import { Select, SourceCodeEditor, TimezoneSelect, URLAllowListInput } from 'components/common';
-import { Button, Checkbox, Col, ControlLabel, FormGroup, HelpBlock, Input, Row } from 'components/bootstrap';
+import { Select, SourceCodeEditor, TimezoneSelect, URLAllowListInput, FormField } from 'components/common';
+import { Button, Checkbox, Col, ControlLabel, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import * as FormsUtils from 'util/FormsUtils';
 import type { EventNotificationTypes } from 'components/event-notifications/types';
 import DocsHelper from 'util/DocsHelper';
@@ -242,7 +242,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
                 </StyledButton>
               </>
             ) : (
-              <Input
+              <FormField
                 id="basicAuth"
                 label={
                   <span>
@@ -271,7 +271,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
         </Row>
         <Row>
           <Col md={6}>
-            <Input
+            <FormField
               id="api_key"
               name="api_key"
               label={
@@ -307,7 +307,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
                 </StyledButton>
               </>
             ) : (
-              <Input
+              <FormField
                 id="apiSecret"
                 label={
                   <span>
@@ -337,7 +337,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
         </Row>
         <Row>
           <Col md={12}>
-            <Input
+            <FormField
               id="headers"
               name="headers"
               label={
@@ -357,7 +357,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
         </Row>
         <Row>
           <Col md={4}>
-            <Input help="HTTP method used for the notification" id="notification-method" label="HTTP Method">
+            <FormField help="HTTP method used for the notification" id="notification-method" label="HTTP Method">
               <Select
                 id="method"
                 name="method"
@@ -366,10 +366,10 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
                 onChange={this.handleMethodChange}
                 value={config.method}
               />
-            </Input>
+            </FormField>
           </Col>
           <Col md={4}>
-            <Input
+            <FormField
               help="HTTP content type used for POST/PUT notifications"
               id="notification-content-type"
               label="Content Type">
@@ -382,10 +382,10 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
                 clearable={false}
                 value={config.content_type}
               />
-            </Input>
+            </FormField>
           </Col>
           <Col md={4}>
-            <Input
+            <FormField
               id="notification-time-zone"
               help="Time zone used for timestamps in the notification body"
               label={<>Time zone for date/time values</>}>
@@ -397,7 +397,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
                 clearable={false}
                 onChange={this.handleTimeZoneChange}
               />
-            </Input>
+            </FormField>
           </Col>
         </Row>
         <Row>

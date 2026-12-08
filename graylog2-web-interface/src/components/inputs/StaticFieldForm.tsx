@@ -20,7 +20,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { StaticFields } from '@graylog/server-api';
 
-import { BootstrapModalForm, Input } from 'components/bootstrap';
+import { BootstrapModalForm } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type { Input as InputType } from 'components/messageloaders/Types';
 import UserNotification from 'util/UserNotification';
 import { KEY_PREFIX } from 'hooks/usePaginatedInputs';
@@ -77,7 +78,7 @@ const StaticFieldForm = ({ input, setShowModal }: Props) => {
         If the message already has that key. Key must only contain alphanumeric characters or underscores and not be a
         reserved field.
       </p>
-      <Input
+      <FormField
         type="text"
         value={fieldName}
         onChange={(event) => {
@@ -89,7 +90,7 @@ const StaticFieldForm = ({ input, setShowModal }: Props) => {
         pattern="[A-Za-z0-9_]*"
         title="Should consist only of alphanumeric characters and underscores."
       />
-      <Input
+      <FormField
         value={fieldValue}
         onChange={(event) => {
           handleFieldChange('value', event);

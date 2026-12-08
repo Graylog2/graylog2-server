@@ -17,8 +17,7 @@
 import React, { useCallback, useState, useEffect } from 'react';
 
 import { useStore } from 'stores/connect';
-import { Input } from 'components/bootstrap';
-import { Spinner } from 'components/common';
+import { Spinner, FormField } from 'components/common';
 import { NodesStore } from 'stores/nodes/NodesStore';
 
 type Props = {
@@ -80,7 +79,7 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
   ));
 
   const nodeSelect = !globalState ? (
-    <Input
+    <FormField
       id="node-select"
       type="select"
       label="Node"
@@ -93,12 +92,12 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
         Select Node
       </option>
       {options}
-    </Input>
+    </FormField>
   ) : null;
 
   return (
     <span>
-      <Input
+      <FormField
         id="global-checkbox"
         type="checkbox"
         label="Global"

@@ -22,9 +22,9 @@ import without from 'lodash/without';
 import styled, { css } from 'styled-components';
 
 import { naturalSortIgnoreCase } from 'util/SortUtils';
-import { Link, ControlledTableList, PaginatedList, IconButton } from 'components/common';
+import { Link, ControlledTableList, PaginatedList, IconButton, FormField } from 'components/common';
 import Routes from 'routing/Routes';
-import { Col, Row, Input } from 'components/bootstrap';
+import { Col, Row } from 'components/bootstrap';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import OperatingSystemIcon from 'components/sidecars/common/OperatingSystemIcon';
 import SidecarSearchForm from 'components/sidecars/common/SidecarSearchForm';
@@ -230,7 +230,7 @@ const CollectorsAdministration = ({
       <ControlledTableList.Header>
         <HeaderComponentsWrapper>{headerMenu}</HeaderComponentsWrapper>
 
-        <Input
+        <FormField
           ref={selectAllInput}
           id="select-all-checkbox"
           type="checkbox"
@@ -297,7 +297,7 @@ const CollectorsAdministration = ({
     return (
       <Row key={collectorId}>
         <Col lg={1} md={2} xs={3}>
-          <Input
+          <FormField
             id={`${collectorId}-checkbox`}
             type="checkbox"
             label={collector.name}

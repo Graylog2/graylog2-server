@@ -25,6 +25,13 @@ import EmailNotificationForm from './EmailNotificationForm';
 import { DEFAULT_BODY_TEMPLATE, DEFAULT_HTML_BODY_TEMPLATE } from './emailNotificationTemplates';
 
 jest.mock('components/common', () => ({
+  FormField: ({ children, bsStyle: _ignored, help, ...rest }) => (
+    <div>
+      <input {...rest} />
+      {help && <span>{help}</span>}
+      {children}
+    </div>
+  ),
   IfPermitted: ({ children }) => <>{children}</>,
   MultiSelect: () => null,
   SourceCodeEditor: () => null,
@@ -38,13 +45,6 @@ jest.mock('components/lookup-tables', () => ({
 jest.mock('components/users/UsersSelectField', () => () => null);
 
 jest.mock('components/bootstrap', () => ({
-  Input: ({ children, bsStyle: _ignored, help, ...rest }) => (
-    <div>
-      <input {...rest} />
-      {help && <span>{help}</span>}
-      {children}
-    </div>
-  ),
   FormGroup: ({ children, controlId: _ignored, validationState: __ignored, ...rest }) => (
     <div {...rest} data-testid="form-group-mock">
       {children}

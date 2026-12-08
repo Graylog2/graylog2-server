@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Input, Row, Col } from 'components/bootstrap';
+import { Row, Col } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import type { RuleBuilderRule } from './types';
 
@@ -40,7 +41,7 @@ const RuleBuilderForm = ({ rule, onChange }: Props) => {
     <fieldset>
       <Row>
         <Col xs={6}>
-          <Input
+          <FormField
             type="text"
             id="title"
             label="Title"
@@ -52,7 +53,7 @@ const RuleBuilderForm = ({ rule, onChange }: Props) => {
           />
         </Col>
         <Col xs={6}>
-          <Input
+          <FormField
             type="textarea"
             id="description"
             label="Description"

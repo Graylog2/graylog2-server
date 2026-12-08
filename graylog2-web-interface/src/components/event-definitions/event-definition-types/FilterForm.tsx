@@ -32,12 +32,12 @@ import usePermissions from 'hooks/usePermissions';
 import * as FormsUtils from 'util/FormsUtils';
 import FormWarningsContext from 'contexts/FormWarningsContext';
 import Store from 'logic/local-storage/Store';
-import { TimeUnitInput, SearchFiltersFormControls, TimezoneSelect } from 'components/common';
+import { TimeUnitInput, SearchFiltersFormControls, TimezoneSelect, FormField } from 'components/common';
 import Query from 'views/logic/queries/Query';
 import type { RelativeTimeRangeWithEnd } from 'views/logic/queries/Query';
 import Search from 'views/logic/search/Search';
 import { extractDurationAndUnit } from 'components/common/TimeUnitInput';
-import { Alert, ButtonToolbar, ControlLabel, FormGroup, HelpBlock, Input } from 'components/bootstrap';
+import { Alert, ButtonToolbar, ControlLabel, FormGroup, HelpBlock } from 'components/bootstrap';
 import usePluginEntities from 'hooks/usePluginEntities';
 import RelativeTime from 'components/common/RelativeTime';
 import Parameter from 'views/logic/parameters/Parameter';
@@ -610,7 +610,7 @@ const FilterForm = ({ eventDefinition, onChange, streams, validation }: Props) =
             />
             {validation.errors.search_within_ms && <HelpBlock>{validation.errors.search_within_ms[0]}</HelpBlock>}
           </FormGroup>
-          <Input
+          <FormField
             id="is-cron-checkbox"
             type="checkbox"
             name="use_cron_scheduling"
@@ -624,7 +624,7 @@ const FilterForm = ({ eventDefinition, onChange, streams, validation }: Props) =
               <FormGroup
                 controlId="cron-expression"
                 validationState={validation.errors.cron_expression ? 'error' : null}>
-                <Input
+                <FormField
                   id="cron-expression"
                   name="cron_expression"
                   label="Cron Expression"
@@ -664,7 +664,7 @@ const FilterForm = ({ eventDefinition, onChange, streams, validation }: Props) =
               {validation.errors.execute_every_ms && <HelpBlock>{validation.errors.execute_every_ms[0]}</HelpBlock>}
             </FormGroup>
           )}
-          <Input
+          <FormField
             id="schedule-checkbox"
             type="checkbox"
             name="_is_scheduled"

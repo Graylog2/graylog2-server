@@ -22,8 +22,8 @@ import useIndexSetsList from 'components/indices/hooks/useIndexSetsList';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import useSendTelemetryOnMount from 'logic/telemetry/useSendTelemetryOnMount';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import { Spinner, Link } from 'components/common';
-import { Alert, BootstrapModalForm, Input } from 'components/bootstrap';
+import { Spinner, Link, FormField } from 'components/common';
+import { Alert, BootstrapModalForm } from 'components/bootstrap';
 import type { RemovalResponse } from 'components/indices/IndexSetFieldTypes/hooks/useRemoveCustomFieldTypeMutation';
 import useRemoveCustomFieldTypeMutation from 'components/indices/IndexSetFieldTypes/hooks/useRemoveCustomFieldTypeMutation';
 import IndexSetsRemovalErrorAlert from 'components/indices/IndexSetFieldTypes/IndexSetsRemovalErrorAlert';
@@ -118,7 +118,7 @@ const IndexSetCustomFieldTypeRemoveContent = ({
         To see and use field type changes for <b>{fieldsStr}</b>, you have to rotate indices. You can automatically
         rotate affected indices after submitting this form or do that manually later.
       </p>
-      <Input
+      <FormField
         type="checkbox"
         id="rotate"
         name="rotate"

@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Link, Select, Spinner, Icon } from 'components/common';
-import { Row, Col, Button, Input } from 'components/bootstrap';
+import { Link, Select, Spinner, Icon, FormField } from 'components/common';
+import { Row, Col, Button } from 'components/bootstrap';
 import Routes from 'routing/Routes';
 import UserNotification from 'util/UserNotification';
 import { testLookupTable } from 'api/tools';
@@ -106,7 +106,7 @@ class LookupTableExtractorConfiguration extends React.Component<
 
     return (
       <div>
-        <Input
+        <FormField
           id="lookup_table_name"
           label="Lookup Table"
           labelClassName="col-md-2"
@@ -128,7 +128,7 @@ class LookupTableExtractorConfiguration extends React.Component<
               </Button>
             </Col>
           </Row>
-        </Input>
+        </FormField>
       </div>
     );
   }

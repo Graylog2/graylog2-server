@@ -28,7 +28,7 @@ import AppConfig from 'util/AppConfig';
 import { ConfirmDialog, FormikInput, FormSubmit, Section, Spinner, TimeUnitInput } from 'components/common';
 import HideOnCloud from 'util/conditional/HideOnCloud';
 import { Alert, Col, Row } from 'components/bootstrap';
-import type { Input } from 'components/bootstrap';
+import type { FormField } from 'components/common';
 import 'components/indices/rotation';
 import 'components/indices/retention';
 import { prepareDataTieringConfig, prepareDataTieringInitialValues } from 'components/indices/data-tiering';
@@ -70,7 +70,7 @@ type Props = {
   rotationStrategies: Strategies;
   submitButtonText: string;
   submitLoadingText?: string;
-  titleInputRef?: React.Ref<Input>;
+  titleInputRef?: React.Ref<FormField>;
 };
 
 type Unit = 'seconds' | 'minutes';

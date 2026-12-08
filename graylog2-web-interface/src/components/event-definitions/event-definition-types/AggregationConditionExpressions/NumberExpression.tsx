@@ -17,7 +17,8 @@
 import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { Input, Col } from 'components/bootstrap';
+import { Col } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import * as FormsUtils from 'util/FormsUtils';
 
 type NumberExpressionProps = {
@@ -37,7 +38,7 @@ const NumberExpression = ({ expression, onChange, renderLabel, validation = {} }
 
   return (
     <Col md={3}>
-      <Input
+      <FormField
         id="aggregation-threshold"
         name="threshold"
         label={renderLabel ? 'Threshold' : ''}

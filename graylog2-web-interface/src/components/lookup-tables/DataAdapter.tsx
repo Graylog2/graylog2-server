@@ -21,7 +21,8 @@ import useHistory from 'routing/useHistory';
 import * as JSON from 'util/json';
 import Routes from 'routing/Routes';
 import usePluginEntities from 'hooks/usePluginEntities';
-import { Row, Col, Button, Input, Label } from 'components/bootstrap';
+import { Row, Col, Button, Label } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { getValueFromInput } from 'util/FormsUtils';
 import { lookupDataAdapter } from 'components/lookup-tables/hooks/api/lookupTablesAPI';
 import type { LookupTableAdapter } from 'logic/lookup-tables/types';
@@ -97,7 +98,7 @@ const DataAdapter = ({ dataAdapter, noEdit = false }: Props) => {
         <p>You can manually trigger the data adapter using this form. The data will be not cached.</p>
         <form onSubmit={_lookupKey}>
           <fieldset>
-            <Input
+            <FormField
               type="text"
               id="key"
               name="key"

@@ -23,8 +23,8 @@ import { useStore } from 'stores/connect';
 import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import { getConfig } from 'components/configurations/helpers';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { Button, Row, Col, BootstrapModalForm, Input } from 'components/bootstrap';
-import { IfPermitted, ISODurationInput } from 'components/common';
+import { Button, Row, Col, BootstrapModalForm } from 'components/bootstrap';
+import { IfPermitted, ISODurationInput, FormField } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import type { SearchesConfig as SearchConfig } from 'components/search/SearchConfig';
 import Select from 'components/common/Select/Select';
@@ -373,7 +373,7 @@ const SearchesConfig = () => {
           submitButtonText="Update configuration">
           <fieldset>
             <label htmlFor="query-limit-checkbox">Query Time Range Limit</label>
-            <Input
+            <FormField
               id="query-limit-checkbox"
               type="checkbox"
               label="Enable query limit"
@@ -393,7 +393,7 @@ const SearchesConfig = () => {
               />
             )}
             <label htmlFor="cancel_after_seconds_checkbox">Query Cancellation Timeout</label>
-            <Input
+            <FormField
               id="cancel_after_seconds_checkbox"
               type="checkbox"
               label="Enable query cancellation timeout"
@@ -403,7 +403,7 @@ const SearchesConfig = () => {
               help="The time in seconds per widget after which search execution will be canceled automatically. This minimizes the amount of executed searches and improves performance."
             />
             {showCancelAfterSeconds && (
-              <Input
+              <FormField
                 id="cancel_after_seconds"
                 type="number"
                 label="Cancellation timeout"
@@ -432,7 +432,7 @@ const SearchesConfig = () => {
               }
             />
 
-            <Input
+            <FormField
               id="filter-fields-input"
               type="text"
               label="Surrounding search filter fields"
@@ -445,7 +445,7 @@ const SearchesConfig = () => {
               required
             />
 
-            <Input
+            <FormField
               id="disabled-fields-input"
               type="text"
               label="Disabled analysis fields"
@@ -469,7 +469,7 @@ const SearchesConfig = () => {
                 </span>
               }
             />
-            <Input
+            <FormField
               label="Default Auto-Refresh Option"
               id="default-auto-refresh-option"
               required
@@ -483,7 +483,7 @@ const SearchesConfig = () => {
                 onChange={onAutoRefreshDefaultOptionsUpdate}
                 value={defaultAutoRefreshOption(formConfig)}
               />
-            </Input>
+            </FormField>
             {!isLoadingMinimumRefreshInterval && (
               <Alert bsStyle="warning">
                 Please note, a minimum refresh interval of <ReadableDuration duration={minimumRefreshInterval} /> (

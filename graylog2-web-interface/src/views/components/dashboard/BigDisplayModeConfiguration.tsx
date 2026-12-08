@@ -19,7 +19,7 @@ import URI from 'urijs';
 
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import { Checkbox, ControlLabel, FormGroup, HelpBlock, MenuItem } from 'components/bootstrap';
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 import Routes from 'routing/Routes';
 import type View from 'views/logic/views/View';
 import queryTitle from 'views/logic/queries/QueryTitle';
@@ -85,7 +85,7 @@ const ConfigurationModal = ({ onSave, view, show, onClose }: ConfigurationModalP
       submitButtonText="Start full screen view"
       title="Configuring Full Screen"
       show={show}>
-      <Input
+      <FormField
         autoFocus
         id="refresh-interval"
         type="number"
@@ -118,7 +118,7 @@ const ConfigurationModal = ({ onSave, view, show, onClose }: ConfigurationModalP
         <HelpBlock>Select the query tabs to include in rotation.</HelpBlock>
       </FormGroup>
 
-      <Input
+      <FormField
         id="query-cycle-interval"
         type="number"
         min="1"

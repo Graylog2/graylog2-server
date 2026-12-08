@@ -18,7 +18,7 @@ import * as React from 'react';
 import { Field, useFormikContext } from 'formik';
 
 import Select from 'components/common/Select';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import { seriesFunctionForMetric } from '../metric/MetricElement';
 import type { GroupByFormValues, MetricFormValues, WidgetConfigFormValues } from '../WidgetConfigForm';
@@ -98,7 +98,12 @@ const Sort = React.memo(({ index }: Props) => {
     <div data-testid={`sort-element-${index}`}>
       <Field name={`sort.${index}.field`}>
         {({ field: { name, onChange }, meta: { error } }) => (
-          <Input id="field-select" label="Field" error={error} labelClassName="col-sm-3" wrapperClassName="col-sm-9">
+          <FormField
+            id="field-select"
+            label="Field"
+            error={error}
+            labelClassName="col-sm-3"
+            wrapperClassName="col-sm-9">
             <Select
               options={invalidSort ? [{ label: currentSort.field, value: 0 }] : numberIndexedOptions}
               disabled={invalidSort}
@@ -115,13 +120,13 @@ const Sort = React.memo(({ index }: Props) => {
                 onChange({ target: { name, value: option.field } });
               }}
             />
-          </Input>
+          </FormField>
         )}
       </Field>
 
       <Field name={`sort.${index}.direction`}>
         {({ field: { name, value, onChange }, meta: { error } }) => (
-          <Input
+          <FormField
             id="direction-select"
             label="Direction"
             error={error}
@@ -139,7 +144,7 @@ const Sort = React.memo(({ index }: Props) => {
                 onChange({ target: { name, value: newValue } });
               }}
             />
-          </Input>
+          </FormField>
         )}
       </Field>
     </div>

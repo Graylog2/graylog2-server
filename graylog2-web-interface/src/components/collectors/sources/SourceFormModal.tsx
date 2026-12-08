@@ -21,9 +21,9 @@ import { Formik, Form } from 'formik';
 import isEqual from 'lodash/isEqual';
 import moment from 'moment';
 
-import { HelpBlock, Input } from 'components/bootstrap';
+import { HelpBlock } from 'components/bootstrap';
 import Modal from 'components/bootstrap/Modal';
-import { FormikInput, InputDescription } from 'components/common';
+import { FormikInput, InputDescription, FormField } from 'components/common';
 import TimeUnitInput, { extractDurationAndUnit } from 'components/common/TimeUnitInput';
 import ModalSubmit from 'components/common/ModalSubmit';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -139,7 +139,7 @@ const FileConfigFields = ({
 
   return (
     <>
-      <Input
+      <FormField
         id="file-paths"
         type="text"
         label="File Path(s)"
@@ -151,7 +151,7 @@ const FileConfigFields = ({
         }}
         required
       />
-      <Input
+      <FormField
         id="file-read-mode"
         type="select"
         label="Read Mode"
@@ -160,7 +160,7 @@ const FileConfigFields = ({
         onChange={(e) => setFieldValue('config', { ...config, read_mode: e.target.value as 'beginning' | 'end' })}>
         <option value="end">From end (tail)</option>
         <option value="beginning">From beginning</option>
-      </Input>
+      </FormField>
     </>
   );
 };
@@ -173,7 +173,7 @@ const JournaldConfigFields = ({
   setFieldValue: (field: string, value: unknown) => void;
 }) => (
   <>
-    <Input
+    <FormField
       id="journald-read-mode"
       type="select"
       label="Read Mode"
@@ -182,8 +182,8 @@ const JournaldConfigFields = ({
       onChange={(e) => setFieldValue('config', { ...config, read_mode: e.target.value as 'beginning' | 'end' })}>
       <option value="end">From end (tail)</option>
       <option value="beginning">From beginning</option>
-    </Input>
-    <Input
+    </FormField>
+    <FormField
       id="journald-priority"
       type="select"
       label="Priority"
@@ -198,8 +198,8 @@ const JournaldConfigFields = ({
       <option value="notice">Notice</option>
       <option value="info">Info</option>
       <option value="debug">Debug</option>
-    </Input>
-    <Input
+    </FormField>
+    <FormField
       id="journald-match-pattern"
       type="text"
       label="Match Pattern"
@@ -221,7 +221,7 @@ const WindowsEventLogConfigFields = ({
 
   return (
     <>
-      <Input
+      <FormField
         id="win-channels"
         type="text"
         label="Channels"
@@ -236,7 +236,7 @@ const WindowsEventLogConfigFields = ({
         }}
         required={!config.include_default_channels}
       />
-      <Input
+      <FormField
         id="win-include-default-channels"
         type="checkbox"
         label="Include default channels"
@@ -247,7 +247,7 @@ const WindowsEventLogConfigFields = ({
           setFieldValue('config', { ...config, include_default_channels: e.target.checked })
         }
       />
-      <Input
+      <FormField
         id="win-read-mode"
         type="select"
         label="Read Mode"
@@ -255,7 +255,7 @@ const WindowsEventLogConfigFields = ({
         onChange={(e) => setFieldValue('config', { ...config, read_mode: e.target.value as 'beginning' | 'end' })}>
         <option value="end">From end (tail)</option>
         <option value="beginning">From beginning</option>
-      </Input>
+      </FormField>
     </>
   );
 };
@@ -286,7 +286,7 @@ const MacOSUnifiedLoggingConfigFields = ({
 
   return (
     <>
-      <Input
+      <FormField
         id="macos-predicate"
         type="textarea"
         label="Predicate"
@@ -451,7 +451,7 @@ const SourceFormModal = ({ fleetId, source = undefined, onClose, onSave }: Props
                   A source defines what data Collectors in this fleet should collect. Each source type corresponds to a
                   different collection method.
                 </p>
-                <Input
+                <FormField
                   id="source-type"
                   type="select"
                   label="Source Type"
@@ -468,7 +468,7 @@ const SourceFormModal = ({ fleetId, source = undefined, onClose, onSave }: Props
                       {label}
                     </option>
                   ))}
-                </Input>
+                </FormField>
                 {values.source_type === 'file' && (
                   <HelpBlock>
                     Collect log lines from files on the host. Supports glob patterns for matching multiple files.

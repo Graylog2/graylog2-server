@@ -17,7 +17,8 @@
 import * as React from 'react';
 import styled from 'styled-components';
 
-import { Panel, Input } from 'components/bootstrap';
+import { Panel } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import Select from 'components/common/Select';
 import { naturalSortIgnoreCase } from 'util/SortUtils';
 import Spinner from 'components/common/Spinner';
@@ -76,7 +77,7 @@ const LookupTableParameterEdit = ({
 
   return (
     <>
-      <Input
+      <FormField
         id={`lookup-table-parameter-table-${identifier}`}
         name="query-param-table-name"
         label="Lookup Table"
@@ -92,8 +93,8 @@ const LookupTableParameterEdit = ({
           clearable={false}
           required
         />
-      </Input>
-      <Input
+      </FormField>
+      <FormField
         type="text"
         id={`lookup-table-parameter-key-${identifier}`}
         label="Lookup Table Key"
@@ -106,7 +107,7 @@ const LookupTableParameterEdit = ({
         spellCheck={false}
         required
       />
-      <Input
+      <FormField
         id={`lookup-table-parameter-default-value-${identifier}`}
         type="text"
         name="defaultValue"

@@ -18,13 +18,13 @@ import * as React from 'react';
 import { useImperativeHandle, useState } from 'react';
 import styled from 'styled-components';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 
 export const Container = styled.div`
   width: 100%;
 `;
 
-export type TypeAheadInputOnKeyDown = NonNullable<React.ComponentProps<typeof Input>['onKeyDown']>;
+export type TypeAheadInputOnKeyDown = NonNullable<React.ComponentProps<typeof FormField>['onKeyDown']>;
 
 export type TypeAheadInputRef = {
   getValue: () => string;
@@ -81,7 +81,7 @@ const TypeAheadInput = (
 
   return (
     <Container>
-      <Input
+      <FormField
         id={id}
         type="text"
         wrapperClassName="typeahead-wrapper"

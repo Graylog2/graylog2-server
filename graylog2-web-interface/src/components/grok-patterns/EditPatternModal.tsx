@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { BootstrapModalForm, Input, Panel, Button } from 'components/bootstrap';
+import { BootstrapModalForm, Panel, Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import withTelemetry from 'logic/telemetry/withTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -189,7 +190,7 @@ class EditPatternModal extends React.Component<
           onCancel={this._closeModal}
           submitButtonText={`${create ? 'Create' : 'Update'} pattern`}>
           <fieldset>
-            <Input
+            <FormField
               type="text"
               id={this._getId('pattern-name')}
               label="Name"
@@ -210,7 +211,7 @@ class EditPatternModal extends React.Component<
                 <code style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{testError}</code>
               </Panel>
             )}
-            <Input
+            <FormField
               type="textarea"
               id={this._getId('sampleData')}
               label="Sample Data"
@@ -223,7 +224,7 @@ class EditPatternModal extends React.Component<
             </Button>
             <br />
             <br />
-            <Input
+            <FormField
               type="textarea"
               id={this._getId('test_result')}
               readOnly

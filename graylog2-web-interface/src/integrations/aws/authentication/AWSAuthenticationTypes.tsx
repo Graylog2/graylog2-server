@@ -17,7 +17,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 import { AWS_AUTH_TYPES } from 'integrations/aws/common/constants';
 import AppConfig from 'util/AppConfig';
@@ -79,7 +79,7 @@ const AWSAuthenticationTypes = ({ onChange, requireCredentials = true }: AWSAuth
         <KeySecret awsKey={awsAccessKey} awsSecret={awsSecretKey} onChange={onChange} required={requireCredentials} />
       ) : (
         <>
-          <Input
+          <FormField
             type="select"
             name="awsAuthType"
             id="awsAuthType"
@@ -91,7 +91,7 @@ const AWSAuthenticationTypes = ({ onChange, requireCredentials = true }: AWSAuth
                 {AWS_AUTH_TYPES[type]}
               </option>
             ))}
-          </Input>
+          </FormField>
 
           <AuthWrapper>
             {isType(AWS_AUTH_TYPES.automatic) && <Automatic />}

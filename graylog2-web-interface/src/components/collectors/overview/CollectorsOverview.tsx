@@ -19,8 +19,8 @@ import { useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import type { ColorVariant } from 'theme/sawmill';
-import { Alert, Input } from 'components/bootstrap';
-import { Spinner } from 'components/common';
+import { Alert } from 'components/bootstrap';
+import { Spinner, FormField } from 'components/common';
 import useHistory from 'routing/useHistory';
 import Routes from 'routing/Routes';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -166,7 +166,7 @@ const CollectorsOverview = () => {
 
       <SectionHeader>
         <SectionTitle>Fleets</SectionTitle>
-        <Input
+        <FormField
           type="text"
           placeholder="Filter fleets..."
           value={filter}

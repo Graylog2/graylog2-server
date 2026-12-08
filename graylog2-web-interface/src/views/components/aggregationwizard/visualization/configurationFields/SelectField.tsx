@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import Select from 'components/common/Select';
 
 import type { FieldComponentProps } from '../VisualizationConfigurationOptions';
@@ -43,7 +43,7 @@ const SelectField = ({ name, field, title, error, value, onChange, inputHelp }: 
   }
 
   return (
-    <Input
+    <FormField
       id={`${name}-select`}
       label={title}
       error={error}
@@ -59,7 +59,7 @@ const SelectField = ({ name, field, title, error, value, onChange, inputHelp }: 
         size="small"
         onChange={(newValue) => onChange(createEvent(name, newValue))}
       />
-    </Input>
+    </FormField>
   );
 };
 

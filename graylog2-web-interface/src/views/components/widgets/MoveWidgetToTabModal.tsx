@@ -18,7 +18,7 @@ import React, { useState, useCallback } from 'react';
 
 import { ListGroup, ListGroupItem } from 'components/bootstrap';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 import QueryTitle from 'views/logic/queries/QueryTitle';
 import type View from 'views/logic/views/View';
 import useQueryIds from 'views/hooks/useQueryIds';
@@ -69,7 +69,7 @@ const MoveWidgetToTabModal = ({ view, onCancel, onSubmit, widgetId }: Props) => 
       onSubmitForm={submit}
       title="Choose Target Page">
       {renderResult}
-      <Input
+      <FormField
         type="checkbox"
         id="keepCopy"
         name="keepCopy"

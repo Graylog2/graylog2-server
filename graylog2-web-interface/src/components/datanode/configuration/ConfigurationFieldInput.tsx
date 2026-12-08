@@ -18,8 +18,8 @@ import React from 'react';
 import { useFormikContext } from 'formik';
 import styled from 'styled-components';
 
-import { Badge, Button, Input } from 'components/bootstrap';
-import { Icon, RelativeTime, Select, Tooltip } from 'components/common';
+import { Badge, Button } from 'components/bootstrap';
+import { Icon, RelativeTime, Select, Tooltip, FormField } from 'components/common';
 
 import type { ConfigurationValues, ConfigurationParameter, ConfigurationSource } from './types';
 import ConfigurationQuantityInput from './ConfigurationQuantityInput';
@@ -208,7 +208,7 @@ const ConfigurationFieldInput = ({ parameter, canEdit, canDelete, selectedUnit, 
   const { control, ...controlProps } = getControl();
 
   return (
-    <Input
+    <FormField
       id={name}
       name={name}
       label={unitLabel ? `${label} (${unitLabel})` : label}
@@ -258,7 +258,7 @@ const ConfigurationFieldInput = ({ parameter, canEdit, canDelete, selectedUnit, 
         </span>
       }>
       {control}
-    </Input>
+    </FormField>
   );
 };
 

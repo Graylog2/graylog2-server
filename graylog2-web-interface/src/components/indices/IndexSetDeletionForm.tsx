@@ -17,8 +17,8 @@
 import React from 'react';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
-import { Spinner } from 'components/common';
-import { Alert, Row, Col, Input } from 'components/bootstrap';
+import { Spinner, FormField } from 'components/common';
+import { Alert, Row, Col } from 'components/bootstrap';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import { fetchStreams } from 'api/streams';
 
@@ -117,7 +117,7 @@ class IndexSetDeletionForm extends React.Component<
     return (
       <Row>
         <Col md={12}>
-          <Input
+          <FormField
             id="remove-data-checkbox"
             type="checkbox"
             label="Remove all data for this index set?"

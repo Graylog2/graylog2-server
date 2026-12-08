@@ -17,7 +17,7 @@
 import React, { useContext } from 'react';
 
 import ThrottlingCheckbox from 'integrations/components/ThrottlingCheckbox';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 import { AdvancedOptionsContext } from 'integrations/aws/context/AdvancedOptions';
 import AdditionalFields from 'integrations/aws/common/AdditionalFields';
@@ -58,7 +58,7 @@ const FormAdvancedOptions = ({ onChange, handleSqsMessageBatchSizeChange }: Form
         onChange={onChange}
       />
 
-      <Input
+      <FormField
         id="overrideSource"
         type="text"
         value={overrideSource?.value}
@@ -67,7 +67,7 @@ const FormAdvancedOptions = ({ onChange, handleSqsMessageBatchSizeChange }: Form
         help="The source is set to aws-cloudtrail by default. If desired, you may override it with a custom value."
       />
 
-      <Input
+      <FormField
         id="sqsMessageBatchSize"
         type="number"
         min="1"
@@ -77,7 +77,7 @@ const FormAdvancedOptions = ({ onChange, handleSqsMessageBatchSizeChange }: Form
         help="The maximum number of messages to query from SQS at a time. The maximum acceptable value is 10."
       />
 
-      <Input
+      <FormField
         id="includeFullMessageJson"
         type="checkbox"
         checked={includeFullMessageJson?.value}

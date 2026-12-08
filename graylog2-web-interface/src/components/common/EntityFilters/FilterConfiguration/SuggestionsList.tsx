@@ -18,7 +18,8 @@ import React, { useCallback } from 'react';
 import debounce from 'lodash/debounce';
 import styled, { css } from 'styled-components';
 
-import { Input, ListGroup, ListGroupItem } from 'components/bootstrap';
+import { ListGroup, ListGroupItem } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import type { Attribute } from 'stores/PaginationTypes';
 import type { Filters } from 'components/common/EntityFilters/types';
 import NoSearchResult from 'components/common/NoSearchResult';
@@ -39,7 +40,7 @@ const sidePaddings = ({ theme }) => css`
 
 const PaddingContainer = styled.div(sidePaddings);
 
-const SearchInput = styled(Input)`
+const SearchInput = styled(FormField)`
   margin-bottom: 6px;
 `;
 

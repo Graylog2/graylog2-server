@@ -19,8 +19,8 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import styled, { css } from 'styled-components';
 
 import Routes from 'routing/Routes';
-import { Link, Select } from 'components/common';
-import { Alert, Button, Row, Col, Input } from 'components/bootstrap';
+import { Link, Select, FormField } from 'components/common';
+import { Alert, Button, Row, Col } from 'components/bootstrap';
 import useInputSetupWizard from 'components/inputs/InputSetupWizard/hooks/useInputSetupWizard';
 import useInputSetupWizardSteps from 'components/inputs/InputSetupWizard/hooks/useInputSetupWizardSteps';
 import useInputSetupWizardStepsHelper from 'components/inputs/InputSetupWizard/hooks/useInputSetupWizardStepsHelper';
@@ -306,7 +306,7 @@ const SetupRoutingStep = () => {
                   value={selectedStreamId ?? getStepData(stepsData, currentStepName, 'streamId')}
                 />
                 {!isDefaultStream && (
-                  <Input
+                  <FormField
                     id="existing_remove_matches_from_default_stream"
                     type="checkbox"
                     label="Remove matches from &lsquo;Default Stream&rsquo;"

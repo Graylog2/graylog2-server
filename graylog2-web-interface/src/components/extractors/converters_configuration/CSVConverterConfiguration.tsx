@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Row, Col, Input } from 'components/bootstrap';
+import { Row, Col } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { getValueFromInput } from 'util/FormsUtils';
 
 type CSVConverterConfigurationProps = {
@@ -35,7 +36,7 @@ class CSVConverterConfiguration extends React.Component<
     this.props.onChange(this.props.type, this._getConverterObject());
   }
 
-  private converterEnabled: Input;
+  private converterEnabled: FormField;
 
   _getConverterObject = (configuration?) => ({
     type: this.props.type,
@@ -68,7 +69,7 @@ class CSVConverterConfiguration extends React.Component<
 
     return (
       <div className="xtrc-converter">
-        <Input
+        <FormField
           type="checkbox"
           ref={(converterEnabled) => {
             this.converterEnabled = converterEnabled;
@@ -83,7 +84,7 @@ class CSVConverterConfiguration extends React.Component<
         <Row className="row-sm">
           <Col md={9} mdOffset={2}>
             <div className="xtrc-converter-subfields">
-              <Input
+              <FormField
                 type="text"
                 id={`${this.props.type}_converter_column_header`}
                 label="Field names"
@@ -95,7 +96,7 @@ class CSVConverterConfiguration extends React.Component<
                 required={this.converterEnabled && this.converterEnabled.getChecked()}
               />
 
-              <Input
+              <FormField
                 type="text"
                 id={`${this.props.type}_converter_separator`}
                 label="Separator character"
@@ -107,7 +108,7 @@ class CSVConverterConfiguration extends React.Component<
                 help={separatorHelpMessage}
               />
 
-              <Input
+              <FormField
                 type="text"
                 id={`${this.props.type}_converter_quote_char`}
                 label="Quote character"
@@ -118,7 +119,7 @@ class CSVConverterConfiguration extends React.Component<
                 onChange={this._onChange('quote_char')}
               />
 
-              <Input
+              <FormField
                 type="text"
                 id={`${this.props.type}_converter_escape_char`}
                 label="Escape character"
@@ -130,7 +131,7 @@ class CSVConverterConfiguration extends React.Component<
                 help="Character used to escape the separator and quote characters."
               />
 
-              <Input
+              <FormField
                 type="checkbox"
                 id={`${this.props.type}_converter_strict_quotes`}
                 label="Use strict quotes"
@@ -140,7 +141,7 @@ class CSVConverterConfiguration extends React.Component<
                 help="Ignore content outside of quotes."
               />
 
-              <Input
+              <FormField
                 type="checkbox"
                 id={`${this.props.type}_converter_trim_leading_whitespace`}
                 label="Trim leading whitespace"

@@ -18,8 +18,8 @@ import * as React from 'react';
 import { Formik, Form } from 'formik';
 
 import { PREFERENCES_THEME_MODE } from 'theme/constants';
-import { Button, Row, Col, Input } from 'components/bootstrap';
-import { FormikFormGroup, ReadOnlyFormGroup } from 'components/common';
+import { Button, Row, Col } from 'components/bootstrap';
+import { FormikFormGroup, ReadOnlyFormGroup, FormField } from 'components/common';
 import SectionComponent from 'components/common/Section/SectionComponent';
 import type User from 'logic/users/User';
 import { saveUserPreferences, type PreferencesUpdateMap } from 'api/preferences';
@@ -36,7 +36,7 @@ const PreferencesSection = ({ user }: Props) => {
       <Formik<PreferencesUpdateMap> onSubmit={onSubmit} initialValues={user.preferences}>
         {({ isSubmitting, isValid }) => (
           <Form className="form form-horizontal">
-            <Input
+            <FormField
               id="timeout-controls"
               labelClassName="col-sm-3"
               wrapperClassName="col-sm-9"
@@ -47,9 +47,9 @@ const PreferencesSection = ({ user }: Props) => {
                 formGroupClassName="form-group no-bm"
                 type="checkbox"
               />
-            </Input>
+            </FormField>
 
-            <Input
+            <FormField
               id="update-unfocused-controls"
               labelClassName="col-sm-3"
               wrapperClassName="col-sm-9"
@@ -60,9 +60,9 @@ const PreferencesSection = ({ user }: Props) => {
                 formGroupClassName="form-group no-bm"
                 type="checkbox"
               />
-            </Input>
+            </FormField>
 
-            <Input
+            <FormField
               id="search-sidebar-controls"
               labelClassName="col-sm-3"
               wrapperClassName="col-sm-9"
@@ -74,9 +74,9 @@ const PreferencesSection = ({ user }: Props) => {
                 type="checkbox"
                 help="Can also be changed by using the search sidebar pin icon"
               />
-            </Input>
+            </FormField>
 
-            <Input
+            <FormField
               id="dashboard-sidebar-controls"
               labelClassName="col-sm-3"
               wrapperClassName="col-sm-9"
@@ -88,7 +88,7 @@ const PreferencesSection = ({ user }: Props) => {
                 type="checkbox"
                 help="Can also be changed by using the dashboard sidebar pin icon"
               />
-            </Input>
+            </FormField>
 
             <ReadOnlyFormGroup
               label="Theme mode"

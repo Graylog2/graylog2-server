@@ -16,8 +16,8 @@
  */
 import * as React from 'react';
 
-import { FormikInput } from 'components/common';
-import { Row, Col, Input } from 'components/bootstrap';
+import { FormikInput, FormField } from 'components/common';
+import { Row, Col } from 'components/bootstrap';
 import { DEFAULT_PASSWORD_COMPLEXITY_CONFIG, passwordComplexityErrors } from 'logic/users/passwordComplexity';
 import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
 import PasswordRules from 'components/users/PasswordRules';
@@ -56,7 +56,7 @@ const PasswordFormGroup = ({ passwordComplexityConfig }: Props) => {
   const effectiveHelpText = usePasswordHelpText({ passwordComplexityConfig });
 
   return (
-    <Input
+    <FormField
       id="password-field"
       label="Password"
       help={effectiveHelpText}
@@ -90,7 +90,7 @@ const PasswordFormGroup = ({ passwordComplexityConfig }: Props) => {
           />
         </Col>
       </Row>
-    </Input>
+    </FormField>
   );
 };
 

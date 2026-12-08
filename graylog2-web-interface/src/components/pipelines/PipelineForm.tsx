@@ -17,11 +17,11 @@
 import React, { useState } from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { Row, Col, Button, Input } from 'components/bootstrap';
+import { Row, Col, Button } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
 import type { PipelineType } from 'components/pipelines/types';
 import { DEFAULT_PIPELINE } from 'components/pipelines/types';
-import { FormSubmit } from 'components/common';
+import { FormSubmit, FormField } from 'components/common';
 import usePermissions from 'hooks/usePermissions';
 
 import BootstrapModalForm from '../bootstrap/BootstrapModalForm';
@@ -81,7 +81,7 @@ const PipelineForm = ({
 
   const content = (
     <fieldset>
-      <Input
+      <FormField
         type="text"
         id="title"
         name="title"
@@ -92,7 +92,7 @@ const PipelineForm = ({
         value={nextPipeline.title}
       />
 
-      <Input
+      <FormField
         type="text"
         id="description"
         name="description"

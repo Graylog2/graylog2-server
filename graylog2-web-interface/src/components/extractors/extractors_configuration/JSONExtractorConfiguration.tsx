@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Icon } from 'components/common';
-import { Col, Row, Button, Input } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
+import { Col, Row, Button } from 'components/bootstrap';
 import ExtractorUtils from 'util/ExtractorUtils';
 import { getValueFromInput } from 'util/FormsUtils';
 import { testJSON } from 'api/tools';
@@ -132,7 +132,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
   render() {
     return (
       <div>
-        <Input
+        <FormField
           type="checkbox"
           id="flatten"
           label="Flatten structures"
@@ -142,7 +142,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
           help="Whether to flatten JSON objects into a single message field or to expand into multiple fields."
         />
 
-        <Input
+        <FormField
           type="text"
           id="list_separator"
           label="List item separator"
@@ -154,7 +154,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
           help="What string to use to concatenate items of a JSON list."
         />
 
-        <Input
+        <FormField
           type="text"
           id="key_separator"
           label="Key separator"
@@ -171,7 +171,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
           }
         />
 
-        <Input
+        <FormField
           type="text"
           id="kv_separator"
           label="Key/value separator"
@@ -183,7 +183,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
           help="What string to use when concatenating key/value pairs of a JSON object (only used if flattened)."
         />
 
-        <Input
+        <FormField
           type="text"
           id="key_prefix"
           label="Key prefix"
@@ -194,7 +194,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
           help="Text to prepend to each key extracted from the JSON object."
         />
 
-        <Input
+        <FormField
           type="checkbox"
           id="replace_key_whitespace"
           label="Replace whitespaces in keys"
@@ -204,7 +204,7 @@ class JSONExtractorConfiguration extends React.Component<Props, State> {
           help="Field keys containing whitespaces will be discarded when storing the extracted message. Check this box to replace whitespaces in JSON keys with another character."
         />
 
-        <Input
+        <FormField
           type="text"
           id="key_whitespace_replacement"
           label="Key whitespace replacement"

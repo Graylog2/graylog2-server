@@ -17,8 +17,7 @@
 import React from 'react';
 
 import ObjectUtils from 'util/ObjectUtils';
-import { Input } from 'components/bootstrap';
-import { Select, TimeUnitInput } from 'components/common';
+import { Select, TimeUnitInput, FormField } from 'components/common';
 
 type AbuseChRansomAdapterFieldSetProps = {
   config: any;
@@ -64,7 +63,7 @@ class AbuseChRansomAdapterFieldSet extends React.Component<
 
     return (
       <fieldset>
-        <Input
+        <FormField
           label="Blocklist type"
           id="blocklist-type-selector"
           required
@@ -79,7 +78,7 @@ class AbuseChRansomAdapterFieldSet extends React.Component<
             onChange={this._onBlocklistTypeSelect}
             value={config.blocklist_type}
           />
-        </Input>
+        </FormField>
         <TimeUnitInput
           label="Refresh blocklist"
           help="If enabled, the abuse.ch ransomware blocklist is refreshed when it changed."

@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { LocaleSelect, TimezoneSelect } from 'components/common';
-import { Row, Col, Input } from 'components/bootstrap';
+import { LocaleSelect, TimezoneSelect, FormField } from 'components/common';
+import { Row, Col } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 import { getValueFromInput } from 'util/FormsUtils';
@@ -38,7 +38,7 @@ class DateConverterConfiguration extends React.Component<
     this.props.onChange(this.props.type, this._getConverterObject());
   }
 
-  private converterEnabled: Input;
+  private converterEnabled: FormField;
 
   _getConverterObject = (configuration?) => ({
     type: this.props.type,
@@ -87,7 +87,7 @@ class DateConverterConfiguration extends React.Component<
 
     return (
       <div className="xtrc-converter">
-        <Input
+        <FormField
           type="checkbox"
           ref={(converterEnabled) => {
             this.converterEnabled = converterEnabled;
@@ -101,7 +101,7 @@ class DateConverterConfiguration extends React.Component<
         <Row className="row-sm">
           <Col md={9} mdOffset={2}>
             <div className="xtrc-converter-subfields">
-              <Input
+              <FormField
                 type="text"
                 id={`${this.props.type}_converter_date_format`}
                 label="Format string"
@@ -114,7 +114,7 @@ class DateConverterConfiguration extends React.Component<
                 help={dateFormatHelpMessage}
               />
 
-              <Input
+              <FormField
                 label="Time Zone"
                 id={`${this.props.type}_converter_timezone`}
                 labelClassName="col-sm-3"
@@ -126,8 +126,8 @@ class DateConverterConfiguration extends React.Component<
                   value={this.props.configuration.time_zone}
                   onChange={this._onChange('time_zone')}
                 />
-              </Input>
-              <Input
+              </FormField>
+              <FormField
                 label="Locale"
                 id={`${this.props.type}_converter_locale`}
                 labelClassName="col-sm-3"
@@ -139,7 +139,7 @@ class DateConverterConfiguration extends React.Component<
                   value={this.props.configuration.locale}
                   onChange={this._onChange('locale')}
                 />
-              </Input>
+              </FormField>
             </div>
           </Col>
         </Row>

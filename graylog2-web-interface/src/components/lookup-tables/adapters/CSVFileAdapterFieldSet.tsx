@@ -17,7 +17,7 @@
 import type { SyntheticEvent } from 'react';
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type { LookupTableDataAdapterConfig } from 'logic/lookup-tables/types';
 
 type Props = {
@@ -35,7 +35,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
 
   return (
     <fieldset>
-      <Input
+      <FormField
         type="text"
         id="path"
         name="path"
@@ -49,7 +49,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="number"
         id="check_interval"
         name="check_interval"
@@ -61,7 +61,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="text"
         id="separator"
         name="separator"
@@ -73,7 +73,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="text"
         id="quotechar"
         name="quotechar"
@@ -85,7 +85,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="text"
         id="key_column"
         name="key_column"
@@ -97,7 +97,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="text"
         id="value_column"
         name="value_column"
@@ -109,7 +109,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="checkbox"
         id="multi_value_lookup"
         name="multi_value_lookup"
@@ -119,7 +119,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         help="Enable for multiple value columns."
         wrapperClassName="col-md-offset-3 col-md-9"
       />
-      <Input
+      <FormField
         type="checkbox"
         id="case_insensitive_lookup"
         name="case_insensitive_lookup"
@@ -129,7 +129,7 @@ const CSVFileAdapterFieldSet = ({ config, handleFormEvent, validationState, vali
         help="Enable if the key lookup should be case-insensitive."
         wrapperClassName="col-md-offset-3 col-md-9"
       />
-      <Input
+      <FormField
         type="checkbox"
         id="cidr_lookup"
         name="cidr_lookup"

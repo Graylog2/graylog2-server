@@ -20,8 +20,8 @@ import styled from 'styled-components';
 import Immutable from 'immutable';
 import debounce from 'lodash/debounce';
 
-import { Button, Input } from 'components/bootstrap';
-import { Icon, SortableList } from 'components/common';
+import { Button } from 'components/bootstrap';
+import { Icon, SortableList, FormField } from 'components/common';
 import type { TimeRange } from 'views/logic/queries/Query';
 import TimeRangeFilter from 'views/components/searchbar/time-range-filter';
 import TimeRangeInputSettingsContext from 'views/components/contexts/TimeRangeInputSettingsContext';
@@ -40,7 +40,7 @@ const ItemWrapper = styled.div`
   flex-grow: 1;
 `;
 
-const StyledInput = styled(Input)`
+const StyledInput = styled(FormField)`
   margin-bottom: 0;
   width: 200px;
 `;

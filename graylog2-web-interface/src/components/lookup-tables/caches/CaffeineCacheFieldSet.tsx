@@ -18,8 +18,7 @@ import * as React from 'react';
 import { useEffect, useImperativeHandle, useState } from 'react';
 import { useFormikContext } from 'formik';
 
-import { Input } from 'components/bootstrap';
-import { FormikFormGroup, TimeUnitInput } from 'components/common';
+import { FormikFormGroup, TimeUnitInput, FormField } from 'components/common';
 import type { LookupTableCache, LookupTableCacheConfig } from 'logic/lookup-tables/types';
 import { getValueFromInput } from 'util/FormsUtils';
 
@@ -104,7 +103,7 @@ const CaffeineCacheFieldSet = ({ config }: Props, ref: any) => {
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="checkbox"
         id="ignore_null"
         name="ignore_null"

@@ -22,7 +22,8 @@ import styled from 'styled-components';
 import type { Permission } from 'graylog-web-plugin/plugin';
 
 import { getValuesFromGRN } from 'logic/permissions/GRN';
-import { Button, Alert, Input } from 'components/bootstrap';
+import { Button, Alert } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type SharedEntity from 'logic/permissions/SharedEntity';
 import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
 import Spinner from 'components/common/Spinner';
@@ -181,7 +182,7 @@ const StartpageFormGroup = ({ userId, permissions }: Props) => {
         ) : null;
 
         return (
-          <Input
+          <FormField
             id="startpage"
             label="Start page"
             help="Select the page the user sees right after log in. Only entities are selectable which the user has permissions for."
@@ -214,7 +215,7 @@ const StartpageFormGroup = ({ userId, permissions }: Props) => {
               </Container>
               {error}
             </>
-          </Input>
+          </FormField>
         );
       }}
     </Field>

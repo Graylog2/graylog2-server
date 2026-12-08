@@ -21,8 +21,8 @@ import { Formik, Form } from 'formik';
 import Routes from 'routing/Routes';
 import type HTTPHeaderAuthConfig from 'logic/authentication/HTTPHeaderAuthConfig';
 import HTTPHeaderAuthConfigDomain from 'domainActions/authentication/HTTPHeaderAuthConfigDomain';
-import { Input, Button, Col, Row, Alert } from 'components/bootstrap';
-import { FormikFormGroup, ErrorAlert, Spinner } from 'components/common';
+import { Button, Col, Row, Alert } from 'components/bootstrap';
+import { FormikFormGroup, ErrorAlert, Spinner, FormField } from 'components/common';
 import SectionComponent from 'components/common/Section/SectionComponent';
 import useHistory from 'routing/useHistory';
 import type { HTTPHeaderAuthConfigJSON } from 'logic/authentication/HTTPHeaderAuthConfig';
@@ -73,7 +73,11 @@ const HTTPHeaderAuthConfigSection = () => {
       <Formik onSubmit={_onSubmit} initialValues={loadedConfig.toJSON()}>
         {({ isSubmitting, isValid }) => (
           <Form className="form form-horizontal">
-            <Input id="enable-http-header-auth" labelClassName="col-sm-3" wrapperClassName="col-sm-9" label="Enabled">
+            <FormField
+              id="enable-http-header-auth"
+              labelClassName="col-sm-3"
+              wrapperClassName="col-sm-9"
+              label="Enabled">
               <FormikFormGroup
                 label="Enable single sign-on via HTTP header"
                 name="enabled"
@@ -81,7 +85,7 @@ const HTTPHeaderAuthConfigSection = () => {
                 wrapperClassName="col-xs-12"
                 type="checkbox"
               />
-            </Input>
+            </FormField>
             <FormikFormGroup
               label="Username header"
               name="username_header"

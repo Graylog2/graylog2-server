@@ -17,7 +17,8 @@
 import React, { useContext, useEffect, useState, useCallback } from 'react';
 import styled from 'styled-components';
 
-import { Button, Panel, Input } from 'components/bootstrap';
+import { Button, Panel } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import FormWrap from 'integrations/aws/common/FormWrap';
 import SkipHealthCheck from 'integrations/aws/common/SkipHealthCheck';
 import useFetch from 'integrations/hooks/useFetch';
@@ -161,7 +162,7 @@ const StepHealthCheck = ({ onChange, onSubmit }: StepHealthCheckProps) => {
       disabled={false}
       title="Create Kinesis Stream"
       description={<p>If available, a parsed sample {logTypeLabel} message from the stream will be shown below.</p>}>
-      <Input
+      <FormField
         id="awsCloudWatchLog"
         type="textarea"
         label="Formatted Log Message"

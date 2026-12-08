@@ -17,7 +17,7 @@
 import type { SyntheticEvent } from 'react';
 import React, { useCallback, useRef, useState, useEffect } from 'react';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import { isValidURL } from 'util/URLUtils';
 // Explicit import to fix eslint import/no-cycle
 import URLAllowListFormModal from 'components/common/URLAllowListFormModal';
@@ -67,7 +67,7 @@ const URLAllowListInput = ({
 
   const [suggestedUrl, setSuggestedUrl] = useState(url);
   const isAllowlistError = () => currentValidationState === 'error' && isValidURL(url);
-  const urlInputRef = useRef<Input>();
+  const urlInputRef = useRef<FormField>();
 
   const checkIsAllowlisted = useCallback(() => {
     if (url) {
@@ -135,7 +135,7 @@ const URLAllowListInput = ({
   );
 
   return (
-    <Input
+    <FormField
       type="text"
       id="url"
       name="url"

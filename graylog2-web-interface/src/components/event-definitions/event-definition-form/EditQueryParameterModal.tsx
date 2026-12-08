@@ -16,7 +16,8 @@
  */
 import React, { useCallback, useState } from 'react';
 
-import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
+import { Button, BootstrapModalForm } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import usePluginEntities from 'hooks/usePluginEntities';
 import type Parameter from 'views/logic/parameters/Parameter';
 import type { ParameterJson } from 'views/logic/parameters/Parameter';
@@ -124,7 +125,7 @@ const EditQueryParameterModal = ({ queryParameters, onChange, queryParameter: in
         onCancel={handleClose}
         submitButtonText="Save">
         {parameterTypes.length > 1 && (
-          <Input
+          <FormField
             id={`parameter-type-${initialParameter.name}`}
             type="select"
             label="Type"
@@ -135,7 +136,7 @@ const EditQueryParameterModal = ({ queryParameters, onChange, queryParameter: in
                 {title}
               </option>
             ))}
-          </Input>
+          </FormField>
         )}
         {EditComponent && (
           <EditComponent

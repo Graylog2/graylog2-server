@@ -17,7 +17,7 @@
 import React from 'react';
 
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 
 /**
  * Component that allows the user to update a QueryTab title.
@@ -79,7 +79,7 @@ class QueryTitleEditModal extends React.Component<Props, State> {
         onCancel={this.close}
         submitButtonText="Update title"
         bsSize="large">
-        <Input
+        <FormField
           autoFocus
           help="Enter a helpful dashboard page title. It has a maximum length of 40 characters."
           id="title"

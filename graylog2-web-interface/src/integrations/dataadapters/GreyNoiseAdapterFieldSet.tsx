@@ -16,7 +16,8 @@
  */
 import React, { useState } from 'react';
 
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type { ValidationState } from 'components/common/types';
 import type { EncryptedFieldValue } from 'components/configurationforms/types';
 
@@ -68,11 +69,11 @@ const GreyNoiseAdapterFieldSet = ({
   return (
     <fieldset>
       {showResetPasswordButton ? (
-        <Input id="api_token" label="User Password" labelClassName="col-sm-3" wrapperClassName="col-sm-9">
+        <FormField id="api_token" label="User Password" labelClassName="col-sm-3" wrapperClassName="col-sm-9">
           <Button onClick={toggleUserPasswordReset}>Reset token</Button>
-        </Input>
+        </FormField>
       ) : (
-        <Input
+        <FormField
           type="password"
           id="api_token"
           name="api_token"

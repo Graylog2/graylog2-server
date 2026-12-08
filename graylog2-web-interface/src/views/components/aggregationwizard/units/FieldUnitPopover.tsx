@@ -21,8 +21,8 @@ import capitalize from 'lodash/capitalize';
 
 import Select from 'components/common/Select';
 import Popover from 'components/common/Popover';
-import { HoverForHelp, ModalButtonToolbar } from 'components/common';
-import { Alert, Button, Input } from 'components/bootstrap';
+import { HoverForHelp, ModalButtonToolbar, FormField } from 'components/common';
+import { Alert, Button } from 'components/bootstrap';
 import type { Unit } from 'views/components/visualizations/utils/unitConverters';
 import { mappedUnitsFromJSONForAggregation as units } from 'views/components/visualizations/utils/unitConverters';
 import type { FieldUnitsFormValues } from 'views/types';
@@ -121,7 +121,7 @@ const FieldUnitPopover = ({ field, predefinedUnit }: { field: string; predefined
         <Container>
           <Field name={`units.${field}.unitType`}>
             {({ field: { name, value }, meta: { error } }) => (
-              <Input
+              <FormField
                 id="metric-unit-type-field"
                 label="Type"
                 error={error}
@@ -136,13 +136,13 @@ const FieldUnitPopover = ({ field, predefinedUnit }: { field: string; predefined
                   options={unitTypesOptions}
                   size="small"
                 />
-              </Input>
+              </FormField>
             )}
           </Field>
           {currentUnitType && (
             <Field name={`units.${field}.abbrev`}>
               {({ field: { name, value, onChange }, meta: { error } }) => (
-                <Input
+                <FormField
                   id="metric-unit-field"
                   label={
                     <span>
@@ -164,7 +164,7 @@ const FieldUnitPopover = ({ field, predefinedUnit }: { field: string; predefined
                     options={unitOptions}
                     size="small"
                   />
-                </Input>
+                </FormField>
               )}
             </Field>
           )}

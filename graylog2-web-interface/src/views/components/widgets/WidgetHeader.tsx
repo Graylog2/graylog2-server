@@ -17,9 +17,8 @@
 import * as React from 'react';
 import styled, { css } from 'styled-components';
 
-import { Spinner, Icon, OverlayTrigger } from 'components/common';
+import { Spinner, Icon, OverlayTrigger, FormField } from 'components/common';
 import EditableTitle, { Title } from 'views/components/common/EditableTitle';
-import { Input } from 'components/bootstrap';
 import IconButton from 'components/common/IconButton';
 import { widgetDragHandleClass } from 'views/components/widgets/Constants';
 import { useIsInteractiveMode } from 'views/components/contexts/InteractiveContext';
@@ -74,7 +73,7 @@ const TitleInputWrapper = styled.div`
   }
 `;
 
-const TitleInput = styled(Input)(
+const TitleInput = styled(FormField)(
   ({ theme }) => css`
     font-size: ${theme.fonts.size.large};
     width: 100%;
@@ -132,7 +131,7 @@ const DescriptionInputWrapper = styled.div`
   }
 `;
 
-const DescriptionInput = styled(Input)(
+const DescriptionInput = styled(FormField)(
   ({ theme }) => css`
     font-size: ${theme.fonts.size.large};
     width: 100%;

@@ -16,8 +16,8 @@
  */
 import React, { useCallback, useMemo, useState } from 'react';
 
-import { Link, SelectableList } from 'components/common';
-import { Button, ControlLabel, FormGroup, BootstrapModalForm, Input } from 'components/bootstrap';
+import { Link, SelectableList, FormField } from 'components/common';
+import { Button, ControlLabel, FormGroup, BootstrapModalForm } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
 import NumberUtils from 'util/NumberUtils';
 import Routes from 'routing/Routes';
@@ -124,7 +124,7 @@ const StageForm = ({
         onCancel={_closeModal}
         submitButtonText={create ? 'Add stage' : 'Update stage'}>
         <fieldset>
-          <Input
+          <FormField
             type="number"
             id="stage"
             name="stage"
@@ -146,7 +146,7 @@ const StageForm = ({
             <ControlLabel>Continue processing on next stage when</ControlLabel>
           </FormGroup>
 
-          <Input
+          <FormField
             type="radio"
             id="match_all"
             name="match"
@@ -156,7 +156,7 @@ const StageForm = ({
             checked={nextStage.match === 'ALL'}
           />
 
-          <Input
+          <FormField
             type="radio"
             id="match_any"
             name="match"
@@ -166,7 +166,7 @@ const StageForm = ({
             checked={nextStage.match === 'EITHER'}
           />
 
-          <Input
+          <FormField
             type="radio"
             id="match_pass"
             name="match"
@@ -176,13 +176,13 @@ const StageForm = ({
             checked={nextStage.match === 'PASS'}
           />
 
-          <Input id="stage-rules-select" label="Stage rules" help={rulesHelp}>
+          <FormField id="stage-rules-select" label="Stage rules" help={rulesHelp}>
             <SelectableList
               options={_getFormattedOptions()}
               onChange={_onRulesChange}
               selectedOptions={nextStage.rules}
             />
-          </Input>
+          </FormField>
         </fieldset>
       </BootstrapModalForm>
     </span>

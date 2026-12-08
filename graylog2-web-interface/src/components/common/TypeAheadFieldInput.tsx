@@ -20,7 +20,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { SystemFields } from '@graylog/server-api';
 
-import { HelpBlock, Input } from 'components/bootstrap';
+import { HelpBlock } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import Select from 'components/common/Select/Select';
 import Spinner from 'components/common/Spinner';
 import { naturalSortIgnoreCase } from 'util/SortUtils';
@@ -72,7 +73,7 @@ const TypeAheadFieldInput = ({
   return isInitialLoading ? (
     <Spinner />
   ) : (
-    <Input label={label} error={error}>
+    <FormField label={label} error={error}>
       <Select
         allowCreate
         inputId={id}
@@ -84,7 +85,7 @@ const TypeAheadFieldInput = ({
         autoFocus={autoFocus}
       />
       <HelpBlock />
-    </Input>
+    </FormField>
   );
 };
 

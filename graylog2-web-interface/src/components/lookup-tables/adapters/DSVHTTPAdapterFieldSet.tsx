@@ -16,8 +16,7 @@
  */
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
-import { URLAllowListInput } from 'components/common';
+import { URLAllowListInput, FormField } from 'components/common';
 import type { ValidationState } from 'components/common/types';
 
 type DSVHTTPAdapterFieldSetProps = {
@@ -43,7 +42,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="number"
       id="refresh_interval"
       name="refresh_interval"
@@ -55,7 +54,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="text"
       id="separator"
       name="separator"
@@ -67,7 +66,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="text"
       id="line_separator"
       name="line_separator"
@@ -79,7 +78,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="text"
       id="quotechar"
       name="quotechar"
@@ -91,7 +90,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="text"
       id="ignorechar"
       name="ignorechar"
@@ -103,7 +102,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="text"
       id="key_column"
       name="key_column"
@@ -115,7 +114,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="text"
       id="value_column"
       name="value_column"
@@ -127,7 +126,7 @@ const DSVHTTPAdapterFieldSet = ({
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="checkbox"
       id="case_insensitive_lookup"
       name="case_insensitive_lookup"
@@ -137,7 +136,7 @@ const DSVHTTPAdapterFieldSet = ({
       help="Enable if the key lookup should be case-insensitive."
       wrapperClassName="col-md-offset-3 col-md-9"
     />
-    <Input
+    <FormField
       type="checkbox"
       id="check_presence_only"
       name="check_presence_only"

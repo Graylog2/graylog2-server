@@ -16,18 +16,17 @@
  */
 import React from 'react';
 
-import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
+import Checkbox from 'components/bootstrap/Checkbox';
+import ControlLabel from 'components/bootstrap/ControlLabel';
+import FormControl from 'components/bootstrap/FormControl';
+import FormGroup from 'components/bootstrap/FormGroup';
+import InputGroup from 'components/bootstrap/InputGroup';
+import InputWrapper from 'components/bootstrap/InputWrapper';
+import InputDescription from 'components/common/InputDescription';
 import Radio from 'components/common/Radio';
 
-import Checkbox from './Checkbox';
-import ControlLabel from './ControlLabel';
-import FormControl from './FormControl';
-import FormGroup from './FormGroup';
-import InputGroup from './InputGroup';
-import InputWrapper from './InputWrapper';
-
-type InputProps = Omit<
+type Props = Omit<
   React.InputHTMLAttributes<HTMLInputElement> &
     Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'onBlur'>,
   'value'
@@ -61,8 +60,8 @@ type InputProps = Omit<
  * code is adapted to the new API.
  *
  */
-class Input extends React.Component<
-  InputProps,
+class FormField extends React.Component<
+  Props,
   {
     [key: string]: any;
   }
@@ -294,4 +293,4 @@ class Input extends React.Component<
   }
 }
 
-export default Input;
+export default FormField;

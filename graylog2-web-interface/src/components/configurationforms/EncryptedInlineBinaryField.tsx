@@ -17,7 +17,8 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { optionableLabel } from 'components/configurationforms/FieldHelpers';
 
 import type { FieldValue, EncryptedFieldValue, InlineBinaryField as InlineBinaryFieldType } from './types';
@@ -140,7 +141,7 @@ const EncryptedInlineBinaryField = ({
   const readOnlyFileInput = () => {
     if (field.is_encrypted) {
       return (
-        <Input
+        <FormField
           id={fieldId}
           type="password"
           name={`configuration[${title}]`}
@@ -156,7 +157,7 @@ const EncryptedInlineBinaryField = ({
     }
 
     return (
-      <Input
+      <FormField
         id={fieldId}
         type="text"
         name={`configuration[${title}]`}
@@ -173,7 +174,7 @@ const EncryptedInlineBinaryField = ({
 
   const fileInput = () =>
     fileName ? (
-      <Input
+      <FormField
         id={fieldId}
         name={`configuration[${title}]`}
         label={optionableLabel(field)}
@@ -187,9 +188,9 @@ const EncryptedInlineBinaryField = ({
           </>
         }>
         <FileContent>{fileName}</FileContent>
-      </Input>
+      </FormField>
     ) : (
-      <Input
+      <FormField
         id={fieldId}
         type="file"
         name={`configuration[${title}]`}

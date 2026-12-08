@@ -18,8 +18,8 @@ import React, { useState } from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { Input, Button, ControlLabel, FormControl, FormGroup, HelpBlock, InputGroup } from 'components/bootstrap';
-import { ColorPickerPopover, TimezoneSelect } from 'components/common';
+import { Button, ControlLabel, FormControl, FormGroup, HelpBlock, InputGroup } from 'components/bootstrap';
+import { ColorPickerPopover, TimezoneSelect, FormField } from 'components/common';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import DocsHelper from 'util/DocsHelper';
 import DocumentationLink from 'components/support/DocumentationLink';
@@ -143,7 +143,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
         </div>
         <HelpBlock>Choose a color to use for this configuration.</HelpBlock>
       </FormGroup>
-      <Input
+      <FormField
         id="notification-webhookUrl"
         name="webhook_url"
         label="Webhook URL"
@@ -154,7 +154,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
         onChange={handleChange}
         required
       />
-      <Input
+      <FormField
         id="notification-customMessage"
         name="custom_message"
         label="Custom Message (optional)"
@@ -166,7 +166,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
       />
 
       <FormGroup>
-        <Input
+        <FormField
           id="notification-time-zone"
           help="Time zone used for timestamps in the notification body."
           label="Time zone for date/time values">
@@ -177,7 +177,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
             onChange={handleTimeZoneChange}
             clearable={false}
           />
-        </Input>
+        </FormField>
         <ControlLabel>Message Backlog Limit (optional)</ControlLabel>
         <InputGroup>
           <InputGroup.Addon>
@@ -204,7 +204,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
         </HelpBlock>
       </FormGroup>
 
-      <Input
+      <FormField
         id="notification-iconUrl"
         name="icon_url"
         label="Icon URL (optional)"

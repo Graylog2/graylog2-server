@@ -20,8 +20,7 @@ import { useFormikContext } from 'formik';
 import styled, { css } from 'styled-components';
 
 import useScopePermissions from 'hooks/useScopePermissions';
-import { Input } from 'components/bootstrap';
-import { FormikFormGroup, JSONValueInput } from 'components/common';
+import { FormikFormGroup, JSONValueInput, FormField } from 'components/common';
 import type { LookupTable } from 'logic/lookup-tables/types';
 
 import useDefaultValueValidation from './use-default-value-validation';
@@ -99,7 +98,7 @@ function LookupTableFormFields() {
       />
 
       <StyledDefaultValueSection>
-        <Input
+        <FormField
           id="enable_single_value"
           name="enable_single_value"
           type="checkbox"
@@ -145,7 +144,7 @@ function LookupTableFormFields() {
       </StyledDefaultValueSection>
 
       <StyledDefaultValueSection>
-        <Input
+        <FormField
           id="enable_multi_value"
           name="enable_multi_value"
           type="checkbox"

@@ -17,7 +17,8 @@
 import React, { useContext, useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Button, ControlLabel, FormGroup, Input, ButtonGroup } from 'components/bootstrap';
+import { Button, ControlLabel, FormGroup, ButtonGroup } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import MessageShow from 'components/search/MessageShow';
 import type { RuleType } from 'components/rules/hooks/useRules';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -190,7 +191,7 @@ const RuleSimulation = ({ rule: currentRule = undefined, onSaveMessage = () => {
             Simple Message
           </Button>
         </ButtonGroup>
-        <Input
+        <FormField
           id="message"
           type="textarea"
           placeholder={getPlaceHolderByType()}

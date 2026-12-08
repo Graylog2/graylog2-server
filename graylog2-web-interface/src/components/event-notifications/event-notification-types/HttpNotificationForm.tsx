@@ -20,8 +20,8 @@ import cloneDeep from 'lodash/cloneDeep';
 import get from 'lodash/get';
 import styled from 'styled-components';
 
-import { URLAllowListInput } from 'components/common';
-import { Button, Checkbox, Col, ControlLabel, Input, Row } from 'components/bootstrap';
+import { URLAllowListInput, FormField } from 'components/common';
+import { Button, Checkbox, Col, ControlLabel, Row } from 'components/bootstrap';
 import * as FormsUtils from 'util/FormsUtils';
 import type { EventNotificationTypes } from 'components/event-notifications/types';
 
@@ -160,7 +160,7 @@ class HttpNotificationForm extends React.Component<
                 </StyledButton>
               </>
             ) : (
-              <Input
+              <FormField
                 id="basicAuth"
                 label={
                   <span>
@@ -189,7 +189,7 @@ class HttpNotificationForm extends React.Component<
         </Row>
         <Row>
           <Col md={12}>
-            <Input
+            <FormField
               id="api_key"
               name="api_key"
               label={
@@ -220,7 +220,7 @@ class HttpNotificationForm extends React.Component<
                 </StyledButton>
               </>
             ) : (
-              <Input
+              <FormField
                 id="apiSecret"
                 label={
                   <span>

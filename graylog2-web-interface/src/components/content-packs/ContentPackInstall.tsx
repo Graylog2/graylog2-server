@@ -18,7 +18,7 @@ import * as React from 'react';
 import styled from 'styled-components';
 
 import ContentPack from 'logic/content-packs/ContentPack';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import ValueRefHelper from 'util/ValueRefHelper';
 import type { ContentPackInstallation, ContentPackParameter } from 'components/content-packs/Types';
 import EntityCreateShareFormGroup from 'components/permissions/EntityCreateShareFormGroup';
@@ -133,7 +133,7 @@ class ContentPackInstall extends React.Component<ContentPackInstallProps, State>
     const error = this.state.errorMessages[parameter.name];
 
     return (
-      <Input
+      <FormField
         name={parameter.name}
         id={parameter.name}
         key={parameter.name}
@@ -157,7 +157,7 @@ class ContentPackInstall extends React.Component<ContentPackInstallProps, State>
 
     return (
       <>
-        <Input
+        <FormField
           name="comment"
           id="comment"
           type="text"

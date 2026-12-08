@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import useProductName from 'brand-customization/useProductName';
 
 type Props = {
@@ -29,7 +29,7 @@ const ThrottlingCheckbox = ({ id, defaultChecked, onChange }: Props) => {
   const productName = useProductName();
 
   return (
-    <Input
+    <FormField
       id={id}
       type="checkbox"
       value="enable-throttling"

@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type { ValidationState } from 'components/common/types';
 
 type Props = {
@@ -31,7 +31,7 @@ type Props = {
 
 const WhoisAdapterFieldSet = ({ config, handleFormEvent, validationMessage, validationState }: Props) => {
   <fieldset>
-    <Input
+    <FormField
       type="number"
       id="connect_timeout"
       name="connect_timeout"
@@ -44,7 +44,7 @@ const WhoisAdapterFieldSet = ({ config, handleFormEvent, validationMessage, vali
       labelClassName="col-sm-3"
       wrapperClassName="col-sm-9"
     />
-    <Input
+    <FormField
       type="number"
       id="read_timeout"
       name="read_timeout"

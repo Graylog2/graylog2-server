@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import UserNotification from 'util/UserNotification';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import { bulkImportGrokPatterns } from 'hooks/useGrokPatterns';
@@ -47,7 +48,7 @@ class BulkLoadPatternModal extends React.Component<
     };
   }
 
-  private patternFile: Input;
+  private patternFile: FormField;
 
   _openModal = () => {
     this.setState({ showModal: true });
@@ -97,7 +98,7 @@ class BulkLoadPatternModal extends React.Component<
           submitButtonText="Upload"
           onCancel={this._closeModal}
           onSubmitForm={this._onSubmit}>
-          <Input
+          <FormField
             id="pattern-file"
             type="file"
             ref={(patternFile) => {
@@ -108,7 +109,7 @@ class BulkLoadPatternModal extends React.Component<
             help="A file containing Grok patterns, one per line. Name and patterns should be separated by whitespace."
             required
           />
-          <Input
+          <FormField
             id="abort-on-conflicting-patterns-radio"
             type="radio"
             name="import-strategy"
@@ -117,7 +118,7 @@ class BulkLoadPatternModal extends React.Component<
             defaultChecked
             onChange={(e) => this._onImportStrategyChange(e)}
           />
-          <Input
+          <FormField
             id="replace-conflicting-patterns-radio"
             type="radio"
             name="import-strategy"
@@ -125,7 +126,7 @@ class BulkLoadPatternModal extends React.Component<
             label="Replace existing patterns with the same name"
             onChange={(e) => this._onImportStrategyChange(e)}
           />
-          <Input
+          <FormField
             id="drop-existing-patterns-radio"
             type="radio"
             name="import-strategy"

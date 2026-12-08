@@ -17,9 +17,8 @@
 import React, { useContext } from 'react';
 import styled from 'styled-components';
 
-import { Link, Icon, StatusIcon } from 'components/common';
+import { Link, Icon, StatusIcon, FormField } from 'components/common';
 import Routes from 'routing/Routes';
-import { Input } from 'components/bootstrap';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 import { ApiContext } from 'integrations/aws/context/Api';
 import useFetch from 'integrations/hooks/useFetch';
@@ -328,7 +327,7 @@ const StepReview = ({ onSubmit, onEditClick, externalInputSubmit = false }: Step
           <Link to={Routes.SYSTEM.PIPELINES.RULES}>Pipeline Rule</Link> for additional details and instructions.
         </p>
 
-        <Input
+        <FormField
           id="awsCloudWatchLog"
           type="textarea"
           label=""

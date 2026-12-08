@@ -19,7 +19,7 @@ import { useRef } from 'react';
 
 import AppConfig from 'util/AppConfig';
 import { Spinner } from 'components/common';
-import type { Input } from 'components/bootstrap';
+import type { FormField } from 'components/common';
 import { IndexSetConfigurationForm } from 'components/indices';
 import Routes from 'routing/Routes';
 import { createIndexSet } from 'stores/indices/IndexSetsStore';
@@ -42,7 +42,7 @@ const CreateIndexSet = ({ showSelectTemplateModal, setShowSelectTemplateModal }:
   const history = useHistory();
   const sendTelemetry = useSendTelemetry();
   const { retentionStrategies, rotationStrategies, retentionStrategiesContext } = useIndicesConfiguration();
-  const titleInputRef = useRef<Input>(null);
+  const titleInputRef = useRef<FormField>(null);
 
   const { isPermitted } = usePermissions();
 

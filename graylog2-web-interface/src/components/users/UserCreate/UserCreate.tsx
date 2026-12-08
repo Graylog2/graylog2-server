@@ -26,9 +26,9 @@ import User from 'logic/users/User';
 import UsersDomain from 'domainActions/users/UsersDomain';
 import PaginatedItem from 'components/common/PaginatedItemOverview/PaginatedItem';
 import RolesSelector from 'components/permissions/RolesSelector';
-import { Alert, Col, Row, Input } from 'components/bootstrap';
+import { Alert, Col, Row } from 'components/bootstrap';
 import Routes from 'routing/Routes';
-import { FormSubmit, IfPermitted, NoSearchResult, ReadOnlyFormGroup, Link } from 'components/common';
+import { FormSubmit, IfPermitted, NoSearchResult, ReadOnlyFormGroup, Link, FormField } from 'components/common';
 import useHistory from 'routing/useHistory';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -231,7 +231,7 @@ const UserCreate = () => {
               </div>
               <div>
                 <Headline>Roles</Headline>
-                <Input
+                <FormField
                   id="roles-selector-input"
                   labelClassName="col-sm-3"
                   wrapperClassName="col-sm-9"
@@ -242,9 +242,9 @@ const UserCreate = () => {
                     identifier={(role) => role.name}
                     submitOnSelect
                   />
-                </Input>
+                </FormField>
 
-                <Input
+                <FormField
                   id="selected-roles-overview"
                   labelClassName="col-sm-3"
                   wrapperClassName="col-sm-9"
@@ -261,7 +261,7 @@ const UserCreate = () => {
                       </Alert>
                     )}
                   </>
-                </Input>
+                </FormField>
               </div>
               <div>
                 <Headline>Password</Headline>

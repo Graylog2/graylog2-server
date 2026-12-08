@@ -22,7 +22,8 @@ import * as JSON from 'util/json';
 import useProductName from 'brand-customization/useProductName';
 import { useErrorsContext } from 'components/lookup-tables/contexts/ErrorsContext';
 import { Col, Row, DataWell } from 'components/lookup-tables/layout-componets';
-import { Button, Input, Alert } from 'components/bootstrap';
+import { Button, Alert } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { useFetchLookupPreview, useTestLookupTableKey } from 'components/lookup-tables/hooks/useLookupTablesAPI';
 import type { LookupTable } from 'logic/lookup-tables/types';
 
@@ -126,7 +127,7 @@ function TestLookup({ table }: Props) {
       <Col $gap="xs">
         <form onSubmit={handleLookupKey} style={{ width: '100%' }}>
           <fieldset>
-            <Input
+            <FormField
               type="text"
               id="key"
               name="lookupkey"
@@ -163,7 +164,7 @@ function TestLookup({ table }: Props) {
               {supported && total > 0 && !lookupResult && (
                 <Row $width="auto" $align="center">
                   <NoMarginInput>
-                    <Input
+                    <FormField
                       type="number"
                       bsSize="sm"
                       onChange={onPreviewSizeChange}

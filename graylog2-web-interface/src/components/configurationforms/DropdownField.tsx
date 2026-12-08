@@ -18,7 +18,7 @@
 import React from 'react';
 
 import type { DropdownField as DropdownFieldType } from 'components/configurationforms/types';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { optionableLabel } from 'components/configurationforms/FieldHelpers';
 
 type Props = {
@@ -57,7 +57,7 @@ const DropdownField = ({
   }
 
   return (
-    <Input
+    <FormField
       id={`${typeName}-${title}`}
       name={`configuration[${title}]`}
       label={optionableLabel(field)}
@@ -68,7 +68,7 @@ const DropdownField = ({
       autoFocus={autoFocus}
       required={!field.is_optional}>
       {options}
-    </Input>
+    </FormField>
   );
 };
 

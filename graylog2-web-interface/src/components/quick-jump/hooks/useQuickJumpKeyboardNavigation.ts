@@ -17,7 +17,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import type Input from 'components/bootstrap/Input';
+import type FormField from 'components/common/FormField';
 import useHistory from 'routing/useHistory';
 import useListKeyboardNavigation from 'hooks/useListKeyboardNavigation';
 
@@ -45,7 +45,7 @@ type Result = {
     onKeyDownCapture: (event: React.KeyboardEvent) => void;
   };
   searchInputProps: {
-    ref: React.MutableRefObject<React.ComponentRef<typeof Input> | null>;
+    ref: React.MutableRefObject<React.ComponentRef<typeof FormField> | null>;
   };
   getItemProps: (index: number) => QuickJumpItemProps;
   onHide: () => void;
@@ -54,7 +54,7 @@ type Result = {
 const useQuickJumpKeyboardNavigation = ({ items, onToggle, searchQuery }: Options): Result => {
   const actionArguments = useActionArguments();
   const history = useHistory();
-  const searchInputRef = useRef<React.ComponentRef<typeof Input>>(null);
+  const searchInputRef = useRef<React.ComponentRef<typeof FormField>>(null);
   const itemRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const isClosingRef = useRef(false);
   const skipInitialHoverRef = useRef(false);

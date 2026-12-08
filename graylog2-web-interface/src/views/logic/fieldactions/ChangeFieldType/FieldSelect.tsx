@@ -18,8 +18,7 @@ import React, { useCallback } from 'react';
 import styled from 'styled-components';
 import { useFormikContext } from 'formik';
 
-import { Input } from 'components/bootstrap';
-import { Select } from 'components/common';
+import { Select, FormField } from 'components/common';
 import useIndexSetFieldTypesAll from 'views/logic/fieldactions/ChangeFieldType/hooks/useIndexSetFieldTypesAll';
 import type { FormValues } from 'views/logic/fieldactions/ChangeFieldType/ChangeFieldTypeModal';
 
@@ -57,7 +56,7 @@ const FieldSelect = ({ indexSetId, field, name }: Props) => {
   return (
     <>
       <StyledLabel>Select Field</StyledLabel>
-      <Input id={name}>
+      <FormField id={name}>
         <StyledSelect
           inputId={name}
           name={name}
@@ -70,7 +69,7 @@ const FieldSelect = ({ indexSetId, field, name }: Props) => {
           required
           allowCreate
         />
-      </Input>
+      </FormField>
     </>
   );
 };

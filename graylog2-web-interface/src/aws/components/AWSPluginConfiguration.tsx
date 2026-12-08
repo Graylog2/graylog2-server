@@ -19,8 +19,8 @@ import omit from 'lodash/omit';
 
 import { AWSConfig } from '@graylog/server-api';
 
-import { BootstrapModalForm, Button, Input } from 'components/bootstrap';
-import { IfPermitted } from 'components/common';
+import { BootstrapModalForm, Button } from 'components/bootstrap';
+import { IfPermitted, FormField } from 'components/common';
 import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { getValueFromInput } from 'util/FormsUtils';
 import useProductName from 'brand-customization/useProductName';
@@ -139,7 +139,7 @@ const AWSPluginConfiguration = ({
         onCancel={resetConfig}
         submitButtonText="Update configuration">
         <fieldset>
-          <Input
+          <FormField
             id="aws-lookups-enabled"
             type="checkbox"
             label="Run AWS instance detail lookups for IP addresses?"
@@ -155,7 +155,7 @@ const AWSPluginConfiguration = ({
             onChange={onUpdate('lookups_enabled')}
           />
 
-          <Input
+          <FormField
             id="aws-access-key"
             type="text"
             label="AWS Access Key"
@@ -170,7 +170,7 @@ const AWSPluginConfiguration = ({
             onChange={onUpdate('access_key')}
           />
 
-          <Input
+          <FormField
             id="aws-secret-key"
             type="password"
             label="AWS Secret Key"
@@ -186,7 +186,7 @@ const AWSPluginConfiguration = ({
             onChange={onUpdate('secret_key')}
           />
 
-          <Input
+          <FormField
             id="aws-lookup-regions"
             type="text"
             label="Lookup regions"
@@ -203,7 +203,7 @@ const AWSPluginConfiguration = ({
             onChange={onUpdate('lookup_regions')}
           />
 
-          <Input
+          <FormField
             id="aws-proxy-enabled"
             type="checkbox"
             label="Use HTTP proxy?"

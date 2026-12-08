@@ -19,8 +19,8 @@ import { Formik, Form } from 'formik';
 import { usePostHog } from 'posthog-js/react';
 
 import SectionComponent from 'components/common/Section/SectionComponent';
-import { FormikFormGroup, Spinner } from 'components/common';
-import { Button, Row, Col, Input } from 'components/bootstrap';
+import { FormikFormGroup, Spinner, FormField } from 'components/common';
+import { Button, Row, Col } from 'components/bootstrap';
 import type { UserTelemetrySettings } from 'logic/telemetry/useTelemetrySettings';
 import useTelemetrySettings, { useUpdateTelemetrySettings } from 'logic/telemetry/useTelemetrySettings';
 import AppConfig from 'util/AppConfig';
@@ -63,14 +63,18 @@ const TelemetrySettingsConfigComponent = () => {
       <Formik<UserTelemetrySettings> onSubmit={onSubmit} initialValues={settings}>
         {({ isSubmitting, isValid }) => (
           <Form className="form form-horizontal">
-            <Input id="timeout-controls" labelClassName="col-sm-3" wrapperClassName="col-sm-9" label="Enable telemetry">
+            <FormField
+              id="timeout-controls"
+              labelClassName="col-sm-3"
+              wrapperClassName="col-sm-9"
+              label="Enable telemetry">
               <FormikFormGroup
                 label="enabled"
                 name="telemetry_enabled"
                 formGroupClassName="form-group no-bm"
                 type="checkbox"
               />
-            </Input>
+            </FormField>
 
             <Row className="no-bm">
               <Col xs={12}>

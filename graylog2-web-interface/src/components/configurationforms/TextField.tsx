@@ -16,7 +16,8 @@
  */
 import React, { useState } from 'react';
 
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { hasAttribute, optionableLabel } from 'components/configurationforms/FieldHelpers';
 import { getValueFromInput } from 'util/FormsUtils';
 
@@ -97,7 +98,7 @@ const TextField = ({ field, title, typeName, dirty = false, onChange, value = ''
 
   if (hasAttribute(field.attributes, 'textarea')) {
     return (
-      <Input
+      <FormField
         id={fieldId}
         type="textarea"
         rows={10}
@@ -113,7 +114,7 @@ const TextField = ({ field, title, typeName, dirty = false, onChange, value = ''
   }
 
   return (
-    <Input
+    <FormField
       id={fieldId}
       type={fieldType}
       name={`configuration[${title}]`}

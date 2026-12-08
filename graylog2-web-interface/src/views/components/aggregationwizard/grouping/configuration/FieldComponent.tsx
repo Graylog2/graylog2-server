@@ -22,7 +22,7 @@ import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import FieldsConfiguration from 'views/components/widgets/FieldsConfiguration';
 import FieldTypesContext from 'views/components/contexts/FieldTypesContext';
 import type { GroupByFormValues, WidgetConfigFormValues } from 'views/components/aggregationwizard/WidgetConfigForm';
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 import type { GroupByError } from 'views/components/aggregationwizard/grouping/GroupingElement';
 import { onGroupingFieldsChange } from 'views/components/aggregationwizard/grouping/GroupingElement';
 import useActiveQueryId from 'views/hooks/useActiveQueryId';
@@ -80,7 +80,7 @@ const FieldComponent = ({ groupingIndex }: Props) => {
   );
 
   return (
-    <Input
+    <FormField
       id="group-by-field-select"
       label="Fields"
       labelClassName="col-sm-3"
@@ -94,7 +94,7 @@ const FieldComponent = ({ groupingIndex }: Props) => {
         showUnit={showFieldUnit}
         allowCreate
       />
-    </Input>
+    </FormField>
   );
 };
 

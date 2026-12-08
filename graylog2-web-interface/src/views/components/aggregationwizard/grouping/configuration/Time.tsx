@@ -18,9 +18,9 @@ import * as React from 'react';
 import styled from 'styled-components';
 import { Field } from 'formik';
 
-import { Icon, HoverForHelp } from 'components/common';
+import { Icon, HoverForHelp, FormField } from 'components/common';
 import { TimeUnits } from 'views/Constants';
-import { FormControl, Checkbox, MenuItem, InputGroup, Input } from 'components/bootstrap';
+import { FormControl, Checkbox, MenuItem, InputGroup } from 'components/bootstrap';
 import DropdownButton from 'components/bootstrap/DropdownButton';
 
 const RangeSelect = styled.div`
@@ -87,7 +87,7 @@ const StyledFormControl = styled(FormControl)`
 const Time = ({ index }: Props) => (
   <Field name={`groupBy.groupings.${index}.interval`}>
     {({ field: { name, value, onChange }, meta: { error } }) => (
-      <Input
+      <FormField
         id="group-by-interval"
         label="Interval"
         error={error}
@@ -140,7 +140,7 @@ const Time = ({ index }: Props) => (
             </InputGroup.Button>
           </InputGroup>
         )}
-      </Input>
+      </FormField>
     )}
   </Field>
 );

@@ -18,8 +18,8 @@ import * as React from 'react';
 import { useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Button, Input, SegmentedControl } from 'components/bootstrap';
-import { RelativeTime } from 'components/common';
+import { Button, SegmentedControl } from 'components/bootstrap';
+import { RelativeTime, FormField } from 'components/common';
 import MutedText from 'components/collectors/common/MutedText';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -199,7 +199,7 @@ const TokenStep = ({ fleet, generatedToken, onGenerated, onChangeToken }: Props)
     <div>
       <OptionsBox>
         <ModeRow>
-          <Input
+          <FormField
             type="radio"
             id="token-mode-short-lived"
             name="token-mode"
@@ -207,7 +207,7 @@ const TokenStep = ({ fleet, generatedToken, onGenerated, onChangeToken }: Props)
             checked={mode === 'short-lived'}
             onChange={() => handleModeChange('short-lived')}
           />
-          <Input
+          <FormField
             type="radio"
             id="token-mode-custom"
             name="token-mode"
@@ -236,7 +236,7 @@ const TokenStep = ({ fleet, generatedToken, onGenerated, onChangeToken }: Props)
                 ]}
               />
             </div>
-            <Input
+            <FormField
               type="text"
               id="custom-token-name"
               name="custom-token-name"

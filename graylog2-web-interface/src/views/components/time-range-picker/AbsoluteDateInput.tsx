@@ -17,8 +17,8 @@
 import * as React from 'react';
 import styled from 'styled-components';
 
-import { Icon } from 'components/common';
-import { Button, Input } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
+import { Button } from 'components/bootstrap';
 import { DATE_TIME_FORMATS } from 'util/DateTime';
 import useUserDateTime from 'hooks/useUserDateTime';
 
@@ -55,7 +55,7 @@ const AbsoluteDateInput = ({
 
   return (
     <Wrapper className={className}>
-      <Input
+      <FormField
         type="text"
         id={`date-input-${name}`}
         name={name}

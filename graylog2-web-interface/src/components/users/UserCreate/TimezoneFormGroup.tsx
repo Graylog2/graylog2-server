@@ -17,13 +17,12 @@
 import * as React from 'react';
 import { FastField } from 'formik';
 
-import { Input } from 'components/bootstrap';
-import { TimezoneSelect } from 'components/common';
+import { TimezoneSelect, FormField } from 'components/common';
 
 const TimezoneFormGroup = () => (
   <FastField name="timezone">
     {({ field: { name, value, onChange } }) => (
-      <Input
+      <FormField
         id="timezone-select"
         label="Time Zone"
         help="Choose your local time zone or leave it as it is to use the browser's default."
@@ -35,7 +34,7 @@ const TimezoneFormGroup = () => (
           name="timezone"
           onChange={(newValue) => onChange({ target: { name, value: newValue } })}
         />
-      </Input>
+      </FormField>
     )}
   </FastField>
 );

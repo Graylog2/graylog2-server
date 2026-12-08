@@ -19,7 +19,8 @@ import { Field } from 'formik';
 
 import type Widget from 'views/logic/widgets/Widget';
 import type View from 'views/logic/views/View';
-import { Input, HelpBlock, Row } from 'components/bootstrap';
+import { HelpBlock, Row } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import IfDashboard from 'views/components/dashboard/IfDashboard';
 import IfSearch from 'views/components/search/IfSearch';
 import ExportFormatSelection from 'views/components/export/ExportFormatSelection';
@@ -101,7 +102,7 @@ const ExportSettings = ({ selectedWidget, view }: ExportSettingsType) => (
         {({ field: { name, value, onChange } }) => (
           <>
             <label htmlFor={name}>Messages limit</label>
-            <Input type="number" id={name} name={name} onChange={onChange} min={1} step={1} value={value} />
+            <FormField type="number" id={name} name={name} onChange={onChange} min={1} step={1} value={value} />
             <HelpBlock>
               Messages are loaded in chunks. If a limit is defined, all chunks up to the one where the limit is reached
               will be retrieved. Which means the total number of delivered messages can be higher than the defined

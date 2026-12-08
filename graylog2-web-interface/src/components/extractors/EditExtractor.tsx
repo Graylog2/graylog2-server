@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Col, ControlLabel, FormControl, FormGroup, Row, Button, Input } from 'components/bootstrap';
+import { Col, ControlLabel, FormControl, FormGroup, Row, Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import ExtractorUtils from 'util/ExtractorUtils';
 import { getValueFromInput } from 'util/FormsUtils';
 import { testContainsString, testRegex } from 'api/tools';
@@ -74,7 +75,7 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
     }
   }
 
-  private targetField: Input;
+  private targetField: FormField;
 
   _updateExampleMessage = (nextExample) => {
     this.setState({ exampleMessage: nextExample });
@@ -177,7 +178,7 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
 
     return (
       <div>
-        <Input
+        <FormField
           id="condition_value"
           label={conditionInputLabel}
           bsStyle={inputStyle}
@@ -201,7 +202,7 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
               </Button>
             </Col>
           </Row>
-        </Input>
+        </FormField>
       </div>
     );
   };
@@ -244,7 +245,7 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
       updatedExtractor.type !== ExtractorUtils.ExtractorTypes.JSON
     ) {
       storeAsFieldInput = (
-        <Input
+        <FormField
           type="text"
           ref={(targetField) => {
             this.targetField = targetField;
@@ -292,7 +293,7 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
                     exampleMessage={exampleMessage}
                   />
 
-                  <Input
+                  <FormField
                     id="condition-type"
                     label="Condition"
                     labelClassName="col-md-2"
@@ -341,12 +342,12 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
                         </label>
                       </div>
                     </span>
-                  </Input>
+                  </FormField>
                   {this._getExtractorConditionControls()}
 
                   {storeAsFieldInput}
 
-                  <Input
+                  <FormField
                     id="extraction-strategy"
                     label="Extraction strategy"
                     labelClassName="col-md-2"
@@ -378,9 +379,9 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
                         Cut
                       </label>
                     </span>
-                  </Input>
+                  </FormField>
 
-                  <Input
+                  <FormField
                     type="text"
                     id="title"
                     label="Extractor title"

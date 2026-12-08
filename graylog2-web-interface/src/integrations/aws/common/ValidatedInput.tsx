@@ -17,7 +17,7 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import formValidation from 'integrations/aws/utils/formValidation';
 import Icon from 'components/common/Icon';
 
@@ -61,7 +61,7 @@ type ValidatedInputProps = {
   onChange?: (...args: any[]) => void;
   required?: boolean;
   type?: string;
-} & React.ComponentProps<typeof Input>;
+} & React.ComponentProps<typeof FormField>;
 
 const ValidatedInput = ({
   className = undefined,
@@ -89,7 +89,7 @@ const ValidatedInput = ({
   };
 
   return (
-    <Input
+    <FormField
       {...restProps}
       required={required}
       id={id}

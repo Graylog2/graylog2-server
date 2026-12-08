@@ -17,8 +17,8 @@
  */
 import * as React from 'react';
 
-import { Col, Input } from 'components/bootstrap';
-import { Select } from 'components/common';
+import { Col } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
 import InPlaceMigration from 'components/datanode/migrations/InPlaceMigration';
 import useMigrationState from 'components/datanode/hooks/useMigrationState';
 import type { MigrationActions, StepArgs } from 'components/datanode/Types';
@@ -57,7 +57,7 @@ const ManualMigrationStep = () => {
       {currentStep?.state === MIGRATION_STATE.MIGRATION_SELECTION_PAGE.key && (
         <Col md={8} data-testid="datanode-migration-select">
           <form className="form form-horizontal" onSubmit={() => {}}>
-            <Input
+            <FormField
               id="datanode-migration-type-select"
               label="Migration type"
               required
@@ -73,7 +73,7 @@ const ManualMigrationStep = () => {
                 onChange={handleSelectMigrationType}
                 value={null}
               />
-            </Input>
+            </FormField>
           </form>
         </Col>
       )}

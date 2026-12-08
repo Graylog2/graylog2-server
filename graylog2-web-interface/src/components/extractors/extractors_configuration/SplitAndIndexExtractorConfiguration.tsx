@@ -17,8 +17,8 @@
 import * as React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { Icon } from 'components/common';
-import { Col, Row, Button, Input } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
+import { Col, Row, Button } from 'components/bootstrap';
 import UserNotification from 'util/UserNotification';
 import ExtractorUtils from 'util/ExtractorUtils';
 import { getValueFromInput } from 'util/FormsUtils';
@@ -103,7 +103,7 @@ const SplitAndIndexExtractorConfiguration = ({
 
   return (
     <div>
-      <Input
+      <FormField
         type="text"
         id="split_by"
         label="Split by"
@@ -115,7 +115,7 @@ const SplitAndIndexExtractorConfiguration = ({
         help={splitByHelpMessage}
       />
 
-      <Input
+      <FormField
         type="number"
         id="index"
         label="Target index"

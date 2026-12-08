@@ -17,8 +17,8 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 
-import { Button, Col, Row, Input } from 'components/bootstrap';
-import { Icon } from 'components/common';
+import { Button, Col, Row } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
 import UserNotification from 'util/UserNotification';
 import ExtractorUtils from 'util/ExtractorUtils';
 import { getValueFromInput } from 'util/FormsUtils';
@@ -46,8 +46,8 @@ const SubstringExtractorConfiguration = ({
 }: Props) => {
   const [configuration, setConfig] = useState(_getEffectiveConfiguration(initialConfig));
   const [trying, setTrying] = useState(false);
-  const [beginIndex, setBeginIndex] = useState<Input>();
-  const [endIndex, setEndIndex] = useState<Input>();
+  const [beginIndex, setBeginIndex] = useState<FormField>();
+  const [endIndex, setEndIndex] = useState<FormField>();
 
   useEffect(() => {
     onChange(configuration);
@@ -126,7 +126,7 @@ const SubstringExtractorConfiguration = ({
 
   return (
     <div>
-      <Input
+      <FormField
         type="number"
         ref={(_beginIndex) => {
           setBeginIndex(_beginIndex);
@@ -142,7 +142,7 @@ const SubstringExtractorConfiguration = ({
         help="Character position from where to start extracting. (Inclusive)"
       />
 
-      <Input
+      <FormField
         type="number"
         ref={(_endIndex) => {
           setEndIndex(_endIndex);

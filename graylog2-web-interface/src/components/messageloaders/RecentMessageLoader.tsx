@@ -18,7 +18,8 @@ import React, { useEffect, useState } from 'react';
 import type * as Immutable from 'immutable';
 import styled from 'styled-components';
 
-import { Row, Col, Input } from 'components/bootstrap';
+import { Row, Col } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import AppConfig from 'util/AppConfig';
 import InputDropdown from 'components/inputs/InputDropdown';
 import UserNotification from 'util/UserNotification';
@@ -36,7 +37,7 @@ const Description = styled.p`
   margin-bottom: 0.5em;
 `;
 
-const StyledSelect = styled(Input)`
+const StyledSelect = styled(FormField)`
   width: 200px;
 `;
 

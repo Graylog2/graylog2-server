@@ -16,10 +16,9 @@
  */
 import React, { useContext } from 'react';
 
-import { Link } from 'components/common';
+import { Link, FormField } from 'components/common';
 import Routes from 'routing/Routes';
 import { PipelineRulesContext } from 'components/rules/RuleContext';
-import { Input } from 'components/bootstrap';
 
 import RuleFormStyle from './RuleForm.css';
 
@@ -42,7 +41,7 @@ const PipelinesUsingRule = ({ create }: PipelinesUsingRuleProps) => {
     ));
 
   return (
-    <Input
+    <FormField
       id="used-in-pipelines"
       label="Used in pipelines"
       help="Pipelines that use this rule in one or more of their stages.">
@@ -53,7 +52,7 @@ const PipelinesUsingRule = ({ create }: PipelinesUsingRuleProps) => {
           <ul className={RuleFormStyle.usedInPipelines}>{formattedPipelines()}</ul>
         )}
       </div>
-    </Input>
+    </FormField>
   );
 };
 

@@ -31,7 +31,6 @@ export { default as FormControl } from './FormControl';
 export { default as FormGroup } from './FormGroup';
 export { default as Grid } from './Grid';
 export { default as HelpBlock } from './HelpBlock';
-export { default as Input } from './Input';
 export { default as InputGroup } from './InputGroup';
 export { default as InputWrapper } from './InputWrapper';
 export { default as Jumbotron } from './Jumbotron';

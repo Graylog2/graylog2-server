@@ -27,7 +27,7 @@ import { Button, FormGroup, HelpBlock, BootstrapModalForm } from 'components/boo
 import { IfPermitted, TimeUnitInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import { getValueFromInput } from 'util/FormsUtils';
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 import { extractDurationAndUnit } from 'components/common/TimeUnitInput';
 
 const TIME_UNITS = ['HOURS', 'MINUTES', 'SECONDS'];
@@ -206,7 +206,7 @@ const EventsConfig = () => {
                 Amount of time after which a failed notification is resend. (Minimum is 0 or immediate retry)
               </HelpBlock>
             </FormGroup>
-            <Input
+            <FormField
               id="notification-backlog-field"
               type="number"
               onChange={onBacklogUpdate}
@@ -232,7 +232,7 @@ const EventsConfig = () => {
               </HelpBlock>
             </FormGroup>
             <FormGroup controlId="notification-tcp-keepalive-field">
-              <Input
+              <FormField
                 id="notification-tcp-keepalive-field"
                 label="Send TCP keep-alive probes for notification connections"
                 type="checkbox"

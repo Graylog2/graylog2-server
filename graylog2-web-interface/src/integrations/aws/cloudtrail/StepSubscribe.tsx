@@ -17,7 +17,7 @@
 import React, { useContext, useState } from 'react';
 
 import FormDataContext from 'integrations/contexts/FormDataContext';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import FormAdvancedOptions from './FormAdvancedOptions';
 import type { ErrorMessageType, HandleFieldUpdateType, HandleSubmitType } from './types';
@@ -78,7 +78,7 @@ const StepSubscribe = ({ onSubmit, onChange }: Props) => {
 
   return (
     <FormWrap onSubmit={handleSubmit} buttonContent="Proceed" title="" error={formError} description="">
-      <Input
+      <FormField
         id="pollingInterval"
         name="pollingInterval"
         type="number"

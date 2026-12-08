@@ -20,23 +20,23 @@ import userEvent from '@testing-library/user-event';
 
 import { Button } from 'components/bootstrap';
 
-import Input from './Input';
+import FormField from './FormField';
 
-describe('Input', () => {
+describe('FormField', () => {
   it('renders a button after the input if buttonAfter is passed', async () => {
-    render(<Input id="inputWithButton" type="text" buttonAfter={<Button />} />);
+    render(<FormField id="inputWithButton" type="text" buttonAfter={<Button />} />);
 
     await screen.findByRole('button');
   });
 
   it('renders a addon after the input if addonAfter is passed', async () => {
-    render(<Input id="inputWithAddon" type="text" addonAfter=".00" />);
+    render(<FormField id="inputWithAddon" type="text" addonAfter=".00" />);
     await screen.findByText('.00');
   });
 
   it('renders a checkbox addon after the input if addonAfter is passed', async () => {
     render(
-      <Input
+      <FormField
         id="inputWithCheckboxAddon"
         type="text"
         addonAfter={<input id="addonCheckbox" type="checkbox" aria-label="..." />}
@@ -47,39 +47,39 @@ describe('Input', () => {
   });
 
   it('renders input w/ `name` attribute w/o setting prop', async () => {
-    render(<Input id="inputWithoutNameProp" type="text" />);
+    render(<FormField id="inputWithoutNameProp" type="text" />);
 
     expect(await screen.findByRole('textbox')).toHaveProperty('name', 'inputWithoutNameProp');
   });
 
   it('renders input w/ `name` attribute w/ setting prop', async () => {
-    render(<Input id="inputWithoutNameProp" name="inputWithNameProp" type="text" />);
+    render(<FormField id="inputWithoutNameProp" name="inputWithNameProp" type="text" />);
 
     expect(await screen.findByRole('textbox')).toHaveProperty('name', 'inputWithNameProp');
   });
 
   it('renders input w/ provided error', async () => {
-    render(<Input id="inputWithError" type="text" error="The error message" />);
+    render(<FormField id="inputWithError" type="text" error="The error message" />);
 
     await screen.findByText('The error message');
   });
 
   it('renders input w/ provided help', async () => {
-    render(<Input id="inputWithHelp" type="text" help="The help text" />);
+    render(<FormField id="inputWithHelp" type="text" help="The help text" />);
 
     await screen.findByText('The help text');
   });
 
   it('renders input w/ provided help and error', async () => {
-    render(<Input id="inputWithHelp" type="text" help="The help text" error="The error message" />);
+    render(<FormField id="inputWithHelp" type="text" help="The help text" error="The error message" />);
 
     await screen.findByText('The error message');
     await screen.findByText('The help text');
   });
 
   it('exposes the checkbox DOM state through `getChecked()`', async () => {
-    const inputRef = React.createRef<Input>();
-    render(<Input ref={inputRef} id="checkboxInput" type="checkbox" label="Toggle" defaultChecked />);
+    const inputRef = React.createRef<FormField>();
+    render(<FormField ref={inputRef} id="checkboxInput" type="checkbox" label="Toggle" defaultChecked />);
 
     const checkbox = await screen.findByRole('checkbox');
 

@@ -17,10 +17,10 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { IfPermitted, MultiSelect, SourceCodeEditor, TimezoneSelect } from 'components/common';
+import { IfPermitted, MultiSelect, SourceCodeEditor, TimezoneSelect, FormField } from 'components/common';
 import { LookupTableFields } from 'components/lookup-tables';
 import UsersSelectField from 'components/users/UsersSelectField';
-import { ControlLabel, FormGroup, HelpBlock, Input } from 'components/bootstrap';
+import { ControlLabel, FormGroup, HelpBlock } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
 import HideOnCloud from 'util/conditional/HideOnCloud';
 import usePluggableLicenseCheck from 'hooks/usePluggableLicenseCheck';
@@ -44,7 +44,7 @@ const EventProcedureCheckbox = ({ checked, onChange }) => {
 
   return (
     <FormGroup>
-      <Input
+      <FormField
         type="checkbox"
         id="include_event_procedure"
         name="include_event_procedure"
@@ -358,7 +358,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     const customKeyField = (
-      <Input
+      <FormField
         id="recipients-table-key"
         name="recipients_lut_key"
         label="Recipients Lookup Table Key"
@@ -418,7 +418,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     const customKeyField = (
-      <Input
+      <FormField
         id="cc-emails-table-key"
         name="cc_emails_lut_key"
         label="CC Emails Lookup Table Key"
@@ -477,7 +477,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     const customKeyField = (
-      <Input
+      <FormField
         id="bcc-emails-table-key"
         name="bcc_emails_lut_key"
         label="BCC Emails Lookup Table Key"
@@ -512,7 +512,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     return (
-      <Input
+      <FormField
         id="notification-sender"
         name="sender"
         label={
@@ -536,7 +536,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     const customKeyField = (
-      <Input
+      <FormField
         id="sender-lookup-table-key"
         name="sender_lut_key"
         label="Sender Lookup Table Key"
@@ -570,7 +570,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     return (
-      <Input
+      <FormField
         id="notification-replyto"
         name="reply_to"
         label="Reply-To (Optional)"
@@ -587,7 +587,7 @@ class EmailNotificationForm extends React.Component<
     const { config, validation } = this.props;
 
     const customKeyField = (
-      <Input
+      <FormField
         id="reply-to-lookup-table-key"
         name="reply_to_lut_key"
         label="Reply To Lookup Table Key"
@@ -623,7 +623,7 @@ class EmailNotificationForm extends React.Component<
     return (
       <>
         <EmailTemplatesRunner config={config} onChange={onChange} resetKey={config?.type || config?.id} />
-        <Input
+        <FormField
           id="notification-subject"
           name="subject"
           label="Subject"
@@ -635,7 +635,7 @@ class EmailNotificationForm extends React.Component<
           required
         />
         <FormGroup>
-          <Input
+          <FormField
             type="checkbox"
             id="single_email"
             name="single_email"
@@ -646,7 +646,7 @@ class EmailNotificationForm extends React.Component<
         </FormGroup>
         {config.lookup_reply_to_email ? this.replyToLookupFormGroup() : this.replyToInput()}
         <FormGroup>
-          <Input
+          <FormField
             type="checkbox"
             id="lookup_reply_to_email"
             name="lookup_reply_to_email"
@@ -658,7 +658,7 @@ class EmailNotificationForm extends React.Component<
         <HideOnCloud>
           {config.lookup_sender_email ? this.senderLookupFormGroup() : this.senderInput()}
           <FormGroup>
-            <Input
+            <FormField
               type="checkbox"
               id="lookup_sender_email"
               name="lookup_sender_email"
@@ -687,7 +687,7 @@ class EmailNotificationForm extends React.Component<
         </IfPermitted>
         {config.lookup_recipient_emails ? this.emailLookupFormGroup() : this.emailRecipientsFormGroup()}
         <FormGroup>
-          <Input
+          <FormField
             type="checkbox"
             id="lookup_recipient_emails"
             name="lookup_recipient_emails"
@@ -713,7 +713,7 @@ class EmailNotificationForm extends React.Component<
         </IfPermitted>
         {config.lookup_cc_emails ? this.ccLookupFormGroup() : this.ccEmailsFormGroup()}
         <FormGroup>
-          <Input
+          <FormField
             type="checkbox"
             id="lookup_cc_emails"
             name="lookup_cc_emails"
@@ -739,7 +739,7 @@ class EmailNotificationForm extends React.Component<
         </IfPermitted>
         {config.lookup_bcc_emails ? this.bccLookupFormGroup() : this.bccEmailsFormGroup()}
         <FormGroup>
-          <Input
+          <FormField
             type="checkbox"
             id="lookup_bcc_emails"
             name="lookup_bcc_emails"
@@ -749,7 +749,7 @@ class EmailNotificationForm extends React.Component<
           />
         </FormGroup>
 
-        <Input
+        <FormField
           id="notification-time-zone"
           help="Time zone used for timestamps in the email body."
           label={
@@ -763,7 +763,7 @@ class EmailNotificationForm extends React.Component<
             value={config.time_zone}
             onChange={this.handleTimeZoneChange}
           />
-        </Input>
+        </FormField>
         <FormGroup controlId="notification-body-template" validationState={validation.errors.body ? 'error' : null}>
           <ControlLabel>Body Template</ControlLabel>
           <SourceCodeEditor

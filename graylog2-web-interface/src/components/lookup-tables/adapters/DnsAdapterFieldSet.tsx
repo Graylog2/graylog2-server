@@ -17,8 +17,7 @@
 import React from 'react';
 
 import ObjectUtils from 'util/ObjectUtils';
-import { Input } from 'components/bootstrap';
-import { Select, TimeUnitInput } from 'components/common';
+import { Select, TimeUnitInput, FormField } from 'components/common';
 import type { ValidationState } from 'components/common/types';
 
 type DnsAdapterFieldSetProps = {
@@ -83,7 +82,7 @@ class DnsAdapterFieldSet extends React.Component<
 
     return (
       <fieldset>
-        <Input
+        <FormField
           label="DNS Lookup Type"
           id="lookup-type"
           required
@@ -98,8 +97,8 @@ class DnsAdapterFieldSet extends React.Component<
             onChange={this._onLookupTypeSelect}
             value={config.lookup_type}
           />
-        </Input>
-        <Input
+        </FormField>
+        <FormField
           type="text"
           id="server_ips"
           name="server_ips"
@@ -111,7 +110,7 @@ class DnsAdapterFieldSet extends React.Component<
           labelClassName="col-sm-3"
           wrapperClassName="col-sm-9"
         />
-        <Input
+        <FormField
           type="number"
           id="request_timeout"
           name="request_timeout"

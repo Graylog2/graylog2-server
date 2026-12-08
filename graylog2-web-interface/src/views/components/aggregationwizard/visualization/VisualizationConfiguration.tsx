@@ -20,7 +20,8 @@ import { Field, useFormikContext } from 'formik';
 import styled from 'styled-components';
 import isFunction from 'lodash/isFunction';
 
-import { Input, Checkbox } from 'components/bootstrap';
+import { Checkbox } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import Select from 'components/common/Select';
 import usePluginEntities from 'hooks/usePluginEntities';
 import { defaultCompare } from 'logic/DefaultCompare';
@@ -108,7 +109,7 @@ const VisualizationConfiguration = () => {
     <ElementConfigurationContainer elementTitle={VisualizationElement.title}>
       <Field name="visualization.type">
         {({ field: { name, value }, meta: { error } }) => (
-          <Input
+          <FormField
             id="visualization-type-select"
             label="Type"
             error={error}
@@ -127,13 +128,13 @@ const VisualizationConfiguration = () => {
               }}
               size="small"
             />
-          </Input>
+          </FormField>
         )}
       </Field>
       {isTimelineChart && supportsEventAnnotations && (
         <Field name="visualization.eventAnnotation">
           {({ field: { name, value = false }, meta: { error } }) => (
-            <Input
+            <FormField
               id={`${name}-input`}
               label="Show Event annotations"
               error={error}
@@ -146,7 +147,7 @@ const VisualizationConfiguration = () => {
                 checked={value}
                 className="pull-right"
               />
-            </Input>
+            </FormField>
           )}
         </Field>
       )}

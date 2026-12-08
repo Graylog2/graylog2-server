@@ -18,9 +18,9 @@ import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useFormikContext } from 'formik';
 
-import { FormikFormGroup } from 'components/common';
+import { FormikFormGroup, FormField } from 'components/common';
 import type { GeoIpConfigType } from 'components/maps/configurations/types';
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
 
 const ABSGeoIpFormGroup = () => {
   const { values, setFieldValue } = useFormikContext<GeoIpConfigType>();
@@ -86,13 +86,17 @@ const ABSGeoIpFormGroup = () => {
         wrapperClassName=""
       />
       {showResetPasswordButton ? (
-        <Input id="azure_account_reset" label="Azure Account Key" labelClassName="col-sm-3" wrapperClassName="col-sm-9">
+        <FormField
+          id="azure_account_reset"
+          label="Azure Account Key"
+          labelClassName="col-sm-3"
+          wrapperClassName="col-sm-9">
           <Button onClick={toggleAccountKeyReset} disabled={!values.enabled}>
             Reset password
           </Button>
-        </Input>
+        </FormField>
       ) : (
-        <Input
+        <FormField
           name="azure_account_key"
           id="azure_account_key"
           data-testid="azure-account-key-input"

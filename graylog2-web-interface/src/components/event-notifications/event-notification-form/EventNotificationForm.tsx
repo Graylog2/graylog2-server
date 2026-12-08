@@ -18,8 +18,8 @@ import * as React from 'react';
 import { useState } from 'react';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
-import { FormSubmit, Select, Spinner } from 'components/common';
-import { Alert, Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import { FormSubmit, Select, Spinner, FormField } from 'components/common';
+import { Alert, Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -144,7 +144,7 @@ const EventNotificationForm = ({
     <Row>
       <Col lg={8}>
         <form onSubmit={handleSubmit} id={formId}>
-          <Input
+          <FormField
             id="notification-title"
             name="title"
             label="Title"
@@ -157,7 +157,7 @@ const EventNotificationForm = ({
             autoFocus
           />
 
-          <Input
+          <FormField
             id="notification-description"
             name="description"
             label={

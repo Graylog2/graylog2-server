@@ -23,9 +23,9 @@ import toString from 'lodash/toString';
 import { useMantineTheme } from '@mantine/core';
 
 import useMediaQuery from 'util/hooks/useMediaQuery';
-import { Select } from 'components/common';
+import { Select, FormField } from 'components/common';
 import { MarkdownEditor, MarkdownPreview } from 'components/common/MarkdownEditor';
-import { Button, Col, ControlLabel, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import { Button, Col, ControlLabel, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import EventDefinitionPriorityEnum from 'logic/alerts/EventDefinitionPriorityEnum';
 import usePluginEntities from 'hooks/usePluginEntities';
 import usePluggableLicenseCheck from 'hooks/usePluggableLicenseCheck';
@@ -127,7 +127,7 @@ const EventDetailsForm = ({ eventDefinition, eventDefinitionEventProcedure, vali
         <h2 className={commonStyles.title}>Event Details</h2>
         <fieldset>
           <StyledRow>
-            <Input
+            <FormField
               id="event-definition-title"
               name="title"
               label="Title"
@@ -155,7 +155,7 @@ const EventDetailsForm = ({ eventDefinition, eventDefinitionEventProcedure, vali
           </StyledRow>
 
           <InputContainer className="input-container">
-            <Input
+            <FormField
               id="event-definition-event-summary-template"
               name="event_summary_template"
               label="Event Summary Template"
@@ -170,7 +170,7 @@ const EventDetailsForm = ({ eventDefinition, eventDefinitionEventProcedure, vali
             </InputFeedback>
           </InputContainer>
 
-          <Input
+          <FormField
             id="event-definition-description"
             name="description"
             label={

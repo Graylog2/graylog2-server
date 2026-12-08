@@ -32,6 +32,7 @@ jest.mock('hooks/usePluginEntities');
 jest.mock('logic/telemetry/useSendTelemetry');
 jest.mock('./EventSummaryTemplateHelp', () => () => null);
 jest.mock('components/common', () => ({
+  FormField: jest.requireActual('components/common/FormField').default,
   Select: jest.requireActual('components/common/Select').default,
 }));
 

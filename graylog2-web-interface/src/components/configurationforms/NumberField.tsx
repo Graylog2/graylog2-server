@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import Input from 'components/bootstrap/Input';
+import FormField from 'components/common/FormField';
 import { getValueFromInput } from 'util/FormsUtils';
 import { optionableLabel } from 'components/configurationforms/FieldHelpers';
 
@@ -71,7 +71,7 @@ const NumberField = ({ autoFocus = false, field, onChange, title, typeName, valu
   const validationSpecs = validationSpec();
 
   return (
-    <Input
+    <FormField
       id={`${typeName}-${title}`}
       label={optionableLabel(field)}
       type="number"

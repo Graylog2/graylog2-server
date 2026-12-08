@@ -18,7 +18,7 @@
 import React from 'react';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type { BooleanField as BooleanFieldType } from 'components/configurationforms/types';
 
 type Props = {
@@ -38,7 +38,7 @@ const BooleanField = ({ autoFocus = false, field, onChange, title, typeName, val
   };
 
   return (
-    <Input
+    <FormField
       id={`${typeName}-${title}`}
       name={`configuration[${title}]`}
       type="checkbox"

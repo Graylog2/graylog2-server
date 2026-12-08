@@ -21,8 +21,8 @@ import { useStore } from 'stores/connect';
 import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import { getConfig } from 'components/configurations/helpers';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
-import { IfPermitted, ISODurationInput } from 'components/common';
+import { Button, BootstrapModalForm } from 'components/bootstrap';
+import { IfPermitted, ISODurationInput, FormField } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import * as ISODurationUtils from 'util/ISODurationUtils';
 import { getValueFromInput } from 'util/FormsUtils';
@@ -163,7 +163,7 @@ const SidecarConfig = () => {
               required
             />
           </fieldset>
-          <Input
+          <FormField
             type="checkbox"
             id="send-status-updates-checkbox"
             label="Send status updates"
@@ -171,7 +171,7 @@ const SidecarConfig = () => {
             onChange={onUpdate('sidecar_send_status')}
             help="Send Sidecar status and host metrics from each client"
           />
-          <Input
+          <FormField
             type="checkbox"
             id="override-sidecar-config-checkbox"
             label="Override Sidecar configuration"

@@ -17,8 +17,7 @@
 import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { Input } from 'components/bootstrap';
-import { Select } from 'components/common';
+import { Select, FormField } from 'components/common';
 import type { ValidationState } from 'components/common/types';
 
 const OTX_INDICATORS = [
@@ -59,7 +58,7 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
 
   return (
     <fieldset>
-      <Input
+      <FormField
         id="indicator"
         label="Indicator"
         required
@@ -75,8 +74,8 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
           onChange={handleSelect('indicator')}
           value={config.indicator}
         />
-      </Input>
-      <Input
+      </FormField>
+      <FormField
         type="text"
         id="api_key"
         name="api_key"
@@ -88,7 +87,7 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="text"
         id="api_url"
         name="api_url"
@@ -100,7 +99,7 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="text"
         id="http_user_agent"
         name="http_user_agent"
@@ -113,7 +112,7 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="number"
         id="http_connect_timeout"
         name="http_connect_timeout"
@@ -126,7 +125,7 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="number"
         id="http_write_timeout"
         name="http_write_timeout"
@@ -139,7 +138,7 @@ const OTXAdapterFieldSet = ({ updateConfig, config, handleFormEvent, validationS
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-9"
       />
-      <Input
+      <FormField
         type="number"
         id="http_read_timeout"
         name="http_read_timeout"

@@ -19,7 +19,7 @@ import ReactSlider from 'react-slider';
 import type { ReactSliderProps } from 'react-slider';
 import styled, { css } from 'styled-components';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import Tooltip from 'components/common/Tooltip';
 
 type Props = {
@@ -85,7 +85,7 @@ const RangeInput = ({
   wrapperClassName = undefined,
   ...otherProps
 }: Props) => (
-  <Input
+  <FormField
     labelClassName={labelClassName}
     id={id}
     wrapperClassName={wrapperClassName}
@@ -94,7 +94,7 @@ const RangeInput = ({
     error={error}
     label={label}>
     <StyledSlider renderTrack={Track} renderThumb={Thumb} className={error} {...otherProps} />
-  </Input>
+  </FormField>
 );
 
 export default RangeInput;

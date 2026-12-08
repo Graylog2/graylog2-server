@@ -17,7 +17,7 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 
 type Props = {
   bsStyle?: 'success' | 'warning' | 'error';
@@ -106,7 +106,7 @@ const GrowableInput = ({
 
   return (
     <Wrapper>
-      <Input
+      <FormField
         bsStyle={bsStyle}
         className={className}
         error={error}

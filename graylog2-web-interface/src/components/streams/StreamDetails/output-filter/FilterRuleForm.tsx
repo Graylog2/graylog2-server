@@ -17,8 +17,8 @@
 import * as React from 'react';
 import { Formik, Field } from 'formik';
 
-import { BootstrapModalWrapper, Input, Modal } from 'components/bootstrap';
-import { FormikInput, ModalSubmit } from 'components/common';
+import { BootstrapModalWrapper, Modal } from 'components/bootstrap';
+import { FormikInput, ModalSubmit, FormField } from 'components/common';
 import { formHasErrors, getValueFromInput } from 'util/FormsUtils';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 import FilterRulesFields from 'components/streams/StreamDetails/output-filter/FilterRulesFields';
@@ -91,7 +91,7 @@ const FilterRuleForm = ({ title, filterRule, onCancel, handleSubmit, destination
                 <FormikInput id="description" name="description" label="Description" help="Rule description" />
                 <Field name="status">
                   {({ field: { name, value }, meta }) => (
-                    <Input
+                    <FormField
                       id={name}
                       error={meta?.error}
                       label="Enabled"

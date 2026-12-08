@@ -21,8 +21,7 @@ import styled from 'styled-components';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
 import Entity from 'logic/content-packs/Entity';
-import { ExpandableList, Icon, ExpandableCheckboxListItem } from 'components/common';
-import { Input } from 'components/bootstrap';
+import { ExpandableList, Icon, ExpandableCheckboxListItem, FormField } from 'components/common';
 
 import style from './ContentPackSelection.css';
 
@@ -131,7 +130,7 @@ const ContentPackSelectionList = ({
                   const header = _entityItemHeader(entity);
 
                   return (
-                    <Input
+                    <FormField
                       key={entity.id}
                       type="checkbox"
                       formGroupClassName="form-group no-bm"

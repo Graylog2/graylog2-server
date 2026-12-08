@@ -17,8 +17,8 @@
 import React, { useState } from 'react';
 import { Field, getIn, useFormikContext } from 'formik';
 
-import { Alert, Input } from 'components/bootstrap';
-import { ConfirmDialog, ExternalLink, FormikInput, Switch } from 'components/common';
+import { Alert } from 'components/bootstrap';
+import { ConfirmDialog, ExternalLink, FormikInput, Switch, FormField } from 'components/common';
 import DocsHelper from 'util/DocsHelper';
 import AppConfig from 'util/AppConfig';
 import useProfile from 'components/indices/IndexSetFieldTypeProfiles/hooks/useProfile';
@@ -108,7 +108,7 @@ const FieldLimitSettings = ({ namePrefix = '', errors = {}, profile = undefined 
       {profile?.id && <ProfileSizeWarning profileId={profile.id} fieldLimit={fieldLimit || DEFAULT_FIELD_LIMIT} />}
       <Field name={dynamicMappingName}>
         {({ field: { name, value } }) => (
-          <Input
+          <FormField
             id={name}
             label="Disable dynamic index mapping"
             help={dynamicMappingHelp(profile, !!value)}
@@ -121,7 +121,7 @@ const FieldLimitSettings = ({ namePrefix = '', errors = {}, profile = undefined 
               disabled={!!profile && !profile.isIlluminate && !profile.id && !value}
               onChange={(event) => (event.target.checked ? setShowDisableConfirm(true) : setFieldValue(name, false))}
             />
-          </Input>
+          </FormField>
         )}
       </Field>
       <ConfirmDialog

@@ -23,8 +23,8 @@ import styled from 'styled-components';
 
 import type Role from 'logic/roles/Role';
 import { validateField, formHasErrors } from 'util/FormsUtils';
-import { FormikFormGroup, Select, InputList, TimezoneSelect } from 'components/common';
-import { Alert, Button, ButtonToolbar, Row, Col, Panel, Input } from 'components/bootstrap';
+import { FormikFormGroup, Select, InputList, TimezoneSelect, FormField } from 'components/common';
+import { Alert, Button, ButtonToolbar, Row, Col, Panel } from 'components/bootstrap';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -133,7 +133,7 @@ const UserSyncStep = ({
           {!excludedFields.emailAttributes && (
             <Field name="emailAttributes" validate={validateField(FORM_VALIDATION.emailAttributes)}>
               {({ field: { name, value, onChange }, meta: { error } }) => (
-                <Input
+                <FormField
                   bsStyle={error ? 'error' : undefined}
                   help={help.emailAttributes}
                   error={error ?? backendValidationErrors?.emailAttributes}
@@ -149,7 +149,7 @@ const UserSyncStep = ({
                     isClearable
                     onChange={onChange}
                   />
-                </Input>
+                </FormField>
               )}
             </Field>
           )}
@@ -184,7 +184,7 @@ const UserSyncStep = ({
 
           <Field name="defaultRoles" validate={validateField(FORM_VALIDATION.defaultRoles)}>
             {({ field: { name, value, onChange, onBlur }, meta: { error } }) => (
-              <Input
+              <FormField
                 bsStyle={error ? 'error' : undefined}
                 help={help.defaultRoles}
                 error={error ?? backendValidationErrors?.defaultRoles}
@@ -200,13 +200,13 @@ const UserSyncStep = ({
                   placeholder="Search for roles"
                   value={value}
                 />
-              </Input>
+              </FormField>
             )}
           </Field>
 
           <Field name="defaultUserTimezone">
             {({ field: { name, value, onChange } }) => (
-              <Input
+              <FormField
                 id="default-user-timezone-select"
                 help={help.defaultUserTimezone}
                 label="Default User Time Zone"
@@ -217,7 +217,7 @@ const UserSyncStep = ({
                   name="timezone"
                   onChange={(newValue) => onChange({ target: { name, value: newValue } })}
                 />
-              </Input>
+              </FormField>
             )}
           </Field>
 

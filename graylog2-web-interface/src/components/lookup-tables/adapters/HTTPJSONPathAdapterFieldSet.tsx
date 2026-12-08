@@ -17,8 +17,7 @@
 import type { SyntheticEvent } from 'react';
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
-import { URLAllowListInput, KeyValueTable } from 'components/common';
+import { URLAllowListInput, KeyValueTable, FormField } from 'components/common';
 import ObjectUtils from 'util/ObjectUtils';
 
 type Headers = { [key: string]: string };
@@ -66,7 +65,7 @@ class HTTPJSONPathAdapterFieldSet extends React.Component<Props> {
           wrapperClassName="col-sm-9"
           urlType="regex"
         />
-        <Input
+        <FormField
           type="text"
           id="single_value_jsonpath"
           name="single_value_jsonpath"
@@ -82,7 +81,7 @@ class HTTPJSONPathAdapterFieldSet extends React.Component<Props> {
           labelClassName="col-sm-3"
           wrapperClassName="col-sm-9"
         />
-        <Input
+        <FormField
           type="text"
           id="multi_value_jsonpath"
           name="multi_value_jsonpath"
@@ -97,7 +96,7 @@ class HTTPJSONPathAdapterFieldSet extends React.Component<Props> {
           labelClassName="col-sm-3"
           wrapperClassName="col-sm-9"
         />
-        <Input
+        <FormField
           type="text"
           id="user_agent"
           name="user_agent"
@@ -109,14 +108,14 @@ class HTTPJSONPathAdapterFieldSet extends React.Component<Props> {
           labelClassName="col-sm-3"
           wrapperClassName="col-sm-9"
         />
-        <Input
+        <FormField
           id="http_headers"
           label="HTTP Headers"
           help="The custom HTTP headers to use for the HTTP request. Multiple values must be comma-separated."
           labelClassName="col-sm-3"
           wrapperClassName="col-sm-9">
           <KeyValueTable pairs={config.headers || {}} editable onChange={this.onHTTPHeaderUpdate} />
-        </Input>
+        </FormField>
       </fieldset>
     );
   }

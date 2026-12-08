@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useCallback } from 'react';
 
 import type { NumericField as NumericFieldType } from 'views/types';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import type { FieldComponentProps } from '../VisualizationConfigurationOptions';
 
@@ -40,7 +40,7 @@ const NumericField = ({ onChange, value, error, name, title, field, inputHelp }:
   );
 
   return (
-    <Input
+    <FormField
       id={`${name}-input`}
       bsSize="small"
       type="number"

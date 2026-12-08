@@ -16,8 +16,8 @@
  */
 import React, { useState } from 'react';
 
-import { Alert, Button, Input, Modal } from 'components/bootstrap';
-import { ModalSubmit, Select } from 'components/common';
+import { Alert, Button, Modal } from 'components/bootstrap';
+import { ModalSubmit, Select, FormField } from 'components/common';
 import Routes from 'routing/Routes';
 import useHistory from 'routing/useHistory';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -105,7 +105,7 @@ const ImportProfileModal = ({ onClose }: Props) => {
           <Modal.Title>Import profile from index set</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <Input id="import_profile_index_set" label="Index set">
+          <FormField id="import_profile_index_set" label="Index set">
             <Select
               inputId="import_profile_index_set"
               options={indexSetOptions}
@@ -114,10 +114,10 @@ const ImportProfileModal = ({ onClose }: Props) => {
               placeholder="Select index set"
               required
             />
-          </Input>
+          </FormField>
           <p>Include field types from:</p>
           {IMPORT_ORIGIN_KEYS.map((origin) => (
-            <Input
+            <FormField
               key={origin}
               type="checkbox"
               id={`import_profile_origin_${origin}`}

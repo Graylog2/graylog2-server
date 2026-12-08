@@ -18,7 +18,7 @@ import React, { useState } from 'react';
 import moment from 'moment/moment';
 
 import type { IndexRotationConfigComponentProps } from 'components/indices/rotation/types';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 type Config = {
   rotation_period: string;
@@ -90,7 +90,7 @@ const TimeBasedRotationStrategyConfiguration: React.FC<IndexRotationConfigCompon
 
   return (
     <div>
-      <Input
+      <FormField
         disabled={disabled}
         id="rotation-period"
         type="text"
@@ -106,7 +106,7 @@ const TimeBasedRotationStrategyConfiguration: React.FC<IndexRotationConfigCompon
         bsStyle={validationState()}
         required
       />
-      <Input
+      <FormField
         disabled={disabled}
         id="rotate-empty-index-sets-checkbox"
         type="checkbox"

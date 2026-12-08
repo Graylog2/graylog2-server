@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import * as FormsUtils from 'util/FormsUtils';
 import ObjectUtils from 'util/ObjectUtils';
 
@@ -60,7 +60,7 @@ class ContentPackEditParameter extends React.Component<
     default_value: '',
   };
 
-  private titleInput: Input;
+  private titleInput: FormField;
 
   addNewParameter = (e: React.FormEvent<HTMLFormElement>) => {
     if (e) {
@@ -204,7 +204,7 @@ class ContentPackEditParameter extends React.Component<
           data-testid="parameter-form"
           onSubmit={this.addNewParameter}>
           <fieldset>
-            <Input
+            <FormField
               ref={(node) => {
                 this.titleInput = node;
               }}
@@ -219,7 +219,7 @@ class ContentPackEditParameter extends React.Component<
               help={this.state.titleError ? this.state.titleError : 'Give a descriptive title for this content pack.'}
               required
             />
-            <Input
+            <FormField
               name="name"
               id="name"
               type="text"
@@ -235,7 +235,7 @@ class ContentPackEditParameter extends React.Component<
               }
               required
             />
-            <Input
+            <FormField
               name="description"
               id="description"
               type="text"
@@ -251,7 +251,7 @@ class ContentPackEditParameter extends React.Component<
               }
               required
             />
-            <Input
+            <FormField
               name="type"
               id="type"
               type="select"
@@ -265,8 +265,8 @@ class ContentPackEditParameter extends React.Component<
               <option value="integer">Integer</option>
               <option value="double">Double</option>
               <option value="boolean">Boolean</option>
-            </Input>
-            <Input
+            </FormField>
+            <FormField
               name="default_value"
               id="default_value"
               type="text"

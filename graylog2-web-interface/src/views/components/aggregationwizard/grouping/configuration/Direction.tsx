@@ -18,7 +18,7 @@ import * as React from 'react';
 import styled from 'styled-components';
 import { Field } from 'formik';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 const DirectionOptions = styled.div`
   display: flex;
@@ -35,14 +35,14 @@ type Props = {
 const Direction = ({ groupingIndex }: Props) => (
   <Field name={`groupBy.groupings.${groupingIndex}.direction`}>
     {({ field: { name, value, onChange, onBlur }, meta: { error } }) => (
-      <Input
+      <FormField
         id="group-by-direction"
         label="Direction"
         error={error}
         labelClassName="col-sm-3"
         wrapperClassName="col-sm-7">
         <DirectionOptions>
-          <Input
+          <FormField
             checked={value === 'row'}
             formGroupClassName=""
             id={name}
@@ -52,7 +52,7 @@ const Direction = ({ groupingIndex }: Props) => (
             type="radio"
             value="row"
           />
-          <Input
+          <FormField
             checked={value === 'column'}
             formGroupClassName=""
             id={name}
@@ -63,7 +63,7 @@ const Direction = ({ groupingIndex }: Props) => (
             value="column"
           />
         </DirectionOptions>
-      </Input>
+      </FormField>
     )}
   </Field>
 );

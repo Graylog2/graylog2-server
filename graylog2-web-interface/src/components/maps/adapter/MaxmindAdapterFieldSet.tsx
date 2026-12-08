@@ -18,8 +18,7 @@ import React from 'react';
 
 import AppConfig from 'util/AppConfig';
 import ObjectUtils from 'util/ObjectUtils';
-import { Input } from 'components/bootstrap';
-import { Select, TimeUnitInput } from 'components/common';
+import { Select, TimeUnitInput, FormField } from 'components/common';
 import type { ValidationState } from 'components/common/types';
 
 export type Config = {
@@ -93,7 +92,7 @@ const MaxmindAdapterFieldSet = ({
   return (
     <fieldset>
       {!isCloud && (
-        <Input
+        <FormField
           type="text"
           id="path"
           name="path"
@@ -108,7 +107,7 @@ const MaxmindAdapterFieldSet = ({
           wrapperClassName="col-sm-9"
         />
       )}
-      <Input
+      <FormField
         id="database-type-select"
         label="Database type"
         required
@@ -123,7 +122,7 @@ const MaxmindAdapterFieldSet = ({
           onChange={onDbTypeSelect}
           value={config.database_type}
         />
-      </Input>
+      </FormField>
       <TimeUnitInput
         label="Refresh file"
         help="If enabled, the database file is checked for modifications and refreshed when it changed on disk."

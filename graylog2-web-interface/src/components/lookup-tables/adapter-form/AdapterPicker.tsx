@@ -19,8 +19,8 @@ import styled from 'styled-components';
 import { useField } from 'formik';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
-import { Input, Button } from 'components/bootstrap';
-import { Select } from 'components/common';
+import { Button } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
 import type { LookupTableAdapter } from 'logic/lookup-tables/types';
 
 const StyledSelect = styled(Select)`
@@ -49,7 +49,7 @@ function DataAdapterPicker({ onCreateClick, dataAdapters = [] }: Props) {
 
   return (
     <fieldset>
-      <Input
+      <FormField
         id="data-adapter-select"
         label="Data Adapter"
         required
@@ -73,7 +73,7 @@ function DataAdapterPicker({ onCreateClick, dataAdapters = [] }: Props) {
         <div className={`mb-1 ${errorMessage ? 'text-danger' : 'text-muted'}`}>
           {errorMessage || 'Select an existing data adapter'}
         </div>
-      </Input>
+      </FormField>
     </fieldset>
   );
 }

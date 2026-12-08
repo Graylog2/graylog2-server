@@ -16,8 +16,8 @@
  */
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 
-import { Modal, ListGroup, ListGroupItem, Input } from 'components/bootstrap';
-import { PaginatedList, SearchForm, ModalSubmit, Spinner, NoSearchResult } from 'components/common';
+import { Modal, ListGroup, ListGroupItem } from 'components/bootstrap';
+import { PaginatedList, SearchForm, ModalSubmit, Spinner, NoSearchResult, FormField } from 'components/common';
 import useDashboards from 'views/components/dashboard/hooks/useDashboards';
 import type { SearchParams } from 'stores/PaginationTypes';
 
@@ -149,7 +149,7 @@ const CopyToDashboardForm = ({
               )}
             </PaginatedList>
             {showCreateNewDashboardCheckbox && (
-              <Input
+              <FormField
                 type="checkbox"
                 id="create-new-dashboard"
                 name="createNewDashboard"

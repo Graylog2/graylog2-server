@@ -18,7 +18,8 @@ import * as React from 'react';
 import { useState } from 'react';
 import styled from 'styled-components';
 
-import { Row, Col, HelpBlock, Input, Alert } from 'components/bootstrap';
+import { Row, Col, HelpBlock, Alert } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import TimeoutUnitSelect from 'components/users/TimeoutUnitSelect';
 
 import { MS_DAY, MS_HOUR, MS_MINUTE, MS_SECOND } from './timeoutConstants';
@@ -91,7 +92,7 @@ const TimeoutInput = ({ value: propsValue = MS_HOUR, onChange = () => {} }: Prop
   };
 
   return (
-    <Input id="timeout-controls" labelClassName="col-sm-3" wrapperClassName="col-sm-9" label="Sessions Timeout">
+    <FormField id="timeout-controls" labelClassName="col-sm-3" wrapperClassName="col-sm-9" label="Sessions Timeout">
       <Row className="no-bm">
         <Col xs={12}>
           <Alert bsStyle="info" title="Changing the session timeout">
@@ -102,7 +103,7 @@ const TimeoutInput = ({ value: propsValue = MS_HOUR, onChange = () => {} }: Prop
         </Col>
       </Row>
       <>
-        <Input
+        <FormField
           type="checkbox"
           id="session-timeout-never"
           name="session_timeout_never"
@@ -115,7 +116,7 @@ const TimeoutInput = ({ value: propsValue = MS_HOUR, onChange = () => {} }: Prop
 
         <ClearfixContainer>
           <Col xs={2}>
-            <Input
+            <FormField
               type="number"
               id="timeout"
               placeholder="Timeout amount"
@@ -137,7 +138,7 @@ const TimeoutInput = ({ value: propsValue = MS_HOUR, onChange = () => {} }: Prop
           </Row>
         </ClearfixContainer>
       </>
-    </Input>
+    </FormField>
   );
 };
 

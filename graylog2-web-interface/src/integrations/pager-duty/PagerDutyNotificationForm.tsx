@@ -17,7 +17,7 @@
 import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { getValueFromInput } from 'util/FormsUtils';
 import useProductName from 'brand-customization/useProductName';
 
@@ -60,7 +60,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
 
   return (
     <>
-      <Input
+      <FormField
         id="pagerduty-notification-v2-routing_key"
         name="routing_key"
         label="Routing Key"
@@ -71,7 +71,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
         onChange={handleChange}
         required
       />
-      <Input
+      <FormField
         id="pagerduty-notification-v2-pager_duty_title"
         name="pager_duty_title"
         label="Incident Title"
@@ -84,7 +84,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
         value={config.pager_duty_title}
         onChange={handleChange}
       />
-      <Input
+      <FormField
         id="pagerduty-notification-v2-custom_incident"
         name="custom_incident"
         label="Use Custom Incident Key"
@@ -94,7 +94,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
         checked={config.custom_incident}
         onChange={handleChange}
       />
-      <Input
+      <FormField
         id="pagerduty-notification-v2-key_prefix"
         name="key_prefix"
         label="Incident Key Prefix"
@@ -107,7 +107,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
         value={config.key_prefix}
         onChange={handleChange}
       />
-      <Input
+      <FormField
         id="pagerduty-notification-v2-incident_key"
         name="incident_key"
         label="Incident Key"
@@ -120,7 +120,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
         value={config.incident_key}
         onChange={handleChange}
       />
-      <Input
+      <FormField
         id="pagerduty-notification-v2-client_name"
         name="client_name"
         label="Client Name"
@@ -134,7 +134,7 @@ const PagerDutyNotificationForm = ({ config, validation, onChange }: PagerDutyNo
         onChange={handleChange}
         required
       />
-      <Input
+      <FormField
         id="pagerduty-notification-v2-client_url"
         name="client_url"
         label="Client URL"

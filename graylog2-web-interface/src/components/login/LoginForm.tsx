@@ -16,8 +16,7 @@
  */
 import * as React from 'react';
 
-import { ModalSubmit } from 'components/common';
-import { Input } from 'components/bootstrap';
+import { ModalSubmit, FormField } from 'components/common';
 import useLogin from 'components/login/useLogin';
 
 type Props = {
@@ -40,9 +39,9 @@ const LoginForm = ({ onErrorChange }: Props) => {
 
   return (
     <form onSubmit={onSignInClicked}>
-      <Input id="username" type="text" label="Username" autoComplete="username" autoFocus required />
+      <FormField id="username" type="text" label="Username" autoComplete="username" autoFocus required />
 
-      <Input id="password" type="password" label="Password" autoComplete="current-password" required />
+      <FormField id="password" type="password" label="Password" autoComplete="current-password" required />
 
       <ModalSubmit
         displayCancel={false}

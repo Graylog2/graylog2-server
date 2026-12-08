@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useState } from 'react';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import NumberUtils from 'util/NumberUtils';
 
 type SizeBasedRotationStrategyConfigurationProps = {
@@ -48,7 +48,7 @@ const SizeBasedRotationStrategyConfiguration = ({
 
   return (
     <div>
-      <Input
+      <FormField
         disabled={disabled}
         type="number"
         id="max-size"

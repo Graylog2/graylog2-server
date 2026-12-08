@@ -17,7 +17,7 @@
 import React, { useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import ConfirmDialog from 'components/common/ConfirmDialog';
 import UserNotification from 'util/UserNotification';
 import usePermissions from 'hooks/usePermissions';
@@ -79,7 +79,7 @@ const MatchingTypeSwitcher = ({ stream, onChange }: Props) => {
   return (
     <StreamRuleConnector>
       <div>
-        <Input
+        <FormField
           id="streamrule-and-connector"
           type="radio"
           label="A message must match all of the following rules"
@@ -87,7 +87,7 @@ const MatchingTypeSwitcher = ({ stream, onChange }: Props) => {
           onChange={() => setMatchingType('AND')}
           disabled={disabled}
         />
-        <Input
+        <FormField
           id="streamrule-or-connector"
           type="radio"
           label="A message must match at least one of the following rules"

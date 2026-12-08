@@ -19,8 +19,7 @@ import type * as Immutable from 'immutable';
 import styled from 'styled-components';
 import { useRef } from 'react';
 
-import { Input } from 'components/bootstrap';
-import { IconButton } from 'components/common';
+import { IconButton, FormField } from 'components/common';
 import type { FilterComponents, Filter } from 'views/components/widgets/overview-configuration/filters/types';
 import FilterEditButton from 'views/components/widgets/overview-configuration/filters/FilterEditButton';
 import UnknownAttributeTitle from 'views/components/widgets/events/UnknownAttributeTitle';
@@ -69,7 +68,7 @@ const SelectedFiltersList = ({ selectedFilters, columnTitle, filterComponents, o
 
         return (
           <FilterContainer key={column}>
-            <Input
+            <FormField
               id={`${column}-filter-configuration`}
               label={_columnTitle === 'unknown' ? <UnknownAttributeTitle /> : _columnTitle}
               labelClassName="col-sm-3"
@@ -104,7 +103,7 @@ const SelectedFiltersList = ({ selectedFilters, columnTitle, filterComponents, o
                   </FilterValue>
                 );
               })}
-            </Input>
+            </FormField>
           </FilterContainer>
         );
       })}

@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 type ARNProps = {
   awsARN?: {
@@ -38,7 +38,7 @@ const ARN = ({
   onChange,
 }: ARNProps) => (
   <>
-    <Input
+    <FormField
       id="awsAssumeRoleARN"
       type="text"
       value={awsARN.value}
@@ -48,7 +48,7 @@ const ARN = ({
       placeholder="arn:aws:sts::123456789012:assumed-role/some-role"
       maxLength={2048}
     />
-    <Input
+    <FormField
       id="awsExternalId"
       type="text"
       name="awsExternalId"

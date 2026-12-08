@@ -21,8 +21,8 @@ import { useStore } from 'stores/connect';
 import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import { getConfig } from 'components/configurations/helpers';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { BootstrapModalForm, Button, Input } from 'components/bootstrap';
-import { IfPermitted } from 'components/common';
+import { BootstrapModalForm, Button } from 'components/bootstrap';
+import { IfPermitted, FormField } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import 'moment-duration-format';
 import { DocumentationLink } from 'components/support';
@@ -116,7 +116,7 @@ const McpConfig = () => {
           onCancel={onModalCancel}
           submitButtonText="Update configuration">
           <fieldset>
-            <Input
+            <FormField
               id="enable-remote-access-checkbox"
               type="checkbox"
               label="Enable remote MCP access"
@@ -124,7 +124,7 @@ const McpConfig = () => {
               checked={modalConfig.enable_remote_access}
               onChange={onModalClickEnableRemoteAccess}
             />
-            <Input
+            <FormField
               id="enable-output-schema-checkbox"
               disabled={!modalConfig.enable_remote_access}
               type="checkbox"
@@ -133,7 +133,7 @@ const McpConfig = () => {
               checked={modalConfig.enable_output_schema}
               onChange={onModalClickEnableOutputSchema}
             />
-            <Input
+            <FormField
               id="enable-input-validation-checkbox"
               disabled={!modalConfig.enable_remote_access}
               type="checkbox"

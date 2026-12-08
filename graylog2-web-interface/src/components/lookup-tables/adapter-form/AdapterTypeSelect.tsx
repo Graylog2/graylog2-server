@@ -19,8 +19,7 @@ import { useCallback, useMemo } from 'react';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
 import usePluginEntities from 'hooks/usePluginEntities';
-import { Select } from 'components/common';
-import { Input } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
 import { useFetchDataAdapterTypes } from 'components/lookup-tables/hooks/useLookupTablesAPI';
 import type { LookupTableAdapter } from 'logic/lookup-tables/types';
 
@@ -80,7 +79,7 @@ function AdapterTypeSelect({ adapterConfigType, onAdapterChange }: Props) {
   );
 
   return (
-    <Input
+    <FormField
       id="data-adapter-type-select"
       label="Data Adapter Type"
       required
@@ -92,7 +91,7 @@ function AdapterTypeSelect({ adapterConfigType, onAdapterChange }: Props) {
         onChange={handleTypeSelect}
         value={adapterConfigType}
       />
-    </Input>
+    </FormField>
   );
 }
 

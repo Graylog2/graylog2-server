@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Link, Select, Spinner } from 'components/common';
-import { Row, Col, Input } from 'components/bootstrap';
+import { Link, Select, Spinner, FormField } from 'components/common';
+import { Row, Col } from 'components/bootstrap';
 import Routes from 'routing/Routes';
 import { getValueFromInput } from 'util/FormsUtils';
 import { fetchAllLookupTables } from 'components/lookup-tables/hooks/api/lookupTablesAPI';
@@ -45,7 +45,7 @@ class LookupTableConverterConfiguration extends React.Component<Props, { lookupT
     });
   }
 
-  private converterEnabled: Input;
+  private converterEnabled: FormField;
 
   _getConverterObject = (configuration?) => ({
     type: this.props.type,
@@ -86,7 +86,7 @@ class LookupTableConverterConfiguration extends React.Component<Props, { lookupT
 
     return (
       <div className="xtrc-converter">
-        <Input
+        <FormField
           type="checkbox"
           ref={(converterEnabled) => {
             this.converterEnabled = converterEnabled;
@@ -101,7 +101,7 @@ class LookupTableConverterConfiguration extends React.Component<Props, { lookupT
         <Row className="row-sm">
           <Col md={9} mdOffset={2}>
             <div className="xtrc-converter-subfields">
-              <Input
+              <FormField
                 id="lookup_table_name"
                 label="Lookup Table"
                 labelClassName="col-md-3"
@@ -115,7 +115,7 @@ class LookupTableConverterConfiguration extends React.Component<Props, { lookupT
                   onChange={this._onSelect('lookup_table_name')}
                   value={this.props.configuration.lookup_table_name}
                 />
-              </Input>
+              </FormField>
             </div>
           </Col>
         </Row>

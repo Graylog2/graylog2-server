@@ -16,7 +16,8 @@
  */
 import React, { useRef } from 'react';
 
-import { Row, Col, Input } from 'components/bootstrap';
+import { Row, Col } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import GrokPatternFilter from './GrokPatternFilter';
 
@@ -33,7 +34,7 @@ const GrokPatternInput = ({
   onPatternChange = () => {},
   className = '',
 }: GrokPatternInputProps) => {
-  const patternInput = useRef<Input | null>(null);
+  const patternInput = useRef<FormField | null>(null);
 
   const addToPattern = (name) => {
     const selectionStart = patternInput.current?.getInputDOMNode().selectionStart;
@@ -50,7 +51,7 @@ const GrokPatternInput = ({
   return (
     <Row className={className}>
       <Col sm={8}>
-        <Input
+        <FormField
           ref={(node) => {
             patternInput.current = node;
           }}

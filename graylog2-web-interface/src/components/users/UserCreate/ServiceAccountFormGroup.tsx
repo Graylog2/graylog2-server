@@ -18,7 +18,8 @@ import * as React from 'react';
 import { useState } from 'react';
 import { Field } from 'formik';
 
-import { Input, BootstrapModalConfirm } from 'components/bootstrap';
+import { BootstrapModalConfirm } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { getValueFromInput } from 'util/FormsUtils';
 
 const ServiceAccountFormGroup = () => {
@@ -49,12 +50,12 @@ const ServiceAccountFormGroup = () => {
 
         return (
           <>
-            <Input
+            <FormField
               id="service-account-controls"
               labelClassName="col-sm-3"
               wrapperClassName="col-sm-9"
               label="Service Account">
-              <Input
+              <FormField
                 label="User is a Service Account"
                 id="service_account"
                 type="checkbox"
@@ -64,7 +65,7 @@ const ServiceAccountFormGroup = () => {
                 help="When checked, the user becomes a Service Account and will be unable to log into the web interface and edit their settings. (e.g., API tokens)"
                 onChange={(newValue) => onValueChange(newValue)}
               />
-            </Input>
+            </FormField>
             <BootstrapModalConfirm
               showModal={showModal}
               title="Are you sure?"

@@ -20,8 +20,8 @@ import { PluginStore } from 'graylog-web-plugin/plugin';
 
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import { Row, Col, Modal, Input, SegmentedControl } from 'components/bootstrap';
-import { ModalSubmit, Spinner, Select } from 'components/common';
+import { Row, Col, Modal, SegmentedControl } from 'components/bootstrap';
+import { ModalSubmit, Spinner, Select, FormField } from 'components/common';
 import useSelectedIndexSetTemplate from 'components/indices/IndexSetTemplates/hooks/useSelectedTemplate';
 import useBuiltInTemplates from 'components/indices/IndexSetTemplates/hooks/useBuiltInTemplates';
 import useTemplates from 'components/indices/IndexSetTemplates/hooks/useTemplates';
@@ -154,7 +154,7 @@ const SelectIndexSetTemplateModal = ({ hideModal, show }: Props) => {
             <Col md={12}>
               {selectedTemplateCategory === 'built_in' && (
                 <FlexWrapper>
-                  <Input
+                  <FormField
                     id="built-in-data-tiering"
                     type="checkbox"
                     label="Warm Tier (Enterprise)"

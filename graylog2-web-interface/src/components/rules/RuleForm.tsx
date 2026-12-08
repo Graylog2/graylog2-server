@@ -16,8 +16,8 @@
  */
 import React, { useContext, useState } from 'react';
 
-import { Button, Col, ControlLabel, FormControl, FormGroup, Row, Input } from 'components/bootstrap';
-import { ConfirmLeaveDialog, SourceCodeEditor, FormSubmit } from 'components/common';
+import { Button, Col, ControlLabel, FormControl, FormGroup, Row } from 'components/bootstrap';
+import { ConfirmLeaveDialog, SourceCodeEditor, FormSubmit, FormField } from 'components/common';
 import Routes from 'routing/Routes';
 import useHistory from 'routing/useHistory';
 
@@ -98,7 +98,7 @@ const RuleForm = ({ create = false, isManaged = false }: Props) => {
           <ConfirmLeaveDialog question="Do you really want to abandon this page and lose your changes? This action cannot be undone." />
         )}
 
-        <Input
+        <FormField
           type="textarea"
           id="description"
           label="Description"
@@ -111,7 +111,7 @@ const RuleForm = ({ create = false, isManaged = false }: Props) => {
 
         <PipelinesUsingRule create={create} />
 
-        <Input
+        <FormField
           id="rule-source-editor"
           label="Rule source"
           help="Rule source, see quick reference for more information."
@@ -124,7 +124,7 @@ const RuleForm = ({ create = false, isManaged = false }: Props) => {
             value={ruleSource}
             innerRef={ruleSourceRef}
           />
-        </Input>
+        </FormField>
 
         <RuleSimulation />
       </fieldset>

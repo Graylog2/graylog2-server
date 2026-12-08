@@ -16,7 +16,7 @@
  */
 import React, { useState, useEffect } from 'react';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 import * as ISODurationUtils from 'util/ISODurationUtils';
 
 /**
@@ -69,7 +69,7 @@ const ISODurationInput = ({
   };
 
   return (
-    <Input
+    <FormField
       id={id}
       type="text"
       label={label}

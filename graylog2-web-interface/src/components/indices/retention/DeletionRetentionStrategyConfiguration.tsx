@@ -17,7 +17,7 @@
 import * as React from 'react';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { useIndexRetention } from 'components/indices/contexts/IndexRetentionContext';
 
 type DeletionRetentionStrategyConfigurationProps = {
@@ -42,7 +42,7 @@ const DeletionRetentionStrategyConfiguration = ({
 
   return (
     <div>
-      <Input
+      <FormField
         disabled={disabled}
         type="number"
         id="max-number-of-indices"

@@ -21,7 +21,7 @@ import { Formik, Form, Field } from 'formik';
 import isNil from 'lodash/isNil';
 
 import { defaultCompare } from 'logic/DefaultCompare';
-import { Input, BootstrapModalWrapper, Modal } from 'components/bootstrap';
+import { BootstrapModalWrapper, Modal } from 'components/bootstrap';
 import FieldTypesContext from 'views/components/contexts/FieldTypesContext';
 import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import Select from 'components/common/Select';
@@ -38,7 +38,7 @@ import Series, { isFunction } from 'views/logic/aggregationbuilder/Series';
 import inferTypeForSeries from 'views/logic/fieldtypes/InferTypeForSeries';
 import type HighlightingColor from 'views/logic/views/formatting/highlighting/HighlightingColor';
 import { GradientColor, StaticColor } from 'views/logic/views/formatting/highlighting/HighlightingColor';
-import { ModalSubmit } from 'components/common';
+import { ModalSubmit, FormField } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -156,7 +156,7 @@ const HighlightForm = ({ onClose, rule = undefined, onSubmit: onSubmitProp }: Pr
               <Modal.Body>
                 <Field name="field" validate={_isRequired('Field')}>
                   {({ field: { name, value, onChange }, meta }) => (
-                    <Input id="field_type_controls" error={meta?.error} label="Field">
+                    <FormField id="field_type_controls" error={meta?.error} label="Field">
                       <Select
                         inputId="field-select"
                         onChange={(newValue) => onChange({ target: { name, value: newValue } })}
@@ -165,12 +165,12 @@ const HighlightForm = ({ onClose, rule = undefined, onSubmit: onSubmitProp }: Pr
                         value={value}
                         placeholder="Select or type field name"
                       />
-                    </Input>
+                    </FormField>
                   )}
                 </Field>
                 <Field name="condition" validate={_isRequired('Condition')}>
                   {({ field: { name, value, onChange }, meta }) => (
-                    <Input id="condition-controls" error={meta?.error} label="Condition">
+                    <FormField id="condition-controls" error={meta?.error} label="Condition">
                       <Select
                         inputId="condition-select"
                         onChange={(newValue) => onChange({ target: { name, value: newValue } })}
@@ -178,12 +178,12 @@ const HighlightForm = ({ onClose, rule = undefined, onSubmit: onSubmitProp }: Pr
                         value={value}
                         placeholder="Choose a condition"
                       />
-                    </Input>
+                    </FormField>
                   )}
                 </Field>
                 <Field name="value" validate={_isRequired('Value')}>
                   {({ field: { name, value, onChange }, meta }) => (
-                    <Input
+                    <FormField
                       id={name}
                       type="text"
                       error={meta?.error}

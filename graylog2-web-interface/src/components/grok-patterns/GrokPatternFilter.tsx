@@ -17,7 +17,8 @@
 import React from 'react';
 import isEqual from 'lodash/isEqual';
 
-import { ListGroup, ListGroupItem, Button, Input } from 'components/bootstrap';
+import { ListGroup, ListGroupItem, Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import GrokPatternFilterStyle from './GrokPatternFilter.css';
 
@@ -162,7 +163,7 @@ class GrokPatternFilter extends React.Component<
 
     return (
       <>
-        <Input
+        <FormField
           type="text"
           id="pattern-selector"
           label="Filter pattern"

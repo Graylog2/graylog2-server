@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Select } from 'components/common';
-import { Row, Col, Panel, Button, Input } from 'components/bootstrap';
+import { Select, FormField } from 'components/common';
+import { Row, Col, Panel, Button } from 'components/bootstrap';
 import {
   CSVConverterConfiguration,
   DateConverterConfiguration,
@@ -272,7 +272,7 @@ class EditExtractorConverters extends React.Component<
 
     return (
       <div>
-        <Input
+        <FormField
           id="add-converter"
           label="Add converter"
           labelClassName="col-md-2"
@@ -294,7 +294,7 @@ class EditExtractorConverters extends React.Component<
               </Button>
             </Col>
           </Row>
-        </Input>
+        </FormField>
 
         {this._getConvertersConfiguration()}
       </div>

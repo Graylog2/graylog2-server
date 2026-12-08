@@ -19,7 +19,8 @@ import { useCallback, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import * as Immutable from 'immutable';
 
-import { Button, Input } from 'components/bootstrap';
+import { Button } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import useInputTypes from 'components/inputs/useInputTypes';
 
@@ -32,7 +33,7 @@ const LoaderContainer = styled.div`
   }
 `;
 
-const StyledInputDropdown = styled(Input)`
+const StyledInputDropdown = styled(FormField)`
   min-width: 400px;
 `;
 

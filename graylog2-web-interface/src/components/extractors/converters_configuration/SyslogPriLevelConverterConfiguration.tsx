@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { getValueFromInput } from 'util/FormsUtils';
 
 type SyslogPriLevelConverterConfigurationProps = {
@@ -50,7 +50,7 @@ class SyslogPriLevelConverterConfiguration extends React.Component<
   render() {
     return (
       <div className="xtrc-converter">
-        <Input
+        <FormField
           type="checkbox"
           id={`enable-${this.props.type}-converter`}
           label="Convert from PRI to syslog level"

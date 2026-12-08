@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Row, Col, Input } from 'components/bootstrap';
+import { Row, Col } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import { getValueFromInput } from 'util/FormsUtils';
 
 type SplitAndCountConverterConfigurationProps = {
@@ -35,7 +36,7 @@ class SplitAndCountConverterConfiguration extends React.Component<
     this.props.onChange(this.props.type, this._getConverterObject());
   }
 
-  private converterEnabled: Input;
+  private converterEnabled: FormField;
 
   _getConverterObject = (configuration?) => ({
     type: this.props.type,
@@ -70,7 +71,7 @@ class SplitAndCountConverterConfiguration extends React.Component<
 
     return (
       <div className="xtrc-converter">
-        <Input
+        <FormField
           type="checkbox"
           ref={(converterEnabled) => {
             this.converterEnabled = converterEnabled;
@@ -84,7 +85,7 @@ class SplitAndCountConverterConfiguration extends React.Component<
         <Row className="row-sm">
           <Col md={9} mdOffset={2}>
             <div className="xtrc-converter-subfields">
-              <Input
+              <FormField
                 type="text"
                 id={`${this.props.type}_converter_split_by`}
                 label="Split by"

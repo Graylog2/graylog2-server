@@ -18,7 +18,7 @@ import * as React from 'react';
 import styled from 'styled-components';
 import { Field } from 'formik';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 const DirectionOptions = styled.div`
   display: flex;
@@ -47,7 +47,7 @@ const WidgetModeConfiguration = ({ name, onChange: onChangeProp, options }: Prop
       };
 
       return (
-        <Input
+        <FormField
           id="widget-type-configuration"
           label="Type"
           error={error}
@@ -55,7 +55,7 @@ const WidgetModeConfiguration = ({ name, onChange: onChangeProp, options }: Prop
           wrapperClassName="col-sm-9">
           <DirectionOptions>
             {options.map(({ value: optionValue, label }) => (
-              <Input
+              <FormField
                 checked={value === optionValue}
                 key={optionValue}
                 formGroupClassName=""
@@ -68,7 +68,7 @@ const WidgetModeConfiguration = ({ name, onChange: onChangeProp, options }: Prop
               />
             ))}
           </DirectionOptions>
-        </Input>
+        </FormField>
       );
     }}
   </Field>

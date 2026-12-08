@@ -17,7 +17,7 @@
 import * as React from 'react';
 import { useCallback } from 'react';
 
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 
 import type { FieldComponentProps } from '../VisualizationConfigurationOptions';
 
@@ -35,7 +35,7 @@ const TextField = ({ onChange, value, error, name, title, field, inputHelp }: Fi
   );
 
   return (
-    <Input
+    <FormField
       id={`${name}-input`}
       bsSize="small"
       type="text"

@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Icon } from 'components/common';
-import { Row, Col, ControlLabel, Button, Input } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
+import { Row, Col, ControlLabel, Button } from 'components/bootstrap';
 import GrokPatternInput from 'components/grok-patterns/GrokPatternInput';
 import UserNotification from 'util/UserNotification';
 import { getValueFromInput } from 'util/FormsUtils';
@@ -148,7 +148,7 @@ class GrokExtractorConfiguration extends React.Component<
 
     return (
       <div>
-        <Input
+        <FormField
           type="checkbox"
           id="named_captures_only"
           label="Named captures only"

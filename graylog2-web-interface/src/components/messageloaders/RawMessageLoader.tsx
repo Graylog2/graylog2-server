@@ -23,8 +23,8 @@ import { Messages } from '@graylog/server-api';
 
 import useProductName from 'brand-customization/useProductName';
 import { getValueFromInput } from 'util/FormsUtils';
-import { Select, FormSubmit } from 'components/common';
-import { Col, Row, Input } from 'components/bootstrap';
+import { Select, FormSubmit, FormField } from 'components/common';
+import { Col, Row } from 'components/bootstrap';
 import { BooleanField, DropdownField, NumberField, TextField } from 'components/configurationforms';
 import type { ConfigurationFieldValue } from 'components/configurationforms';
 import type { Message } from 'views/components/messagelist/Types';
@@ -71,7 +71,7 @@ const ServerInputSelect = ({ inputs, selectedInputId, onInputSelect }: Subtract<
   };
 
   return (
-    <Input
+    <FormField
       id="inputSelect"
       name="inputSelect"
       label={
@@ -89,7 +89,7 @@ const ServerInputSelect = ({ inputs, selectedInputId, onInputSelect }: Subtract<
         onChange={onInputSelect}
         value={selectedInputId}
       />
-    </Input>
+    </FormField>
   );
 };
 
@@ -123,7 +123,7 @@ const InputSelect = ({ inputs, selectedInputId, onInputSelect, show }: InputSele
   return ForwarderInputDropdown ? (
     <fieldset>
       <legend>Input selection (optional)</legend>
-      <Input
+      <FormField
         id="inputTypeSelect"
         type="select"
         label="Select an Input type (optional)"
@@ -135,7 +135,7 @@ const InputSelect = ({ inputs, selectedInputId, onInputSelect, show }: InputSele
         </option>
         <option value="server">Server Input</option>
         <option value="forwarder">Forwarder Input</option>
-      </Input>
+      </FormField>
 
       {selectedInputType === 'server' && (
         <ServerInputSelect inputs={inputs} selectedInputId={selectedInputId} onInputSelect={onInputSelect} />
@@ -341,7 +341,7 @@ const RawMessageLoader = ({ onMessageLoaded, inputIdSelector = false, inputs = u
       <Col md={7}>
         <form onSubmit={_loadMessage}>
           <fieldset>
-            <Input
+            <FormField
               id="message"
               name="message"
               type="textarea"
@@ -351,7 +351,7 @@ const RawMessageLoader = ({ onMessageLoaded, inputIdSelector = false, inputs = u
               rows={3}
               required
             />
-            <Input
+            <FormField
               id="remoteAddress"
               name="remoteAddress"
               type="text"
@@ -373,7 +373,7 @@ const RawMessageLoader = ({ onMessageLoaded, inputIdSelector = false, inputs = u
           />
           <fieldset>
             <legend>Codec configuration</legend>
-            <Input
+            <FormField
               id="codec"
               name="codec"
               label="Message codec"
@@ -387,7 +387,7 @@ const RawMessageLoader = ({ onMessageLoaded, inputIdSelector = false, inputs = u
                 onChange={_onCodecSelect}
                 value={codec}
               />
-            </Input>
+            </FormField>
             {codecConfigurationOptions}
           </fieldset>
           <FormSubmit

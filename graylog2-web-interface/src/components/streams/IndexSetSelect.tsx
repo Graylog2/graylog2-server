@@ -19,7 +19,7 @@ import { Field } from 'formik';
 import { useMemo } from 'react';
 
 import Select from 'components/common/Select';
-import { Input } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import type { IndexSet } from 'stores/indices/IndexSetsStore';
 
 type Props = {
@@ -47,7 +47,7 @@ const IndexSetSelect = ({
   return (
     <Field name="index_set_id">
       {({ field: { name, value, onChange, onBlur }, meta: { error, touched } }) => (
-        <Input label={label} help={help} id={name} error={error && touched ? error : undefined}>
+        <FormField label={label} help={help} id={name} error={error && touched ? error : undefined}>
           <Select
             onBlur={onBlur}
             onChange={(newValue: number) =>
@@ -60,7 +60,7 @@ const IndexSetSelect = ({
             placeholder="Select an index set"
             value={value}
           />
-        </Input>
+        </FormField>
       )}
     </Field>
   );

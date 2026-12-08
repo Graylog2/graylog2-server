@@ -17,7 +17,7 @@
 import * as React from 'react';
 import { Field, useFormikContext } from 'formik';
 
-import { Input } from 'components/bootstrap';
+import FormField from 'components/common/FormField';
 
 type BaseProps = {
   autoComplete?: string;
@@ -30,7 +30,7 @@ type BaseProps = {
   formGroupClassName?: string;
   help?: React.ReactElement | string;
   id: string;
-  inputRef?: React.Ref<Input>;
+  inputRef?: React.Ref<FormField>;
   label?: React.ReactElement | string;
   labelClassName?: string;
   maxLength?: number;
@@ -90,7 +90,7 @@ const FormikInput = ({
         };
 
         return (
-          <Input
+          <FormField
             ref={inputRef}
             {...rest}
             disabled={disabled}
@@ -104,7 +104,7 @@ const FormikInput = ({
             onChange={_handleChange}
             type={type}>
             {children}
-          </Input>
+          </FormField>
         );
       }}
     </Field>

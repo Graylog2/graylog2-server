@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Icon } from 'components/common';
-import { Col, Row, Button, Input } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
+import { Col, Row, Button } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 import UserNotification from 'util/UserNotification';
@@ -112,7 +112,7 @@ class RegexReplaceExtractorConfiguration extends React.Component<Props, { trying
 
     return (
       <div>
-        <Input
+        <FormField
           type="text"
           id="regex"
           label="Regular expression"
@@ -125,7 +125,7 @@ class RegexReplaceExtractorConfiguration extends React.Component<Props, { trying
           help={regexHelpMessage}
         />
 
-        <Input
+        <FormField
           type="text"
           id="replacement"
           label="Replacement"
@@ -138,7 +138,7 @@ class RegexReplaceExtractorConfiguration extends React.Component<Props, { trying
           help={replacementHelpMessage}
         />
 
-        <Input
+        <FormField
           type="checkbox"
           id="replace_all"
           label="Replace all occurrences of the pattern"

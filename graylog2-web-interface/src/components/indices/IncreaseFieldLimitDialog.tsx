@@ -18,7 +18,8 @@ import * as React from 'react';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { Alert, Input } from 'components/bootstrap';
+import { Alert } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import type { IndexSet } from 'stores/indices/IndexSetsStore';
 import { saveFieldLimitAndRotate } from 'components/indices/helpers/indexSetMaintenanceActions';
@@ -68,7 +69,7 @@ const IncreaseFieldLimitDialog = ({ indexSet, onClose }: Props) => {
       submitButtonDisabled={isSubmitting || !!fieldError}
       onCancel={onClose}
       onSubmitForm={onSubmit}>
-      <Input
+      <FormField
         id="increase-field-limit"
         type="number"
         label="Max field count"

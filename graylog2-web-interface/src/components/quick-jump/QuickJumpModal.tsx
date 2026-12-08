@@ -17,7 +17,8 @@
 import React, { useCallback, useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Modal, Input, ListGroup } from 'components/bootstrap';
+import { Modal, ListGroup } from 'components/bootstrap';
+import { FormField } from 'components/common';
 import useQuickJumpSearch from 'components/quick-jump/hooks/useQuickJumpSearch';
 import type { SearchResultItem } from 'components/quick-jump/Types';
 import type { QuickJumpItemProps } from 'components/quick-jump/hooks/useQuickJumpKeyboardNavigation';
@@ -27,7 +28,7 @@ import useDebouncedValue from 'hooks/useDebouncedValue';
 
 import SearchResultEntry from './SearchResultEntry';
 
-const SearchInput = styled(Input)`
+const SearchInput = styled(FormField)`
   width: 100%;
 `;
 

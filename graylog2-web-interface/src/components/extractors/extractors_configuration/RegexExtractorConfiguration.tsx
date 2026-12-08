@@ -16,8 +16,8 @@
  */
 import React from 'react';
 
-import { Icon } from 'components/common';
-import { Row, Col, Button, Input } from 'components/bootstrap';
+import { Icon, FormField } from 'components/common';
+import { Row, Col, Button } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 import UserNotification from 'util/UserNotification';
@@ -89,7 +89,7 @@ class RegexExtractorConfiguration extends React.Component<Props, { trying: boole
 
     return (
       <div>
-        <Input
+        <FormField
           id="regex-value-input"
           label="Regular expression"
           labelClassName="col-md-2"
@@ -113,7 +113,7 @@ class RegexExtractorConfiguration extends React.Component<Props, { trying: boole
               </Button>
             </Col>
           </Row>
-        </Input>
+        </FormField>
       </div>
     );
   }

@@ -22,10 +22,10 @@ import * as Immutable from 'immutable';
 import random from 'lodash/random';
 
 import { defaultCompare } from 'logic/DefaultCompare';
-import { Col, Input } from 'components/bootstrap';
+import { Col } from 'components/bootstrap';
 import Select from 'components/common/Select';
 import type { WidgetConfigFormValues } from 'views/components/aggregationwizard/WidgetConfigForm';
-import { InputOptionalInfo as Opt, FormikInput, IconButton } from 'components/common';
+import { InputOptionalInfo as Opt, FormikInput, IconButton, FormField } from 'components/common';
 import type { Property } from 'views/logic/fieldtypes/FieldType';
 import { Properties } from 'views/logic/fieldtypes/FieldType';
 import useAggregationFunctions from 'views/hooks/useAggregationFunctions';
@@ -164,7 +164,7 @@ const Metric = ({ index }: Props) => {
       <Col sm={11}>
         <Field name={`metrics.${index}.function`}>
           {({ field: { name, value }, meta: { error } }) => (
-            <Input
+            <FormField
               id="metric-function-select"
               label="Function"
               error={error}
@@ -179,7 +179,7 @@ const Metric = ({ index }: Props) => {
                 size="small"
                 onChange={onFunctionChange}
               />
-            </Input>
+            </FormField>
           )}
         </Field>
       </Col>
@@ -188,7 +188,7 @@ const Metric = ({ index }: Props) => {
           <Col sm={11}>
             <Field name={`metrics.${index}.field`}>
               {({ field: { name, value, onChange }, meta: { error } }) => (
-                <Input
+                <FormField
                   id="metric-field"
                   label="Field"
                   error={error}
@@ -207,7 +207,7 @@ const Metric = ({ index }: Props) => {
                     value={value}
                     ariaLabel="Select a field"
                   />
-                </Input>
+                </FormField>
               )}
             </Field>
           </Col>
@@ -222,7 +222,7 @@ const Metric = ({ index }: Props) => {
         <Col sm={11}>
           <Field name={`metrics.${index}.percentile`}>
             {({ field: { name, value, onChange }, meta: { error } }) => (
-              <Input
+              <FormField
                 id="metric-percentile-select"
                 label="Percentile"
                 error={error}
@@ -237,7 +237,7 @@ const Metric = ({ index }: Props) => {
                   size="small"
                   onChange={(newValue) => onChange({ target: { name, value: newValue } })}
                 />
-              </Input>
+              </FormField>
             )}
           </Field>
         </Col>
@@ -247,7 +247,7 @@ const Metric = ({ index }: Props) => {
           <Col sm={11}>
             <Field name={`metrics.${index}.strategy`}>
               {({ field: { name, value, onChange }, meta: { error } }) => (
-                <Input
+                <FormField
                   id="metric-percentage-strategy-select"
                   label="Strategy"
                   error={error}
@@ -262,14 +262,14 @@ const Metric = ({ index }: Props) => {
                     size="small"
                     onChange={(newValue) => onChange({ target: { name, value: newValue } })}
                   />
-                </Input>
+                </FormField>
               )}
             </Field>
           </Col>
           <Col sm={11}>
             <Field name={`metrics.${index}.field`}>
               {({ field: { name, value, onChange }, meta: { error } }) => (
-                <Input
+                <FormField
                   id="metric-field"
                   label="Field"
                   error={error}
@@ -285,7 +285,7 @@ const Metric = ({ index }: Props) => {
                     value={value}
                     ariaLabel="Select a field"
                   />
-                </Input>
+                </FormField>
               )}
             </Field>
           </Col>

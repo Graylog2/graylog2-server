@@ -17,8 +17,8 @@
 import React from 'react';
 import { styled } from 'styled-components';
 
-import { Alert, Col, Input, Row } from 'components/bootstrap';
-import { Select, Link } from 'components/common';
+import { Alert, Col, Row } from 'components/bootstrap';
+import { Select, Link, FormField } from 'components/common';
 import Routes from 'routing/Routes';
 import useProfileOptions from 'components/indices/IndexSetFieldTypeProfiles/hooks/useProfileOptions';
 
@@ -56,7 +56,7 @@ const IndexSetProfileConfiguration = ({
       </StyledAlert>
       <Row>
         <Col md={12}>
-          <Input id={name} label="Index field type mapping profile (optional)">
+          <FormField id={name} label="Index field type mapping profile (optional)">
             <StyledSelect
               placeholder="Select index field type profile"
               inputId={name}
@@ -65,7 +65,7 @@ const IndexSetProfileConfiguration = ({
               disabled={isLoading || disabled}
               onChange={_onChange}
             />
-          </Input>
+          </FormField>
         </Col>
       </Row>
     </div>
