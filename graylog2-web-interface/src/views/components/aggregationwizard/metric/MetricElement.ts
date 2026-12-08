@@ -18,7 +18,7 @@ import isNumber from 'lodash/isNumber';
 
 import type { AggregationWidgetConfigBuilder } from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
-import Series, { parseSeries } from 'views/logic/aggregationbuilder/Series';
+import Series, { formatSeriesFunction, parseSeries } from 'views/logic/aggregationbuilder/Series';
 import SeriesConfig from 'views/logic/aggregationbuilder/SeriesConfig';
 import { thresholdsSupportedVisualizations } from 'views/Constants';
 
@@ -83,21 +83,13 @@ const validateMetrics = (values: WidgetConfigFormValues) => {
   return hasErrors(metricsErrors) ? { metrics: metricsErrors } : {};
 };
 
-const parameterForMetric = (metric: MetricFormValues) => {
-  switch (metric.function) {
-    case 'percentage':
-      return metric.strategy;
-    case 'percentile':
-      return metric.percentile;
-    default:
-      return undefined;
-  }
-};
-
-const emptyToUndefined = (s: string) => (s?.trim() === '' ? undefined : s);
-
 export const seriesFunctionForMetric = (metric: MetricFormValues) =>
-  Series.create(metric.function, emptyToUndefined(metric.field), parameterForMetric(metric)).function;
+  formatSeriesFunction({
+    type: metric.function,
+    field: metric.field,
+    percentile: metric.percentile,
+    strategy: metric.strategy,
+  });
 
 const metricsToSeries = (formMetrics: Array<MetricFormValues>, visualization: VisualizationFormValues) =>
   formMetrics.map((metric) =>

@@ -159,3 +159,26 @@ class Builder {
     return new Series(func, config);
   }
 }
+
+type SeriesFunctionDefinition = {
+  type: string;
+  field?: string | null;
+  percentile?: number;
+  strategy?: string;
+};
+
+const parameterFor = ({ type, percentile, strategy }: SeriesFunctionDefinition) => {
+  switch (type) {
+    case 'percentage':
+      return strategy;
+    case 'percentile':
+      return percentile;
+    default:
+      return undefined;
+  }
+};
+
+const emptyToUndefined = (s: string | null | undefined) => (s?.trim() ? s : undefined);
+
+export const formatSeriesFunction = (definition: SeriesFunctionDefinition) =>
+  Series.create(definition.type, emptyToUndefined(definition.field), parameterFor(definition)).function;

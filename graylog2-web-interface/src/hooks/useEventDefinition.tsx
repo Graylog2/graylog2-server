@@ -22,7 +22,7 @@ import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
 import { qualifyUrl } from 'util/URLUtils';
 import type { EventDefinition, EventDefinitionSeries } from 'components/event-definitions/event-definitions-types';
-import { seriesFunctionForMetric } from 'views/components/aggregationwizard/metric/MetricElement';
+import { formatSeriesFunction } from 'views/logic/aggregationbuilder/Series';
 import type FetchError from 'logic/errors/FetchError';
 import { onError } from 'util/conditional/onError';
 
@@ -43,14 +43,7 @@ export type EventDefinitionMappedData = {
 };
 
 const seriesFunction = (series: EventDefinitionSeries | undefined) =>
-  series?.type
-    ? seriesFunctionForMetric({
-        function: series.type,
-        field: series.field ?? undefined,
-        percentile: series.percentile,
-        strategy: series.strategy,
-      })
-    : undefined;
+  series?.type ? formatSeriesFunction({ ...series, type: series.type }) : undefined;
 
 const transformExpressionsToArray = ({ series, conditions }): Array<EventDefinitionAggregation> => {
   const res = [];
