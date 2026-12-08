@@ -214,6 +214,21 @@ describe('MainNavbar', () => {
       await screen.findByRole('button', { name: /neat stuff \/ something else/i });
     });
 
+    it('does not prefix already qualified item paths with app path prefix when matching', async () => {
+      asMock(AppConfig.gl2AppPathPrefix).mockReturnValue('/graylog');
+      asMock(useCurrentUser).mockReturnValue(
+        adminUser
+          .toBuilder()
+          // @ts-expect-error
+          .permissions(Immutable.List(['somethingelse', 'completelydifferent']))
+          .build(),
+      );
+
+      render(<SUT pathname="/somethingelse" />);
+
+      await screen.findByRole('button', { name: /neat stuff \/ something else/i });
+    });
+
     it('should merge navigation dropdowns when their description is equal', async () => {
       render(<SUT />);
 
