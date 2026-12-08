@@ -16,7 +16,6 @@
  */
 import * as Immutable from 'immutable';
 
-import type { DirectoryServiceAuthenticationService } from 'components/authentication/types';
 import { getAuthServicePlugin } from 'util/AuthenticationService';
 import type { DirectoryServiceBackendConfig } from 'logic/authentication/directoryServices/types';
 import type { OktaBackendConfig } from 'logic/authentication/okta/types';
@@ -47,7 +46,7 @@ const configFromJson = (config: AuthenticationBackendJSON['config']) => {
   const authService = getAuthServicePlugin((config as TypedConfig).type, true);
 
   if (authService && typeof authService.configFromJson === 'function') {
-    return (authService as DirectoryServiceAuthenticationService).configFromJson(config);
+    return authService.configFromJson(config);
   }
 
   return config;

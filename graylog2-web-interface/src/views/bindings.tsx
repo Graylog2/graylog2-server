@@ -41,6 +41,7 @@ import PivotTransformer from 'views/logic/searchresulttransformers/PivotTransfor
 import EventHandler from 'views/logic/searchtypes/events/EventHandler';
 import Widget from 'views/logic/widgets/Widget';
 import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
+import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import MessagesWidget from 'views/logic/widgets/MessagesWidget';
 import DataTable from 'views/components/datatable';
 import FieldStatisticsHandler from 'views/logic/fieldactions/FieldStatisticsHandler';
@@ -218,7 +219,7 @@ const exports: PluginExports = {
       visualizationComponent: AggregationBuilder,
       editComponent: AggregationWizard,
       hasEditSubmitButton: true,
-      needsControlledHeight: (widget: Widget) => {
+      needsControlledHeight: (widget: { config: AggregationWidgetConfig }) => {
         const widgetVisualization = widget?.config?.visualization;
         const flexibleHeightWidgets = [DataTable.type];
 
@@ -226,7 +227,7 @@ const exports: PluginExports = {
       },
       searchResultTransformer: PivotTransformer,
       searchTypes: PivotConfigGenerator,
-      titleGenerator: (widget: Widget) => {
+      titleGenerator: (widget: { config: AggregationWidgetConfig }) => {
         if (widget.config.rowPivots.length > 0) {
           return `Aggregating ${widget.config.series.map((s) => s.effectiveName).join(', ')} by ${widget.config.rowPivots.flatMap(({ fields }) => fields).join(', ')}`;
         }
