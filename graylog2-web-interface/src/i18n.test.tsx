@@ -45,6 +45,16 @@ describe('i18n', () => {
     expect(i18n.t('farewell', { ns: 'test-switch' })).toBe('Bye');
   });
 
+  it('sets the language of the page', async () => {
+    await changeLanguage('de');
+
+    expect(document.documentElement.lang).toBe('de');
+
+    await changeLanguage('en');
+
+    expect(document.documentElement.lang).toBe('en');
+  });
+
   it('still switches when the translations of one namespace can not be loaded', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const loadBroken = jest

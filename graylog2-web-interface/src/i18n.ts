@@ -58,6 +58,12 @@ const i18n = singleton('i18n', () => {
   // Lets languages which start sentences with a lower case value capitalize it, e.g. `{{type, capitalize}} was created`.
   instance.services.formatter.add('capitalize', (value: string) => value.charAt(0).toUpperCase() + value.slice(1));
 
+  // Tells browsers and assistive technology the language of the page, e.g. for screen reader pronunciation,
+  // hyphenation and spell checking. The HTML template starts with the default language.
+  instance.on('languageChanged', (language: string) => {
+    document.documentElement.lang = language;
+  });
+
   return instance;
 });
 
