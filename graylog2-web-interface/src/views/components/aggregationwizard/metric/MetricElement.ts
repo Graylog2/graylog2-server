@@ -83,17 +83,9 @@ const validateMetrics = (values: WidgetConfigFormValues) => {
   return hasErrors(metricsErrors) ? { metrics: metricsErrors } : {};
 };
 
-export const seriesFunctionForMetric = (metric: MetricFormValues) =>
-  formatSeriesFunction({
-    type: metric.function,
-    field: metric.field,
-    percentile: metric.percentile,
-    strategy: metric.strategy,
-  });
-
 const metricsToSeries = (formMetrics: Array<MetricFormValues>, visualization: VisualizationFormValues) =>
   formMetrics.map((metric) =>
-    Series.forFunction(seriesFunctionForMetric(metric))
+    Series.forFunction(formatSeriesFunction({ ...metric, type: metric.function }))
       .toBuilder()
       .config(
         SeriesConfig.empty()
