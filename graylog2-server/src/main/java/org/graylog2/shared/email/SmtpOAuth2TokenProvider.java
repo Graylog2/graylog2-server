@@ -44,9 +44,13 @@ import static java.util.Objects.requireNonNull;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
- * Obtains OAuth 2.0 access tokens for SMTP authentication (SASL XOAUTH2) using the client credentials grant
- * (RFC 6749, section 4.4) and caches them until shortly before they expire. The client authenticates with either a
- * client secret or a certificate ({@link OAuth2ClientAssertion}).
+ * Obtains OAuth 2.0 access tokens for SMTP authentication (SASL XOAUTH2) and caches them until shortly before they
+ * expire. Tokens are obtained with either
+ * <ul>
+ *     <li>the client credentials grant (RFC 6749, section 4.4), where the client authenticates with a client secret or
+ *     a certificate ({@link OAuth2ClientAssertion}), e.g. for Microsoft 365, or</li>
+ *     <li>the JWT bearer grant for a Google Workspace service account ({@link GoogleServiceAccountAssertion}).</li>
+ * </ul>
  * <p>
  * Tokens are requested by {@link OAuth2SmtpTransport} right before authenticating, so the remaining lifetime of a
  * token only has to cover the SMTP handshake. A cached token that the SMTP server rejects anyway (e.g. because it was
@@ -68,6 +72,7 @@ public class SmtpOAuth2TokenProvider {
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final OAuth2ClientAssertion clientAssertion;
+    private final GoogleServiceAccountAssertion serviceAccountAssertion;
 
     private CachedToken cachedToken;
 
@@ -83,6 +88,7 @@ public class SmtpOAuth2TokenProvider {
         this.objectMapper = requireNonNull(objectMapper, "objectMapper");
         this.clock = requireNonNull(clock, "clock");
         this.clientAssertion = new OAuth2ClientAssertion(clock);
+        this.serviceAccountAssertion = new GoogleServiceAccountAssertion(objectMapper, clock);
     }
 
     /**
@@ -120,26 +126,16 @@ public class SmtpOAuth2TokenProvider {
 
     private TokenResponse requestToken() throws MessagingException {
         final HttpUrl tokenUrl = HttpUrl.get(configuration.getOAuth2TokenUrl().toString());
-        final FormBody.Builder form = new FormBody.Builder()
-                .add("grant_type", "client_credentials")
-                .add("client_id", configuration.getOAuth2ClientId())
-                .add("scope", configuration.getOAuth2Scope());
-        if (configuration.isUseOAuth2ClientCertificate()) {
-            try {
-                form.add("client_assertion_type", OAuth2ClientAssertion.ASSERTION_TYPE)
-                        .add("client_assertion", clientAssertion.create(configuration.getOAuth2ClientId(), tokenUrl.toString(),
-                                configuration.getOAuth2ClientCertificateFile(), configuration.getOAuth2ClientPrivateKeyFile(),
-                                configuration.getOAuth2ClientPrivateKeyPassword()));
-            } catch (MessagingException e) {
-                throw logged(e);
-            }
-        } else {
-            form.add("client_secret", configuration.getOAuth2ClientSecret());
+        final FormBody form;
+        try {
+            form = tokenRequestForm(tokenUrl);
+        } catch (MessagingException e) {
+            throw logged(e);
         }
         final Request request = new Request.Builder()
                 .url(tokenUrl)
                 .header("Accept", "application/json")
-                .post(form.build())
+                .post(form)
                 .build();
 
         LOG.debug("Requesting OAuth 2.0 access token for SMTP authentication from <{}>", tokenUrl);
@@ -159,6 +155,31 @@ public class SmtpOAuth2TokenProvider {
             throw logged(new MessagingException(f("Failed to obtain OAuth 2.0 access token for SMTP authentication from <%s>: %s",
                     tokenUrl, e.getMessage()), e));
         }
+    }
+
+    private FormBody tokenRequestForm(HttpUrl tokenUrl) throws MessagingException {
+        if (configuration.isUseOAuth2ServiceAccount()) {
+            // The scope is part of the assertion, the mailbox to act for is its subject.
+            return new FormBody.Builder()
+                    .add("grant_type", GoogleServiceAccountAssertion.GRANT_TYPE)
+                    .add("assertion", serviceAccountAssertion.create(configuration.getOAuth2ServiceAccountFile(),
+                            configuration.getUsername(), configuration.getOAuth2Scope(), tokenUrl.toString()))
+                    .build();
+        }
+
+        final FormBody.Builder form = new FormBody.Builder()
+                .add("grant_type", "client_credentials")
+                .add("client_id", configuration.getOAuth2ClientId())
+                .add("scope", configuration.getOAuth2Scope());
+        if (configuration.isUseOAuth2ClientCertificate()) {
+            form.add("client_assertion_type", OAuth2ClientAssertion.ASSERTION_TYPE)
+                    .add("client_assertion", clientAssertion.create(configuration.getOAuth2ClientId(), tokenUrl.toString(),
+                            configuration.getOAuth2ClientCertificateFile(), configuration.getOAuth2ClientPrivateKeyFile(),
+                            configuration.getOAuth2ClientPrivateKeyPassword()));
+        } else {
+            form.add("client_secret", configuration.getOAuth2ClientSecret());
+        }
+        return form.build();
     }
 
     private static MessagingException logged(MessagingException e) {
