@@ -49,8 +49,10 @@ export const getAxisMetrics = (unitType: FieldUnitType, values: WidgetConfigForm
     .map((metric) => metric.name || `${metric.function}(${metric.field ?? ''})`);
 };
 
-const getUnitTypeFields = (): Array<CustomField> =>
-  ['percent', 'time', 'size'].map((unitType: FieldUnitType) => ({
+const UNIT_TYPES: Array<FieldUnitType> = ['percent', 'time', 'size'];
+
+const getUnitTypeFields = (): Array<CustomField<XYVisualizationConfigFormValues>> =>
+  UNIT_TYPES.map((unitType) => ({
     name: `axisConfig.${unitType}`,
     title: `Y-${capitalize(unitType)}`,
     id: unitType,
@@ -67,7 +69,7 @@ export const fromAxisConfig = (config: XYVisualization) => ({
   axisConfig: config?.axisConfig,
 });
 
-const xyAxisConfigFields: Array<ConfigurationField> = [
+const xyAxisConfigFields: Array<ConfigurationField<XYVisualizationConfigFormValues>> = [
   {
     name: 'showAxisLabels',
     title: 'Show axis labels',

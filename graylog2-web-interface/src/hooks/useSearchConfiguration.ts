@@ -24,7 +24,7 @@ const useSearchConfiguration = (): Result => {
     data: config,
     refetch,
     isInitialLoading,
-  } = useClusterConfig<SearchesConfig>('org.graylog2.indexer.searches.SearchesClusterConfig');
+  } = useClusterConfig('org.graylog2.indexer.searches.SearchesClusterConfig');
 
   return { config, refresh: refetch, isInitialLoading };
 };

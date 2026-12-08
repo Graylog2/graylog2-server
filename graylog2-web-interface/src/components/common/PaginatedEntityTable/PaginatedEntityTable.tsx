@@ -22,6 +22,7 @@ import type { LayoutConfig } from 'components/common/EntityDataTable/hooks/useTa
 import useTableLayout from 'components/common/EntityDataTable/hooks/useTableLayout';
 import useUpdateUserLayoutPreferences from 'components/common/EntityDataTable/hooks/useUpdateUserLayoutPreferences';
 import { useTableEventHandlers } from 'components/common/EntityDataTable';
+import type { EntityDataTableProps } from 'components/common/EntityDataTable/EntityDataTable';
 import {
   Spinner,
   PaginatedList,
@@ -54,6 +55,7 @@ import {
   defaultSortDirectionForMode,
 } from 'components/common/PaginatedEntityTable/slicing/slicingConstants';
 
+import useAssistantEntityListContext from './hooks/useAssistantEntityListContext';
 import { useWithLocalState, useWithURLParams } from './useFiltersAndPagination';
 import useTableFilterContext from './useTableFilterContext';
 
@@ -65,22 +67,24 @@ const SearchRow = styled.div<{ $compactView: boolean }>(
     justify-content: space-between;
     align-items: center;
 
-    ${$compactView &&
-    css`
-      flex-wrap: wrap;
+    ${
+      $compactView &&
+      css`
+        flex-wrap: wrap;
 
-      .compact-search-form {
-        flex: 1;
-        min-width: 0;
-      }
+        .compact-search-form {
+          flex: 1;
+          min-width: 0;
+        }
 
-      .compact-search-form .form-group,
-      .compact-search-form .input-container,
-      .compact-search-form .query {
-        display: block;
-        width: 100%;
-      }
-    `}
+        .compact-search-form .form-group,
+        .compact-search-form .input-container,
+        .compact-search-form .query {
+          display: block;
+          width: 100%;
+        }
+      `
+    }
   `,
 );
 
@@ -112,7 +116,6 @@ const TableWrapper = styled.div<{ $compactView: boolean }>(
   `,
 );
 
-type EntityDataTableProps = React.ComponentProps<typeof EntityDataTable>;
 type ExternalSearch = {
   query: string;
   onSearch?: (query: string) => void;
@@ -157,7 +160,7 @@ type PaginatedEntityTableInnerProps<T extends EntityBase, M> = Omit<
 > & {
   isLoadingLayoutPreferences: boolean;
   layoutConfig: LayoutConfig;
-  onDataLoaded?: (data: PaginatedResponse<unknown, unknown>) => void;
+  onDataLoaded?: (data: PaginatedResponse<T, M>) => void;
   reactQueryOptions: FetchOptions;
 };
 
@@ -214,6 +217,13 @@ const PaginatedEntityTableInner = <T extends EntityBase, M = unknown>({
     fetchOptions: reactQueryOptions,
   });
   useOnRefresh(refetch);
+  useAssistantEntityListContext(
+    !withoutURLParams && !isLoadingEntities && !isError,
+    tableLayout.entityTableId,
+    searchParams,
+    paginatedEntities?.list,
+    paginatedEntities?.pagination?.total ?? 0,
+  );
 
   useEffect(() => {
     if (!onDataLoaded || isLoadingEntities) {
@@ -415,10 +425,10 @@ const TableWithURLParams = <T extends EntityBase, M = unknown>({ ...props }: Wra
 
 export type PaginatedEntityTableProps<T extends EntityBase, M> = {
   additionalAttributes?: Array<Attribute>;
-  bulkSelection?: EntityDataTableProps['bulkSelection'];
-  columnRenderers: EntityDataTableProps['columnRenderers'];
+  bulkSelection?: EntityDataTableProps<T, M>['bulkSelection'];
+  columnRenderers: EntityDataTableProps<T, M>['columnRenderers'];
   defaultFilters?: UrlQueryFilters;
-  entityActions?: EntityDataTableProps['entityActions'];
+  entityActions?: EntityDataTableProps<T, M>['entityActions'];
   entityAttributesAreCamelCase: boolean;
   expandedSectionRenderers?: ExpandedSectionRenderers<T>;
   rowOverride?: RowOverride<T>;

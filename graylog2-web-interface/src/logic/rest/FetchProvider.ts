@@ -14,20 +14,16 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import memoize from 'lodash/memoize';
-
 import * as JSON from 'util/json';
 import FetchError from 'logic/errors/FetchError';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import CancellablePromise from 'logic/rest/CancellablePromise';
 import { reportError as reportServerError, reportSuccess as reportServerSuccess } from 'api/server-availability';
 import type { Method } from 'routing/types';
+import Session from 'logic/session/Session';
 
-// eslint-disable-next-line global-require,@typescript-eslint/no-require-imports
-const importSessionStore = memoize(() => require('stores/sessions/SessionStore'));
-
-const defaultOnUnauthorizedError = (error: FetchError) => ErrorsActions.report(createFromFetchError(error));
+const defaultOnUnauthorizedError = (error: FetchError) => ErrorReporter.report(createFromFetchError(error));
 
 const emptyToUndefined = (s: any) => (s && s !== '' ? s : undefined);
 
@@ -36,15 +32,19 @@ const onServerError = async (error: Response | undefined, onUnauthorized = defau
   const response = await (contentType?.startsWith('application/json')
     ? error.json().then((body) => body)
     : error?.text?.());
-  const { SessionStore, SessionActions } = importSessionStore();
-  const fetchError = new FetchError(error.statusText, error.status, emptyToUndefined(response));
+  // A request that fails without an HTTP response, e.g. because of a network error, rejects with an error instead of a `Response`.
+  const fetchError = new FetchError(
+    error.statusText ?? 'The server could not be reached',
+    error.status,
+    emptyToUndefined(response),
+  );
 
-  if (SessionStore.isLoggedIn() && error.status === 401) {
-    SessionActions.logout();
+  if (Session.isLoggedIn() && error.status === 401) {
+    Session.logout().catch(() => {});
   }
 
   // Redirect to the start page if a user is logged in but not allowed to access a certain HTTP API.
-  if (SessionStore.isLoggedIn() && error.status === 403) {
+  if (Session.isLoggedIn() && error.status === 403) {
     onUnauthorized(fetchError);
   }
 
@@ -97,9 +97,9 @@ export class Builder {
 
   private accept: string;
 
-  private responseHandler: (response: unknown) => unknown;
+  private responseHandler: (response: Response) => unknown;
 
-  private errorHandler: (error: unknown) => unknown;
+  private errorHandler: (error: Response) => unknown;
 
   private signal: AbortSignal;
 
@@ -160,7 +160,7 @@ export class Builder {
     this.body = { body: maybeStringify(body), mimeType: 'application/json' };
     this.accept = mimeType;
 
-    this.responseHandler = (resp: { ok: boolean; text: () => string }) => {
+    this.responseHandler = (resp: Response) => {
       if (resp.ok) {
         reportServerSuccess();
 
@@ -179,7 +179,7 @@ export class Builder {
     this.body = { body: maybeStringify(body), mimeType: 'application/json' };
     this.accept = mimeType;
 
-    this.responseHandler = (resp: { ok: boolean; blob: () => Blob }) => {
+    this.responseHandler = (resp: Response) => {
       if (resp.ok) {
         reportServerSuccess();
 
@@ -245,6 +245,7 @@ export class Builder {
   noSessionExtension() {
     this.options = {
       ...this.options,
+      // eslint-disable-next-line graylog/no-literal-product-name -- HTTP header name expected by the backend
       'X-Graylog-No-Session-Extension': 'true',
     };
 
@@ -259,7 +260,7 @@ export class Builder {
       headers.Accept = this.accept;
     }
 
-    return CancellablePromise.of<unknown>(
+    return CancellablePromise.of(
       window.fetch(this.url, {
         method: this.method,
         headers,
@@ -273,18 +274,8 @@ export class Builder {
 }
 
 function queuePromiseIfNotLoggedin<T>(promise: () => Promise<T>): () => Promise<T> {
-  const { SessionStore, SessionActions } = importSessionStore();
-
-  if (!SessionStore.isLoggedIn()) {
-    return () =>
-      CancellablePromise.of(
-        new Promise((resolve, reject) => {
-          const unsubscribe = SessionActions.login.completed.listen(() => {
-            unsubscribe();
-            promise().then(resolve, reject);
-          });
-        }),
-      );
+  if (!Session.isLoggedIn()) {
+    return () => CancellablePromise.of(Session.waitForLogin().then(promise));
   }
 
   return promise;

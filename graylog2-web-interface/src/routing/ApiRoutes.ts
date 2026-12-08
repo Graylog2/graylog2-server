@@ -46,15 +46,6 @@ const ApiRoutes = {
     update: (serviceId: string) => ({ url: `/system/authentication/services/backends/${serviceId}` }),
     updateConfiguration: () => ({ url: '/system/authentication/services/configuration' }),
   },
-  AuthzRolesController: {
-    load: (roleId: string) => ({ url: `/authz/roles/${roleId}` }),
-    delete: (roleId: string) => ({ url: `/authz/roles/${roleId}` }),
-    list: () => ({ url: '/authz/roles' }),
-    removeMember: (roleId: string, username: string) => ({ url: `/authz/roles/${roleId}/assignee/${username}` }),
-    addMembers: (roleId: string) => ({ url: `/authz/roles/${roleId}/assignees` }),
-    loadRolesForUser: (username: string) => ({ url: `/authz/roles/user/${username}` }),
-    loadUsersForRole: (roleId: string) => ({ url: `/authz/roles/${roleId}/assignees` }),
-  },
   CatalogsController: {
     showEntityIndex: () => ({ url: '/system/catalog' }),
     queryEntities: () => ({ url: '/system/catalog' }),
@@ -133,8 +124,6 @@ const ApiRoutes = {
     getScope: () => ({ url: '/entity_scopes' }),
   },
   EntityShareController: {
-    prepare: (entityGRN: string) => ({ url: `/authz/shares/entities/${entityGRN}/prepare` }),
-    prepareEntityCreate: () => ({ url: `/authz/shares/entities/prepare` }),
     update: (entityGRN: string) => ({ url: `/authz/shares/entities/${entityGRN}` }),
     userSharesPaginated: (username: string) => ({ url: `/authz/shares/user/${username}` }),
     entityScopes: () => ({ url: '/entity_scopes' }),
@@ -254,9 +243,6 @@ const ApiRoutes = {
     create: () => ({ url: '/search/saved' }),
     delete: (savedSearchId: string) => ({ url: `/search/saved/${savedSearchId}` }),
     update: (savedSearchId: string) => ({ url: `/search/saved/${savedSearchId}` }),
-  },
-  SessionsApiController: {
-    validate: () => ({ url: '/system/sessions' }),
   },
   StreamsApiController: {
     index: () => ({ url: '/streams' }),
@@ -412,7 +398,6 @@ const ApiRoutes = {
   UsersApiController: {
     changePassword: (userId: string) => ({ url: `/users/${userId}/password` }),
     create: () => ({ url: '/users' }),
-    list: () => ({ url: '/users' }),
     paginated: () => ({ url: '/users/paginated' }),
     load: (userId: string) => ({ url: `/users/id/${userId}` }),
     loadByUsername: (username: string) => ({ url: `/users/${username}` }),

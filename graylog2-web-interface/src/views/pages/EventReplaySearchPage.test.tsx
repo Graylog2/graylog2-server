@@ -37,6 +37,8 @@ import {
 import useParams from 'routing/useParams';
 import type { Stream } from 'logic/streams/types';
 import RightSidebarProvider from 'contexts/RightSidebarProvider';
+import ErrorReporter from 'logic/errors/ErrorReporter';
+import FetchError from 'logic/errors/FetchError';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
 
 jest.mock('logic/telemetry/useSendTelemetry', () => {
@@ -58,6 +60,10 @@ jest.mock('hooks/useEventById');
 jest.mock('hooks/useEventDefinition');
 jest.mock('components/event-definitions/replay-search/hooks/useAlertAndEventDefinitionData');
 
+jest.mock('logic/errors/ErrorReporter', () => ({
+  report: jest.fn(),
+}));
+
 jest.mock('components/event-notifications/hooks/useEventNotifications', () => ({
   ...jest.requireActual('components/event-notifications/hooks/useEventNotifications'),
   useEventNotifications: jest.fn(() => ({ data: { notifications: [] as Array<EventNotification> }, isFetched: true })),
@@ -65,7 +71,7 @@ jest.mock('components/event-notifications/hooks/useEventNotifications', () => ({
 
 jest.mock('views/logic/Widgets', () => ({
   ...jest.requireActual('views/logic/Widgets'),
-  widgetDefinition: () => ({
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
     searchTypes: () => [
       {
         type: 'AGGREGATION',
@@ -130,6 +136,24 @@ describe('EventReplaySearchPage', () => {
       eventData: mockEventData.event,
       eventDefinition: mockEventDefinitionTwoAggregations,
       aggregations: mockedMappedAggregation,
+    });
+  });
+
+  describe('onErrorHandler', () => {
+    afterEach(() => {
+      asMock(ErrorReporter.report).mockClear();
+    });
+
+    it('reports a not found error when the event does not exist', () => {
+      onErrorHandler(new FetchError('Not Found', 404, { message: "Event <missing-event-id> doesn't exist" }));
+
+      expect(ErrorReporter.report).toHaveBeenCalledWith(expect.objectContaining({ type: 'NotFoundError' }));
+    });
+
+    it('does not report other errors', () => {
+      onErrorHandler(new FetchError('Internal Server Error', 500, undefined));
+
+      expect(ErrorReporter.report).not.toHaveBeenCalled();
     });
   });
 });

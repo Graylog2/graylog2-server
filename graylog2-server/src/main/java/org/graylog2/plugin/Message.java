@@ -35,7 +35,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.google.common.net.InetAddresses;
 import com.google.common.primitives.Ints;
-import org.apache.commons.lang.ObjectUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.graylog.failure.FailureCause;
 import org.graylog.failure.ProcessingFailureCause;
@@ -217,6 +217,16 @@ public class Message implements Messages, Indexable, Acknowledgeable {
     public static final String FIELD_GL2_FORWARDER_INPUT = "gl2_forwarder_input";
 
     /**
+     * Will be set to the ID of the cluster that forwarded the message.
+     */
+    public static final String FIELD_GL2_SOURCE_CLUSTER_ID = "gl2_source_cluster_id";
+
+    /**
+     * Will be set to the ID of the node that forwarded the message.
+     */
+    public static final String FIELD_GL2_SOURCE_NODE_ID = "gl2_source_node_id";
+
+    /**
      * Will be set to the ID of the node that received the message.
      */
     public static final String FIELD_GL2_SOURCE_NODE = "gl2_source_node";
@@ -251,10 +261,12 @@ public class Message implements Messages, Indexable, Acknowledgeable {
             FIELD_GL2_REMOTE_HOSTNAME,
             FIELD_GL2_REMOTE_IP,
             FIELD_GL2_REMOTE_PORT,
+            FIELD_GL2_SOURCE_CLUSTER_ID,
             FIELD_GL2_SOURCE_COLLECTOR,
             FIELD_GL2_SOURCE_COLLECTOR_INPUT,
             FIELD_GL2_SOURCE_INPUT,
             FIELD_GL2_SOURCE_NODE,
+            FIELD_GL2_SOURCE_NODE_ID,
             FIELD_GL2_SOURCE_RADIO,
             FIELD_GL2_SOURCE_RADIO_INPUT,
             FIELD_GL2_FORWARDER_INPUT

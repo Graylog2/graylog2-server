@@ -19,7 +19,7 @@ import styled, { css } from 'styled-components';
 
 import { Button } from 'components/bootstrap';
 import { Icon, Spinner } from 'components/common';
-import QueryValidationActions from 'views/actions/QueryValidationActions';
+import QueryValidationErrors from 'views/components/searchbar/queryvalidation/QueryValidationErrors';
 import type { IconName } from 'components/common/Icon';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -31,20 +31,22 @@ const StyledButton = styled(Button)<{ $dirty: boolean }>(
     position: relative;
     min-width: ${SEARCH_BUTTON_WIDTH}px;
 
-    ${$dirty
-      ? css`
-          &::after {
-            position: absolute;
-            content: '';
-            height: 16px;
-            width: 16px;
-            top: -5px;
-            right: -6px;
-            border-radius: 50%;
-            background-color: ${theme.colors.variant.warning};
-          }
-        `
-      : ''}
+    ${
+      $dirty
+        ? css`
+            &::after {
+              position: absolute;
+              content: '';
+              height: 16px;
+              width: 16px;
+              top: -5px;
+              right: -6px;
+              border-radius: 50%;
+              background-color: ${theme.colors.variant.warning};
+            }
+          `
+        : ''
+    }
   `,
 );
 
@@ -66,7 +68,7 @@ const onButtonClick = (
 
   if (disabled) {
     e.preventDefault();
-    QueryValidationActions.displayValidationErrors();
+    QueryValidationErrors.display();
   }
 
   triggerTelemetry();

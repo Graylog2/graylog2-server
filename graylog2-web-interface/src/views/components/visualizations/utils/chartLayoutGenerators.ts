@@ -115,6 +115,7 @@ export const getFormatSettingsByData = (unitTypeKey: FieldUnitType | DefaultAxis
     case 'percent':
       return {
         tickformat: `.${DECIMAL_PLACES}%`,
+        tickmode: 'auto',
       };
     case 'size':
       return getFormatSettingsWithCustomTickVals(values, 'size');
@@ -125,6 +126,7 @@ export const getFormatSettingsByData = (unitTypeKey: FieldUnitType | DefaultAxis
     default:
       return {
         tickformat: ',~r',
+        tickmode: 'auto',
       };
   }
 };

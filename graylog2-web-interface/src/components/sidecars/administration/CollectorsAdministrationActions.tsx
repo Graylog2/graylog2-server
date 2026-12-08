@@ -24,7 +24,7 @@ import { Icon } from 'components/common';
 import CollectorConfigurationModalContainer from './CollectorConfigurationModalContainer';
 import CollectorProcessControl from './CollectorProcessControl';
 
-import type { Collector, Configuration, SidecarCollectorPairType } from '../types';
+import type { Collector, ConfigurationSummary, SidecarCollectorPairType } from '../types';
 
 const ConfigurationButton = styled(Button)`
   margin-right: 6px;
@@ -32,11 +32,11 @@ const ConfigurationButton = styled(Button)`
 
 type Props = {
   collectors: Collector[];
-  configurations: Configuration[];
+  configurations: ConfigurationSummary[];
   selectedSidecarCollectorPairs: SidecarCollectorPairType[];
   onConfigurationSelectionChange: (
     pairs: SidecarCollectorPairType[],
-    configs: Configuration[],
+    configs: ConfigurationSummary[],
     callback: () => void,
   ) => void;
   onProcessAction: (action: string, pairs: SidecarCollectorPairType[], callback: () => void) => void;

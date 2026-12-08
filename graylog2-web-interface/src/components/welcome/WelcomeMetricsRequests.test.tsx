@@ -18,6 +18,8 @@ import * as React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import { defaultUser } from 'defaultMockValues';
 
+import { FieldTypes } from '@graylog/server-api';
+
 import asMock from 'helpers/mocking/AsMock';
 import useCurrentUser from 'hooks/useCurrentUser';
 import useSearchConfiguration from 'hooks/useSearchConfiguration';
@@ -35,6 +37,10 @@ jest.mock('logic/rest/FetchProvider', () => {
 
   return { ...jest.requireActual('logic/rest/FetchProvider'), __esModule: true, default: jest.fn() };
 });
+jest.mock('@graylog/server-api', () => ({
+  SearchJobs: { cancelAsyncSearchJob: jest.fn(() => Promise.resolve()) },
+  FieldTypes: { byStreams: jest.fn(() => Promise.resolve([])) },
+}));
 
 const SEARCH_ID = 'welcome-search-id';
 
@@ -44,7 +50,6 @@ const callsFor = (path: RegExp) => (asMock(fetch).mock.calls as Array<FetchCall>
 
 const searchesCreated = () => callsFor(/\/views\/search$/);
 const searchesExecuted = () => callsFor(/\/views\/search\/[^/]+\/execute$/);
-const fieldTypesRequested = () => callsFor(/\/views\/fields$/);
 
 describe('Welcome page metrics requests', () => {
   useViewsPlugin();
@@ -54,8 +59,6 @@ describe('Welcome page metrics requests', () => {
     asMock(useCurrentUser).mockReturnValue(defaultUser);
     asMock(useSearchConfiguration).mockReturnValue({ config: undefined, refresh: () => {}, isInitialLoading: false });
     asMock(fetch).mockImplementation((_method: string, url: string, body?: unknown) => {
-      if (url.includes('/views/fields')) return Promise.resolve([]);
-
       if (url.endsWith('/views/search')) {
         const search = typeof body === 'string' ? JSON.parse(body) : body;
 
@@ -87,7 +90,7 @@ describe('Welcome page metrics requests', () => {
   it('does not request the same field types twice', async () => {
     await renderAndSettle();
 
-    const requestedParameters = fieldTypesRequested().map(([, , body]) => JSON.stringify(body));
+    const requestedParameters = asMock(FieldTypes.byStreams).mock.calls.map(([body]) => JSON.stringify(body));
 
     expect(requestedParameters).toHaveLength(new Set(requestedParameters).size);
   });

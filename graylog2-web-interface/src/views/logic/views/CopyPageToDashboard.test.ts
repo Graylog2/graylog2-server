@@ -31,7 +31,9 @@ jest.mock('logic/generateId', () => jest.fn(() => 'dead-beef'));
 jest.mock('logic/generateObjectId', () => jest.fn(() => 'new-search-id'));
 
 jest.mock('../Widgets', () => ({
-  widgetDefinition: () => ({ searchTypes: () => [{ type: 'pivot' }] }),
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
+    searchTypes: () => [{ type: 'pivot' }],
+  }),
 }));
 
 jest.mock('../SearchType', () =>
@@ -49,7 +51,7 @@ const targetDashboard = View.builder()
   .summary('summary')
   .description('Foo')
   .search(Search.create().toBuilder().id('foosearch').build())
-  .properties(Immutable.List())
+  .properties([])
   .state(Immutable.Map())
   .createdAt(new Date())
   .owner('admin')

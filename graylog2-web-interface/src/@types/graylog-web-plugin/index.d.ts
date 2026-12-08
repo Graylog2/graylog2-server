@@ -21,6 +21,7 @@ import type { DataTieringConfig } from 'components/indices/data-tiering';
 import type { IndexArchiveBinding } from 'components/indices/archive/types';
 import type { Attribute } from 'stores/PaginationTypes';
 import type { QualifiedUrl } from 'routing/Routes';
+import type { QuickJumpQueryAction } from 'components/quick-jump/Types';
 import type User from 'logic/users/User';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 import type { Stream } from 'logic/streams/types';
@@ -30,15 +31,21 @@ import type { StepType } from 'components/common/Wizard';
 import type { InputSetupWizardStep } from 'components/inputs/InputSetupWizard';
 import type { TelemetryEventType } from 'logic/telemetry/TelemetryContext';
 import type { RightSidebarContextType } from 'contexts/RightSidebarContext';
+import type { HotkeyCollection, ScopeName } from 'contexts/HotkeysContext';
 
 type PluginNavigationLink = {
   path: QualifiedUrl<string>;
+  children?: never;
 };
 
 interface PluginNavigationItems {
   key: string;
   component: React.ComponentType;
 }
+
+// What the layout needs to know about a global sidebar.
+type GlobalSidebarVisibility = 'closed' | 'expanded' | 'collapsed';
+
 interface GlobalNotification {
   key: string;
   component: React.ComponentType;
@@ -76,6 +83,7 @@ interface PluginForwarder {
   }>;
   fetchForwarderInput: (inputId: string) => Promise<ForwarderInput>;
   fetchForwarderNode: (nodeId: string) => Promise<Forwarder>;
+  fetchForwarderNodes?: (nodeIds: Array<string>) => Promise<Array<Forwarder>>;
   isLocalNode: (nodeId: string) => Promise<boolean>;
   messageLoaders: {
     ForwarderInputDropdown: React.ComponentType<{
@@ -176,30 +184,6 @@ type License = {
   }>;
 };
 
-export type FieldValueProvider = {
-  type: string;
-  displayName: string;
-  formComponent: React.ComponentType<{
-    fieldName: string;
-    config: EventDefinition['field_spec'][number];
-    onChange: (nextConfig: EventDefinition['field_spec'][number]) => void;
-    validation: any;
-    currentUser: User;
-  }>;
-  summaryComponent: React.ComponentType<{
-    fieldName: string;
-    keys: Array<string>;
-    currentUser: User;
-    config: EventDefinition['field_spec'][number];
-  }>;
-  defaultConfig: {
-    template?: string;
-    table_name?: string;
-    key_field?: string;
-  };
-  requiredFields: string[];
-};
-
 type CreatorTelemetryEvent = {
   type: TelemetryEventType;
   section: string;
@@ -209,6 +193,8 @@ type CreatorTelemetryEvent = {
 type RouteGenerator = (id: string, type: string) => QualifiedUrl<string>;
 
 type EntityTypeRouteGenerator = { type: string; route: (id: string) => QualifiedUrl<string> };
+
+type EntityTypeTitle = { type: string; title: string };
 
 type IndexRetentionConfig = {
   type: string;
@@ -232,11 +218,36 @@ type StreamsOverviewTableElement = {
 type IndexSetsOverviewTableElement = {
   attributeName: string;
   group?: 'configuration';
-  attributes: Array<Attribute>;
+  attributes?: Array<Attribute>;
+  backendAttributeIds?: Array<string>;
   columnRenderers: ColumnRenderersByAttribute<IndexSetEntity>;
 };
 
 declare module 'graylog-web-plugin/plugin' {
+  type FieldValueProvider = {
+    type: string;
+    displayName: string;
+    formComponent: React.ComponentType<{
+      fieldName: string;
+      config: EventDefinition['field_spec'][number];
+      onChange: (nextConfig: EventDefinition['field_spec'][number]) => void;
+      validation: any;
+      currentUser: User;
+    }>;
+    summaryComponent: React.ComponentType<{
+      fieldName: string;
+      keys: Array<string>;
+      currentUser: User;
+      config: EventDefinition['field_spec'][number];
+    }>;
+    defaultConfig: {
+      template?: string;
+      table_name?: string;
+      key_field?: string;
+    };
+    requiredFields: string[];
+  };
+
   type Id = string;
   type Wildcard = '*';
   type Permission =
@@ -256,6 +267,7 @@ declare module 'graylog-web-plugin/plugin' {
     permissions?: Permissions;
     telemetryEvent?: CreatorTelemetryEvent;
     requiredFeatureFlag?: string;
+    useCondition?: () => boolean;
   }
 
   interface EntityActions {
@@ -266,14 +278,14 @@ declare module 'graylog-web-plugin/plugin' {
     collectors: 'create';
     // Do we need both of the following?
     clusterconfig: 'read';
-    clusterconfigentry: 'read' | 'edit';
+    clusterconfigentry: 'read' | 'create' | 'edit' | 'delete';
     clusterconfiguration: 'read';
     clusterhealth: 'read';
     collector_fleets: 'read';
     collectors_config: 'read';
     contentpack: 'read';
     dashboards: 'create' | 'edit' | 'read';
-    datanode: 'read' | 'start';
+    datanode: 'read' | 'start' | 'restart';
     decorators: 'create' | 'edit' | 'read';
     deflector: 'cycle';
     eventdefinitions: 'create' | 'delete' | 'edit' | 'read';
@@ -352,16 +364,14 @@ declare module 'graylog-web-plugin/plugin' {
     StreamIndexSetDataLakeWarning: React.ComponentType<{ streamId: string; isArchivingEnabled: boolean }>;
     fetchStreamDataLakeStatus: (streamId: string) => Promise<{
       id: string;
-      archive_name: string;
       enabled: boolean;
       stream_id: string;
-      retention_time: number;
+      retention_time?: string;
     }>;
     fetchStreamDataLake: (streamId: string) => Promise<{
       id: string;
       archive_config_id: string;
       message_count: number;
-      archive_name: string;
       timestamp_from: string;
       timestamp_to: string;
       restore_history: Array<{ id: string }>;
@@ -410,6 +420,8 @@ declare module 'graylog-web-plugin/plugin' {
   interface PluginNavigationDropdownItem {
     description: string;
     path: QualifiedUrl<string>;
+    end?: boolean;
+    BadgeComponent?: React.ComponentType<{ text: string }>;
     position?: PluginNavigation['position'];
     permissions?: Permission | Array<Permission>;
     requiredFeatureFlag?: string;
@@ -418,13 +430,14 @@ declare module 'graylog-web-plugin/plugin' {
 
   type PluginNavigationDropdown = {
     children: Array<PluginNavigationDropdownItem>;
+    path?: never;
   };
 
   type PluginNavigation = {
     description: string;
     requiredFeatureFlag?: string;
     BadgeComponent?: React.ComponentType<{ text: string }>;
-    position?: { last: true } | { after: string } | undefined;
+    position?: { last: true; after?: never } | { after: string; last?: never } | undefined;
     permissions?: Permission | Array<Permission>;
     useCondition?: () => boolean;
   } & (PluginNavigationLink | PluginNavigationDropdown);
@@ -440,11 +453,11 @@ declare module 'graylog-web-plugin/plugin' {
 
   type EntityLinkResolver = {
     uriSegment: string;
-    resolve: (
-      trailingSegments: ReadonlyArray<string>,
-    ) =>
+    resolve: (trailingSegments: ReadonlyArray<string>) =>
       | { grnType: string; id: string; Title?: React.ComponentType<EntityLinkTitleProps> }
       | { onClick: (context: EntityLinkOnClickContext) => void }
+      // Renders the link itself, for targets only known where the link is shown, e.g. through a React context.
+      | { id: string; Link: React.ComponentType<EntityLinkTitleProps> }
       | null;
   };
 
@@ -465,9 +478,22 @@ declare module 'graylog-web-plugin/plugin' {
     dataTiering?: Array<DataTiering>;
     defaultNavigation?: Array<PluginNavigation>;
     navigationItems?: Array<PluginNavigationItems>;
+    // Shown next to every page, after the right sidebar, e.g. the Assistant's chat. While one is open, it shares a
+    // column with the right sidebar, below it.
+    globalSidebars?: Array<{
+      key: string;
+      // `stacked` while it shares a column with the right sidebar, which then has the resize handle.
+      component: React.ComponentType<{ stacked: boolean }>;
+      // Called on every render of the layout, for all global sidebars in turn, so plugins must not change while the
+      // page runs.
+      useVisibility?: () => GlobalSidebarVisibility;
+    }>;
     'navigation.badges'?: Array<NavigationBadge>;
     globalNotifications?: Array<GlobalNotification>;
     helpMenu?: Array<HelpMenuItem>;
+    // Adds keyboard shortcuts to an existing scope, so `useHotkey` and the shortcut overview know them.
+    hotkeys?: Array<{ scope: ScopeName; actions: HotkeyCollection['actions'] }>;
+    'quickJump.queryActions'?: Array<QuickJumpQueryAction>;
     fieldValueProviders?: Array<FieldValueProvider>;
     license?: Array<License>;
     inputSetupWizard?: Array<InputSetupWizard>;
@@ -487,6 +513,7 @@ declare module 'graylog-web-plugin/plugin' {
     'hooks.logout'?: Array<LogoutHook>;
     entityRoutes?: Array<RouteGenerator>;
     entityTypeRoute?: Array<EntityTypeRouteGenerator>;
+    entityTypeTitles?: Array<EntityTypeTitle>;
     entityCreators?: Array<EntityCreator>;
     'users.details.segments'?: Array<{
       value: string;
