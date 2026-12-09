@@ -151,7 +151,7 @@ class CollectorTLSUtilsTest {
     void checksClientCertsInDelegatedTasks() throws Exception {
         handshake(tlsUtils(), client(signing));
 
-        assertThat(System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY)).isEqualTo("true");
+        assertThat(System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY)).isEqualToIgnoringCase("true");
         assertThat(bindingLookupsInDelegatedTask).containsExactly(true);
     }
 

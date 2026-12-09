@@ -25,6 +25,8 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLException;
@@ -47,6 +49,7 @@ import java.util.concurrent.Executor;
  */
 @Singleton
 public class CollectorTLSUtils {
+    private static final Logger LOG = LoggerFactory.getLogger(CollectorTLSUtils.class);
     private static final String TLS_PROTOCOL = "TLSv1.3";
 
     /**
@@ -116,8 +119,15 @@ public class CollectorTLSUtils {
             // The TLS provider needs the BouncyCastle provider registered, for its "DEFAULT" SecureRandom
             Security.addProvider(new BouncyCastleProvider());
             // An explicit setting, such as -D on the command line, takes precedence
-            if (System.getProperty(DELEGATED_TASKS_PROPERTY) == null) {
+            final String delegatedTasks = System.getProperty(DELEGATED_TASKS_PROPERTY);
+            if (delegatedTasks == null) {
                 System.setProperty(DELEGATED_TASKS_PROPERTY, "true");
+            } else if (!"true".equalsIgnoreCase(delegatedTasks)) {
+                // Like the provider: it takes "true" in any case, unpadded, as true and anything else as false
+                LOG.warn("The system property <{}> is set to <{}>, so the collector ingest endpoint checks client "
+                                + "certificates, including database lookups, on the network threads. This can delay "
+                                + "data on other collector connections.",
+                        DELEGATED_TASKS_PROPERTY, delegatedTasks);
             }
         }
 
