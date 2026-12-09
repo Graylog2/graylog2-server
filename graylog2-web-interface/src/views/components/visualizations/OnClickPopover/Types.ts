@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import type { PlotData, PlotMouseEvent, Datum, Color } from 'plotly.js';
+import type { PlotDatum, ScatterData, Datum, Color } from 'plotly.js';
 import type React from 'react';
 
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
@@ -24,8 +24,8 @@ import type { ValuePath } from 'views/logic/valueactions/ValueActionHandler';
 export type ValueGroupItem = { field: string; value: Datum; text: string; traceColor: string | number };
 
 export type ExtraPlotData = {
-  fullData: PlotData;
-  data: {
+  fullData: Partial<ScatterData>;
+  data: Partial<ScatterData> & {
     originalName: string;
     originalLabels: Array<string>;
     marker: {
@@ -36,7 +36,7 @@ export type ExtraPlotData = {
   percent: number;
   z: Datum;
 };
-export type ClickPoint = PlotMouseEvent['points'][number] & ExtraPlotData;
+export type ClickPoint = Omit<PlotDatum, 'data'> & ExtraPlotData;
 export type RelativeCoordinates = { x: number; y: number };
 export type FieldData = {
   field: string;

@@ -47,8 +47,14 @@ import {
 } from 'fixtures/createEventDefinitionFromValue';
 import ParameterBinding from 'views/logic/parameters/ParameterBinding';
 import FieldType, { FieldTypes } from 'views/logic/fieldtypes/FieldType';
+import Widget from 'views/logic/widgets/Widget';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 
 describe('useMappedData helper function', () => {
+  beforeEach(() => {
+    Widget.registerSubtype(AggregationWidget.type, AggregationWidget);
+  });
+
   describe('transformValuePathToQuery', () => {
     it('return query string', () => {
       const result = transformValuePathToQuery(valuePath);
@@ -195,6 +201,12 @@ describe('useMappedData helper function', () => {
       const result = getAggregationHandler({ widget: testAggregationWidget, field: 'field4' });
 
       expect(result).toEqual(aggregationValueHandler);
+    });
+
+    it('return aggregation handler for an aggregation widget which is not an instance of AggregationWidget', () => {
+      const widget = new Widget(testAggregationWidget.id, AggregationWidget.type, testAggregationWidget.config);
+
+      expect(getAggregationHandler({ widget, field: 'count(field5)' })).toEqual(aggregationMetricValueHandler);
     });
 
     it('return message handler', () => {

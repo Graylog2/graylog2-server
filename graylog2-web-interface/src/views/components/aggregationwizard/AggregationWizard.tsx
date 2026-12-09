@@ -118,7 +118,7 @@ const AggregationWizard = ({
   config,
   children,
   onCancel,
-}: EditWidgetComponentProps<AggregationWidgetConfig> & { children: React.ReactElement }) => {
+}: EditWidgetComponentProps<AggregationWidgetConfig>) => {
   const initialFormValues = useMemo(() => _initialFormValues(config), [config]);
 
   return (

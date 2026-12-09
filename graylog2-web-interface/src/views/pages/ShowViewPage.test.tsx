@@ -31,7 +31,7 @@ import type { Stream } from 'logic/streams/types';
 
 import ShowViewPage from './ShowViewPage';
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 
