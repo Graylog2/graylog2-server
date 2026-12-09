@@ -2,4 +2,4 @@ type = "f"
 message = "Restored sorting by Last Matched on the Event Definitions page."
 
 issues = ["28544"]
-pulls = []
+pulls = ["28549"]
