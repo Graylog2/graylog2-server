@@ -1,4 +1,0 @@
-type = "f"
-message = "Fixed content pack upgrades failing or deleting streams when a stream reference changed."
-
-pulls = ["XXXXX"]
