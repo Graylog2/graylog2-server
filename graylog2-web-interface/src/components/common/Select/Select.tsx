@@ -15,12 +15,21 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import type { Theme as SelectTheme, InputActionMeta, GroupBase, SelectInstance, ActionMeta } from 'react-select';
+import type {
+  Theme as SelectTheme,
+  InputActionMeta,
+  GroupBase,
+  SelectInstance,
+  ActionMeta,
+  OptionProps,
+  SingleValueProps,
+  MultiValueGenericProps,
+} from 'react-select';
 import ReactSelect, { components as Components, createFilter } from 'react-select';
 import isEqual from 'lodash/isEqual';
 import { matchSorter } from 'match-sorter';
 import type { DefaultTheme } from 'styled-components';
-import { withTheme } from 'styled-components';
+import { useTheme } from 'styled-components';
 import CreatableSelect from 'react-select/creatable';
 
 import CustomMenuList from 'components/common/Select/CustomMenuList';
@@ -33,7 +42,7 @@ export const CONTROL_CLASS = 'common-select-control';
 
 type Option = { [key: string]: any };
 
-export type SelectRef = React.Ref<SelectInstance<unknown, boolean, GroupBase<unknown>>>;
+export type SelectRef<O = unknown> = React.Ref<SelectInstance<O, boolean, GroupBase<O>>>;
 
 const MultiValueRemove = ({
   children = undefined,
@@ -65,24 +74,24 @@ const Control = ({ children = undefined, ...props }: React.ComponentProps<typeof
 );
 
 const CustomOption =
-  (optionRenderer: (option: Option, isSelected: boolean) => React.ReactElement) =>
-  ({ data, isSelected, ...props }: React.ComponentProps<typeof Components.Option>): React.ReactElement => (
+  <O extends Option>(optionRenderer: (option: O, isSelected: boolean) => React.ReactElement) =>
+  ({ data, isSelected, ...props }: OptionProps<O, boolean>): React.ReactElement => (
     <Components.Option data={data} isSelected={isSelected} {...props}>
       {optionRenderer(data, isSelected)}
     </Components.Option>
   );
 
 const CustomSingleValue =
-  (valueRenderer: (option: Option) => React.ReactElement) =>
-  ({ data, ...props }: React.ComponentProps<typeof Components.SingleValue>) => (
+  <O extends Option>(valueRenderer: (option: O) => React.ReactElement) =>
+  ({ data, ...props }: SingleValueProps<O, boolean>) => (
     <Components.SingleValue data={data} {...props}>
       {valueRenderer(data)}
     </Components.SingleValue>
   );
 
 const CustomMultiValueLabel =
-  (valueRenderer: (option: Option) => React.ReactElement) =>
-  ({ data, ...props }: React.ComponentProps<typeof Components.MultiValueLabel>) => (
+  <O extends Option>(valueRenderer: (option: O) => React.ReactElement) =>
+  ({ data, ...props }: MultiValueGenericProps<O, boolean>) => (
     <Components.MultiValueLabel data={data} {...props}>
       {valueRenderer(data)}
     </Components.MultiValueLabel>
@@ -238,7 +247,7 @@ type ComponentsProp = {
   MultiValueRemove?: React.ComponentType<any>;
 };
 
-export type Props<OptionValue> = {
+export type Props<OptionValue, O extends Option = Option> = {
   // The placeholder will be used by default for the aria label.
   'aria-label'?: string;
   addLabelText?: string;
@@ -250,7 +259,7 @@ export type Props<OptionValue> = {
   delimiter?: string;
   disabled?: boolean;
   displayKey?: string;
-  forwardedRef?: SelectRef;
+  forwardedRef?: SelectRef<O>;
   id?: string;
   ignoreAccents?: boolean;
   inputId?: string;
@@ -263,22 +272,20 @@ export type Props<OptionValue> = {
   name?: string;
   openMenuOnFocus?: boolean;
   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
-  onChange: (value: OptionValue, actionMeta?: ActionMeta<Option>) => void;
-  onReactSelectChange?: (option: Option | Option[]) => void;
+  onChange: (value: OptionValue, actionMeta?: ActionMeta<O>) => void;
+  onReactSelectChange?: (option: O | ReadonlyArray<O>) => void;
   onMenuClose?: () => void;
-  optionRenderer?: (option: Option, isSelected?: boolean) => React.ReactElement;
-  options: Array<Option>;
+  optionRenderer?: (option: O, isSelected?: boolean) => React.ReactElement;
+  options: Array<O>;
   placeholder?: string;
   persistSelection?: boolean;
-  // eslint-disable-next-line react/require-default-props
-  ref?: SelectRef;
   size?: 'normal' | 'small';
   styles?: any;
   theme: DefaultTheme;
   required?: boolean;
   value?: OptionValue;
   valueKey?: string;
-  valueRenderer?: (option: Option) => React.ReactElement;
+  valueRenderer?: (option: O) => React.ReactElement;
   async?: boolean;
   total?: number;
   onInputChange?: (newValue: string, actionMeta: InputActionMeta) => void;
@@ -303,17 +310,16 @@ type State = {
  * The option filtering `Select` applies to typed text. Exported so a caller can ask the same
  * question: matchSorter also matches subsequences and acronyms, unlike a substring test.
  */
-export const matchOptions = (
-  options: ReadonlyArray<Option>,
+export const matchOptions = <O extends Option>(
+  options: ReadonlyArray<O>,
   query: string,
   { displayKey = 'label', ignoreAccents = true }: { displayKey?: string; ignoreAccents?: boolean } = {},
-): Array<Option> =>
-  matchSorter(options as Array<Option>, query, { keys: [displayKey, 'label'], keepDiacritics: !ignoreAccents });
+): Array<O> => matchSorter(options, query, { keys: [displayKey, 'label'], keepDiacritics: !ignoreAccents });
 
-const getCustomComponents = (
+const getCustomComponents = <O extends Option>(
   inputProps?: { [key: string]: any },
-  optionRenderer?: (option: Option) => React.ReactElement,
-  valueRenderer?: (option: Option) => React.ReactElement,
+  optionRenderer?: (option: O, isSelected?: boolean) => React.ReactElement,
+  valueRenderer?: (option: O) => React.ReactElement,
   async?: boolean,
 ) => {
   const customComponents: { [key: string]: any } = {};
@@ -336,7 +342,7 @@ const getCustomComponents = (
   return customComponents;
 };
 
-class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
+class Select<OptionValue, O extends Option = Option> extends React.Component<Props<OptionValue, O>, State> {
   static defaultProps = {
     'aria-label': undefined,
     addLabelText: undefined,
@@ -379,7 +385,7 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
     forwardedRef: undefined,
   };
 
-  constructor(props: Props<OptionValue>) {
+  constructor(props: Props<OptionValue, O>) {
     super(props);
     const { inputProps, optionRenderer, value, valueRenderer, async } = props;
 
@@ -408,19 +414,7 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
     }
   }
 
-  // eslint-disable-next-line react/no-unused-class-component-methods
-  getValue = () => {
-    const { value } = this.state;
-
-    return value;
-  };
-
-  // eslint-disable-next-line react/no-unused-class-component-methods
-  clearValue = () => {
-    this.setState({ value: undefined });
-  };
-
-  _extractOptionValue = (onChangeValue: Option | Array<Option>) => {
+  _extractOptionValue = (onChangeValue: O | ReadonlyArray<O>) => {
     const { multi, valueKey, delimiter } = this.props;
 
     if (onChangeValue) {
@@ -432,7 +426,7 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
     return '';
   };
 
-  _onChange = (selectedOption: Option, actionMeta: ActionMeta<Option>) => {
+  _onChange = (selectedOption: O | ReadonlyArray<O>, actionMeta: ActionMeta<O>) => {
     let value = this._extractOptionValue(selectedOption);
 
     if (['remove-value', 'pop-value'].includes(actionMeta.action)) {
@@ -453,8 +447,15 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
 
   // Using ReactSelect.Creatable now needs to get values as objects or they are not display
   // This method takes care of formatting a string value into options react-select supports.
-  _formatInputValue = (value: OptionValue): Array<Option> => {
-    const { options, displayKey, valueKey, delimiter, allowCreate, async } = this.props;
+  // Options for created or unknown values only carry the display and value key.
+  _createOption = (value: unknown, label: string) => {
+    const { displayKey, valueKey } = this.props;
+
+    return { [displayKey]: label, [valueKey]: value } as O;
+  };
+
+  _formatInputValue = (value: OptionValue): Array<O> => {
+    const { options, valueKey, delimiter, allowCreate, async } = this.props;
 
     if (value === undefined || value === null || (typeof value === 'string' && value === '')) {
       return [];
@@ -466,20 +467,16 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
 
     if ((allowCreate || async) && typeof value === 'string') {
       return value.split(delimiter).map((optionValue: string) => {
-        const predicate = {
-          [valueKey]: optionValue,
-          [displayKey]: optionValue,
-        };
         const option = options.find((o) => o[valueKey] === optionValue);
 
-        return option || predicate;
+        return option ?? this._createOption(optionValue, optionValue);
       });
     }
 
     return (typeof value === 'string' ? (value ?? '').split(delimiter) : [value]).map((v) => {
       const availableOption = options.find((option) => option[valueKey || ''] === v);
 
-      return availableOption ?? { [displayKey]: String(value), [valueKey]: value };
+      return availableOption ?? this._createOption(value, String(value));
     });
   };
 
@@ -575,7 +572,10 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
       ...customComponents,
     };
 
-    const selectProps: (React.ComponentProps<typeof ReactSelect> | React.ComponentProps<typeof CreatableSelect>) & {
+    const selectProps: (
+      | React.ComponentProps<typeof ReactSelect<O, boolean>>
+      | React.ComponentProps<typeof CreatableSelect<O, boolean>>
+    ) & {
       async: boolean;
       loadOptions: () => void;
       total: number;
@@ -616,4 +616,12 @@ class Select<OptionValue> extends React.Component<Props<OptionValue>, State> {
   }
 }
 
-export default withTheme(Select) as unknown as React.ComponentType<Omit<Props<any>, 'theme'>>;
+export type SelectProps<OptionValue = any, O extends Option = Option> = Omit<Props<OptionValue, O>, 'theme'>;
+
+const ThemedSelect = <OptionValue = any, O extends Option = Option>(props: SelectProps<OptionValue, O>) => {
+  const theme = useTheme();
+
+  return <Select<OptionValue, O> {...props} theme={theme} />;
+};
+
+export default ThemedSelect;
