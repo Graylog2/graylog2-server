@@ -79,7 +79,8 @@ public class GeneratorTest {
                                      @JsonProperty("nullable_value") @Nullable String nullableValue,
                                      @JsonProperty("javax_nullable_value")
                                      @javax.annotation.Nullable String javaxNullableValue,
-                                     @JsonProperty("required_nullable_value") @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String requiredNullableValue) {}
+                                     @JsonProperty("required_nullable_value") @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String requiredNullableValue,
+                                     @JsonProperty("not_required_value") @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) boolean notRequiredValue) {}
 
     public record NestedOptionalProperties(@JsonProperty("nested") OptionalProperties nested) {}
 
@@ -206,7 +207,7 @@ public class GeneratorTest {
         assertThat(properties.get("required_value")).doesNotContainKey("required");
         assertThat(properties.get("required_nullable_value")).doesNotContainKey("required");
         assertThat(properties).extractingByKeys("optional_map", "optional_list", "optional_entity", "nullable_value",
-                        "javax_nullable_value")
+                        "javax_nullable_value", "not_required_value")
                 .allSatisfy(property -> assertThat(property).containsEntry("required", false));
     }
 

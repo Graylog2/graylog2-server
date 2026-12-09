@@ -50,11 +50,17 @@ public class ObjectSchemaWithOptionalSupport extends ObjectSchema {
     }
 
     // A property marked as required, e.g. an id that is only missing before an entity is created, stays required.
+    // One marked as not required, e.g. a primitive with a default, is optional.
     @Override
     public void putOptionalProperty(BeanProperty property, JsonSchema jsonSchema) {
         final Schema schema = property.getAnnotation(Schema.class);
-        final boolean required = schema != null && schema.requiredMode() == Schema.RequiredMode.REQUIRED;
-        if (!required && (property.getType().isTypeOrSubTypeOf(Optional.class) || isNullable(property))) {
+        final Schema.RequiredMode requiredMode = schema != null ? schema.requiredMode() : Schema.RequiredMode.AUTO;
+        final boolean optional = switch (requiredMode) {
+            case REQUIRED -> false;
+            case NOT_REQUIRED -> true;
+            case AUTO -> property.getType().isTypeOrSubTypeOf(Optional.class) || isNullable(property);
+        };
+        if (optional) {
             jsonSchema.setRequired(false);
         }
         super.putOptionalProperty(property, jsonSchema);
