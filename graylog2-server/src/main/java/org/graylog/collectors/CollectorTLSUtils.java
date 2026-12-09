@@ -43,7 +43,7 @@ import java.util.concurrent.Executor;
  * lacks Ed25519, and netty-tcnative offers no way to change it.
  * <p>
  * The BouncyCastle TLS provider only accepts BouncyCastle key and certificate objects for the server identity, which
- * {@link org.graylog.security.pki.PemUtils} provides.
+ * {@link CollectorCaCache} provides.
  */
 @Singleton
 public class CollectorTLSUtils {
@@ -58,6 +58,9 @@ public class CollectorTLSUtils {
     /**
      * Read by the BouncyCastle TLS provider when an SSL context is initialized. Without it, the provider runs the
      * whole handshake, including the trust manager's checks, on the thread that calls the engine: the event loop.
+     * <p>
+     * As a system property, it applies to every BouncyCastle TLS server in the JVM. This endpoint is the only one: the
+     * provider isn't registered with {@link Security}, so nothing else picks it up by name.
      */
     static final String DELEGATED_TASKS_PROPERTY = "org.bouncycastle.jsse.server.enableDelegatedTasks";
 
