@@ -26,6 +26,7 @@ import useProductName from 'brand-customization/useProductName';
 import { InputsOverview } from 'components/inputs/InputsOveriew';
 import useInputTypes from 'hooks/useInputTypes';
 import useInputTypesDescriptions from 'hooks/useInputTypesDescriptions';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const NodeInputsPage = () => {
   const productName = useProductName();
@@ -33,10 +34,18 @@ const NodeInputsPage = () => {
   const { data: inputTypes, isLoading: isLoadingInputTypes } = useInputTypes();
   const { data: inputTypeDescriptions, isLoading: isLoadingInputTypesDescriptions } = useInputTypesDescriptions();
 
-  const { nodes } = useClusterNodes();
+  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
   const node = nodes?.[nodeId];
 
-  if (!node || isLoadingInputTypes || isLoadingInputTypesDescriptions) {
+  if (!nodes || (!node && isOutdatedNodes)) {
+    return <Spinner />;
+  }
+
+  if (!node) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
+
+  if (isLoadingInputTypes || isLoadingInputTypesDescriptions) {
     return <Spinner />;
   }
 

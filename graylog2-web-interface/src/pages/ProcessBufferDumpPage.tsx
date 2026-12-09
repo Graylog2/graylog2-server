@@ -22,10 +22,11 @@ import { DocumentTitle, PageHeader, Spinner, Timestamp } from 'components/common
 import { fetchProcessBufferDump } from 'hooks/useClusterOverview';
 import useClusterNodes from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const ProcessBufferDumpPage = () => {
   const { nodeId } = useParams<{ nodeId: string }>();
-  const { nodes } = useClusterNodes();
+  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
   const { data: processbufferDump } = useQuery({
     queryKey: ['processBufferDump', nodeId],
 
@@ -34,8 +35,12 @@ const ProcessBufferDumpPage = () => {
 
   const node = nodes?.[nodeId];
 
-  if (!node) {
+  if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;
+  }
+
+  if (!node) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   const title = (

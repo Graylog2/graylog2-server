@@ -21,10 +21,11 @@ import { Row, Col } from 'components/bootstrap';
 import { DocumentTitle, PageHeader, Spinner, Timestamp } from 'components/common';
 import { fetchThreadDump } from 'hooks/useClusterOverview';
 import useClusterNodes from 'hooks/useClusterNodes';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const ThreadDumpPage = () => {
   const { nodeId } = useParams();
-  const { nodes } = useClusterNodes();
+  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
   const [threadDump, setThreadDump] = useState<string>();
   const node = nodes?.[nodeId];
 
@@ -34,8 +35,12 @@ const ThreadDumpPage = () => {
     }
   }, [nodeId]);
 
-  if (!node) {
+  if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;
+  }
+
+  if (!node) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   return (

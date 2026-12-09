@@ -25,21 +25,26 @@ import Routes from 'routing/Routes';
 import DocsHelper from 'util/DocsHelper';
 import withParams from 'routing/withParams';
 import { fetchInput } from 'hooks/useInputs';
-import useClusterNodes from 'hooks/useClusterNodes';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const ExtractorsPage = () => {
   const params = useParams<{ inputId: string; nodeId: string }>();
-  const { nodes } = useClusterNodes();
+  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes({
+    refetchInterval: params.nodeId ? undefined : NODES_REFETCH_INTERVAL,
+  });
   const node = params.nodeId ? nodes?.[params.nodeId] : Object.values(nodes ?? {}).find((_node) => _node.is_leader);
   const { data: input } = useQuery({
     queryKey: ['input', params.inputId],
     queryFn: () => fetchInput(params.inputId),
   });
 
-  const _isLoading = !(input && node);
+  if (params.nodeId && nodes && !node && !isOutdatedNodes) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
 
-  if (_isLoading) {
+  if (!(input && node)) {
     return <Spinner />;
   }
 
