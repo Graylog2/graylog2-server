@@ -18,17 +18,19 @@ import { renderHook } from 'wrappedTestingLibrary/hooks';
 
 import { asMock } from 'helpers/mocking';
 import useEventDefinition from 'hooks/useEventDefinition';
-import useCanReadEventDefinition from 'components/event-definitions/hooks/useCanReadEventDefinition';
 import type { Event } from 'components/events/events/types';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 
 import useEventsAdditionalData from './useEventsAdditionalData';
 
 jest.mock('hooks/useEventDefinition');
-jest.mock('components/event-definitions/hooks/useCanReadEventDefinition');
 
 const eventData = { id: 'event-id', event_definition_id: 'definition-id' } as Event;
-const eventDefinition = { id: 'definition-id', title: 'Brute force' } as EventDefinition;
+const eventDefinition = {
+  id: 'definition-id',
+  title: 'Brute force',
+  event_procedure: 'procedure-id',
+} as EventDefinition;
 
 const loaded = (definition: EventDefinition | null, isFetched = true) =>
   asMock(useEventDefinition).mockReturnValue({
@@ -39,39 +41,31 @@ const loaded = (definition: EventDefinition | null, isFetched = true) =>
   });
 
 describe('useEventsAdditionalData', () => {
-  it("loads the event's event definition", () => {
-    asMock(useCanReadEventDefinition).mockReturnValue(true);
-    loaded(eventDefinition);
-
-    const { result } = renderHook(() => useEventsAdditionalData({ eventData }));
-
-    expect(useEventDefinition).toHaveBeenCalledWith('definition-id', { ignoreForbidden: false });
-    expect(result.current.canReadEventDefinition).toBe(true);
-  });
-
-  // The loaded permissions miss grants made since the user logged in.
-  it('loads the event definition quietly when the loaded permissions do not allow it', () => {
-    asMock(useCanReadEventDefinition).mockReturnValue(false);
+  // The loaded permissions may miss grants made since they were loaded, or still contain revoked ones.
+  it("loads the event's event definition quietly", () => {
     loaded(eventDefinition);
 
     const { result } = renderHook(() => useEventsAdditionalData({ eventData }));
 
     expect(useEventDefinition).toHaveBeenCalledWith('definition-id', { ignoreForbidden: true });
-    expect(result.current.canReadEventDefinition).toBe(true);
+    expect(result.current).toEqual({
+      meta: { context: { event_definitions: { 'definition-id': eventDefinition } } },
+      canReadEventDefinition: true,
+      isLoadingEventDefinition: false,
+      eventDefinitionEventProcedureId: 'procedure-id',
+    });
   });
 
   it('is loading until the event definition is fetched', () => {
-    asMock(useCanReadEventDefinition).mockReturnValue(false);
     loaded(null, false);
 
     const { result } = renderHook(() => useEventsAdditionalData({ eventData }));
 
     expect(result.current.isLoadingEventDefinition).toBe(true);
-    expect(result.current.meta).toBeNull();
+    expect(result.current.meta).toEqual({ context: { event_definitions: {} } });
   });
 
   it('is not loading without an event definition', () => {
-    asMock(useCanReadEventDefinition).mockReturnValue(false);
     loaded(null, false);
 
     const { result } = renderHook(() => useEventsAdditionalData({ eventData: undefined }));
@@ -80,11 +74,11 @@ describe('useEventsAdditionalData', () => {
   });
 
   it('hides an event definition the user may not read', () => {
-    asMock(useCanReadEventDefinition).mockReturnValue(false);
     loaded(null);
 
     const { result } = renderHook(() => useEventsAdditionalData({ eventData }));
 
     expect(result.current.canReadEventDefinition).toBe(false);
+    expect(result.current.meta).toEqual({ context: { event_definitions: {} } });
   });
 });

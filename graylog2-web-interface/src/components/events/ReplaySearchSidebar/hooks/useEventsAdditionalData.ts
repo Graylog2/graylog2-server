@@ -15,36 +15,26 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import useEventDefinition from 'hooks/useEventDefinition';
-import useCanReadEventDefinition from 'components/event-definitions/hooks/useCanReadEventDefinition';
 import type { Event, EventsAdditionalData } from 'components/events/events/types';
 
 const useEventsAdditionalData = ({ eventData, definitionId = null }: { eventData: Event; definitionId?: string }) => {
   const eventDefinitionId = definitionId ?? eventData?.event_definition_id;
-  // Users may see events of event definitions they may not read.
-  const { data, isFetched } = useEventDefinition(eventDefinitionId, {
-    ignoreForbidden: !useCanReadEventDefinition(eventDefinitionId),
-  });
+  // Users may see events of event definitions they may not read, and their loaded permissions may be outdated.
+  // Loading quietly also keeps the query key when the current user is reloaded.
+  const { data, isFetched } = useEventDefinition(eventDefinitionId, { ignoreForbidden: true });
   // The query's initial data makes `isLoading` stay false.
   const isLoadingEventDefinition = !!eventDefinitionId && !isFetched;
-  const canReadEventDefinition = !!data?.eventDefinition;
+  const eventDefinition = data?.eventDefinition;
 
-  const meta: EventsAdditionalData = !isLoadingEventDefinition
-    ? {
-        context: {
-          event_definitions: {
-            [eventDefinitionId]: data.eventDefinition,
-          },
-        },
-      }
-    : null;
-
-  const eventDefinitionEventProcedureId: string = data?.eventDefinition?.event_procedure ?? '';
+  const meta: EventsAdditionalData = {
+    context: { event_definitions: eventDefinition ? { [eventDefinitionId]: eventDefinition } : {} },
+  };
 
   return {
     meta,
-    canReadEventDefinition,
+    canReadEventDefinition: !!eventDefinition,
     isLoadingEventDefinition,
-    eventDefinitionEventProcedureId,
+    eventDefinitionEventProcedureId: eventDefinition?.event_procedure ?? '',
   };
 };
 

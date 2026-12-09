@@ -74,11 +74,17 @@ const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetail
     [alertId, resolvedDefinitionId, eventData?.alert],
   );
 
-  if ((alertId && isLoadingEvent) || isLoadingEventDefinition) return <Spinner />;
+  if (alertId && isLoadingEvent) return <Spinner />;
 
   // useEventById notifies the user about the error.
   if (alertId && !eventData) {
     return <Alert bsStyle="danger">The event or alert could not be loaded.</Alert>;
+  }
+
+  if (!alertId && isLoadingEventDefinition) return <Spinner />;
+
+  if (!alertId && !canReadEventDefinition) {
+    return <Alert bsStyle="danger">The event definition could not be loaded.</Alert>;
   }
 
   return (
@@ -93,6 +99,7 @@ const GeneralEventSideBar = ({ alertId, definitionId }: EventReplaySideBarDetail
           />
         </ExpandableSection>
       )}
+      {isLoadingEventDefinition && <Spinner />}
       {canReadEventDefinition && (
         <ReplaySearchContext.Provider value={replaySearchContext}>
           <ExpandableSection title="Event Definition Details">
