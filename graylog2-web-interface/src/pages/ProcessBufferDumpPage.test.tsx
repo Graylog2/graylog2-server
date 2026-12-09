@@ -19,31 +19,36 @@ import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
-import useClusterNodes from 'hooks/useClusterNodes';
-import { fetchProcessBufferDump } from 'hooks/useClusterOverview';
+import { useClusterNode } from 'hooks/useClusterNodes';
+import { useProcessBufferDump } from 'hooks/useClusterOverview';
 
 import ProcessBufferDumpPage from './ProcessBufferDumpPage';
 
 jest.mock('routing/useParams', () => () => ({ nodeId: 'unknown-node' }));
 jest.mock('hooks/useClusterNodes');
-jest.mock('hooks/useClusterOverview', () => ({ fetchProcessBufferDump: jest.fn() }));
+jest.mock('hooks/useClusterOverview', () => ({
+  useProcessBufferDump: jest.fn(() => ({ dump: undefined, isError: false })),
+}));
 
-const mockNodes = () =>
-  asMock(useClusterNodes).mockReturnValue({
-    nodes: { 'node-1': clusterNode('node-1') },
-    clusterId: 'CLUSTER-A',
-    nodeCount: 1,
-    isOutdated: false,
-  });
+const mockUnknownNode = () => asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
 
 describe('ProcessBufferDumpPage', () => {
   it('shows that an unknown node does not exist', async () => {
-    mockNodes();
+    mockUnknownNode();
 
     render(<ProcessBufferDumpPage />);
 
     await screen.findByText('Page not found');
 
-    expect(fetchProcessBufferDump).not.toHaveBeenCalled();
+    expect(useProcessBufferDump).toHaveBeenCalledWith(undefined);
+  });
+
+  it('shows an error when the process buffer dump cannot be loaded', async () => {
+    asMock(useClusterNode).mockReturnValue({ node: clusterNode('node-1'), isNotFound: false });
+    asMock(useProcessBufferDump).mockReturnValue({ dump: undefined, isError: true });
+
+    render(<ProcessBufferDumpPage />);
+
+    await screen.findByText('Could not get the process buffer dump.');
   });
 });

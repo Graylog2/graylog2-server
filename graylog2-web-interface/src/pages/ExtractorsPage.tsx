@@ -25,7 +25,7 @@ import Routes from 'routing/Routes';
 import DocsHelper from 'util/DocsHelper';
 import withParams from 'routing/withParams';
 import { fetchInput } from 'hooks/useInputs';
-import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
+import useClusterNodes, { NODES_REFETCH_INTERVAL, useClusterNode } from 'hooks/useClusterNodes';
 import type { NodesById } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
 import NotFoundPage from 'pages/NotFoundPage';
@@ -34,16 +34,17 @@ const findLeader = (nodes: NodesById | undefined) => Object.values(nodes ?? {}).
 
 const ExtractorsPage = () => {
   const params = useParams<{ inputId: string; nodeId: string }>();
-  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes({
+  const { nodes } = useClusterNodes({
     refetchInterval: (currentNodes) => (params.nodeId || findLeader(currentNodes) ? undefined : NODES_REFETCH_INTERVAL),
   });
-  const node = params.nodeId ? nodes?.[params.nodeId] : findLeader(nodes);
+  const { node: requestedNode, isNotFound } = useClusterNode(params.nodeId);
+  const node = params.nodeId ? requestedNode : findLeader(nodes);
   const { data: input } = useQuery({
     queryKey: ['input', params.inputId],
     queryFn: () => fetchInput(params.inputId),
   });
 
-  if (params.nodeId && nodes && !node && !isOutdatedNodes) {
+  if (isNotFound) {
     return <NotFoundPage displayPageLayout={false} />;
   }
 

@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event';
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
 import { fetchSystemLogs } from 'hooks/useClusterOverview';
-import useClusterNodes from 'hooks/useClusterNodes';
+import { useClusterNode } from 'hooks/useClusterNodes';
 
 import SystemLogsPage from './SystemLogsPage';
 
@@ -34,12 +34,7 @@ const node = clusterNode('node-1', { short_node_id: 'node-1-s', is_leader: true,
 describe('SystemLogsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    asMock(useClusterNodes).mockReturnValue({
-      nodes: { 'node-1': node },
-      clusterId: 'CLUSTER-A',
-      nodeCount: 1,
-      isOutdated: false,
-    });
+    asMock(useClusterNode).mockReturnValue({ node, isNotFound: false });
   });
 
   it('shows the system logs of the node', async () => {
@@ -92,7 +87,7 @@ describe('SystemLogsPage', () => {
   });
 
   it('shows that an unknown node does not exist without requesting its logs', async () => {
-    asMock(useClusterNodes).mockReturnValue({ nodes: {}, clusterId: undefined, nodeCount: 0, isOutdated: false });
+    asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
 
     render(<SystemLogsPage />);
 
@@ -101,8 +96,8 @@ describe('SystemLogsPage', () => {
     expect(fetchSystemLogs).not.toHaveBeenCalled();
   });
 
-  it('waits for outdated nodes before deciding that a node does not exist', async () => {
-    asMock(useClusterNodes).mockReturnValue({ nodes: {}, clusterId: undefined, nodeCount: 0, isOutdated: true });
+  it('shows a spinner while it is not known whether the node exists', async () => {
+    asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: false });
 
     render(<SystemLogsPage />);
 

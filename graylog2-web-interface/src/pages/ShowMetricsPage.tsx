@@ -18,7 +18,7 @@ import * as React from 'react';
 
 import { DocumentTitle, PageHeader, Spinner } from 'components/common';
 import { MetricsComponent } from 'components/metrics';
-import useClusterNodes, { type NodesById } from 'hooks/useClusterNodes';
+import useClusterNodes, { useClusterNode, type NodesById } from 'hooks/useClusterNodes';
 import { useMetricsNames } from 'hooks/useMetrics';
 import useQueryParameters from 'routing/useQuery';
 import useParams from 'routing/useParams';
@@ -48,19 +48,19 @@ const useNodeId = (nodes: NodesById | undefined) => {
 
 const ShowMetricsPage = () => {
   const productName = useProductName();
-  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
+  const { nodes } = useClusterNodes();
   const nodeId = useNodeId(nodes);
-  const node = nodes?.[nodeId];
+  const { node, isNotFound } = useClusterNode(nodeId);
   const { data: names, isLoading } = useMetricsNames(node ? nodeId : undefined, metricsNamespace);
 
   const { filter } = useQueryParameters() as { filter: string };
 
-  if (!nodes || (!node && isOutdatedNodes)) {
-    return <Spinner />;
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   if (!node) {
-    return <NotFoundPage displayPageLayout={false} />;
+    return <Spinner />;
   }
 
   if (isLoading) {

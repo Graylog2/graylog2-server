@@ -19,7 +19,7 @@ import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
-import useClusterNodes from 'hooks/useClusterNodes';
+import useClusterNodes, { useClusterNode } from 'hooks/useClusterNodes';
 import { useMetricsNames } from 'hooks/useMetrics';
 
 import ShowMetricsPage from './ShowMetricsPage';
@@ -34,8 +34,9 @@ describe('ShowMetricsPage', () => {
       nodes: { 'node-1': clusterNode('node-1') },
       clusterId: 'CLUSTER-A',
       nodeCount: 1,
-      isOutdated: false,
+      isError: false,
     });
+    asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
     asMock(useMetricsNames).mockReturnValue({ data: undefined, isLoading: false });
 
     render(<ShowMetricsPage />);

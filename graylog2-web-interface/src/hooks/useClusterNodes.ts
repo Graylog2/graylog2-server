@@ -14,6 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { SystemCluster } from '@graylog/server-api';
@@ -27,7 +28,12 @@ type ClusterNodes = {
   nodes: NodesById | undefined;
   clusterId: string | undefined;
   nodeCount: number;
-  isOutdated: boolean;
+  isError: boolean;
+};
+
+type ClusterNode = {
+  node: NodeInfo | undefined;
+  isNotFound: boolean;
 };
 
 type RefetchInterval = number | undefined | ((nodes: NodesById | undefined) => number | undefined);
@@ -40,6 +46,7 @@ type NodeNames = { [nodeId: string]: Pick<NodeInfo, 'short_node_id' | 'hostname'
 
 export const CLUSTER_NODES_QUERY_KEY = ['system', 'cluster', 'nodes'];
 export const NODES_REFETCH_INTERVAL = 5000;
+export const MISSING_NODE_TIMEOUT = 30000;
 
 const fetchClusterNodes = (): Promise<NodesById> =>
   SystemCluster.nodes({ requestShouldExtendSession: false }).then(({ nodes }) =>
@@ -70,13 +77,48 @@ export const useNodeNames = (): NodeNames | undefined =>
   useQuery({ ...clusterNodesQuery(undefined), select: toNodeNames }).data;
 
 const useClusterNodes = ({ refetchInterval }: Options = {}): ClusterNodes => {
-  const { data: nodes, isFetching, isFetchedAfterMount } = useQuery(clusterNodesQuery(refetchInterval));
+  const { data: nodes, isError } = useQuery(clusterNodesQuery(refetchInterval));
 
   return {
     nodes,
     clusterId: nodes ? clusterIdOf(nodes) : undefined,
     nodeCount: nodes ? Object.keys(nodes).length : 0,
-    isOutdated: nodes !== undefined && isFetching && !isFetchedAfterMount,
+    isError,
+  };
+};
+
+export const useClusterNode = (
+  nodeId: string | undefined,
+  { refetchInterval }: { refetchInterval?: number } = {},
+): ClusterNode => {
+  const {
+    data: nodes,
+    isFetchedAfterMount,
+    dataUpdatedAt,
+  } = useQuery({
+    ...clusterNodesQuery(
+      (currentNodes) => refetchInterval ?? (nodeId && !currentNodes?.[nodeId] ? NODES_REFETCH_INTERVAL : undefined),
+    ),
+    refetchOnMount: 'always',
+  });
+  const node = nodeId ? nodes?.[nodeId] : undefined;
+  const [foundNode, setFoundNode] = useState<{ nodeId: string; missingSince?: number }>();
+  const wasFound = foundNode?.nodeId === nodeId;
+  const missingSince = wasFound ? foundNode.missingSince : undefined;
+
+  if (node && (!wasFound || missingSince !== undefined)) {
+    setFoundNode({ nodeId });
+  }
+
+  if (!node && nodes !== undefined && wasFound && missingSince === undefined) {
+    setFoundNode({ nodeId, missingSince: dataUpdatedAt });
+  }
+
+  const isMissingTooLong = missingSince !== undefined && dataUpdatedAt - missingSince >= MISSING_NODE_TIMEOUT;
+
+  return {
+    node,
+    isNotFound: !!nodeId && !node && nodes !== undefined && isFetchedAfterMount && (!wasFound || isMissingTooLong),
   };
 };
 

@@ -22,7 +22,7 @@ import { DocumentTitle, PageHeader, Spinner } from 'components/common';
 import { fetchInputStates } from 'hooks/useInputsStates';
 import useInputTypesDescriptions from 'hooks/useInputTypesDescriptions';
 import useClusterOverview, { fetchNodeJvm } from 'hooks/useClusterOverview';
-import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
+import { NODES_REFETCH_INTERVAL, useClusterNode } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
 import usePluginList from 'hooks/usePluginList';
 import useProductName from 'brand-customization/useProductName';
@@ -32,8 +32,7 @@ const ShowNodePage = () => {
   const productName = useProductName();
   const { nodeId } = useParams<{ nodeId: string }>();
   const { data: inputDescriptions } = useInputTypesDescriptions();
-  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
-  const node = nodes?.[nodeId];
+  const { node, isNotFound } = useClusterNode(nodeId, { refetchInterval: NODES_REFETCH_INTERVAL });
   const isKnownNode = node !== undefined;
   const { data: clusterOverview } = useClusterOverview();
   const { pluginList, isLoading: isLoadingPlugins } = usePluginList(isKnownNode ? nodeId : undefined);
@@ -63,12 +62,12 @@ const ShowNodePage = () => {
 
   const systemOverview = clusterOverview?.[nodeId];
 
-  if (!nodes || (!node && isOutdatedNodes)) {
-    return <Spinner />;
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   if (!node) {
-    return <NotFoundPage displayPageLayout={false} />;
+    return <Spinner />;
   }
 
   if (!systemOverview || isLoadingPlugins) {

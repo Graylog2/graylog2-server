@@ -26,7 +26,12 @@ import { SystemCluster } from '@graylog/server-api';
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
 
-import useClusterNodes, { NODES_REFETCH_INTERVAL, useNodeNames } from './useClusterNodes';
+import useClusterNodes, {
+  MISSING_NODE_TIMEOUT,
+  NODES_REFETCH_INTERVAL,
+  useClusterNode,
+  useNodeNames,
+} from './useClusterNodes';
 
 jest.mock('@graylog/server-api', () => ({
   SystemCluster: { nodes: jest.fn() },
@@ -35,13 +40,9 @@ jest.mock('@graylog/server-api', () => ({
 const node = (nodeId: string, clusterId: string) => clusterNode(nodeId, { cluster_id: clusterId });
 
 const NodeCount = () => {
-  const { nodeCount, isOutdated } = useClusterNodes();
+  const { nodeCount } = useClusterNodes();
 
-  return (
-    <span>
-      {nodeCount} nodes{isOutdated && ' (outdated)'}
-    </span>
-  );
+  return <span>{nodeCount} nodes</span>;
 };
 
 const NodeCounts = () => {
@@ -57,6 +58,45 @@ const NodeCounts = () => {
     </>
   );
 };
+
+const NodeStatus = ({ nodeId }: { nodeId: string }) => {
+  const { node: clusterNodeInfo, isNotFound } = useClusterNode(nodeId);
+
+  if (isNotFound) {
+    return <span>Not found</span>;
+  }
+
+  return <span>{clusterNodeInfo ? clusterNodeInfo.hostname : 'Waiting for node'}</span>;
+};
+
+const NodePageAfterCount = ({ nodeId }: { nodeId: string }) => {
+  const [showPage, setShowPage] = useState(false);
+
+  return (
+    <>
+      <NodeCount />
+      {showPage && <NodeStatus nodeId={nodeId} />}
+      <button type="button" onClick={() => setShowPage(true)}>
+        Open node page
+      </button>
+    </>
+  );
+};
+
+const NodeStatusWithReload = ({ nodeId }: { nodeId: string }) => {
+  const queryClient = useQueryClient();
+
+  return (
+    <>
+      <NodeStatus nodeId={nodeId} />
+      <button type="button" onClick={() => queryClient.invalidateQueries()}>
+        Reload
+      </button>
+    </>
+  );
+};
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
 const showSecondCount = () =>
   userEvent
@@ -90,7 +130,7 @@ describe('useClusterNodes', () => {
 
     const { result } = renderHook(() => useClusterNodes());
 
-    expect(result.current).toEqual({ nodes: undefined, clusterId: undefined, nodeCount: 0, isOutdated: false });
+    expect(result.current).toEqual({ nodes: undefined, clusterId: undefined, nodeCount: 0, isError: false });
   });
 
   it('returns an empty list when the cluster has no nodes', async () => {
@@ -198,31 +238,6 @@ describe('useClusterNodes', () => {
       await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalledTimes(2));
     });
 
-    it('reports the cached nodes as outdated until they are reloaded', async () => {
-      let resolveReload: (response: { nodes: Array<ReturnType<typeof node>>; total: number }) => void;
-      render(<NodeCounts />);
-      await screen.findByText('1 nodes');
-
-      asMock(SystemCluster.nodes).mockReturnValueOnce(
-        new Promise((resolve) => {
-          resolveReload = resolve;
-        }),
-      );
-      act(() => {
-        jest.advanceTimersByTime(NODES_REFETCH_INTERVAL + 1);
-      });
-
-      await showSecondCount();
-
-      await screen.findByText('1 nodes (outdated)');
-
-      await act(async () => {
-        resolveReload({ nodes: [node('node-1', 'cluster-a')], total: 1 });
-      });
-
-      await waitFor(() => expect(screen.getAllByText('1 nodes')).toHaveLength(2));
-    });
-
     it('does not reload nodes without a mount', async () => {
       render(<NodeCount />);
       await screen.findByText('1 nodes');
@@ -233,5 +248,83 @@ describe('useClusterNodes', () => {
 
       expect(SystemCluster.nodes).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('reports when the nodes cannot be loaded', async () => {
+    asMock(SystemCluster.nodes).mockRejectedValue(new Error('Service unavailable'));
+
+    const { result } = renderHook(() => useClusterNodes());
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('useClusterNode', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('reloads recently loaded nodes before deciding that a node does not exist', async () => {
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockResolvedValue({ nodes: [node('node-1', 'cluster-a'), node('node-2', 'cluster-a')], total: 2 });
+    render(<NodePageAfterCount nodeId="node-2" />);
+    await screen.findByText('1 nodes');
+
+    await user().click(screen.getByRole('button', { name: 'Open node page' }));
+
+    await screen.findByText('node-2.example.org');
+
+    expect(screen.queryByText('Not found')).not.toBeInTheDocument();
+  });
+
+  it('keeps reloading the nodes while the node is missing', async () => {
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockResolvedValue({ nodes: [node('node-1', 'cluster-a'), node('node-2', 'cluster-a')], total: 2 });
+    render(<NodeStatus nodeId="node-2" />);
+    await screen.findByText('Not found');
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(NODES_REFETCH_INTERVAL);
+    });
+
+    await screen.findByText('node-2.example.org');
+  });
+
+  it('keeps waiting instead of reporting a node as missing when it disappears after it was found', async () => {
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockResolvedValue({ nodes: [], total: 0 });
+    render(<NodeStatusWithReload nodeId="node-1" />);
+    await screen.findByText('node-1.example.org');
+
+    await user().click(screen.getByRole('button', { name: 'Reload' }));
+
+    await screen.findByText('Waiting for node');
+
+    expect(screen.queryByText('Not found')).not.toBeInTheDocument();
+  });
+
+  it('reports a node which was found as missing once it has been gone for a while', async () => {
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockResolvedValue({ nodes: [], total: 0 });
+    render(<NodeStatusWithReload nodeId="node-1" />);
+    await screen.findByText('node-1.example.org');
+
+    await user().click(screen.getByRole('button', { name: 'Reload' }));
+    await screen.findByText('Waiting for node');
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(MISSING_NODE_TIMEOUT);
+    });
+
+    await screen.findByText('Not found');
   });
 });

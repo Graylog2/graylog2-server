@@ -19,8 +19,8 @@ import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
-import useClusterNodes from 'hooks/useClusterNodes';
-import { fetchThreadDump } from 'hooks/useClusterOverview';
+import { useClusterNode } from 'hooks/useClusterNodes';
+import { useThreadDump } from 'hooks/useClusterOverview';
 
 import ThreadDumpPage from './ThreadDumpPage';
 
@@ -29,23 +29,27 @@ jest.mock('react-router-dom', () => ({
   useParams: () => ({ nodeId: 'unknown-node' }),
 }));
 jest.mock('hooks/useClusterNodes');
-jest.mock('hooks/useClusterOverview', () => ({ fetchThreadDump: jest.fn() }));
+jest.mock('hooks/useClusterOverview', () => ({ useThreadDump: jest.fn(() => ({ dump: undefined, isError: false })) }));
 
-const mockNodes = () =>
-  asMock(useClusterNodes).mockReturnValue({
-    nodes: { 'node-1': clusterNode('node-1') },
-    clusterId: 'CLUSTER-A',
-    nodeCount: 1,
-    isOutdated: false,
-  });
+const mockUnknownNode = () => asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
 
 describe('ThreadDumpPage', () => {
   it('shows that an unknown node does not exist', async () => {
-    mockNodes();
+    mockUnknownNode();
+
     render(<ThreadDumpPage />);
 
     await screen.findByText('Page not found');
 
-    expect(fetchThreadDump).not.toHaveBeenCalled();
+    expect(useThreadDump).toHaveBeenCalledWith(undefined);
+  });
+
+  it('shows an error when the thread dump cannot be loaded', async () => {
+    asMock(useClusterNode).mockReturnValue({ node: clusterNode('node-1'), isNotFound: false });
+    asMock(useThreadDump).mockReturnValue({ dump: undefined, isError: true });
+
+    render(<ThreadDumpPage />);
+
+    await screen.findByText('Could not get the thread dump.');
   });
 });

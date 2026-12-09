@@ -19,7 +19,7 @@ import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
-import useClusterNodes from 'hooks/useClusterNodes';
+import useClusterNodes, { useClusterNode } from 'hooks/useClusterNodes';
 import { fetchInput } from 'hooks/useInputs';
 
 import ExtractorsPage from './ExtractorsPage';
@@ -33,12 +33,15 @@ const mockNodes = () =>
     nodes: { 'node-1': clusterNode('node-1') },
     clusterId: 'CLUSTER-A',
     nodeCount: 1,
-    isOutdated: false,
+    isError: false,
   });
+
+const mockUnknownNode = () => asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
 
 describe('ExtractorsPage', () => {
   it('shows that an unknown node does not exist', async () => {
     mockNodes();
+    mockUnknownNode();
     asMock(fetchInput).mockReturnValue(new Promise(() => {}));
 
     render(<ExtractorsPage />);

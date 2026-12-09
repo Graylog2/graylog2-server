@@ -20,7 +20,7 @@ import styled from 'styled-components';
 import { Row, Col, Button } from 'components/bootstrap';
 import { DocumentTitle, Icon, PageHeader, Spinner, Timestamp } from 'components/common';
 import useSystemLogs from 'hooks/useSystemLogs';
-import useClusterNodes from 'hooks/useClusterNodes';
+import { useClusterNode } from 'hooks/useClusterNodes';
 import Routes from 'routing/Routes';
 import useParams from 'routing/useParams';
 import useHistory from 'routing/useHistory';
@@ -34,8 +34,7 @@ const DEFAULT_LIMIT = 5000;
 const SystemLogsPage = () => {
   const { nodeId } = useParams();
   const history = useHistory();
-  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
-  const node = nodes?.[nodeId];
+  const { node, isNotFound } = useClusterNode(nodeId);
 
   const {
     logs: sysLogs,
@@ -49,12 +48,12 @@ const SystemLogsPage = () => {
     history.push(Routes.SYSTEM.CLUSTER.NODES);
   };
 
-  if (!nodes || (!node && isOutdatedNodes)) {
-    return <Spinner />;
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   if (!node) {
-    return <NotFoundPage displayPageLayout={false} />;
+    return <Spinner />;
   }
 
   const { short_node_id: shortNodeId, hostname } = node;

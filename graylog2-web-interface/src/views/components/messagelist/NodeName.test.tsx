@@ -26,7 +26,7 @@ import NodeName from './NodeName';
 jest.mock('hooks/useClusterNodes');
 
 const mockNodes = (nodes: ReturnType<typeof useClusterNodes>['nodes']) =>
-  asMock(useClusterNodes).mockReturnValue({ nodes, clusterId: undefined, nodeCount: 0, isOutdated: false });
+  asMock(useClusterNodes).mockReturnValue({ nodes, clusterId: undefined, nodeCount: 0, isError: false });
 
 describe('NodeName', () => {
   it('links to the node', async () => {
@@ -53,5 +53,13 @@ describe('NodeName', () => {
     await screen.findByText('Loading...');
 
     expect(screen.queryByText('stopped node')).not.toBeInTheDocument();
+  });
+
+  it('shows the node id when the nodes cannot be loaded', async () => {
+    asMock(useClusterNodes).mockReturnValue({ nodes: undefined, clusterId: undefined, nodeCount: 0, isError: true });
+
+    render(<NodeName nodeId="node-1" />);
+
+    await screen.findByText('node-1');
   });
 });

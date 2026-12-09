@@ -18,8 +18,7 @@ import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
-import { clusterNode } from 'fixtures/clusterNodes';
-import useClusterNodes from 'hooks/useClusterNodes';
+import { useClusterNode } from 'hooks/useClusterNodes';
 import useInputTypes from 'hooks/useInputTypes';
 import useInputTypesDescriptions from 'hooks/useInputTypesDescriptions';
 
@@ -30,17 +29,11 @@ jest.mock('hooks/useClusterNodes');
 jest.mock('hooks/useInputTypes');
 jest.mock('hooks/useInputTypesDescriptions');
 
-const mockNodes = () =>
-  asMock(useClusterNodes).mockReturnValue({
-    nodes: { 'node-1': clusterNode('node-1') },
-    clusterId: 'CLUSTER-A',
-    nodeCount: 1,
-    isOutdated: false,
-  });
+const mockUnknownNode = () => asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
 
 describe('NodeInputsPage', () => {
   it('shows that an unknown node does not exist', async () => {
-    mockNodes();
+    mockUnknownNode();
     asMock(useInputTypes).mockReturnValue({ data: undefined, isLoading: true, refetch: jest.fn() });
     asMock(useInputTypesDescriptions).mockReturnValue({ data: undefined, isLoading: true, refetch: jest.fn() });
 

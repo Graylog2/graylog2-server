@@ -47,11 +47,11 @@ type Props = {
 };
 
 const NodeName = ({ nodeId }: Props) => {
-  const { nodes } = useClusterNodes();
+  const { nodes, isError } = useClusterNodes();
   const node = nodes?.[nodeId];
 
   if (!nodes) {
-    return <Spinner />;
+    return isError ? <BreakWord>{nodeId}</BreakWord> : <Spinner />;
   }
 
   if (!node) {

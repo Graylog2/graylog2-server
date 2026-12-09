@@ -15,31 +15,25 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import { Row, Col } from 'components/bootstrap';
+import { Alert, Row, Col } from 'components/bootstrap';
 import { DocumentTitle, PageHeader, Spinner, Timestamp } from 'components/common';
-import { fetchProcessBufferDump } from 'hooks/useClusterOverview';
-import useClusterNodes from 'hooks/useClusterNodes';
+import { useProcessBufferDump } from 'hooks/useClusterOverview';
+import { useClusterNode } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
 import NotFoundPage from 'pages/NotFoundPage';
 
 const ProcessBufferDumpPage = () => {
   const { nodeId } = useParams<{ nodeId: string }>();
-  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
-  const node = nodes?.[nodeId];
-  const { data: processbufferDump } = useQuery({
-    queryKey: ['processBufferDump', nodeId],
-    queryFn: () => fetchProcessBufferDump(nodeId),
-    enabled: node !== undefined,
-  });
+  const { node, isNotFound } = useClusterNode(nodeId);
+  const { dump: processbufferDump, isError } = useProcessBufferDump(node ? nodeId : undefined);
 
-  if (!nodes || (!node && isOutdatedNodes)) {
-    return <Spinner />;
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   if (!node) {
-    return <NotFoundPage displayPageLayout={false} />;
+    return <Spinner />;
   }
 
   const title = (
@@ -52,11 +46,12 @@ const ProcessBufferDumpPage = () => {
     </span>
   );
 
-  const content = processbufferDump ? (
+  const dump = processbufferDump ? (
     <pre className="processbufferdump">{JSON.stringify(processbufferDump, null, 2)}</pre>
   ) : (
     <Spinner />
   );
+  const content = isError ? <Alert bsStyle="danger">Could not get the process buffer dump.</Alert> : dump;
 
   return (
     <DocumentTitle title={`Process-buffer dump of node ${node.short_node_id} / ${node.hostname}`}>
