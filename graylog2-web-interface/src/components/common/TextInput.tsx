@@ -18,6 +18,9 @@ import * as React from 'react';
 import { Input } from '@mantine/core';
 import { useTheme } from 'styled-components';
 
+// Heights of the Bootstrap fields, so Mantine and Bootstrap fields line up in the same form.
+const HEIGHTS = { xs: '29px', sm: '34px' };
+
 type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
   error?: boolean;
   size?: 'xs' | 'sm';
@@ -44,6 +47,12 @@ const TextInput = (
       type={type}
       size={size}
       error={error}
+      vars={() => ({
+        wrapper: {
+          '--input-height': HEIGHTS[size],
+          '--input-fz': size === 'xs' ? theme.fonts.size.small : theme.fonts.size.body,
+        },
+      })}
       styles={{
         wrapper: {
           ...colorVars,
