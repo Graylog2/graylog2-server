@@ -16,43 +16,11 @@
  */
 // eslint-disable-next-line no-restricted-imports
 import { FormControl as BootstrapFormControl } from 'react-bootstrap';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
-import { INPUT_BORDER_RADIUS } from 'theme/constants';
+import formControlStyles from 'components/common/formControlStyles';
 
-const FormControl = styled(BootstrapFormControl)(
-  ({ theme }) => css`
-    &.form-control {
-      border-radius: ${INPUT_BORDER_RADIUS};
-    }
-
-    &.form-control:not([type='range']) {
-      color: ${theme.colors.input.color};
-      background-color: ${theme.colors.input.background};
-      border-color: ${theme.colors.input.border};
-
-      &::placeholder {
-        color: ${theme.colors.input.placeholder};
-      }
-
-      &:focus {
-        border-color: ${theme.colors.input.borderFocus};
-        box-shadow: ${theme.colors.input.boxShadow};
-      }
-
-      &[disabled],
-      &[readonly],
-      fieldset[disabled] & {
-        background-color: ${theme.colors.input.backgroundDisabled};
-        color: ${theme.colors.input.colorDisabled};
-      }
-
-      ~ .form-control-feedback.glyphicon {
-        display: none;
-      }
-    }
-  `,
-);
+const FormControl = styled(BootstrapFormControl)(formControlStyles);
 
 FormControl.Static = BootstrapFormControl.Static;
 FormControl.Feedback = BootstrapFormControl.Feedback;

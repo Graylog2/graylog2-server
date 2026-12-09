@@ -89,4 +89,24 @@ describe('Input', () => {
 
     expect(inputRef.current.getChecked()).toBe(false);
   });
+
+  it('reads textarea and select values through `getValue()`', async () => {
+    const textAreaRef = React.createRef<Input>();
+    const selectRef = React.createRef<Input>();
+    render(
+      <>
+        <Input ref={textAreaRef} id="textAreaInput" type="textarea" label="Description" />
+        <Input ref={selectRef} id="selectInput" type="select" label="Color" defaultValue="red">
+          <option value="red">Red</option>
+          <option value="blue">Blue</option>
+        </Input>
+      </>,
+    );
+
+    await userEvent.type(await screen.findByLabelText('Description'), 'Some text');
+    await userEvent.selectOptions(await screen.findByLabelText('Color'), 'blue');
+
+    expect(textAreaRef.current.getValue()).toBe('Some text');
+    expect(selectRef.current.getValue()).toBe('blue');
+  });
 });
