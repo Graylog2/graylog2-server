@@ -30,7 +30,7 @@ import fetch from 'logic/rest/FetchProvider';
 import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { defaultOnError } from 'util/conditional/onError';
 import FiltersForQueryParams from 'components/common/EntityFilters/FiltersForQueryParams';
-import { CurrentUserStore } from 'stores/users/CurrentUserStore';
+import CurrentUser from 'logic/users/CurrentUser';
 import EventDefinitionTagsFilter from 'components/event-definitions/EventDefinitionTagsFilter';
 import EventDefinitionTypeFilter from 'components/event-definitions/EventDefinitionTypeFilter';
 import type { Attribute, SearchParams } from 'stores/PaginationTypes';
@@ -139,7 +139,7 @@ type EventDefinitionResult = {
 };
 
 export const fetchEventDefinitions = (searchParams: SearchParams): Promise<EventDefinitionResult> => {
-  CurrentUserStore.update(CurrentUserStore.getInitialState().currentUser.username);
+  CurrentUser.reload();
 
   const url = PaginationURL(`${sourceUrl}/paginated`, searchParams.page, searchParams.pageSize, searchParams.query, {
     sort: searchParams?.sort.attributeId,
@@ -199,31 +199,6 @@ export const getEventDefinition = (
     },
   );
 
-export const createEventDefinition = (newEventDefinition: EventDefinition): Promise<unknown> => {
-  const { eventDefinition, isScheduled } = extractSchedulerInfo(newEventDefinition);
-
-  return fetch('POST', eventDefinitionsUrl({ query: { schedule: isScheduled } }), setAlertFlag(eventDefinition)).then(
-    (response: unknown) => {
-      UserNotification.success(
-        'Event Definition created successfully',
-        `Event Definition "${eventDefinition.title}" was created successfully.`,
-      );
-
-      return response;
-    },
-    (error: SubmitError) => {
-      if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
-        UserNotification.error(
-          `Creating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
-          'Could not save Event Definition',
-        );
-      }
-
-      throw error;
-    },
-  );
-};
-
 export const copyEventDefinition = (eventDefinition: EventDefinition): Promise<EventDefinitionCopyResponse> =>
   EventsDefinitions.duplicate(encodeURIComponent(eventDefinition.id)).then(
     (response) => {
@@ -252,9 +227,9 @@ export const updateEventDefinition = (
 ): Promise<unknown> => {
   const { eventDefinition, isScheduled } = extractSchedulerInfo(updatedEventDefinition);
 
-  return fetch(
-    'PUT',
-    eventDefinitionsUrl({ segments: [eventDefinitionId], query: { schedule: isScheduled } }),
+  return EventsDefinitions.update(
+    encodeURIComponent(eventDefinitionId),
+    isScheduled,
     setAlertFlag(eventDefinition),
   ).then(
     (response: unknown) => {
@@ -353,9 +328,10 @@ export const keyFn = (searchParams: SearchParams) => [
   searchParams,
 ];
 
-export const useEventDefinitionWithContext = (eventDefinitionId: string) => {
+export const useEventDefinitionWithContext = (eventDefinitionId: string, enabled = true) => {
   const { data, isFetching } = useQuery({
     queryKey: [...EVENT_DEFINITIONS_QUERY_KEY, eventDefinitionId],
+    enabled,
 
     queryFn: () =>
       defaultOnError(

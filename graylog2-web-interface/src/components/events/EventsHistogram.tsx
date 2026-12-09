@@ -115,7 +115,7 @@ export type EffectiveTimeRange = {
   type: string;
 };
 
-const prepareTimeRangeForGraph = (timerange: EffectiveTimeRange, formatTime: FormatTime) => [
+const prepareTimeRangeForGraph = (timerange: EffectiveTimeRange, formatTime: FormatTime): [string, string] => [
   formatTime(timerange.from, 'internal'),
   formatTime(timerange.to, 'internal'),
 ];

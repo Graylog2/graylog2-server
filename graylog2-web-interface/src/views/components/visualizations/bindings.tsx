@@ -28,7 +28,7 @@ import sankey from './sankey/bindings';
 import scatterChart from './scatter/bindings';
 import worldMap from './worldmap/bindings';
 
-const visualizationBindings: Array<VisualizationType<any>> = [
+const visualizationBindings: Array<VisualizationType<any, any, any>> = [
   areaChart,
   barChart,
   dataTable,

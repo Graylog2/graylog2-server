@@ -101,6 +101,7 @@ const Routes = {
   SYSTEM: {
     CLUSTER: {
       NODES: '/system/cluster',
+      DATANODE_CONFIGURATION: '/system/cluster/datanode-configuration',
       NODE_SHOW: (nodeId: string) => `/system/cluster/node/${nodeId}`,
       CERTIFICATE_MANAGEMENT: '/system/cluster/certificate-management',
       DATANODE_DASHBOARD: '/system/cluster/datanode-dashboard',
@@ -119,6 +120,7 @@ const Routes = {
         `/system/contentpacks/${contentPackId}/${contentPackRev}/edit`,
       show: (contentPackId: string) => `/system/contentpacks/${contentPackId}`,
     },
+    FORWARDERS: '/system/forwarders',
     GROKPATTERNS: '/system/grokpatterns',
     INDICES: {
       LIST: '/system/indices',

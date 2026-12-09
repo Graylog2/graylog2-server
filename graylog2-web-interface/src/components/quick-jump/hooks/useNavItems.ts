@@ -26,6 +26,7 @@ import AppConfig from 'util/AppConfig';
 import type { SearchResultItem } from 'components/quick-jump/Types';
 import useCurrentUser from 'hooks/useCurrentUser';
 import { ScratchpadContext } from 'contexts/ScratchpadProvider';
+import { isTelemetryDebugEnabled, setTelemetryDebugEnabled } from 'logic/telemetry/debug/TelemetryDebugStore';
 
 const isFeatureEnabled = (featureFlag?: string) => {
   if (!featureFlag) return true;
@@ -37,10 +38,14 @@ const useEntityCreatorItems = () => {
   const { isPermitted } = usePermissions();
   const entityCreators = usePluginEntities('entityCreators');
 
-  return entityCreators
-    .filter((creator) => (creator.permissions ? isPermitted(creator.permissions) : true))
-    .filter((creator) => isFeatureEnabled(creator.requiredFeatureFlag))
-    .map((creator) => ({ type: PAGE_TYPE, link: creator.path, title: creator.title }));
+  return (
+    entityCreators
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      .filter(({ useCondition }) => useCondition?.() ?? true)
+      .filter((creator) => (creator.permissions ? isPermitted(creator.permissions) : true))
+      .filter((creator) => isFeatureEnabled(creator.requiredFeatureFlag))
+      .map((creator) => ({ type: PAGE_TYPE, link: creator.path, title: creator.title }))
+  );
 };
 
 const useConfigurationPages = () => {
@@ -93,6 +98,19 @@ const useQuickJumpActions = (): SearchResultItem[] => {
         toggleScratchpad();
       },
     },
+    // The overlay itself works in any build (localStorage flag); only this discoverable entry
+    // point is limited to development mode.
+    ...(AppConfig.gl2DevMode()
+      ? [
+          {
+            type: ACTION_TYPE,
+            title: `${isTelemetryDebugEnabled() ? 'Disable' : 'Enable'} Telemetry Debug Overlay`,
+            action: () => {
+              setTelemetryDebugEnabled(!isTelemetryDebugEnabled());
+            },
+          },
+        ]
+      : []),
   ];
 };
 

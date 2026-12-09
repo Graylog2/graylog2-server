@@ -27,7 +27,7 @@ import type { WidgetState } from './Widget';
 
 import type { TimeRange } from '../queries/Query';
 
-export default class MessagesWidget extends Widget {
+export default class MessagesWidget extends Widget<'messages', MessagesWidgetConfig> {
   constructor(
     id: string,
     config: MessagesWidgetConfig,
@@ -55,7 +55,7 @@ export default class MessagesWidget extends Widget {
     );
   }
 
-  static type = 'messages';
+  static type = 'messages' as const;
 
   static defaultTitle = 'Untitled Message Table';
 

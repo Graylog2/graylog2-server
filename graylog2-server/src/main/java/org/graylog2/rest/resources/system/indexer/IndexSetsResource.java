@@ -64,6 +64,8 @@ import org.graylog2.indexer.indexset.IndexSetCategoryCounts;
 import org.graylog2.indexer.indexset.IndexSetConfig;
 import org.graylog2.indexer.indexset.IndexSetService;
 import org.graylog2.indexer.indexset.IndexSetStatsCreator;
+import org.graylog2.indexer.indexset.KeptFieldsCollector;
+import org.graylog2.indexer.indexset.MongoIndexSet;
 import org.graylog2.indexer.indexset.MongoIndexSetService;
 import org.graylog2.indexer.indexset.PaginatedIndexSetService;
 import org.graylog2.indexer.indexset.RotationModel;
@@ -76,6 +78,8 @@ import org.graylog2.indexer.indexset.validation.IndexSetValidator.Violation;
 import org.graylog2.indexer.indices.Indices;
 import org.graylog2.indexer.indices.events.IndicesDeletedEvent;
 import org.graylog2.indexer.indices.jobs.IndexSetCleanupJob;
+import org.graylog2.indexer.template.IgnoreIndexTemplate;
+import org.graylog2.indexer.template.IndexMappingFactory;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.rest.models.SortOrder;
 import org.graylog2.rest.models.system.indices.DataTieringStatusService;
@@ -102,15 +106,19 @@ import org.slf4j.LoggerFactory;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toSet;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 @RequiresAuthentication
 @Tag(name = "System/IndexSets", description = "Index sets")
@@ -158,13 +166,16 @@ public class IndexSetsResource extends RestResource {
     private final LegacySystemJobManager systemJobManager;
     private final DataTieringStatusService tieringStatusService;
     private final Set<OpenIndexSetFilterFactory> openIndexSetFilterFactories;
+    private final Set<IndexSetOverviewAttributeProvider> attributeProviders;
     private final IndexSetRestrictionsService indexSetRestrictionsService;
     private final EventBus eventBus;
     private final RefreshingLockService.Factory lockServiceFactory;
     private final PaginatedIndexSetService paginatedIndexSetService;
     private final StreamService streamService;
     private final EntityPermissionsUtils entityPermissionsUtils;
-    private final DbQueryCreator dbQueryCreator = new DbQueryCreator(DEFAULT_SORT_FIELD, ATTRIBUTES);
+    private final KeptFieldsCollector keptFieldsCollector;
+    private final MongoIndexSet.Factory mongoIndexSetFactory;
+    private final IndexMappingFactory indexMappingFactory;
 
     @Inject
     public IndexSetsResource(final Indices indices,
@@ -176,12 +187,17 @@ public class IndexSetsResource extends RestResource {
                              final ClusterConfigService clusterConfigService,
                              final LegacySystemJobManager systemJobManager,
                              final DataTieringStatusService tieringStatusService,
-                             final Set<OpenIndexSetFilterFactory> openIndexSetFilterFactories, IndexSetRestrictionsService indexSetRestrictionsService,
+                             final Set<OpenIndexSetFilterFactory> openIndexSetFilterFactories,
+                             final Set<IndexSetOverviewAttributeProvider> attributeProviders,
+                             final IndexSetRestrictionsService indexSetRestrictionsService,
                              final EventBus eventBus,
                              final RefreshingLockService.Factory lockServiceFactory,
                              final PaginatedIndexSetService paginatedIndexSetService,
                              final StreamService streamService,
-                             final EntityPermissionsUtils entityPermissionsUtils) {
+                             final EntityPermissionsUtils entityPermissionsUtils,
+                             final KeptFieldsCollector keptFieldsCollector,
+                             final MongoIndexSet.Factory mongoIndexSetFactory,
+                             final IndexMappingFactory indexMappingFactory) {
         this.indices = requireNonNull(indices);
         this.indexSetService = requireNonNull(indexSetService);
         this.indexSetRegistry = indexSetRegistry;
@@ -192,12 +208,16 @@ public class IndexSetsResource extends RestResource {
         this.systemJobManager = systemJobManager;
         this.tieringStatusService = tieringStatusService;
         this.openIndexSetFilterFactories = openIndexSetFilterFactories;
+        this.attributeProviders = requireNonNull(attributeProviders);
         this.indexSetRestrictionsService = indexSetRestrictionsService;
         this.eventBus = eventBus;
         this.lockServiceFactory = lockServiceFactory;
         this.paginatedIndexSetService = requireNonNull(paginatedIndexSetService);
         this.streamService = requireNonNull(streamService);
         this.entityPermissionsUtils = requireNonNull(entityPermissionsUtils);
+        this.keptFieldsCollector = requireNonNull(keptFieldsCollector);
+        this.mongoIndexSetFactory = requireNonNull(mongoIndexSetFactory);
+        this.indexMappingFactory = requireNonNull(indexMappingFactory);
     }
 
     @GET
@@ -212,26 +232,52 @@ public class IndexSetsResource extends RestResource {
                                                       @Parameter(name = "per_page") @QueryParam("per_page") @DefaultValue("50") int perPage,
                                                       @Parameter(name = "query") @QueryParam("query") @DefaultValue("") String query,
                                                       @Parameter(name = "filters") @QueryParam("filters") List<String> filters,
-                                                      @Parameter(name = "sort", description = "The field to sort the result on",
-                                                                 schema = @Schema(allowableValues = {"title", "index_prefix", "shards", "replicas", "creation_date", "index_template_type", "field_type_profile", "stream_count"}))
+                                                      @Parameter(name = "sort", description = "The field to sort the result on: the id of any sortable attribute in the response, built-in or added by a plugin",
+                                                                 example = "title")
                                                       @DefaultValue(DEFAULT_SORT_FIELD) @QueryParam("sort") String sort,
                                                       @Parameter(name = "order", description = "The sort direction",
                                                                  schema = @Schema(allowableValues = {"asc", "desc"}))
                                                       @DefaultValue("asc") @QueryParam("order") SortOrder order) {
-        final Bson dbQuery = dbQueryCreator.createDbQuery(filters, query);
-        final DbSortResolver.ResolvedSort resolvedSort = DbSortResolver.resolve(ATTRIBUTES, sort, order);
+        final List<IndexSetOverviewAttributeProvider.PageAttributes> pluginAttributes = attributeProviders.stream()
+                .map(IndexSetOverviewAttributeProvider::forPage)
+                .toList();
+        final List<EntityAttribute> attributes = attributes(pluginAttributes);
+        final Bson dbQuery = new DbQueryCreator(DEFAULT_SORT_FIELD, attributes).createDbQuery(filters, query);
+        final DbSortResolver.ResolvedSort resolvedSort = DbSortResolver.resolve(attributes, sort, order);
         // A user who may read every index set pages in MongoDB. Anyone else needs the per-entity predicate;
         // the helper applies it after fetching, so totals stay consistent.
         final PaginatedList<IndexSetConfig> result = canReadAllIndexSets()
                 ? paginatedIndexSetService.findPaginated(dbQuery, resolvedSort, page, perPage)
                 : paginatedIndexSetService.findPaginated(dbQuery, this::mayRead, resolvedSort, page, perPage);
         final IndexSetConfig defaultIndexSet = indexSetService.getDefault();
-        final Map<String, Long> streamCounts = streamService.countByIndexSet(result.stream().map(IndexSetConfig::id).toList());
-        final List<IndexSetOverviewResponse> elements = result.stream()
-                .map(config -> IndexSetOverviewResponse.create(config, config.equals(defaultIndexSet), streamCounts.getOrDefault(config.id(), 0L)))
+        final List<IndexSetConfig> indexSets = result.stream().toList();
+        final Map<String, Long> streamCounts = streamService.countByIndexSet(indexSets.stream().map(IndexSetConfig::id).toList());
+        final Map<String, Map<String, Object>> pluginValues = pluginValues(pluginAttributes, indexSets);
+        final List<IndexSetOverviewResponse> elements = indexSets.stream()
+                .map(config -> IndexSetOverviewResponse.create(config, config.equals(defaultIndexSet),
+                        streamCounts.getOrDefault(config.id(), 0L), pluginValues.getOrDefault(config.id(), Map.of())))
                 .toList();
 
-        return PageListResponse.create(query, result.pagination(), result.pagination().total(), sort, order, elements, ATTRIBUTES, DEFAULTS);
+        return PageListResponse.create(query, result.pagination(), result.pagination().total(), sort, order, elements, attributes, DEFAULTS);
+    }
+
+    public static List<EntityAttribute> builtInAttributes() {
+        return ATTRIBUTES;
+    }
+
+    private static List<EntityAttribute> attributes(List<IndexSetOverviewAttributeProvider.PageAttributes> pluginAttributes) {
+        return Stream.concat(ATTRIBUTES.stream(), pluginAttributes.stream().flatMap(plugin -> plugin.attributes().stream()))
+                .toList();
+    }
+
+    private static Map<String, Map<String, Object>> pluginValues(List<IndexSetOverviewAttributeProvider.PageAttributes> pluginAttributes,
+                                                                 List<IndexSetConfig> indexSets) {
+        final Map<String, Map<String, Object>> values = new HashMap<>();
+        for (final IndexSetOverviewAttributeProvider.PageAttributes plugin : pluginAttributes) {
+            plugin.values(indexSets).forEach((indexSetId, pluginValues) ->
+                    values.computeIfAbsent(indexSetId, id -> new HashMap<>()).putAll(pluginValues));
+        }
+        return values;
     }
 
     @GET
@@ -435,9 +481,14 @@ public class IndexSetsResource extends RestResource {
     })
     public IndexSetResponse update(@Parameter(name = "id", required = true)
                                    @PathParam("id") String id,
+                                   @Parameter(name = "rotate", description = "Rotate the index set after saving, so its new write index uses the saved configuration")
+                                   @QueryParam("rotate") @DefaultValue("false") boolean rotate,
                                    @Parameter(name = "Index set configuration", required = true)
                                    @Valid @NotNull IndexSetUpdateRequest updateRequest) {
         checkPermission(RestPermissions.INDEXSETS_EDIT, id);
+        if (rotate) {
+            checkPermission(RestPermissions.DEFLECTOR_CYCLE);
+        }
 
         final IndexSetConfig oldConfig = indexSetService.get(id)
                 .orElseThrow(() -> new NotFoundException("Index set <" + id + "> not found"));
@@ -454,34 +505,71 @@ public class IndexSetsResource extends RestResource {
         final IndexSetConfig indexSetConfig = indexSetRestrictionsService.updateIndexSetConfig(updateRequest, oldConfig,
                 isPermitted(RestPermissions.INDEXSETS_FIELD_RESTRICTIONS_EDIT));
 
-        final IndexSetConfig savedObject = validateAndSaveWithRepositoryLock(indexSetConfig);
+        final IndexSetConfig savedObject = validateAndSaveWithRepositoryLock(indexSetConfig, config -> {
+            checkTemplateIsWritten(oldConfig, config);
+            return withKeptFields(oldConfig, config);
+        });
+        if (rotate) {
+            // The index set registry may not know the saved config yet, so the rotation uses it directly.
+            mongoIndexSetFactory.create(savedObject).cycle();
+        }
 
         return IndexSetResponse.fromIndexSetConfig(savedObject, isDefaultSet, null);
+    }
+
+    // The field limit and dynamic mapping reach the search backend only through the index template.
+    private void checkTemplateIsWritten(IndexSetConfig oldConfig, IndexSetConfig newConfig) {
+        if (Objects.equals(oldConfig.fieldLimit(), newConfig.fieldLimit())
+                && Objects.equals(oldConfig.dynamicMappingDisabled(), newConfig.dynamicMappingDisabled())) {
+            return;
+        }
+        try {
+            indexMappingFactory.createIndexMapping(mongoIndexSetFactory.create(newConfig).indexTemplateConfig());
+        } catch (IgnoreIndexTemplate e) {
+            throw new BadRequestException(f("The field limit and dynamic mapping can't be changed, because no index template is written for this index set. %s", e.getMessage()));
+        }
+    }
+
+    /**
+     * Collects the kept fields once, when dynamic mapping turns off, and clears them when it turns back on.
+     */
+    private IndexSetConfig withKeptFields(IndexSetConfig oldConfig, IndexSetConfig newConfig) {
+        if (!Boolean.TRUE.equals(newConfig.dynamicMappingDisabled())) {
+            return newConfig.toBuilder().keptFields(null).build();
+        }
+        if (Boolean.TRUE.equals(oldConfig.dynamicMappingDisabled())) {
+            return newConfig;
+        }
+        return newConfig.toBuilder().keptFields(keptFieldsCollector.collect(newConfig)).build();
+    }
+
+    private IndexSetConfig validateAndSaveWithRepositoryLock(IndexSetConfig indexSetConfig) {
+        return validateAndSaveWithRepositoryLock(indexSetConfig, UnaryOperator.identity());
     }
 
     // Keeps a concurrent repository delete from missing the reference this save adds. Covers operator
     // edits only, internally created index sets inherit their repository from the default template,
     // which is itself a reference that blocks the delete.
-    private IndexSetConfig validateAndSaveWithRepositoryLock(IndexSetConfig indexSetConfig) {
+    private IndexSetConfig validateAndSaveWithRepositoryLock(IndexSetConfig indexSetConfig, UnaryOperator<IndexSetConfig> afterValidation) {
         final Optional<String> repositoryLockId = Optional.ofNullable(indexSetConfig.dataTieringConfig())
                 .flatMap(DataTieringConfig::repositoryLockId);
         if (repositoryLockId.isEmpty()) {
-            return validateAndSave(indexSetConfig);
+            return validateAndSave(indexSetConfig, afterValidation);
         }
         try (RefreshingLockService lockService = lockServiceFactory.create()) {
             lockService.acquireAndKeepLock(repositoryLockId.get(), 1);
-            return validateAndSave(indexSetConfig);
+            return validateAndSave(indexSetConfig, afterValidation);
         } catch (AlreadyLockedException e) {
             throw new ClientErrorException(e.getMessage(), Response.Status.CONFLICT);
         }
     }
 
-    private IndexSetConfig validateAndSave(IndexSetConfig indexSetConfig) {
+    private IndexSetConfig validateAndSave(IndexSetConfig indexSetConfig, UnaryOperator<IndexSetConfig> afterValidation) {
         final Optional<Violation> violation = indexSetValidator.validate(indexSetConfig);
         if (violation.isPresent()) {
             throw new BadRequestException(violation.get().message());
         }
-        return indexSetService.save(indexSetConfig);
+        return indexSetService.save(afterValidation.apply(indexSetConfig));
     }
 
     private void checkDataTieringNotNull(Boolean useLegacyRotation, DataTieringConfig dataTieringConfig) {

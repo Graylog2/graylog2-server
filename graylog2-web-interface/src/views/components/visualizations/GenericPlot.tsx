@@ -18,19 +18,19 @@ import * as React from 'react';
 import { useContext, useMemo, useCallback, useState } from 'react';
 import styled, { css, useTheme } from 'styled-components';
 import merge from 'lodash/merge';
-import type { Layout, PlotMouseEvent, PlotlyHTMLElement } from 'plotly.js';
-import type Plotly from 'plotly.js/lib/core';
+import type { Config, Layout, PlotMouseEvent, PlotlyHTMLElement } from 'plotly.js';
 
 import Plot from 'views/components/visualizations/plotly/AsyncPlot';
 import type ColorMapper from 'views/components/visualizations/ColorMapper';
 import { EVENT_COLOR, eventsDisplayName } from 'views/logic/searchtypes/events/EventHandler';
 import { ROOT_FONT_SIZE } from 'theme/constants';
 import getDefaultPlotYLayoutSettings from 'views/components/visualizations/utils/getDefaultPlotYLayoutSettings';
+import getDefaultPlotXLayoutSettings from 'views/components/visualizations/utils/getDefaultPlotXLayoutSettings';
 
 import ChartColorContext from './ChartColorContext';
 
 import { useIsInteractiveMode, useIsReadOnlyMode } from '../contexts/InteractiveContext';
-import RenderCompletionCallback from '../widgets/RenderCompletionCallback';
+import useRenderCompletionCallback from '../widgets/useRenderCompletionCallback';
 
 export type PlotLayout = Layout;
 
@@ -59,12 +59,14 @@ const StyledPlot = styled(Plot)<{ $interactive: boolean }>(
       }
     }
 
-    ${!$interactive &&
-    css`
-      .cursor-pointer {
-        cursor: default !important;
-      }
-    `}
+    ${
+      !$interactive &&
+      css`
+        .cursor-pointer {
+          cursor: default !important;
+        }
+      `
+    }
   `,
 );
 
@@ -106,7 +108,7 @@ export type ChartColor = {
 type Props = {
   chartData: Array<any>;
   layout?: Partial<PlotLayout>;
-  config?: Partial<Plotly.Config>;
+  config?: Partial<Config>;
   onZoom?: (from: string, to: string) => void;
   setChartColor?: (data: ChartConfig, color: ColorMapper) => ChartColor;
   onClickMarker?: (markerEvent: OnClickMarkerEvent, event?: PlotMouseEvent) => void;
@@ -131,7 +133,7 @@ const disabledLayout = {
 
 const style = { height: '100%', width: '100%' };
 
-const defaultPlotConfig: Partial<Plotly.Config> = {
+const defaultPlotConfig: Partial<Config> = {
   displayModeBar: false,
   doubleClick: false,
   responsive: true,
@@ -175,13 +177,7 @@ const usePlotLayout = (layout: Partial<Layout>) => {
         font: fontSettings,
       },
       yaxis: getDefaultPlotYLayoutSettings(theme),
-      xaxis: {
-        automargin: true,
-        tickfont: fontSettings,
-        title: {
-          font: fontSettings,
-        },
-      },
+      xaxis: getDefaultPlotXLayoutSettings(theme),
     };
 
     const plotLayout = merge({}, defaultLayout, layout);
@@ -271,7 +267,7 @@ const GenericPlot = ({
   );
 
   const plotConfig = useMemo(() => ({ ...defaultPlotConfig, ...config }), [config]);
-  const onRenderComplete = useContext(RenderCompletionCallback);
+  const onRenderComplete = useRenderCompletionCallback();
 
   const _onRelayout = useCallback(
     (axis: Axis) => {
@@ -303,7 +299,7 @@ const GenericPlot = ({
   );
 
   const _onMarkerClick = useCallback(
-    (e: Readonly<Plotly.PlotMouseEvent>) => {
+    (e: Readonly<PlotMouseEvent>) => {
       onClickMarker?.(
         {
           x: e.points[0].x as string,

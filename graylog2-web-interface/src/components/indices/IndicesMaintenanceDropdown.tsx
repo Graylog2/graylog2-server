@@ -15,42 +15,18 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback, useMemo } from 'react';
+import { useState } from 'react';
 import { PluginStore } from 'graylog-web-plugin/plugin';
-
-import { ClusterDeflector, SystemDeflector, SystemIndexRanges } from '@graylog/server-api';
 
 import { DATA_TIERING_TYPE } from 'components/indices/data-tiering';
 import { ButtonGroup, DropdownButton, MenuItem } from 'components/bootstrap';
 import type { IndexSet } from 'stores/indices/IndexSetsStore';
-import { defaultOnError } from 'util/conditional/onError';
-
-const _onRecalculateIndexRange = (indexSetId: string) => {
-  if (
-    // eslint-disable-next-line no-alert
-    window.confirm(
-      'This will recalculate index ranges for this index set using a background system job. Do you want to proceed?',
-    )
-  ) {
-    defaultOnError(
-      SystemIndexRanges.rebuildIndexSet(indexSetId),
-      'Could not create a job to start index ranges recalculation',
-      'Error starting index ranges recalculation',
-    );
-  }
-};
-
-const _onCycleDeflector = (indexSetId: string) => {
-  if (
-    // eslint-disable-next-line no-alert
-    window.confirm('This will manually cycle the current active write index on this index set. Do you want to proceed?')
-  ) {
-    defaultOnError(
-      ClusterDeflector.cycleByindexSetId(indexSetId).then(() => SystemDeflector.deflector(indexSetId)),
-      'Cycling deflector failed',
-    );
-  }
-};
+import IndexSetMaintenanceDialog from 'components/indices/IndexSetMaintenanceDialog';
+import IncreaseFieldLimitDialog from 'components/indices/IncreaseFieldLimitDialog';
+import { isFieldLimitAllowed } from 'components/indices/helpers/fieldLimit';
+import usePermissions from 'hooks/usePermissions';
+import AppConfig from 'util/AppConfig';
+import type { IndexSetMaintenanceAction } from 'components/indices/IndexSetMaintenanceDialog';
 
 type Props = {
   indexSet: IndexSet;
@@ -62,30 +38,49 @@ const IndicesMaintenanceDropdown = ({ indexSet, indexSetId }: Props) => {
     (plugin) => plugin.type === DATA_TIERING_TYPE.HOT_WARM,
   );
 
-  const onCycleDeflector = useCallback(() => _onCycleDeflector(indexSetId), [indexSetId]);
-  const onRecalculateIndexRange = useCallback(() => _onRecalculateIndexRange(indexSetId), [indexSetId]);
-  const cycleButton = useMemo(
-    () =>
-      indexSet?.writable ? (
-        <MenuItem eventKey="2" onClick={onCycleDeflector}>
-          Rotate active write index
-        </MenuItem>
-      ) : null,
-    [indexSet?.writable, onCycleDeflector],
-  );
+  const { isPermitted } = usePermissions();
+  const [pendingAction, setPendingAction] = useState<IndexSetMaintenanceAction | null>(null);
+  const [showFieldLimitDialog, setShowFieldLimitDialog] = useState(false);
+  const canRaiseFieldLimit =
+    !AppConfig.isCloud() &&
+    !!indexSet?.writable &&
+    isFieldLimitAllowed(indexSet.index_template_type) &&
+    isPermitted(`indexsets:edit:${indexSetId}`) &&
+    isPermitted('deflector:cycle');
 
   return (
-    <ButtonGroup>
-      <DropdownButton bsStyle="info" title="Maintenance" id="indices-maintenance-actions" pullRight>
-        <MenuItem eventKey="1" onClick={onRecalculateIndexRange}>
-          Recalculate index ranges
-        </MenuItem>
-        {cycleButton}
-        {indexSet?.data_tiering_status?.has_failed_snapshot && dataTieringPlugin && (
-          <dataTieringPlugin.DeleteFailedSnapshotMenuItem eventKey="3" indexSetId={indexSetId} />
-        )}
-      </DropdownButton>
-    </ButtonGroup>
+    <>
+      <ButtonGroup>
+        <DropdownButton bsStyle="info" title="Maintenance" id="indices-maintenance-actions" pullRight>
+          <MenuItem eventKey="1" onClick={() => setPendingAction('recalculateIndexRanges')}>
+            Recalculate index ranges
+          </MenuItem>
+          {indexSet?.writable && (
+            <MenuItem eventKey="2" onClick={() => setPendingAction('rotateActiveWriteIndex')}>
+              Rotate active write index
+            </MenuItem>
+          )}
+          {canRaiseFieldLimit && (
+            <MenuItem eventKey="4" onClick={() => setShowFieldLimitDialog(true)}>
+              Raise max field count and rotate
+            </MenuItem>
+          )}
+          {indexSet?.data_tiering_status?.has_failed_snapshot && dataTieringPlugin && (
+            <dataTieringPlugin.DeleteFailedSnapshotMenuItem eventKey="3" indexSetId={indexSetId} />
+          )}
+        </DropdownButton>
+      </ButtonGroup>
+      {showFieldLimitDialog && (
+        <IncreaseFieldLimitDialog indexSet={indexSet} onClose={() => setShowFieldLimitDialog(false)} />
+      )}
+      {pendingAction && (
+        <IndexSetMaintenanceDialog
+          action={pendingAction}
+          indexSetId={indexSetId}
+          onClose={() => setPendingAction(null)}
+        />
+      )}
+    </>
   );
 };
 

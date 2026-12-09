@@ -25,6 +25,8 @@ import type User from 'logic/users/User';
 import { ScratchpadContext } from 'contexts/ScratchpadProvider';
 import { asMock } from 'helpers/mocking';
 import AppConfig from 'util/AppConfig';
+import { isTelemetryDebugEnabled, setTelemetryDebugEnabled } from 'logic/telemetry/debug/TelemetryDebugStore';
+import { ACTION_TYPE } from 'components/quick-jump/Constants';
 import { prefixUrl } from 'routing/Routes';
 
 import useNavItems from './useNavItems';
@@ -59,6 +61,45 @@ describe('useNavItems', () => {
   it('handles help menu items with `path`', () => {
     const { result } = renderHookWithDataRouter(() => useNavItems(), { wrapper: Wrapper });
     expect(result.current).toContainEqual({ 'link': '/path', 'title': 'Test Item', 'type': 'page' });
+  });
+
+  describe('telemetry debug overlay action', () => {
+    afterEach(() => {
+      setTelemetryDebugEnabled(false);
+      jest.restoreAllMocks();
+    });
+
+    it('offers a toggle action in development mode', () => {
+      jest.spyOn(AppConfig, 'gl2DevMode').mockReturnValue(true);
+      setTelemetryDebugEnabled(false);
+
+      const { result } = renderHookWithDataRouter(() => useNavItems(), { wrapper: Wrapper });
+
+      const item = result.current.find(({ title }) => title === 'Enable Telemetry Debug Overlay');
+
+      expect(item).toEqual(expect.objectContaining({ type: ACTION_TYPE }));
+
+      (item as { action: (args: object) => void }).action({});
+
+      expect(isTelemetryDebugEnabled()).toBe(true);
+    });
+
+    it('offers to disable the overlay while it is enabled', () => {
+      jest.spyOn(AppConfig, 'gl2DevMode').mockReturnValue(true);
+      setTelemetryDebugEnabled(true);
+
+      const { result } = renderHookWithDataRouter(() => useNavItems(), { wrapper: Wrapper });
+
+      expect(result.current.find(({ title }) => title === 'Disable Telemetry Debug Overlay')).toBeDefined();
+    });
+
+    it('is absent outside development mode', () => {
+      jest.spyOn(AppConfig, 'gl2DevMode').mockReturnValue(false);
+
+      const { result } = renderHookWithDataRouter(() => useNavItems(), { wrapper: Wrapper });
+
+      expect(result.current.find(({ title }) => title?.includes('Telemetry Debug Overlay'))).toBeUndefined();
+    });
   });
 });
 
@@ -230,6 +271,10 @@ describe('useNavItems conditions', () => {
         ],
       },
     ],
+    entityCreators: [
+      { id: 'Shown', title: 'Create shown', path: prefixUrl('/shown/new'), useCondition: met },
+      { id: 'Hidden', title: 'Create hidden', path: prefixUrl('/hidden/new'), useCondition: notMet },
+    ],
   };
 
   usePluginExports(plugins);
@@ -241,7 +286,9 @@ describe('useNavItems conditions', () => {
   };
 
   it('offers navigation items and pages whose condition is met', () => {
-    expect(titles()).toEqual(expect.arrayContaining(['Shown link', 'Menu / Shown child', 'Group / Shown page']));
+    expect(titles()).toEqual(
+      expect.arrayContaining(['Shown link', 'Menu / Shown child', 'Group / Shown page', 'Create shown']),
+    );
   });
 
   it('hides navigation items and pages whose condition is not met', () => {
@@ -250,6 +297,7 @@ describe('useNavItems conditions', () => {
     expect(result).not.toContain('Hidden link');
     expect(result).not.toContain('Menu / Hidden child');
     expect(result).not.toContain('Group / Hidden page');
+    expect(result).not.toContain('Create hidden');
   });
 
   it('hides the children of a dropdown whose condition is not met', () => {

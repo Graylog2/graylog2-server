@@ -72,8 +72,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -488,6 +490,28 @@ public class EventDefinitionHandlerTest {
         assertThat(eventDefinitionService.get("54e3deadbeefdeadbeef0000")).isNotPresent();
         assertThat(jobDefinitionService.get("54e3deadbeefdeadbeef0001")).isNotPresent();
         assertThat(jobTriggerService.get("54e3deadbeefdeadbeef0002")).isNotPresent();
+    }
+
+    @Test
+    @MongoDBFixtures("event-processors.json")
+    public void deleteDoesNotPostEventWhenDeleteIsRefused() {
+        doThrow(new IllegalArgumentException("refused")).when(eventDefinitionService).deleteUnregister("54e3deadbeefdeadbeef0000");
+
+        assertThatThrownBy(() -> handler.delete("54e3deadbeefdeadbeef0000"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(clusterEventBus, never()).post(any(EventDefinitionDeleted.class));
+        assertThat(eventDefinitionService.get("54e3deadbeefdeadbeef0000")).isPresent();
+    }
+
+    @Test
+    @MongoDBFixtures("event-processors.json")
+    public void deleteDoesNotPostEventWhenNothingWasDeleted() {
+        doReturn(0L).when(eventDefinitionService).deleteUnregister("54e3deadbeefdeadbeef0000");
+
+        assertThat(handler.delete("54e3deadbeefdeadbeef0000")).isFalse();
+
+        verify(clusterEventBus, never()).post(any(EventDefinitionDeleted.class));
     }
 
     @Test

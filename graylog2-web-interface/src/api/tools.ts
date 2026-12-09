@@ -14,9 +14,17 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import URI from 'urijs';
-
-import { SystemUrlAllowlist } from '@graylog/server-api';
+import {
+  SystemUrlAllowlist,
+  ToolsContainsStringTester,
+  ToolsGrokTester,
+  ToolsLookupTableTester,
+  ToolsNaturalDateTester,
+  ToolsRegexReplaceTester,
+  ToolsRegexTester,
+  ToolsSplitAndIndexTester,
+  ToolsSubstringTester,
+} from '@graylog/server-api';
 
 import fetch from 'logic/rest/FetchProvider';
 import ApiRoutes from 'routing/ApiRoutes';
@@ -30,11 +38,7 @@ export type NaturalDateResponse = {
 };
 
 export const testNaturalDate = (keyword: string, userTimezone: string): Promise<NaturalDateResponse> => {
-  const { url } = ApiRoutes.ToolsApiController.naturalDateTest(
-    encodeURIComponent(keyword),
-    encodeURIComponent(userTimezone),
-  );
-  const promise = fetch('GET', qualifyUrl(url));
+  const promise = ToolsNaturalDateTester.naturalDateTester(keyword, userTimezone);
 
   promise.catch((errorThrown) => {
     if (errorThrown.additional.status !== 422) {
@@ -48,20 +52,8 @@ export const testNaturalDate = (keyword: string, userTimezone: string): Promise<
   return promise;
 };
 
-export const testGrok = (
-  pattern: string,
-  namedCapturesOnly: boolean,
-  string: string,
-): Promise<{
-  pattern: string;
-  string: string;
-  named_captures_only: string;
-  error_message: string;
-  matched: boolean;
-  matches: Array<{ name: string; match: string }>;
-}> => {
-  const { url } = ApiRoutes.ToolsApiController.grokTest();
-  const promise = fetch('POST', qualifyUrl(url), {
+export const testGrok = (pattern: string, namedCapturesOnly: boolean, string: string) => {
+  const promise = ToolsGrokTester.testGrok({
     pattern: pattern,
     string: string,
     named_captures_only: namedCapturesOnly,
@@ -122,9 +114,7 @@ export const testJSON = (
 };
 
 export const testRegexValidity = (regex: string): Promise<{ is_valid: boolean }> => {
-  const encodedRegex = URI.encode(regex);
-  const { url } = ApiRoutes.ToolsApiController.regexValidate(encodedRegex);
-  const promise = fetch('GET', qualifyUrl(url));
+  const promise = ToolsRegexTester.validateRegex(regex);
 
   promise.catch((errorThrown) => {
     UserNotification.error(
@@ -153,15 +143,8 @@ export const urlAllowListCheck = (
   return promise;
 };
 
-export const urlAllowListGenerateRegex = (
-  urlTemplate: string,
-  placeholder: string,
-): Promise<{
-  url_template: string;
-  placeholder: string;
-}> => {
-  const { url } = ApiRoutes.ToolsApiController.urlAllowlistGenerateRegex();
-  const promise = fetch('POST', qualifyUrl(url), {
+export const urlAllowListGenerateRegex = (urlTemplate: string, placeholder: string) => {
+  const promise = SystemUrlAllowlist.generateRegex({
     url_template: urlTemplate,
     placeholder,
   });
@@ -180,12 +163,11 @@ export const testRegex = (
   regex: string;
   string: string;
   matched: boolean;
-  match: {
-    match: string;
+  match?: {
+    match?: string;
   };
 }> => {
-  const { url } = ApiRoutes.ToolsApiController.regexTest();
-  const promise = fetch('POST', qualifyUrl(url), {
+  const promise = ToolsRegexTester.testRegex({
     regex: regex,
     string: string,
   });
@@ -208,18 +190,17 @@ export const testRegexReplace = (
   replace_all: boolean;
   string: string;
   matched: boolean;
-  match: {
-    match: string;
+  match?: {
+    match?: string;
   };
 }> => {
-  const { url } = ApiRoutes.ToolsApiController.regexReplaceTest();
   const payload = {
     regex: regex,
     replacement: replacement,
     replace_all: replaceAll,
     string: string,
   };
-  const promise = fetch('POST', qualifyUrl(url), payload);
+  const promise = ToolsRegexReplaceTester.testRegex(payload);
 
   promise.catch((errorThrown) => {
     UserNotification.error(`Details: ${errorThrown}`, 'Could not try regular expression. Make sure that it is valid.');
@@ -228,25 +209,14 @@ export const testRegexReplace = (
   return promise;
 };
 
-export const testSplitAndIndex = (
-  splitBy: string,
-  index: number,
-  string: string,
-): Promise<{
-  split_by: string;
-  index: number;
-  string: string;
-  successful: boolean;
-  cut?: string;
-}> => {
-  const { url } = ApiRoutes.ToolsApiController.splitAndIndexTest();
+export const testSplitAndIndex = (splitBy: string, index: number, string: string) => {
   const payload = {
     split_by: splitBy,
     index: index,
     string: string,
   };
 
-  const promise = fetch('POST', qualifyUrl(url), payload);
+  const promise = ToolsSplitAndIndexTester.splitAndIndexTest(payload);
 
   promise.catch((errorThrown) => {
     UserNotification.error(
@@ -258,25 +228,14 @@ export const testSplitAndIndex = (
   return promise;
 };
 
-export const testSubstring = (
-  beginIndex: number,
-  endIndex: number,
-  string: string,
-): Promise<{
-  start: number;
-  end: number;
-  string: string;
-  successful: boolean;
-  cut: string;
-}> => {
-  const { url } = ApiRoutes.ToolsApiController.substringTest();
+export const testSubstring = (beginIndex: number, endIndex: number, string: string) => {
   const payload = {
     start: beginIndex,
     end: endIndex,
     string: string,
   };
 
-  const promise = fetch('POST', qualifyUrl(url), payload);
+  const promise = ToolsSubstringTester.testSubstring(payload);
 
   promise.catch((errorThrown) => {
     UserNotification.error(
@@ -295,8 +254,7 @@ export const testContainsString = (
   search_string: string;
   string: string;
 }> => {
-  const { url } = ApiRoutes.ToolsApiController.containsStringTest();
-  const promise = fetch('POST', qualifyUrl(url), {
+  const promise = ToolsContainsStringTester.testContainsString({
     search_string: searchString,
     string: string,
   });
@@ -308,20 +266,8 @@ export const testContainsString = (
   return promise;
 };
 
-export const testLookupTable = (
-  lookupTableName: string,
-  string: string,
-): Promise<{
-  lookup_table_name: string;
-  string: string;
-  error: string;
-  empty: boolean;
-  error_message: string;
-  key: string;
-  value: string;
-}> => {
-  const { url } = ApiRoutes.ToolsApiController.lookupTableTest();
-  const promise = fetch('POST', qualifyUrl(url), {
+export const testLookupTable = (lookupTableName: string, string: string) => {
+  const promise = ToolsLookupTableTester.testLookupTable({
     lookup_table_name: lookupTableName,
     string: string,
   });

@@ -123,7 +123,7 @@ class QueryParamsToFullRequestSpecificationMapperTest {
                 )
         );
 
-        final MessagesRequestSpec messagesRequestSpec = toTest.simpleQueryParamsToFullRequestSpecification(null, null, null, null, null, null, null, 0, 10);
+        final MessagesRequestSpec messagesRequestSpec = toTest.simpleQueryParamsToFullRequestSpecification(null, null, null, null, null, null, null, 0, 10, false, false);
         assertThat(messagesRequestSpec).isEqualTo(new MessagesRequestSpec(
                         "*",
                         Set.of(),
@@ -133,9 +133,16 @@ class QueryParamsToFullRequestSpecificationMapperTest {
                         DEFAULT_SORT_ORDER,
                         0,
                         10,
-                        List.of()
+                        List.of(),
+                        false
                 )
         );
+    }
+
+    @Test
+    void passesIncludeDocumentIdsToMessagesRequestSpec() {
+        assertThat(toTest.simpleQueryParamsToFullRequestSpecification(null, null, null, null, null, null, null, 0, 10, false, true)
+                .includeDocumentIds()).isTrue();
     }
 
     @Test

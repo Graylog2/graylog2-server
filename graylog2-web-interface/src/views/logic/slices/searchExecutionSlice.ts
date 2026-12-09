@@ -50,7 +50,7 @@ import type Search from 'views/logic/search/Search';
 import { setParameters } from 'views/logic/slices/viewSlice';
 import type { WidgetMapping } from 'views/logic/views/types';
 
-const initialState = {
+const initialState: SearchExecution = {
   searchTypesToSearch: undefined,
   executionState: SearchExecutionState.empty(),
   isLoading: false,
@@ -153,7 +153,12 @@ export type SearchExecutors = {
     perPage?: number;
     stopPolling?: (progress: number) => boolean;
   }) => Promise<SearchExecutionResult>;
-  cancelJob: (jobIds: JobIds) => Promise<null>;
+  cancelJob: (jobIds: JobIds) => Promise<void>;
+  /**
+   * Stores a search before it is executed. Executors that do not run it, e.g. ones showing stored results, return it
+   * unchanged.
+   */
+  createSearch?: (search: Search) => Promise<Search>;
 };
 
 export const cancelExecutedJob =

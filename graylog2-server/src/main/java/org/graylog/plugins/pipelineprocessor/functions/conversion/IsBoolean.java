@@ -16,7 +16,6 @@
  */
 package org.graylog.plugins.pipelineprocessor.functions.conversion;
 
-import org.apache.commons.lang.BooleanUtils;
 import org.graylog.plugins.pipelineprocessor.EvaluationContext;
 import org.graylog.plugins.pipelineprocessor.ast.functions.AbstractFunction;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionArgs;
@@ -24,13 +23,20 @@ import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 import org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.RuleBuilderFunctionGroup;
 
-import java.util.Objects;
+import java.util.Locale;
+import java.util.Set;
 
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.bool;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.object;
 
 public class IsBoolean extends AbstractFunction<Boolean> {
     public static final String NAME = "is_bool";
+
+    // The values commons-lang 2 BooleanUtils.toBooleanObject() accepted, compared case-insensitively.
+    // commons-lang3 additionally accepts "1" and "0", which would change the result of this function.
+    private static final Set<String> BOOLEAN_STRINGS = Set.of("true", "false", "yes", "no", "on", "off", "y", "n", "t", "f");
+    // Longest entry of BOOLEAN_STRINGS ("false"); longer values are rejected without copying them.
+    private static final int MAX_BOOLEAN_STRING_LENGTH = 5;
 
     private final ParameterDescriptor<Object, Object> valueParam;
     private final ParameterDescriptor<Boolean, Boolean> conversionParam;
@@ -47,7 +53,8 @@ public class IsBoolean extends AbstractFunction<Boolean> {
         if (!convert) {
             return value instanceof Boolean;
         }
-        return Objects.nonNull(BooleanUtils.toBooleanObject(String.valueOf(value)));
+        final String string = String.valueOf(value);
+        return string.length() <= MAX_BOOLEAN_STRING_LENGTH && BOOLEAN_STRINGS.contains(string.toLowerCase(Locale.ROOT));
     }
 
     @Override

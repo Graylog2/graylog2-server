@@ -22,12 +22,15 @@ import type { Permission } from 'graylog-web-plugin/plugin';
 
 import type { ExportPayload } from 'util/MessagesExportUtils';
 import type { IconName } from 'components/common/Icon';
+import type { ConfigurationSectionProps } from 'pages/configurations/ConfigurationSection';
 import type Widget from 'views/logic/widgets/Widget';
+import type { WidgetType, WidgetTypes } from 'views/logic/widgets/WidgetTypes';
 import type { ActionDefinition } from 'views/components/actions/ActionHandler';
 import type { VisualizationComponent } from 'views/components/aggregationbuilder/AggregationBuilder';
 import type { WidgetActionType } from 'views/components/widgets/Types';
 import type { Creator } from 'views/components/sidebar/create/AddWidgetButton';
 import type { ViewHook } from 'views/logic/hooks/ViewHook';
+import type { IsPermitted } from 'hooks/usePermissions';
 import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
 import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import type { Completer } from 'views/components/searchbar/SearchBarAutocompletions';
@@ -116,58 +119,66 @@ export interface WidgetComponentProps<Config extends WidgetConfig = WidgetConfig
   width: number;
 }
 
-export interface WidgetExport<T extends WidgetConfig = WidgetConfig> {
+export interface WidgetDefinition<Config extends WidgetConfig = WidgetConfig> {
   type: string;
   displayName?: string;
   defaultHeight?: number;
   defaultWidth?: number;
-  visualizationComponent: React.ComponentType<WidgetComponentProps<T, any>>;
-  editComponent: React.ComponentType<EditWidgetComponentProps<T>>;
+  visualizationComponent: React.ComponentType<WidgetComponentProps<Config, any>>;
+  editComponent: React.ComponentType<EditWidgetComponentProps<Config>>;
   hasEditSubmitButton?: boolean;
-  needsControlledHeight: (widget: { config: Widget['config'] }) => boolean;
+  needsControlledHeight: (widget: { config: Config }) => boolean;
   searchResultTransformer?: (data: Array<unknown>) => unknown;
-  searchTypes: (widget: Widget) => Array<any>;
-  titleGenerator?: (widget: { config: Widget['config'] }) => string;
-  exportComponent?: React.ComponentType<{ widget: Widget }>;
+  searchTypes: (widget: Widget<string, Config>) => Array<any>;
+  titleGenerator?: (widget: { config: Config }) => string;
+  exportComponent?: React.ComponentType<{ widget: Widget<string, Config> }>;
 }
 
-type BaseField = {
+export type WidgetExport<K extends WidgetType> = WidgetDefinition<WidgetTypes[K]> & { type: K };
+
+export type WidgetExports = { [K in WidgetType]: WidgetExport<K> };
+
+export type DefaultWidgetExport = WidgetDefinition & { type: 'default' };
+
+type BaseField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = {
   title: string;
   name: string;
   helpComponent?: React.ComponentType;
-  inputHelp?: (formValues: VisualizationConfigFormValues, widgetConfigFormValues: WidgetConfigFormValues) => string;
+  inputHelp?: (formValues: F, widgetConfigFormValues: WidgetConfigFormValues) => string;
   description?: string;
-  isShown?: (formValues: VisualizationConfigFormValues, widgetConfigFormValues?: WidgetConfigFormValues) => boolean;
+  isShown?: (formValues: F, widgetConfigFormValues?: WidgetConfigFormValues) => boolean;
 };
 
-type BaseRequiredField = BaseField & {
+type BaseRequiredField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = BaseField<F> & {
   required: boolean;
 };
 
-type SelectField = BaseRequiredField & {
+type SelectField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = BaseRequiredField<F> & {
   type: 'select';
   options: ReadonlyArray<string | [string, any]>;
 };
 
-type MultiSelectField = BaseRequiredField & {
-  type: 'multi-select';
-  options: ((props: any) => ReadonlyArray<string | [string, any]>) | ReadonlyArray<string | [string, any]>;
-};
+type MultiSelectField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> =
+  BaseRequiredField<F> & {
+    type: 'multi-select';
+    options: ((props: any) => ReadonlyArray<string | [string, any]>) | ReadonlyArray<string | [string, any]>;
+  };
 
-type BooleanField = BaseField & {
+type BooleanField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = BaseField<F> & {
   type: 'boolean';
 };
 
-export type NumericField = BaseRequiredField & {
-  type: 'numeric';
-  step?: string;
-};
+export type NumericField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> =
+  BaseRequiredField<F> & {
+    type: 'numeric';
+    step?: string;
+  };
 
-export type TextField = BaseField & {
+export type TextField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = BaseField<F> & {
   type: 'text';
 };
 
-export type CustomField = BaseField & {
+export type CustomField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> = BaseField<F> & {
   type: 'custom';
   id: string;
   component: React.ComponentType<CustomFieldComponentProps>;
@@ -181,7 +192,13 @@ export type CustomFieldComponentProps = {
   inputHelp?: string;
 };
 
-export type ConfigurationField = SelectField | BooleanField | NumericField | MultiSelectField | TextField | CustomField;
+export type ConfigurationField<F extends VisualizationConfigFormValues = VisualizationConfigFormValues> =
+  | SelectField<F>
+  | BooleanField<F>
+  | NumericField<F>
+  | MultiSelectField<F>
+  | TextField<F>
+  | CustomField<F>;
 
 export interface VisualizationCapabilities {
   'event-annotations': undefined;
@@ -235,26 +252,24 @@ export interface SystemConfigurationComponentProps<T = unknown> {
   updateConfig: (newConfig: T) => any;
 }
 
-export interface SystemConfiguration {
+export interface SystemConfiguration<Config = unknown> {
   skipClusterConfigRequest?: boolean;
   configType: string;
   displayName?: string;
-  component: React.ComponentType<SystemConfigurationComponentProps>;
+  component: React.ComponentType<SystemConfigurationComponentProps<Config>>;
   useCondition?: () => boolean;
   readPermission?: Permission; // the '?' should be removed once all plugins have a permission config set to enforce it for future plugins right from the beginning
 }
 
-export interface CoreSystemConfiguration {
+export type CoreSystemConfiguration = {
   name: string;
-  SectionComponent: React.ComponentType;
   permissions?: Array<Permission>;
   showCaret?: boolean;
   catchAll?: boolean;
-  props?: {
-    ConfigurationComponent: React.ComponentType;
-    title: string;
-  };
-}
+} & (
+  | { SectionComponent: React.ComponentType<ConfigurationSectionProps>; props: ConfigurationSectionProps }
+  | { SectionComponent: React.ComponentType }
+);
 
 export type GenericResult = {
   type: string;
@@ -277,6 +292,7 @@ export interface ActionContexts {
   view: View;
   analysisDisabledFields: Array<string>;
   currentUser: User;
+  isPermitted: IsPermitted;
   widget: Widget;
   message: Message;
   valuePath: ValuePath;
@@ -516,8 +532,8 @@ export type FiltersType = Immutable.List<SearchFilter>;
 export type SaveViewControls = {
   component: React.ComponentType<{ disabledViewCreation?: boolean }>;
   id: string;
-  onSearchDuplication?: (view: View, userPermissions: Immutable.List<string>) => Promise<View>;
-  onDashboardDuplication?: (view: View, userPermissions: Immutable.List<string>) => Promise<View>;
+  onSearchDuplication?: (view: View, isPermitted: IsPermitted) => Promise<View>;
+  onDashboardDuplication?: (view: View, isPermitted: IsPermitted) => Promise<View>;
 };
 
 export type CustomCommandArgument<T> = {
@@ -658,7 +674,7 @@ declare module 'graylog-web-plugin/plugin' {
   export interface PluginExports {
     'sidebar.components'?: Array<SidebarComponentPlugin>;
     creators?: Array<Creator>;
-    enterpriseWidgets?: Array<WidgetExport>;
+    enterpriseWidgets?: Array<WidgetExports[WidgetType] | DefaultWidgetExport>;
     useExternalActions?: Array<() => ExternalActionsHookData>;
     fieldActions?: Array<ActionDefinition<AdditionalViewsActionHandlerArguments>>;
     fieldTypeValueRenderer?: Array<{
@@ -672,7 +688,7 @@ declare module 'graylog-web-plugin/plugin' {
     messageAugmentations?: Array<MessageAugmentation>;
     searchTypes?: Array<SearchType<any, any>>;
     coreSystemConfigurations?: Array<CoreSystemConfiguration>;
-    systemConfigurations?: Array<SystemConfiguration>;
+    systemConfigurations?: Array<SystemConfiguration<any>>;
     valueActions?: Array<ActionDefinition<AdditionalViewsActionHandlerArguments>>;
     'views.completers'?: Array<Completer>;
     'views.components.assetInformationActions'?: Array<AssetInformation>;
@@ -733,7 +749,7 @@ declare module 'graylog-web-plugin/plugin' {
     'views.requires.provided'?: Array<string>;
     'views.queryInput.commands'?: Array<CustomCommand>;
     'views.queryInput.commandContextProviders'?: Array<CustomCommandContextProvider<any, any>>;
-    visualizationTypes?: Array<VisualizationType<any>>;
+    visualizationTypes?: Array<VisualizationType<any, any, any>>;
     widgetCreators?: Array<WidgetCreator>;
     'licenseCheck'?: Array<LicenseCheck>;
     entityPermissionsMapper?: EntityPermissionsMapper;

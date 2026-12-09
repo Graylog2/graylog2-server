@@ -26,6 +26,7 @@ import DocsHelper from 'util/DocsHelper';
 export const SYSTEM_DROPDOWN_TITLE = 'System';
 export const SEARCH_LINK_TITLE = 'Search';
 export const DASHBOARDS_LINK_TITLE = 'Dashboards';
+export const AUTHENTICATION_LINK_TITLE = 'Authentication';
 
 const navigationBindings: PluginExports = {
   navigation: [
@@ -60,7 +61,7 @@ const navigationBindings: PluginExports = {
             },
             {
               path: Routes.SYSTEM.CLUSTER.NODES,
-              description: 'Cluster Configuration',
+              description: 'Cluster',
               permissions: ['clusterconfiguration:read'],
             },
             {
@@ -76,7 +77,7 @@ const navigationBindings: PluginExports = {
             { path: Routes.SYSTEM.AUTHZROLES.OVERVIEW, description: 'Roles', permissions: ['roles:read'] },
             {
               path: Routes.SYSTEM.AUTHENTICATION.BACKENDS.ACTIVE,
-              description: 'Authentication',
+              description: AUTHENTICATION_LINK_TITLE,
               permissions: ['authentication:edit'],
             },
             { path: Routes.SYSTEM.CONTENTPACKS.LIST, description: 'Content Packs', permissions: ['contentpack:read'] },
@@ -96,7 +97,6 @@ const navigationBindings: PluginExports = {
               path: Routes.SYSTEM.COLLECTORS.OVERVIEW,
               description: 'Collectors',
               permissions: ['collector_fleets:read', 'collectors_config:read'],
-              requiredFeatureFlag: 'collectors',
             },
           ],
           AppConfig.isCloud() && !AppConfig.isFeatureEnabled('cloud_inputs') ? [Routes.SYSTEM.INPUTS] : [],
