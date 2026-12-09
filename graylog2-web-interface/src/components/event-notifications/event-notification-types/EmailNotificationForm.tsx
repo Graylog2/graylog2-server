@@ -769,7 +769,6 @@ class EmailNotificationForm extends React.Component<
           <SourceCodeEditor
             id="notification-body-template"
             mode="text"
-            theme="light"
             value={config.body_template || ''}
             onChange={this.handleBodyTemplateChange}
           />
@@ -782,7 +781,6 @@ class EmailNotificationForm extends React.Component<
           <SourceCodeEditor
             id="notification-html-body-template"
             mode="text"
-            theme="light"
             value={config.html_body_template || ''}
             onChange={this.handleHtmlBodyTemplateChange}
           />
