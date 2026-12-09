@@ -19,6 +19,7 @@ import React from 'react';
 
 import type { DropdownField as DropdownFieldType } from 'components/configurationforms/types';
 import { Input } from 'components/bootstrap';
+import Select from 'components/common/Select';
 import { optionableLabel } from 'components/configurationforms/FieldHelpers';
 
 type Props = {
@@ -40,34 +41,25 @@ const DropdownField = ({
   value = '',
   addPlaceholder = false,
 }: Props) => {
-  const formatOption = (key, displayValue, disabled = false) => (
-    <option key={`${typeName}-${title}-${key}`} value={key} id={key} disabled={disabled}>
-      {displayValue}
-    </option>
-  );
-
-  const handleChange = (event) => {
-    onChange(title, event.target.value);
-  };
-
-  const options = Object.entries(field.additional_info.values).map(([k, v]) => formatOption(k, v));
-
-  if (addPlaceholder) {
-    options.unshift(formatOption('', `Select ${field.human_name || title}`, true));
-  }
+  const id = `${typeName}-${title}`;
+  const options = Object.entries(field.additional_info.values).map(([optionValue, label]) => ({
+    label,
+    value: optionValue,
+  }));
 
   return (
-    <Input
-      id={`${typeName}-${title}`}
-      name={`configuration[${title}]`}
-      label={optionableLabel(field)}
-      type="select"
-      value={value}
-      help={field.description}
-      onChange={handleChange}
-      autoFocus={autoFocus}
-      required={!field.is_optional}>
-      {options}
+    <Input id={id} label={optionableLabel(field)} help={field.description}>
+      <Select
+        inputId={id}
+        name={`configuration[${title}]`}
+        options={options}
+        value={value}
+        onChange={(newValue: string) => onChange(title, newValue)}
+        placeholder={addPlaceholder ? `Select ${field.human_name || title}` : undefined}
+        clearable={false}
+        autoFocus={autoFocus}
+        required={!field.is_optional}
+      />
     </Input>
   );
 };

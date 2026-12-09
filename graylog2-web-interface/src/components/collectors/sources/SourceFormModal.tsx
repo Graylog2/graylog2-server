@@ -24,6 +24,7 @@ import moment from 'moment';
 import { HelpBlock, Input } from 'components/bootstrap';
 import Modal from 'components/bootstrap/Modal';
 import { FormikInput, InputDescription } from 'components/common';
+import Select from 'components/common/Select';
 import TimeUnitInput, { extractDurationAndUnit } from 'components/common/TimeUnitInput';
 import ModalSubmit from 'components/common/ModalSubmit';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -47,6 +48,24 @@ type Props = {
   onClose: () => void;
   onSave: (source: Omit<Source, 'id'>) => Promise<{ id?: string } | void>;
 };
+
+const READ_MODE_OPTIONS = [
+  { label: 'From end (tail)', value: 'end' },
+  { label: 'From beginning', value: 'beginning' },
+];
+
+const PRIORITY_OPTIONS = [
+  { label: 'Emergency', value: 'emerg' },
+  { label: 'Alert', value: 'alert' },
+  { label: 'Critical', value: 'crit' },
+  { label: 'Error', value: 'err' },
+  { label: 'Warning', value: 'warning' },
+  { label: 'Notice', value: 'notice' },
+  { label: 'Info', value: 'info' },
+  { label: 'Debug', value: 'debug' },
+];
+
+const SOURCE_TYPE_OPTIONS = Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => ({ label, value }));
 
 const defaultConfigs: Record<
   SourceType,
@@ -153,13 +172,17 @@ const FileConfigFields = ({
       />
       <Input
         id="file-read-mode"
-        type="select"
         label="Read Mode"
-        help="From end: only collect new lines after the Collector starts. From beginning: collect all existing lines first, then continue tailing."
-        value={config.read_mode}
-        onChange={(e) => setFieldValue('config', { ...config, read_mode: e.target.value as 'beginning' | 'end' })}>
-        <option value="end">From end (tail)</option>
-        <option value="beginning">From beginning</option>
+        help="From end: only collect new lines after the Collector starts. From beginning: collect all existing lines first, then continue tailing.">
+        <Select
+          inputId="file-read-mode"
+          options={READ_MODE_OPTIONS}
+          value={config.read_mode}
+          onChange={(value: string) =>
+            setFieldValue('config', { ...config, read_mode: value as FileSourceConfig['read_mode'] })
+          }
+          clearable={false}
+        />
       </Input>
     </>
   );
@@ -175,29 +198,29 @@ const JournaldConfigFields = ({
   <>
     <Input
       id="journald-read-mode"
-      type="select"
       label="Read Mode"
-      help="From end: only collect new entries after the Collector starts. From beginning: collect all existing entries first, then continue tailing."
-      value={config.read_mode}
-      onChange={(e) => setFieldValue('config', { ...config, read_mode: e.target.value as 'beginning' | 'end' })}>
-      <option value="end">From end (tail)</option>
-      <option value="beginning">From beginning</option>
+      help="From end: only collect new entries after the Collector starts. From beginning: collect all existing entries first, then continue tailing.">
+      <Select
+        inputId="journald-read-mode"
+        options={READ_MODE_OPTIONS}
+        value={config.read_mode}
+        onChange={(value: string) =>
+          setFieldValue('config', { ...config, read_mode: value as JournaldSourceConfig['read_mode'] })
+        }
+        clearable={false}
+      />
     </Input>
     <Input
       id="journald-priority"
-      type="select"
       label="Priority"
-      help="Minimum severity level to collect. For example, selecting Error also collects Critical, Alert, and Emergency entries."
-      value={config.priority}
-      onChange={(e) => setFieldValue('config', { ...config, priority: e.target.value as JournaldPriority })}>
-      <option value="emerg">Emergency</option>
-      <option value="alert">Alert</option>
-      <option value="crit">Critical</option>
-      <option value="err">Error</option>
-      <option value="warning">Warning</option>
-      <option value="notice">Notice</option>
-      <option value="info">Info</option>
-      <option value="debug">Debug</option>
+      help="Minimum severity level to collect. For example, selecting Error also collects Critical, Alert, and Emergency entries.">
+      <Select
+        inputId="journald-priority"
+        options={PRIORITY_OPTIONS}
+        value={config.priority}
+        onChange={(value: string) => setFieldValue('config', { ...config, priority: value as JournaldPriority })}
+        clearable={false}
+      />
     </Input>
     <Input
       id="journald-match-pattern"
@@ -247,14 +270,16 @@ const WindowsEventLogConfigFields = ({
           setFieldValue('config', { ...config, include_default_channels: e.target.checked })
         }
       />
-      <Input
-        id="win-read-mode"
-        type="select"
-        label="Read Mode"
-        value={config.read_mode}
-        onChange={(e) => setFieldValue('config', { ...config, read_mode: e.target.value as 'beginning' | 'end' })}>
-        <option value="end">From end (tail)</option>
-        <option value="beginning">From beginning</option>
+      <Input id="win-read-mode" label="Read Mode">
+        <Select
+          inputId="win-read-mode"
+          options={READ_MODE_OPTIONS}
+          value={config.read_mode}
+          onChange={(value: string) =>
+            setFieldValue('config', { ...config, read_mode: value as WindowsEventLogSourceConfig['read_mode'] })
+          }
+          clearable={false}
+        />
       </Input>
     </>
   );
@@ -451,23 +476,20 @@ const SourceFormModal = ({ fleetId, source = undefined, onClose, onSave }: Props
                   A source defines what data Collectors in this fleet should collect. Each source type corresponds to a
                   different collection method.
                 </p>
-                <Input
-                  id="source-type"
-                  type="select"
-                  label="Source Type"
-                  value={values.source_type}
-                  onChange={(e) => {
-                    const newType = e.target.value as SourceType;
+                <Input id="source-type" label="Source Type">
+                  <Select
+                    inputId="source-type"
+                    options={SOURCE_TYPE_OPTIONS}
+                    value={values.source_type}
+                    onChange={(value: string) => {
+                      const newType = value as SourceType;
 
-                    setFieldValue('source_type', newType);
-                    setFieldValue('config', defaultConfigs[newType]);
-                  }}
-                  disabled={isEdit}>
-                  {Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
+                      setFieldValue('source_type', newType);
+                      setFieldValue('config', defaultConfigs[newType]);
+                    }}
+                    clearable={false}
+                    disabled={isEdit}
+                  />
                 </Input>
                 {values.source_type === 'file' && (
                   <HelpBlock>

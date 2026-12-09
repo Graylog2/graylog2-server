@@ -20,6 +20,7 @@ import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import { asMock } from 'helpers/mocking';
+import selectEvent from 'helpers/selectEvent';
 import { clusterNode } from 'fixtures/clusterNodes';
 import useClusterNodes from 'hooks/useClusterNodes';
 
@@ -95,7 +96,7 @@ describe('NodeOrGlobalSelect', () => {
 
     expect(onChange).toHaveBeenCalledWith('node', 'node-1');
     expect(onChange).not.toHaveBeenCalledWith('node', 'placeholder');
-    expect(await screen.findByRole('combobox', { name: /node/i })).toHaveValue('node-1');
+    await screen.findByText('node-1 / node-1.example.org');
   });
 
   it('restores the selected node after unchecking global', async () => {
@@ -104,14 +105,14 @@ describe('NodeOrGlobalSelect', () => {
 
     render(<ControlledSelect onChange={onChange} />);
 
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: /node/i }), 'node-2');
+    await selectEvent.chooseOption('Node', 'node-2 / node-2.example.org');
     const globalCheckbox = screen.getByRole('checkbox', { name: /global/i });
     await userEvent.click(globalCheckbox);
     onChange.mockClear();
     await userEvent.click(globalCheckbox);
 
     expect(onChange).toHaveBeenCalledWith('node', 'node-2');
-    expect(await screen.findByRole('combobox', { name: /node/i })).toHaveValue('node-2');
+    await screen.findByText('node-2 / node-2.example.org');
   });
 
   it('offers starting the input globally when the nodes cannot be loaded', async () => {

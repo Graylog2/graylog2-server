@@ -20,6 +20,7 @@ import findIndex from 'lodash/findIndex';
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
 import { Row, Col, Button, Input } from 'components/bootstrap';
 import DataTable from 'components/common/DataTable';
+import Select from 'components/common/Select';
 import ValueReferenceData from 'util/ValueReferenceData';
 
 import Style from './ContentPackApplyParameter.css';
@@ -85,11 +86,8 @@ class ContentPackApplyParameter extends React.Component<
     );
   };
 
-  _bindValue = (event) => {
-    const newValue = {};
-
-    newValue[event.target.name] = event.target.value;
-    this.setState(newValue);
+  _updateField = (name: 'config_key' | 'parameter') => (value: string) => {
+    this.setState({ [name]: value });
   };
 
   _valuesSelected = () => this.state.parameter.length > 0 && this.state.config_key.length > 0;
@@ -125,20 +123,9 @@ class ContentPackApplyParameter extends React.Component<
       .sort(naturalSort)
       .filter((configKey) => configPaths[configKey].isValueRef()) // Only allow value-refs as parameters
       .filter((configKey) => this.props.appliedParameter.findIndex((paramMap) => configKey === paramMap.configKey) < 0);
-    const emptyOption = (name) => (
-      <option key="EMPTY" value="">
-        {name}
-      </option>
-    );
-    const configOptions = [emptyOption('Choose Config Key')].concat(
-      configKeys.map((key) => (
-        <option key={key} value={key}>
-          {key}
-        </option>
-      )),
-    );
+    const configOptions = configKeys.map((key) => ({ label: key, value: key }));
     let { parameters } = this.props;
-    let emptyName = parameters.length <= 0 ? 'Create a parameter first' : 'Choose...';
+    let parameterPlaceholder = parameters.length <= 0 ? 'Create a parameter first' : 'Choose...';
 
     if (this.state.config_key !== '' && parameters.length > 0) {
       const configKeyType = configPaths[this.state.config_key].getValueType();
@@ -147,43 +134,44 @@ class ContentPackApplyParameter extends React.Component<
         parameters = parameters.filter((parameter) => parameter.type === configKeyType);
       }
 
-      emptyName = parameters.length <= 0 ? `No parameter from type ${configKeyType}` : 'Choose...';
+      parameterPlaceholder = parameters.length <= 0 ? `No parameter from type ${configKeyType}` : 'Choose...';
     }
 
-    const parameterOptions = [emptyOption(emptyName)].concat(
-      parameters.map((key) => (
-        <option key={key.name} value={key.name}>
-          {key.title} ({key.name})
-        </option>
-      )),
-    );
+    const parameterOptions = parameters.map((parameter) => ({
+      label: `${parameter.title} (${parameter.name})`,
+      value: parameter.name,
+    }));
 
     return (
       <div>
         <form className="apply-parameter-form" id="apply-parameter-form" onSubmit={this._applyParameter}>
           <Row className={Style.applyParameter}>
             <Col smOffset={1} sm={5}>
-              <Input
-                name="config_key"
-                id="config_key"
-                type="select"
-                value={this.state.config_key}
-                onChange={this._bindValue}
-                label="Config Key"
-                required>
-                {configOptions}
+              <Input id="config_key" label="Config Key">
+                <Select
+                  inputId="config_key"
+                  name="config_key"
+                  options={configOptions}
+                  value={this.state.config_key}
+                  onChange={this._updateField('config_key')}
+                  placeholder="Choose Config Key"
+                  clearable={false}
+                  required
+                />
               </Input>
             </Col>
             <Col sm={5}>
-              <Input
-                name="parameter"
-                id="parameter"
-                type="select"
-                value={this.state.parameter}
-                onChange={this._bindValue}
-                label="Parameter"
-                required>
-                {parameterOptions}
+              <Input id="parameter" label="Parameter">
+                <Select
+                  inputId="parameter"
+                  name="parameter"
+                  options={parameterOptions}
+                  value={this.state.parameter}
+                  onChange={this._updateField('parameter')}
+                  placeholder={parameterPlaceholder}
+                  clearable={false}
+                  required
+                />
               </Input>
             </Col>
             <Col sm={1} />

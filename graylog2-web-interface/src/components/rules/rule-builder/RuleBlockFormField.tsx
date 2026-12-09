@@ -18,10 +18,56 @@ import React, { useState } from 'react';
 import { useField } from 'formik';
 
 import { FormikFormGroup, InputOptionalInfo } from 'components/common';
-import { Button, ControlLabel } from 'components/bootstrap';
+import Select from 'components/common/Select';
+import { Button, ControlLabel, Input } from 'components/bootstrap';
 
 import { RuleBuilderTypes } from './types';
 import type { OutputVariables, BlockFieldDict, BlockType, RuleBuilderTypeName } from './types';
+
+type OutputVariableSelectProps = {
+  name: string;
+  label: React.ReactElement | string;
+  options: Array<{ label: string; value: string }>;
+  required: boolean;
+  buttonAfter?: React.ReactElement;
+  help?: string;
+  error?: string;
+};
+
+const OutputVariableSelect = ({
+  name,
+  label,
+  options,
+  required,
+  buttonAfter = undefined,
+  help = undefined,
+  error = undefined,
+}: OutputVariableSelectProps) => {
+  const [field, , { setValue, setTouched }] = useField<string>(name);
+
+  return (
+    <Input
+      id={name}
+      label={label}
+      labelClassName="col-sm-3"
+      wrapperClassName="col-sm-9"
+      buttonAfter={buttonAfter}
+      help={help}
+      error={error}>
+      <Select
+        inputId={name}
+        name={name}
+        options={options}
+        value={field.value}
+        onChange={(newValue: string) => setValue(newValue)}
+        onBlur={() => setTouched(true)}
+        placeholder="Select output from list"
+        clearable={false}
+        required={required}
+      />
+    </Input>
+  );
+};
 
 type Props = {
   param: BlockFieldDict;
@@ -128,28 +174,23 @@ const RuleBlockFormField = ({
     return labelParam.name;
   };
 
+  const outputVariableOptions = () =>
+    filteredOutputVariableList().map(({ variableName, stepOrder }) => ({
+      label: `Output from step ${stepOrder + 1} (${variableName})`,
+      value: variableName,
+    }));
+
   if (showOutputVariableSelect()) {
     return (
-      <FormikFormGroup
-        type="select"
+      <OutputVariableSelect
         key={`${functionName}_${param.name}`}
         name={param.name}
         label={labelText(param)}
+        options={outputVariableOptions()}
         required={!param.optional}
         buttonAfter={<Button onClick={() => onPrimaryInputToggle('custom')}>{`Set custom ${param.name}`}</Button>}
         help={param.description}
-        {...field}>
-        <>
-          <option key="placeholder" value="">
-            Select output from list
-          </option>
-          {filteredOutputVariableList().map(({ variableName, stepOrder }) => (
-            <option
-              key={`option-${variableName}`}
-              value={variableName}>{`Output from step ${stepOrder + 1} (${variableName})`}</option>
-          ))}
-        </>
-      </FormikFormGroup>
+      />
     );
   }
 
@@ -203,26 +244,15 @@ const RuleBlockFormField = ({
     default:
       if (blockType === 'action') {
         return (
-          <FormikFormGroup
-            type="select"
+          <OutputVariableSelect
             key={`${functionName}_${param.name}`}
             name={param.name}
             label={labelText(param)}
+            options={outputVariableOptions()}
             required={!param.optional}
             help={!filteredOutputVariableList().length && param.optional ? typeNotFoundErrorMessage : param.description}
             error={!filteredOutputVariableList().length && !param.optional ? typeNotFoundErrorMessage : undefined}
-            {...field}>
-            <>
-              <option key="placeholder" value="">
-                Select output from list
-              </option>
-              {filteredOutputVariableList().map(({ variableName, stepOrder }) => (
-                <option
-                  key={`option-${variableName}`}
-                  value={variableName}>{`Output from step ${stepOrder + 1} (${variableName})`}</option>
-              ))}
-            </>
-          </FormikFormGroup>
+          />
         );
       }
 
