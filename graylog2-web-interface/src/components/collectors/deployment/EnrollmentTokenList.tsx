@@ -109,6 +109,7 @@ const customColumnRenderers = (fleetNames: Record<string, string>): ColumnRender
     usage_count: {
       renderCell: (usageCount: number) => <span>{usageCount}</span>,
       staticWidth: 'matchHeader',
+      textAlign: 'right',
     },
     last_used_at: {
       renderCell: (_lastUsedAt: string | null, token: EnrollmentTokenMetadata) =>

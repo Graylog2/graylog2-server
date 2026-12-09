@@ -76,7 +76,7 @@ export const createColumnRenderers = (): ColumnRenderers<OpensearchNode> => ({
         />
       ),
       staticWidth: 80,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     jvm_heap_used_percent: {
       renderCell: (_value, entity) => (
@@ -88,7 +88,7 @@ export const createColumnRenderers = (): ColumnRenderers<OpensearchNode> => ({
         />
       ),
       staticWidth: 130,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     disk_used_percent: {
       renderCell: (_value, entity) => (
@@ -101,7 +101,7 @@ export const createColumnRenderers = (): ColumnRenderers<OpensearchNode> => ({
         />
       ),
       staticWidth: 130,
-      textAlign: 'right',
+      textAlign: 'left',
     },
   },
 });

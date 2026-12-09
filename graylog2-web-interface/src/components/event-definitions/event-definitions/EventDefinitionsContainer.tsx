@@ -76,6 +76,7 @@ const getCustomColumnRenderers = (
     priority: {
       renderCell: (priority: number) => <PriorityName priority={priority} />,
       staticWidth: 'matchHeader' as const,
+      textAlign: 'left',
     },
     notifications: {
       renderCell: (_notifications: EventDefinition['notifications'], eventDefinition: EventDefinition) => (
