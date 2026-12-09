@@ -34,10 +34,10 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
   const onlyNodeId = nodeIds.length === 1 ? nodeIds[0] : undefined;
 
   useEffect(() => {
-    if (!node && onlyNodeId) {
+    if (!globalState && !node && onlyNodeId) {
       onChange('node', onlyNodeId);
     }
-  }, [node, onlyNodeId, onChange]);
+  }, [globalState, node, onlyNodeId, onChange]);
 
   const _onChangeGlobal = (evt: React.ChangeEvent<HTMLInputElement>) => {
     const isGlobal = evt.target.checked;
@@ -45,7 +45,6 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
     setGlobal(isGlobal);
 
     if (isGlobal) {
-      setNode('placeholder');
       onChange('node', undefined);
     } else {
       onChange('node', nodeState ?? onlyNodeId);

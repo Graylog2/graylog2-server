@@ -14,28 +14,49 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import * as React from 'react';
+import { useState } from 'react';
 import { renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
+import { render, screen, act } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import { SystemCluster } from '@graylog/server-api';
 
 import { asMock } from 'helpers/mocking';
+import { clusterNode } from 'fixtures/clusterNodes';
 
-import useClusterNodes from './useClusterNodes';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from './useClusterNodes';
 
 jest.mock('@graylog/server-api', () => ({
   SystemCluster: { nodes: jest.fn() },
 }));
 
-const node = (nodeId: string, clusterId: string) => ({
-  node_id: nodeId,
-  short_node_id: nodeId.slice(0, 8),
-  cluster_id: clusterId,
-  hostname: `${nodeId}.example.org`,
-  is_leader: false,
-  is_master: false,
-  last_seen: '2026-12-09T08:00:00.000Z',
-  transport_address: `http://${nodeId}.example.org:9000/api/`,
-});
+const node = (nodeId: string, clusterId: string) => clusterNode(nodeId, { cluster_id: clusterId });
+
+const NodeCount = () => {
+  const { nodeCount } = useClusterNodes();
+
+  return <span>{nodeCount} nodes</span>;
+};
+
+const NodeCounts = () => {
+  const [showSecond, setShowSecond] = useState(false);
+
+  return (
+    <>
+      <NodeCount />
+      {showSecond && <NodeCount />}
+      <button type="button" onClick={() => setShowSecond(true)}>
+        Show second
+      </button>
+    </>
+  );
+};
+
+const showSecondCount = () =>
+  userEvent
+    .setup({ advanceTimers: jest.advanceTimersByTime })
+    .click(screen.getByRole('button', { name: 'Show second' }));
 
 describe('useClusterNodes', () => {
   beforeEach(() => {
@@ -79,5 +100,50 @@ describe('useClusterNodes', () => {
     renderHook(() => useClusterNodes({ refetchInterval: 10 }));
 
     await waitFor(() => expect(asMock(SystemCluster.nodes).mock.calls.length).toBeGreaterThan(2));
+  });
+
+  describe('when another component mounts', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      asMock(SystemCluster.nodes).mockResolvedValue({ nodes: [node('node-1', 'cluster-a')], total: 1 });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('reuses recently loaded nodes', async () => {
+      render(<NodeCounts />);
+      await screen.findByText('1 nodes');
+
+      await showSecondCount();
+
+      await waitFor(() => expect(screen.getAllByText('1 nodes')).toHaveLength(2));
+      expect(SystemCluster.nodes).toHaveBeenCalledTimes(1);
+    });
+
+    it('reloads outdated nodes', async () => {
+      render(<NodeCounts />);
+      await screen.findByText('1 nodes');
+
+      act(() => {
+        jest.advanceTimersByTime(NODES_REFETCH_INTERVAL + 1);
+      });
+
+      await showSecondCount();
+
+      await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalledTimes(2));
+    });
+
+    it('does not reload nodes without a mount', async () => {
+      render(<NodeCount />);
+      await screen.findByText('1 nodes');
+
+      act(() => {
+        jest.advanceTimersByTime(NODES_REFETCH_INTERVAL * 3);
+      });
+
+      expect(SystemCluster.nodes).toHaveBeenCalledTimes(1);
+    });
   });
 });

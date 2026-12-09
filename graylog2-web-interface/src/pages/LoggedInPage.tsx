@@ -21,7 +21,6 @@ import ThemeAndUserProvider from 'contexts/ThemeAndUserProvider';
 import StreamsProvider from 'contexts/StreamsProvider';
 import DefaultQueryClientProvider from 'contexts/DefaultQueryClientProvider';
 import TelemetryProvider from 'logic/telemetry/TelemetryProvider';
-import NodesProvider from 'contexts/NodesProvider';
 import MetricsProvider from 'contexts/MetricsProvider';
 import InputsProvider from 'contexts/InputsProvider';
 import SuggestReloadIfVersionChanged from 'routing/SuggestReloadIfVersionChanged';
@@ -32,15 +31,13 @@ const LoggedInPage = () => (
     <ThemeAndUserProvider>
       <TelemetryProvider>
         <StreamsProvider>
-          <NodesProvider>
-            <MetricsProvider>
-              <InputsProvider>
-                <Notifications />
-                <AppRouter />
-                <SuggestReloadIfVersionChanged />
-              </InputsProvider>
-            </MetricsProvider>
-          </NodesProvider>
+          <MetricsProvider>
+            <InputsProvider>
+              <Notifications />
+              <AppRouter />
+              <SuggestReloadIfVersionChanged />
+            </InputsProvider>
+          </MetricsProvider>
         </StreamsProvider>
       </TelemetryProvider>
     </ThemeAndUserProvider>

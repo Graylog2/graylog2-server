@@ -29,8 +29,10 @@ jest.mock('hooks/useInputs', () => ({
   useInputs: () => ({ 'input-1': { id: 'input-1', title: 'Syslog UDP' } }),
 }));
 
-jest.mock('hooks/useNodeSummaries', () => () => ({
-  'node-1': { short_node_id: 'abc123', hostname: 'graylog-01' },
+jest.mock('hooks/useClusterNodes', () => () => ({
+  nodes: { 'node-1': { short_node_id: 'abc123', hostname: 'graylog-01' } },
+  clusterId: undefined,
+  nodeCount: 1,
 }));
 
 jest.mock('hooks/usePluginEntities');

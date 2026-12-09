@@ -22,7 +22,7 @@ import { PluginStore } from 'graylog-web-plugin/plugin';
 import usePermissions from 'hooks/usePermissions';
 import { Col, Row } from 'components/bootstrap';
 import { Spinner } from 'components/common';
-import useClusterNodes from 'hooks/useClusterNodes';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import ClusterTrafficGraph from 'components/cluster/ClusterTrafficGraph';
 import GraphDaysContextProvider from 'components/common/Graph/contexts/GraphDaysContextProvider';
 
@@ -38,7 +38,7 @@ const StyledH2 = styled.h2(
 const Header = () => <StyledH2>Cluster</StyledH2>;
 
 const ClusterInfo = () => {
-  const { clusterId, nodeCount } = useClusterNodes();
+  const { clusterId, nodeCount } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
 
   if (!clusterId) {
     return <Spinner />;

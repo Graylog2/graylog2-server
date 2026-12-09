@@ -42,7 +42,7 @@ const useIsLocalNode = (nodeId: string) => {
     };
 
     checkIsLocalNode().catch(() => setIsLocalNode(true));
-  }, [nodeId, _isLocalNode]);
+  }, [nodeId]);
 
   return { isLocalNode: _isLocalNode };
 };

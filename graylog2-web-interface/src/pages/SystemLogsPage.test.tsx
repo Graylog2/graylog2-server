@@ -19,6 +19,7 @@ import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import { asMock } from 'helpers/mocking';
+import { clusterNode } from 'fixtures/clusterNodes';
 import { fetchSystemLogs } from 'hooks/useClusterOverview';
 import useClusterNodes from 'hooks/useClusterNodes';
 
@@ -28,16 +29,7 @@ jest.mock('routing/useParams', () => () => ({ nodeId: 'node-1' }));
 jest.mock('hooks/useClusterOverview', () => ({ fetchSystemLogs: jest.fn() }));
 jest.mock('hooks/useClusterNodes');
 
-const node = {
-  node_id: 'node-1',
-  short_node_id: 'node-1-s',
-  cluster_id: 'cluster-a',
-  hostname: 'node-1.example.org',
-  is_leader: true,
-  is_master: true,
-  last_seen: '2026-12-09T08:00:00.000Z',
-  transport_address: 'http://node-1.example.org:9000/api/',
-};
+const node = clusterNode('node-1', { short_node_id: 'node-1-s', is_leader: true, is_master: true });
 
 describe('SystemLogsPage', () => {
   beforeEach(() => {

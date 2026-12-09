@@ -19,7 +19,7 @@ import { useQueries } from '@tanstack/react-query';
 
 import { useInputs } from 'hooks/useInputs';
 import useInputDetails from 'hooks/useInputDetails';
-import useNodeSummaries from 'hooks/useNodeSummaries';
+import useClusterNodes from 'hooks/useClusterNodes';
 import usePluginEntities from 'hooks/usePluginEntities';
 import { MISSING_BUCKET_NAME } from 'views/Constants';
 
@@ -56,7 +56,7 @@ export const useInputTitleResolver = (ids: Array<string>): TitleResolver => {
 const formatNode = (node: { short_node_id: string; hostname: string }) => `${node.short_node_id} / ${node.hostname}`;
 
 export const useNodeTitleResolver = (ids: Array<string>): TitleResolver => {
-  const nodes = useNodeSummaries();
+  const { nodes } = useClusterNodes();
   const { fetchForwarderNode } = usePluginEntities('forwarder')[0] ?? {};
   const forwarderTitles = useForwarderNodeTitles(useUnresolvedIds(ids, nodes), fetchForwarderNode);
 

@@ -34,6 +34,7 @@ type Options = {
 };
 
 export const CLUSTER_NODES_QUERY_KEY = ['system', 'cluster', 'nodes'];
+export const NODES_REFETCH_INTERVAL = 5000;
 
 const fetchClusterNodes = (): Promise<NodesById> =>
   SystemCluster.nodes({ requestShouldExtendSession: false }).then(({ nodes }) =>
@@ -49,7 +50,7 @@ const useClusterNodes = ({ refetchInterval }: Options = {}): ClusterNodes => {
   const { data: nodes } = useQuery({
     queryKey: CLUSTER_NODES_QUERY_KEY,
     queryFn: fetchClusterNodes,
-    staleTime: Infinity,
+    staleTime: NODES_REFETCH_INTERVAL,
     refetchInterval,
   });
 

@@ -15,12 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 
 import { Row, Col, Button } from 'components/bootstrap';
 import { DocumentTitle, Icon, PageHeader, Spinner, Timestamp } from 'components/common';
-import { fetchSystemLogs } from 'hooks/useClusterOverview';
+import useSystemLogs from 'hooks/useSystemLogs';
 import useClusterNodes from 'hooks/useClusterNodes';
 import Routes from 'routing/Routes';
 import useParams from 'routing/useParams';
@@ -38,15 +37,11 @@ const SystemLogsPage = () => {
   const node = nodes?.[nodeId];
 
   const {
-    data: sysLogs,
-    dataUpdatedAt,
+    logs: sysLogs,
+    takenAt: taken,
     isFetching: isReloadingResults,
     refetch,
-  } = useQuery({
-    queryKey: ['system', 'logs', nodeId],
-    queryFn: () => fetchSystemLogs(nodeId, DEFAULT_LIMIT),
-  });
-  const taken = dataUpdatedAt ? new Date(dataUpdatedAt) : undefined;
+  } = useSystemLogs(nodeId, DEFAULT_LIMIT);
 
   const onCancel = () => {
     history.push(Routes.SYSTEM.CLUSTER.NODES);
