@@ -37,7 +37,7 @@ import {
 import useParams from 'routing/useParams';
 import type { Stream } from 'logic/streams/types';
 import RightSidebarProvider from 'contexts/RightSidebarProvider';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import FetchError from 'logic/errors/FetchError';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
 
@@ -60,7 +60,7 @@ jest.mock('hooks/useEventById');
 jest.mock('hooks/useEventDefinition');
 jest.mock('components/event-definitions/replay-search/hooks/useAlertAndEventDefinitionData');
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 
@@ -71,7 +71,7 @@ jest.mock('components/event-notifications/hooks/useEventNotifications', () => ({
 
 jest.mock('views/logic/Widgets', () => ({
   ...jest.requireActual('views/logic/Widgets'),
-  widgetDefinition: () => ({
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
     searchTypes: () => [
       {
         type: 'AGGREGATION',
@@ -141,19 +141,19 @@ describe('EventReplaySearchPage', () => {
 
   describe('onErrorHandler', () => {
     afterEach(() => {
-      asMock(ErrorsActions.report).mockClear();
+      asMock(ErrorReporter.report).mockClear();
     });
 
     it('reports a not found error when the event does not exist', () => {
       onErrorHandler(new FetchError('Not Found', 404, { message: "Event <missing-event-id> doesn't exist" }));
 
-      expect(ErrorsActions.report).toHaveBeenCalledWith(expect.objectContaining({ type: 'NotFoundError' }));
+      expect(ErrorReporter.report).toHaveBeenCalledWith(expect.objectContaining({ type: 'NotFoundError' }));
     });
 
     it('does not report other errors', () => {
       onErrorHandler(new FetchError('Internal Server Error', 500, undefined));
 
-      expect(ErrorsActions.report).not.toHaveBeenCalled();
+      expect(ErrorReporter.report).not.toHaveBeenCalled();
     });
   });
 });

@@ -28,22 +28,8 @@ E.g. `yarn start --host=0.0.0.0 --port=8000` will start the development server i
 
 Please have a look at the [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute, and at [CONVENTIONS.md](CONVENTIONS.md) for our coding conventions and best practices.
 
-## Frontend documentation and component gallery
-There's an online version of the frontend documentation and component gallery at:
-
-[https://graylog2.github.io/frontend-documentation/](https://graylog2.github.io/frontend-documentation/)
-
-The online version is automatically deployed and reflects the current state of the `master` branch in this repository.
-
-Note: We are migrating to a new design system. Please refer to the new design system at [https://graylog2.github.io/design-system](https://graylog2.github.io/design-system) for up-to-date component documentation and guidelines.
-
-### Run documentation locally
-You may also run the documentation locally to contribute to it or see a different version than the current master:
-
-1. Change to `docs` folder: `cd docs`
-2. Run `yarn install`
-3. Run `yarn run docs:server`
-4. Go to [http://localhost:6060](http://localhost:6060) on your favourite browser to see the local documentation
+## Design system
+The [graylog-luma design system](https://graylog2.github.io/design-system) documents our shared components, foundations and UI patterns. Its sources live in `docs/`.
 
 ## Configure your editor
 

@@ -32,26 +32,28 @@ const useMetricsContext = () => {
   return context;
 };
 
-export const useMetrics = (metricNames: string[]): { data: ClusterMetric; isLoading: boolean } => {
-  const { metrics, isLoading, subscribe, unsubscribe } = useMetricsContext();
+export const useMetrics = (
+  metricNames: string[],
+): { data: ClusterMetric; isLoading: boolean; isComplete: boolean; isCurrent: boolean } => {
+  const { metrics, isLoading, isComplete, isError, fetchedNames, subscribe, unsubscribe } = useMetricsContext();
 
-  const sortedNames = useMemo(
-    () => [...metricNames].sort(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(metricNames)],
-  );
+  const namesKey = JSON.stringify([...metricNames].sort());
 
   useEffect(() => {
-    if (sortedNames.length === 0) return undefined;
+    const names: Array<string> = JSON.parse(namesKey);
 
-    subscribe(sortedNames);
+    if (names.length === 0) return undefined;
+
+    subscribe(names);
 
     return () => {
-      unsubscribe(sortedNames);
+      unsubscribe(names);
     };
-  }, [sortedNames, subscribe, unsubscribe]);
+  }, [namesKey, subscribe, unsubscribe]);
 
-  return { data: metrics, isLoading };
+  const isCurrent = metricNames.every((name) => fetchedNames.includes(name));
+
+  return { data: metrics, isLoading, isComplete: isCurrent ? isComplete : !isError, isCurrent };
 };
 
 export const useNodeMetrics = (

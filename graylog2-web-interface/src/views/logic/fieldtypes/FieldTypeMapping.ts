@@ -14,17 +14,19 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { FieldUnitJson } from 'views/logic/aggregationbuilder/FieldUnit';
-import FieldUnit from 'views/logic/aggregationbuilder/FieldUnit';
+import type { FieldTypes } from '@graylog/server-api';
+
+import FieldUnit, { isFieldUnitType } from 'views/logic/aggregationbuilder/FieldUnit';
+import type { StubResponse } from 'util/UtilityTypes';
 
 import FieldType from './FieldType';
-import type { FieldTypeJSON } from './FieldType';
 
-export type FieldTypeMappingJSON = {
-  name: string;
-  type: FieldTypeJSON;
-  unit?: FieldUnitJson;
-};
+export type FieldTypeMappingJSON = StubResponse<typeof FieldTypes.byStreams>[number];
+
+const unitFromJSON = (unit: FieldTypeMappingJSON['unit']) =>
+  unit && isFieldUnitType(unit.unit_type)
+    ? FieldUnit.fromJSON({ abbrev: unit.abbrev, unit_type: unit.unit_type })
+    : FieldUnit.fromJSON(undefined);
 
 class FieldTypeMapping {
   value: {
@@ -52,7 +54,7 @@ class FieldTypeMapping {
   static fromJSON(value: FieldTypeMappingJSON) {
     const { name, type, unit } = value;
 
-    return new FieldTypeMapping(name, FieldType.fromJSON(type), FieldUnit.fromJSON(unit));
+    return new FieldTypeMapping(name, FieldType.fromJSON(type), unitFromJSON(unit));
   }
 
   static create(name: string, type: FieldType, unit?: FieldUnit) {

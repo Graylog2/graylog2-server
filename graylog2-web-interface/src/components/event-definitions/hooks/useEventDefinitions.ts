@@ -199,31 +199,6 @@ export const getEventDefinition = (
     },
   );
 
-export const createEventDefinition = (newEventDefinition: EventDefinition): Promise<unknown> => {
-  const { eventDefinition, isScheduled } = extractSchedulerInfo(newEventDefinition);
-
-  return fetch('POST', eventDefinitionsUrl({ query: { schedule: isScheduled } }), setAlertFlag(eventDefinition)).then(
-    (response: unknown) => {
-      UserNotification.success(
-        'Event Definition created successfully',
-        `Event Definition "${eventDefinition.title}" was created successfully.`,
-      );
-
-      return response;
-    },
-    (error: SubmitError) => {
-      if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
-        UserNotification.error(
-          `Creating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
-          'Could not save Event Definition',
-        );
-      }
-
-      throw error;
-    },
-  );
-};
-
 export const copyEventDefinition = (eventDefinition: EventDefinition): Promise<EventDefinitionCopyResponse> =>
   EventsDefinitions.duplicate(encodeURIComponent(eventDefinition.id)).then(
     (response) => {
@@ -252,9 +227,9 @@ export const updateEventDefinition = (
 ): Promise<unknown> => {
   const { eventDefinition, isScheduled } = extractSchedulerInfo(updatedEventDefinition);
 
-  return fetch(
-    'PUT',
-    eventDefinitionsUrl({ segments: [eventDefinitionId], query: { schedule: isScheduled } }),
+  return EventsDefinitions.update(
+    encodeURIComponent(eventDefinitionId),
+    isScheduled,
     setAlertFlag(eventDefinition),
   ).then(
     (response: unknown) => {

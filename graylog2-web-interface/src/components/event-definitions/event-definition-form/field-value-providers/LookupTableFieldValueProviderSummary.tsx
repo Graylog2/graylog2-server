@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import type { FieldValueProvider } from 'graylog-web-plugin';
+import type { FieldValueProvider } from 'graylog-web-plugin/plugin';
 
 import { IfPermitted } from 'components/common';
 

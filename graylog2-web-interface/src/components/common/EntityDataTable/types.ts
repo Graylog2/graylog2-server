@@ -42,7 +42,8 @@ export type ColumnSchema = {
 >;
 
 export type ColumnRenderer<Entity extends EntityBase, Meta = unknown> = {
-  renderCell?: (value: unknown, entity: Entity, meta: Meta, additionalInfo?: unknown) => React.ReactNode;
+  // Method syntax: `value` is looked up by column id, so renderers may declare its type.
+  renderCell?(value: unknown, entity: Entity, meta: Meta, additionalInfo?: unknown): React.ReactNode;
   renderHeader?: (title: string) => React.ReactNode;
   textAlign?: string;
   // Width in px, or `matchHeader` to use the rendered header width. A px value smaller than the header width

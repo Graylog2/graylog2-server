@@ -24,7 +24,9 @@ import ApiRoutes from 'routing/ApiRoutes';
 import MetricsContext from 'contexts/MetricsContext';
 import type { ClusterMetric, Metric } from 'types/metrics';
 
-const buildMetricsFromResponse = (response: Record<string, { metrics: Metric[] } | null>): ClusterMetric => {
+const buildMetricsFromResponse = (
+  response: Record<string, { metrics: Metric[] } | null>,
+): { metrics: ClusterMetric; isComplete: boolean } => {
   const metrics: ClusterMetric = {};
 
   Object.keys(response).forEach((nodeId) => {
@@ -41,7 +43,7 @@ const buildMetricsFromResponse = (response: Record<string, { metrics: Metric[] }
     metrics[nodeId] = nodeMetrics;
   });
 
-  return metrics;
+  return { metrics, isComplete: Object.values(response).every((nodeResponse) => nodeResponse !== null) };
 };
 
 const MetricsProvider = ({ children = undefined }: React.PropsWithChildren<{}>) => {
@@ -85,14 +87,14 @@ const MetricsProvider = ({ children = undefined }: React.PropsWithChildren<{}>) 
     });
   }, []);
 
-  const { data: metrics, isLoading } = useQuery<ClusterMetric>({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['metrics', 'cluster', subscribedNames],
     queryFn: () => {
       const url = qualifyUrl(ApiRoutes.ClusterMetricsApiController.multipleAllNodes().url);
 
       return fetchPeriodically<Record<string, { metrics: Metric[] } | null>>('POST', url, {
         metrics: subscribedNames,
-      }).then(buildMetricsFromResponse);
+      }).then((response) => ({ ...buildMetricsFromResponse(response), names: subscribedNames }));
     },
     enabled: subscribedNames.length > 0,
     refetchInterval: 2000,
@@ -101,12 +103,15 @@ const MetricsProvider = ({ children = undefined }: React.PropsWithChildren<{}>) 
 
   const value = useMemo(
     () => ({
-      metrics: metrics ?? {},
+      metrics: data?.metrics ?? {},
       isLoading,
+      isComplete: !isError && (data?.isComplete ?? true),
+      isError,
+      fetchedNames: data?.names ?? [],
       subscribe,
       unsubscribe,
     }),
-    [metrics, isLoading, subscribe, unsubscribe],
+    [data, isLoading, isError, subscribe, unsubscribe],
   );
 
   return <MetricsContext.Provider value={value}>{children}</MetricsContext.Provider>;

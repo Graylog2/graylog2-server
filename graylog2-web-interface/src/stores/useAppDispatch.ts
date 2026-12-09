@@ -18,7 +18,7 @@ import { useDispatch } from 'react-redux';
 
 import type createStore from 'store';
 
-export type AppDispatch<T extends object> = ReturnType<typeof createStore<T>>['dispatch'];
-const useAppDispatch: <T extends object>() => AppDispatch<T> = useDispatch;
+export type AppDispatch<T extends object, Extra = unknown> = ReturnType<typeof createStore<T, Extra>>['dispatch'];
+const useAppDispatch: <T extends object, Extra = unknown>() => AppDispatch<T, Extra> = useDispatch;
 
 export default useAppDispatch;
