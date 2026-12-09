@@ -73,7 +73,10 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.graylog2.plugin.streams.Stream.DEFAULT_EVENTS_STREAM_ID;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -167,6 +170,34 @@ public class StreamFacadeTest {
             final Optional<NativeEntity<Stream>> foundStream = facade.findExisting(streamEntity, Map.of());
             assertThat(foundStream).isEmpty();
         }).doesNotThrowAnyException();
+    }
+
+    @Test
+    public void testDeleteSystemStreamIsSkipped() throws Exception {
+        final StreamService streamServiceMock = mock(StreamService.class);
+        final StreamFacade facadeWithMockService = new StreamFacade(objectMapper, streamServiceMock, streamRuleService,
+                indexSetService, userService, favoriteFieldsService);
+        final Stream systemStream = mock(Stream.class);
+        when(systemStream.getId()).thenReturn(DEFAULT_EVENTS_STREAM_ID);
+        when(systemStream.isDefaultStream()).thenReturn(false);
+
+        facadeWithMockService.delete(systemStream);
+
+        verify(streamServiceMock, never()).destroy(any());
+    }
+
+    @Test
+    public void testDeleteUserStreamCallsDestroy() throws Exception {
+        final StreamService streamServiceMock = mock(StreamService.class);
+        final StreamFacade facadeWithMockService = new StreamFacade(objectMapper, streamServiceMock, streamRuleService,
+                indexSetService, userService, favoriteFieldsService);
+        final Stream userStream = mock(Stream.class);
+        when(userStream.getId()).thenReturn(STREAM_ID);
+        when(userStream.isDefaultStream()).thenReturn(false);
+
+        facadeWithMockService.delete(userStream);
+
+        verify(streamServiceMock).destroy(userStream);
     }
 
     private Stream createTestStream() {
