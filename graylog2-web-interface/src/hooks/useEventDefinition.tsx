@@ -18,9 +18,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import uniqWith from 'lodash/uniqWith';
 import isEqual from 'lodash/isEqual';
 
+import { EventsDefinitions } from '@graylog/server-api';
+
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
-import request from 'routing/request';
 import { qualifyUrl } from 'util/URLUtils';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 import type FetchError from 'logic/errors/FetchError';
@@ -106,7 +107,7 @@ const eventDefinitionDataMapper = (data: EventDefinition): EventDefinitionMapped
 
 // Without the redirect to the start page that a 403 causes otherwise.
 const fetchDefinitionIfPermitted = (definitionId: string) =>
-  request('GET', `/events/definitions/${definitionId}`, null, {}, {}, { ignoreUnauthorized: true });
+  EventsDefinitions.get(definitionId, { ignoreUnauthorized: true });
 
 const fetchDefinition = (definitionId: string, ignoreForbidden: boolean) =>
   (ignoreForbidden ? fetchDefinitionIfPermitted(definitionId) : fetch('GET', definitionsUrl(definitionId))).then(
