@@ -31,9 +31,10 @@ following locations where they are displayed:
 
 ## Configuration File Changes
 
-| Option | Action    | Description |
-|--------|-----------|-------------|
-| `tbd`  | **added** |             |
+| Option                                        | Action    | Description                                                                                      |
+|-----------------------------------------------|-----------|--------------------------------------------------------------------------------------------------|
+| `data_tiering_warm_snapshot_sweeper_interval` | **added** | How often the job that deletes orphaned warm tier snapshots runs. Default: `6h`.                 |
+| `data_tiering_warm_snapshot_sweeper_min_age`  | **added** | How old a warm tier snapshot must be before that job may delete it. Default: `6h`.               |
 
 ## Java API Changes
 
@@ -85,3 +86,20 @@ If the broker hostname is an IP address, the certificate must list it as an IP a
 
 The option also appears for AMQP inputs that run on a Forwarder. Forwarder versions that don't include the updated
 RabbitMQ Java client ignore the option and accept any certificate.
+
+## Orphaned Warm Tier Snapshots Are Now Deleted
+
+Graylog now deletes warm tier snapshots that no hot or warm index uses any more. The job runs on the leader node every
+6 hours, the first time 5 minutes after the leader starts. It only visits repositories that an index set with
+warm tier turned on uses as its warm tier repository. If such a repository holds many orphans, the first run can take
+a while.
+
+The job deletes a snapshot only when it is at least 6 hours old, its hot index no longer exists, no warm index uses
+it, and its index number is lower than that of the index set's write index.
+
+Keep manual backups out of warm tier repositories: a backup of a deleted Graylog index looks like an orphan and gets
+deleted. To exclude a repository, list it in `data_tiering_ignore_repositories`. This also hides the repository from
+the index set form.
+
+Do not let two Graylog clusters with the same index prefix use the same warm tier repository, and do not point a new
+cluster at an existing warm tier repository.
