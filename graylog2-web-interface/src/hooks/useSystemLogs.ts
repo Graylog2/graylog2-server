@@ -21,12 +21,13 @@ import { fetchSystemLogs } from 'hooks/useClusterOverview';
 type SystemLogs = {
   logs: string | undefined;
   takenAt: Date | undefined;
+  isLoading: boolean;
   isFetching: boolean;
   refetch: () => void;
 };
 
 const useSystemLogs = (nodeId: string, limit: number): SystemLogs => {
-  const { data, dataUpdatedAt, isFetching, refetch } = useQuery({
+  const { data, dataUpdatedAt, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['system', 'logs', nodeId, limit],
     queryFn: () => fetchSystemLogs(nodeId, limit),
     retry: false,
@@ -35,6 +36,7 @@ const useSystemLogs = (nodeId: string, limit: number): SystemLogs => {
   return {
     logs: data,
     takenAt: dataUpdatedAt ? new Date(dataUpdatedAt) : undefined,
+    isLoading,
     isFetching,
     refetch,
   };

@@ -23,6 +23,7 @@ import { useMetricsNames } from 'hooks/useMetrics';
 import useQueryParameters from 'routing/useQuery';
 import useParams from 'routing/useParams';
 import useProductName from 'brand-customization/useProductName';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const metricsNamespace = 'org';
 
@@ -58,6 +59,11 @@ const ShowMetricsPage = () => {
   }
 
   const node = nodes[nodeId];
+
+  if (!node) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
+
   const title = (
     <span>
       Metrics of node {node.short_node_id} / {node.hostname}

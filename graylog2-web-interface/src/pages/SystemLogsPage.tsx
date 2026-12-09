@@ -24,6 +24,7 @@ import useClusterNodes from 'hooks/useClusterNodes';
 import Routes from 'routing/Routes';
 import useParams from 'routing/useParams';
 import useHistory from 'routing/useHistory';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const StyledButton = styled(Button)`
   margin-left: 5px;
@@ -39,6 +40,7 @@ const SystemLogsPage = () => {
   const {
     logs: sysLogs,
     takenAt: taken,
+    isLoading: isLoadingLogs,
     isFetching: isReloadingResults,
     refetch,
   } = useSystemLogs(nodeId, DEFAULT_LIMIT);
@@ -47,10 +49,12 @@ const SystemLogsPage = () => {
     history.push(Routes.SYSTEM.CLUSTER.NODES);
   };
 
-  const _isLoading = () => !node;
-
-  if (_isLoading()) {
+  if (!nodes) {
     return <Spinner />;
+  }
+
+  if (!node) {
+    return <NotFoundPage displayPageLayout={false} />;
   }
 
   const { short_node_id: shortNodeId, hostname } = node;
@@ -76,7 +80,7 @@ const SystemLogsPage = () => {
     </Col>
   );
 
-  const logs = sysLogs ? <pre className="threaddump">{sysLogs}</pre> : <Spinner />;
+  const logs = isLoadingLogs ? <Spinner /> : <pre className="threaddump">{sysLogs}</pre>;
 
   return (
     <DocumentTitle title={`System Logs of node ${shortNodeId} / ${hostname}`}>

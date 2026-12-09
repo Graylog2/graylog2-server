@@ -70,4 +70,26 @@ describe('SystemLogsPage', () => {
 
     expect(reloadButton).toBeEnabled();
   });
+
+  it.each([
+    ['empty', () => asMock(fetchSystemLogs).mockResolvedValue('')],
+    ['failed', () => asMock(fetchSystemLogs).mockRejectedValue(new Error('Boom'))],
+  ])('stops loading when the logs are %s', async (_case, mockLogs) => {
+    mockLogs();
+
+    render(<SystemLogsPage />);
+
+    await screen.findByText(/most recent system logs/i);
+    await waitFor(() => expect(fetchSystemLogs).toHaveBeenCalled());
+
+    await expect(screen.findByText('Loading...', {}, { timeout: 500 })).rejects.toThrow();
+  });
+
+  it('shows that an unknown node does not exist', async () => {
+    asMock(useClusterNodes).mockReturnValue({ nodes: {}, clusterId: undefined, nodeCount: 0 });
+
+    render(<SystemLogsPage />);
+
+    await screen.findByText('Page not found');
+  });
 });
