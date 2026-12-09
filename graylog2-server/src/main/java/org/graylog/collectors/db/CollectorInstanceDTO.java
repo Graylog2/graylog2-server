@@ -20,12 +20,9 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.google.auto.value.AutoValue;
 import jakarta.annotation.Nullable;
 import org.graylog2.database.BuildableMongoEntity;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 
 import java.time.Instant;
 import java.util.List;
@@ -72,8 +69,6 @@ public abstract class CollectorInstanceDTO implements BuildableMongoEntity<Colle
     public abstract long capabilities();
 
     @JsonProperty(FIELD_LAST_SEEN)
-    @JsonSerialize(using = MongoInstantSerializer.class)
-    @JsonDeserialize(using = MongoInstantDeserializer.class)
     public abstract Instant lastSeen();
 
     @JsonProperty(FIELD_FLEET_ID)
@@ -86,8 +81,6 @@ public abstract class CollectorInstanceDTO implements BuildableMongoEntity<Colle
     public abstract String activeCertificatePem();
 
     @JsonProperty(FIELD_ACTIVE_CERTIFICATE_EXPIRES_AT)
-    @JsonSerialize(using = MongoInstantSerializer.class)
-    @JsonDeserialize(using = MongoInstantDeserializer.class)
     public abstract Instant activeCertificateExpiresAt();
 
     @JsonProperty(FIELD_NEXT_CERTIFICATE_FINGERPRINT)
@@ -97,8 +90,6 @@ public abstract class CollectorInstanceDTO implements BuildableMongoEntity<Colle
     public abstract Optional<String> nextCertificatePem();
 
     @JsonProperty(FIELD_NEXT_CERTIFICATE_EXPIRES_AT)
-    @JsonSerialize(contentUsing = MongoInstantSerializer.class)
-    @JsonDeserialize(contentUsing = MongoInstantDeserializer.class)
     public abstract Optional<Instant> nextCertificateExpiresAt();
 
     @JsonProperty(FIELD_PREVIOUS_CERTIFICATE_FINGERPRINT)
@@ -108,21 +99,15 @@ public abstract class CollectorInstanceDTO implements BuildableMongoEntity<Colle
     public abstract Optional<String> previousCertificatePem();
 
     @JsonProperty(FIELD_PREVIOUS_CERTIFICATE_EXPIRES_AT)
-    @JsonSerialize(contentUsing = MongoInstantSerializer.class)
-    @JsonDeserialize(contentUsing = MongoInstantDeserializer.class)
     public abstract Optional<Instant> previousCertificateExpiresAt();
 
     @JsonProperty(FIELD_CERTIFICATES_ROTATED_AT)
-    @JsonSerialize(contentUsing = MongoInstantSerializer.class)
-    @JsonDeserialize(contentUsing = MongoInstantDeserializer.class)
     public abstract Optional<Instant> certificatesRotatedAt();
 
     @JsonProperty(FIELD_ISSUING_CA_ID)
     public abstract String issuingCaId();
 
     @JsonProperty(FIELD_ENROLLED_AT)
-    @JsonSerialize(using = MongoInstantSerializer.class)
-    @JsonDeserialize(using = MongoInstantDeserializer.class)
     public abstract Instant enrolledAt();
 
     @JsonProperty(FIELD_IDENTIFYING_ATTRIBUTES)
