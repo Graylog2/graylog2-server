@@ -104,6 +104,23 @@ describe('MainNavbar', () => {
             children: [{ path: '/hidden-route', description: 'Hidden item', useCondition: () => false }],
           },
         ],
+        pageNavigation: [
+          {
+            description: 'Something Else Tabs',
+            children: [{ path: '/somethingelse', description: 'Something Else' }],
+          },
+          {
+            description: 'Something Else Tabs',
+            children: [{ path: '/other-sibling-tab', description: 'Sibling Tab' }],
+          },
+          {
+            description: 'Perpetuum Mobile Tabs',
+            children: [
+              { path: '/something', description: 'Perpetuum Mobile', exactPathMatch: true },
+              { path: '/perpetuum-sibling-tab', description: 'Sibling Tab' },
+            ],
+          },
+        ],
       } as PluginExports,
     };
 
@@ -212,6 +229,32 @@ describe('MainNavbar', () => {
       render(<SUT pathname="/somethingelse" />);
 
       await screen.findByRole('button', { name: /neat stuff \/ something else/i });
+    });
+
+    it('keeps dropdown title while a sibling tab of the page navigation is active', async () => {
+      asMock(useCurrentUser).mockReturnValue(
+        adminUser
+          .toBuilder()
+          // @ts-expect-error
+          .permissions(Immutable.List(['somethingelse', 'completelydifferent']))
+          .build(),
+      );
+
+      render(<SUT pathname="/other-sibling-tab" />);
+
+      await screen.findByRole('button', { name: /neat stuff \/ something else/i });
+    });
+
+    it('marks plain link as active while a sibling tab of the page navigation is active', async () => {
+      render(<SUT pathname="/perpetuum-sibling-tab" />);
+
+      expect(await screen.findByRole('link', { name: /perpetuum mobile/i })).toHaveClass('active');
+    });
+
+    it('does not mark plain link as active on unrelated pages', async () => {
+      render(<SUT pathname="/unrelated" />);
+
+      expect(await screen.findByRole('link', { name: /perpetuum mobile/i })).not.toHaveClass('active');
     });
 
     it('should merge navigation dropdowns when their description is equal', async () => {
