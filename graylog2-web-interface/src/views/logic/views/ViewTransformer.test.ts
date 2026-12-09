@@ -19,10 +19,18 @@ import { List, Map } from 'immutable';
 import Search from 'views/logic/search/Search';
 import Query from 'views/logic/queries/Query';
 import readJsonFixture from 'helpers/readJsonFixture';
+import MessagesWidget from 'views/logic/widgets/MessagesWidget';
+import MessagesWidgetConfig from 'views/logic/widgets/MessagesWidgetConfig';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
+import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
+import TextWidget from 'views/logic/widgets/TextWidget';
+import TextWidgetConfig from 'views/logic/widgets/TextWidgetConfig';
+import type Widget from 'views/logic/widgets/Widget';
+import type { SearchFilter } from 'views/types';
 
 import type { ViewStateMap } from './View';
 import View from './View';
-import type ViewState from './ViewState';
+import ViewState from './ViewState';
 import ViewStateGenerator from './ViewStateGenerator';
 import viewTransformer from './ViewTransformer';
 
@@ -127,6 +135,104 @@ describe('ViewTransformer', () => {
       const dashboardView = viewTransformer(searchView);
 
       expect(dashboardView.search.queries.first().query).toEqual({ type: 'elasticsearch', query_string: '' });
+    });
+  });
+
+  describe('search filters', () => {
+    const inlineFilter: SearchFilter = { type: 'inlineQueryString', id: 'inline-filter', queryString: 'source:foo' };
+    const negatedFilter: SearchFilter = {
+      type: 'inlineQueryString',
+      id: 'negated-filter',
+      queryString: 'level:7',
+      negation: true,
+    };
+    const disabledFilter: SearchFilter = {
+      type: 'inlineQueryString',
+      id: 'disabled-filter',
+      queryString: 'http_method:GET',
+      disabled: true,
+    };
+    const referencedFilter: SearchFilter = {
+      type: 'referenced',
+      id: 'referenced-filter',
+      title: 'Saved filter',
+      queryString: 'user:$username$',
+    };
+    const searchFilters = [inlineFilter, negatedFilter, disabledFilter, referencedFilter];
+
+    const messagesWidget = MessagesWidget.builder()
+      .id('messages-widget')
+      .config(MessagesWidgetConfig.builder().build())
+      .build();
+    const aggregationWidget = AggregationWidget.builder()
+      .id('aggregation-widget')
+      .config(AggregationWidgetConfig.builder().build())
+      .build();
+    const textWidget = TextWidget.builder().id('text-widget').config(new TextWidgetConfig('Hello')).build();
+
+    const createSearchView = (widgets: Array<Widget>, filters?: Array<SearchFilter>) => {
+      const queryBuilder = Query.builder().id('query-id').timerange({ type: 'relative', range: 365 });
+      const query = (filters ? queryBuilder.filters(filters) : queryBuilder).build();
+      const search = Search.builder().id('search-id').queries([query]).build();
+      const viewState = ViewState.create().toBuilder().widgets(widgets).build();
+
+      return View.builder()
+        .type(View.Type.Search)
+        .state(Map({ 'query-id': viewState }))
+        .search(search)
+        .build();
+    };
+
+    const widgetFilters = (dashboardView: View) =>
+      dashboardView.state
+        .get('query-id')
+        .widgets.map((widget) => widget.filters?.toArray())
+        .toArray();
+
+    it('should move the search filters to all widgets', () => {
+      const dashboardView = viewTransformer(createSearchView([messagesWidget, aggregationWidget], searchFilters));
+
+      expect(widgetFilters(dashboardView)).toEqual([searchFilters, searchFilters]);
+    });
+
+    it('should remove the search filters from search queries', () => {
+      const dashboardView = viewTransformer(createSearchView([messagesWidget], searchFilters));
+
+      expect(dashboardView.search.queries.first().filters.toArray()).toEqual([]);
+    });
+
+    it('should keep existing filters of a widget', () => {
+      const ownFilter: SearchFilter = { type: 'inlineQueryString', id: 'own-filter', queryString: 'own:filter' };
+      const widgetWithFilters = messagesWidget
+        .toBuilder()
+        .filters(List([ownFilter, inlineFilter]))
+        .build();
+      const dashboardView = viewTransformer(createSearchView([widgetWithFilters], [inlineFilter, negatedFilter]));
+
+      expect(widgetFilters(dashboardView)).toEqual([[ownFilter, inlineFilter, negatedFilter]]);
+    });
+
+    it('should not change widget filters when the query has no search filters', () => {
+      const ownFilter: SearchFilter = { type: 'inlineQueryString', id: 'own-filter', queryString: 'own:filter' };
+      const widgetWithFilters = messagesWidget
+        .toBuilder()
+        .filters(List([ownFilter]))
+        .build();
+      const dashboardView = viewTransformer(createSearchView([widgetWithFilters, aggregationWidget]));
+
+      expect(widgetFilters(dashboardView)).toEqual([[ownFilter], []]);
+    });
+
+    it('should handle widgets without search types', () => {
+      const dashboardView = viewTransformer(createSearchView([messagesWidget, textWidget], [inlineFilter]));
+
+      expect(
+        dashboardView.state
+          .get('query-id')
+          .widgets.map((widget) => widget.id)
+          .toArray(),
+      ).toEqual(['messages-widget', 'text-widget']);
+      expect(widgetFilters(dashboardView)[0]).toEqual([inlineFilter]);
     });
   });
 
