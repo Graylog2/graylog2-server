@@ -25,7 +25,8 @@ import {
 import suppressConsole from 'helpers/suppressConsole';
 import UserNotification from 'util/UserNotification';
 import asMock from 'helpers/mocking/AsMock';
-import fetch, { Builder } from 'logic/rest/FetchProvider';
+import fetch from 'logic/rest/FetchProvider';
+import request from 'routing/request';
 import FetchError from 'logic/errors/FetchError';
 import useEventDefinition, { definitionsUrl } from 'hooks/useEventDefinition';
 
@@ -36,6 +37,8 @@ jest.mock('logic/rest/FetchProvider', () => ({
   ...jest.requireActual('logic/rest/FetchProvider'),
   default: jest.fn(() => Promise.resolve()),
 }));
+
+jest.mock('routing/request');
 
 jest.mock('util/UserNotification', () => ({
   error: jest.fn(),
@@ -100,8 +103,7 @@ describe('useEventDefinition', () => {
   });
 
   it('ignores a 403 quietly when asked to', async () => {
-    const ignoreUnauthorized = jest.spyOn(Builder.prototype, 'ignoreUnauthorized');
-    jest.spyOn(Builder.prototype, 'build').mockRejectedValue(new FetchError('Forbidden', 403, undefined));
+    asMock(request).mockRejectedValue(new FetchError('Forbidden', 403, undefined));
 
     const { result } = renderHook(
       () => useEventDefinition(mockEventDefinitionTwoAggregations.id, { ignoreForbidden: true }),
@@ -110,7 +112,14 @@ describe('useEventDefinition', () => {
 
     await waitFor(() => expect(result.current.isFetched).toBeTruthy());
 
-    expect(ignoreUnauthorized).toHaveBeenCalled();
+    expect(request).toHaveBeenCalledWith(
+      'GET',
+      `/events/definitions/${mockEventDefinitionTwoAggregations.id}`,
+      null,
+      {},
+      {},
+      { ignoreUnauthorized: true },
+    );
     expect(fetch).not.toHaveBeenCalled();
     expect(UserNotification.error).not.toHaveBeenCalled();
     expect(result.current.data.eventDefinition).toBeNull();
