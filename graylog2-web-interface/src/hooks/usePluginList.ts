@@ -20,7 +20,7 @@ import { ClusterPlugins } from '@graylog/server-api';
 
 import { defaultOnError } from 'util/conditional/onError';
 
-const usePluginList = (nodeId: string) => {
+const usePluginList = (nodeId: string | undefined) => {
   const { data, isInitialLoading } = useQuery({
     queryKey: ['plugins', 'list', nodeId],
     queryFn: () =>
@@ -29,6 +29,7 @@ const usePluginList = (nodeId: string) => {
         `Getting plugins on node "${nodeId}" failed`,
         'Could not get plugins',
       ),
+    enabled: nodeId !== undefined,
   });
 
   return { pluginList: data, isLoading: isInitialLoading };

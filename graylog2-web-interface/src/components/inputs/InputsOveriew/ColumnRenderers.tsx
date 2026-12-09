@@ -35,7 +35,7 @@ import { COLUMN_WIDTH } from 'components/common/EntityDataTable/Constants';
 type Props = {
   inputTypes: InputTypesSummary;
   inputStates?: InputStates;
-  nodes?: NodesById;
+  nodes: NodesById | undefined;
 };
 
 const customColumnRenderers = ({ inputTypes, inputStates, nodes }: Props): ColumnRenderers<InputSummary> => ({

@@ -28,12 +28,13 @@ const ThreadDumpPage = () => {
   const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
   const [threadDump, setThreadDump] = useState<string>();
   const node = nodes?.[nodeId];
+  const isKnownNode = node !== undefined;
 
   useEffect(() => {
-    if (nodeId) {
+    if (isKnownNode) {
       fetchThreadDump(nodeId).then((result) => setThreadDump(result));
     }
-  }, [nodeId]);
+  }, [nodeId, isKnownNode]);
 
   if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;

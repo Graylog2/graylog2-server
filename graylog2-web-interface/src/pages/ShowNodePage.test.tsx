@@ -49,13 +49,15 @@ const mockNodes = () =>
 describe('ShowNodePage', () => {
   it('shows that an unknown node does not exist', async () => {
     mockNodes();
-    asMock(fetchNodeJvm).mockReturnValue(new Promise(() => {}));
-    asMock(fetchInputStates).mockReturnValue(new Promise(() => {}));
     asMock(useInputTypesDescriptions).mockReturnValue({ data: undefined, isLoading: true, refetch: jest.fn() });
-    asMock(usePluginList).mockReturnValue({ pluginList: undefined, isLoading: true });
+    asMock(usePluginList).mockReturnValue({ pluginList: undefined, isLoading: false });
 
     render(<ShowNodePage />);
 
     await screen.findByText('Page not found');
+
+    expect(fetchNodeJvm).not.toHaveBeenCalled();
+    expect(fetchInputStates).not.toHaveBeenCalled();
+    expect(usePluginList).toHaveBeenCalledWith(undefined);
   });
 });

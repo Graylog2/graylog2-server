@@ -111,6 +111,26 @@ describe('useClusterNodes', () => {
     await waitFor(() => expect(asMock(SystemCluster.nodes).mock.calls.length).toBeGreaterThan(2));
   });
 
+  it('stops reloading the nodes once the requested interval is no longer needed', async () => {
+    jest.useFakeTimers();
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockResolvedValue({ nodes: [clusterNode('node-1', { is_leader: true })], total: 1 });
+
+    renderHook(() =>
+      useClusterNodes({
+        refetchInterval: (nodes) => (Object.values(nodes ?? {}).some(({ is_leader }) => is_leader) ? undefined : 10),
+      }),
+    );
+    await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(NODES_REFETCH_INTERVAL * 3);
+    });
+
+    expect(SystemCluster.nodes).toHaveBeenCalledTimes(2);
+  });
+
   it('returns the same node names when only other node attributes change', async () => {
     asMock(SystemCluster.nodes)
       .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })

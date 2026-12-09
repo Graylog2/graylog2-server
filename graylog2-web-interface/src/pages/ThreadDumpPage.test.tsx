@@ -42,10 +42,10 @@ const mockNodes = () =>
 describe('ThreadDumpPage', () => {
   it('shows that an unknown node does not exist', async () => {
     mockNodes();
-    asMock(fetchThreadDump).mockReturnValue(new Promise(() => {}));
-
     render(<ThreadDumpPage />);
 
     await screen.findByText('Page not found');
+
+    expect(fetchThreadDump).not.toHaveBeenCalled();
   });
 });

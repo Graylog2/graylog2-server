@@ -33,11 +33,14 @@ const ShowNodePage = () => {
   const { nodeId } = useParams<{ nodeId: string }>();
   const { data: inputDescriptions } = useInputTypesDescriptions();
   const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
+  const node = nodes?.[nodeId];
+  const isKnownNode = node !== undefined;
   const { data: clusterOverview } = useClusterOverview();
-  const { pluginList, isLoading: isLoadingPlugins } = usePluginList(nodeId);
+  const { pluginList, isLoading: isLoadingPlugins } = usePluginList(isKnownNode ? nodeId : undefined);
   const { data: jvmInformation } = useQuery({
     queryKey: ['jvm', nodeId],
     queryFn: () => fetchNodeJvm(nodeId),
+    enabled: isKnownNode,
   });
   const { data: inputStates } = useQuery({
     queryKey: ['inputs', 'states', nodeId],
@@ -55,10 +58,10 @@ const ShowNodePage = () => {
 
         return filteredInputStates;
       }),
+    enabled: isKnownNode,
   });
 
   const systemOverview = clusterOverview?.[nodeId];
-  const node = nodes?.[nodeId];
 
   if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;

@@ -68,7 +68,7 @@ describe('InputStateBadge', () => {
   });
 
   it('waits for the nodes before showing the state', async () => {
-    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} />);
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} nodes={undefined} />);
 
     await screen.findByText('Loading...');
 

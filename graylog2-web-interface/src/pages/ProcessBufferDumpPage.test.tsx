@@ -39,10 +39,11 @@ const mockNodes = () =>
 describe('ProcessBufferDumpPage', () => {
   it('shows that an unknown node does not exist', async () => {
     mockNodes();
-    asMock(fetchProcessBufferDump).mockReturnValue(new Promise(() => {}));
 
     render(<ProcessBufferDumpPage />);
 
     await screen.findByText('Page not found');
+
+    expect(fetchProcessBufferDump).not.toHaveBeenCalled();
   });
 });

@@ -30,8 +30,10 @@ type ClusterNodes = {
   isOutdated: boolean;
 };
 
+type RefetchInterval = number | undefined | ((nodes: NodesById | undefined) => number | undefined);
+
 type Options = {
-  refetchInterval?: number;
+  refetchInterval?: RefetchInterval;
 };
 
 type NodeNames = { [nodeId: string]: Pick<NodeInfo, 'short_node_id' | 'hostname'> };
@@ -49,12 +51,14 @@ const clusterIdOf = (nodes: NodesById) =>
     .find((node) => node.cluster_id)
     ?.cluster_id.toUpperCase();
 
-const clusterNodesQuery = (refetchInterval: number | undefined) =>
+const clusterNodesQuery = (refetchInterval: RefetchInterval) =>
   queryOptions({
     queryKey: CLUSTER_NODES_QUERY_KEY,
     queryFn: fetchClusterNodes,
     staleTime: NODES_REFETCH_INTERVAL,
-    refetchInterval: (query) => refetchInterval ?? (query.state.data === undefined ? NODES_REFETCH_INTERVAL : false),
+    refetchInterval: (query) =>
+      (typeof refetchInterval === 'function' ? refetchInterval(query.state.data) : refetchInterval) ??
+      (query.state.data === undefined ? NODES_REFETCH_INTERVAL : false),
   });
 
 const toNodeNames = (nodes: NodesById): NodeNames =>

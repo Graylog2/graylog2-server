@@ -28,7 +28,7 @@ import StringUtils from 'util/StringUtils';
 type Props = {
   input: InputSummary;
   inputStates?: InputStates;
-  nodes?: NodesById;
+  nodes: NodesById | undefined;
 };
 
 const comparator = new InputStateComparator();
@@ -64,7 +64,7 @@ const getTextForState = (sortedStates, input: InputSummary) =>
     input.global ? sortedStates.map((state) => `${state.count} ${state.state}`).join(', ') : sortedStates[0].state,
   );
 
-const InputStateBadge = ({ input, inputStates = undefined, nodes = undefined }: Props) => {
+const InputStateBadge = ({ input, inputStates = undefined, nodes }: Props) => {
   const isLoading = !(inputStates && nodes);
 
   if (isLoading) {

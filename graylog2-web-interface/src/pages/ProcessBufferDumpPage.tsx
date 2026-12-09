@@ -27,13 +27,12 @@ import NotFoundPage from 'pages/NotFoundPage';
 const ProcessBufferDumpPage = () => {
   const { nodeId } = useParams<{ nodeId: string }>();
   const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
+  const node = nodes?.[nodeId];
   const { data: processbufferDump } = useQuery({
     queryKey: ['processBufferDump', nodeId],
-
     queryFn: () => fetchProcessBufferDump(nodeId),
+    enabled: node !== undefined,
   });
-
-  const node = nodes?.[nodeId];
 
   if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;
