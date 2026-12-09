@@ -438,7 +438,6 @@ public class ContentPackService {
      * upgrading the content pack never deletes it.
      */
     private NativeEntityDescriptor existingEntityDescriptor(NativeEntityDescriptor nativeEntityDescriptor) {
-        /* Found entity on the system or we found a other installation which stated that */
         if (contentPackInstallationPersistenceService.countInstallationOfEntityById(nativeEntityDescriptor.id()) <= 0 ||
                 contentPackInstallationPersistenceService.countInstallationOfEntityByIdAndFoundOnSystem(nativeEntityDescriptor.id()) > 0) {
             return nativeEntityDescriptor.toBuilder()
