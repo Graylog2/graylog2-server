@@ -39,7 +39,7 @@ const StyledSpinner = styled(Spinner)`
 
 const getListClassName = (matchData) => (matchData.matches ? 'success' : 'danger');
 
-const getMatchTitle = (matchData: { matches: boolean } | undefined) => {
+const getMatchMessage = (matchData: { matches: boolean } | undefined) => {
   if (!matchData) {
     return 'Please load a message in Step 1 above to check if it would match against these rules.';
   }
@@ -119,9 +119,8 @@ const StreamRulesEditor = ({ streamId, messageId = '', index = '' }: Props) => {
         <h2>2. Manage stream rules</h2>
 
         <MatchingTypeSwitcher stream={stream} onChange={refetch} />
-        <Alert bsStyle={styles} title={getMatchTitle(matchData)}>
-          <StreamRuleList stream={stream} matchData={matchData} />
-        </Alert>
+        <Alert bsStyle={styles}>{getMatchMessage(matchData)}</Alert>
+        <StreamRuleList stream={stream} matchData={matchData} />
 
         <p>
           <LinkContainer to={Routes.STREAMS}>
