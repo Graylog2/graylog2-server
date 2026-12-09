@@ -15,12 +15,19 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
+import styled, { css } from 'styled-components';
 
 import { Alert } from 'components/bootstrap';
 import { Accordion, AccordionItem } from 'components/common';
 import { toAccordionKey } from 'components/common/Accordion';
 
 import styles from './HelpPanel.css';
+
+const StyledAccordion = styled(Accordion)(
+  ({ theme }) => css`
+    margin-bottom: ${theme.spacings.md};
+  `,
+);
 
 type Props = React.PropsWithChildren<{
   className?: string;
@@ -40,12 +47,12 @@ export const HelpPanel = ({
 
   if (collapsible) {
     return (
-      <Accordion
+      <StyledAccordion
         id={`help-${toAccordionKey(title)}`}
         className={classNames}
         defaultActiveKey={defaultExpanded ? title : undefined}>
         <AccordionItem name={title}>{children}</AccordionItem>
-      </Accordion>
+      </StyledAccordion>
     );
   }
 
