@@ -29,7 +29,7 @@ const Item = styled(MantineAccordion.Item)(
 const Control = styled(MantineAccordion.Control)(
   ({ theme }) => css`
     background-color: ${theme.colors.variant.lightest.default};
-    font-size: ${theme.fonts.size.small};
+    font-size: ${theme.fonts.size.body};
     padding: 0 ${theme.spacings.sm};
 
     .mantine-Accordion-label {
