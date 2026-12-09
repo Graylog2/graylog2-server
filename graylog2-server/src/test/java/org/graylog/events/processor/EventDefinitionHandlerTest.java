@@ -182,6 +182,27 @@ public class EventDefinitionHandlerTest {
     }
 
     @Test
+    @MongoDBFixtures("event-processors.json")
+    public void createRejectsDtoWithId() {
+        final EventDefinitionDto existingDto = eventDefinitionService.get("54e3deadbeefdeadbeef0000").orElseThrow();
+        final EventDefinitionDto dtoWithId = existingDto.toBuilder().title("Changed title").build();
+        final User user = mock(User.class);
+
+        assertThatThrownBy(() -> handler.create(dtoWithId, Optional.of(user)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> handler.createWithoutSchedule(dtoWithId, Optional.of(user)))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(eventDefinitionService, never()).saveWithOwnership(any(), any());
+        verify(eventDefinitionService, never()).save(any());
+        verify(eventDefinitionService, never()).delete(any());
+        verify(jobDefinitionService, never()).save(any());
+        assertThat(eventDefinitionService.get(existingDto.id())).get()
+                .extracting(EventDefinitionDto::title)
+                .isEqualTo(existingDto.title());
+    }
+
+    @Test
     public void duplicate() {
         EntitySharesService entitySharesService = mock(EntitySharesService.class);
         when(entitySharesServiceProvider.get()).thenReturn(entitySharesService);

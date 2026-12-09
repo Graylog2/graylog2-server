@@ -19,6 +19,8 @@ package org.graylog.events.notifications;
 import org.graylog.events.notifications.types.HTTPEventNotificationConfig;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.scheduler.DBJobDefinitionService;
+import org.graylog.scheduler.JobDefinitionDto;
+import org.graylog2.plugin.database.users.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +34,12 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.internal.verification.VerificationModeFactory.times;
@@ -88,5 +95,34 @@ public class NotificationResourceHandlerTest {
             assertThat(ctx.notificationConfig().type()).isEqualTo(HTTPEventNotificationConfig.TYPE_NAME);
             assertThat(ctx.eventDefinition().get().title()).isEqualTo("Event Definition Test Title");
         });
+    }
+
+    @Test
+    public void createRejectsDtoWithId() {
+        final NotificationDto dtoWithId = getHttpNotification();
+        final User user = mock(User.class);
+
+        assertThatThrownBy(() -> notificationResourceHandler.create(dtoWithId, Optional.of(user)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> notificationResourceHandler.create(dtoWithId, Optional.empty()))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(dbNotificationService, never()).saveWithOwnership(any(), any());
+        verify(dbNotificationService, never()).save(any());
+        verify(jobDefinitionService, never()).save(any());
+    }
+
+    @Test
+    public void createWithoutIdSavesNewNotification() {
+        final NotificationDto newDto = getHttpNotification().toBuilder().id(null).build();
+        final User user = mock(User.class);
+        when(dbNotificationService.saveWithOwnership(newDto, user)).thenReturn(newDto.toBuilder().id("5678").build());
+        when(jobDefinitionService.save(any(JobDefinitionDto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final NotificationDto created = notificationResourceHandler.create(newDto, Optional.of(user));
+
+        assertThat(created.id()).isEqualTo("5678");
+        verify(dbNotificationService).saveWithOwnership(eq(newDto), eq(user));
+        verify(dbNotificationService, never()).get(anyString());
     }
 }

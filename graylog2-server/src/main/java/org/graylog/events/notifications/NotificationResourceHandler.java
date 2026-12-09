@@ -32,6 +32,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import static com.google.common.base.Preconditions.checkArgument;
+
 public class NotificationResourceHandler {
     private static final Logger LOG = LoggerFactory.getLogger(NotificationResourceHandler.class);
 
@@ -59,12 +61,13 @@ public class NotificationResourceHandler {
      * @return the created event definition
      */
     public NotificationDto create(NotificationDto unsavedDto, Optional<User> user) {
+        checkArgument(unsavedDto.id() == null, "Notification ID must not be set when creating a notification");
         final NotificationDto dto;
         if (user.isPresent()) {
-            dto = notificationService.saveWithOwnership(prepareUpdate(unsavedDto), user.get());
+            dto = notificationService.saveWithOwnership(unsavedDto, user.get());
             LOG.debug("Created notification definition <{}/{}> with user <{}>", dto.id(), dto.title(), user.get());
         } else {
-            dto = notificationService.save(prepareUpdate(unsavedDto));
+            dto = notificationService.save(unsavedDto);
             LOG.debug("Created notification definition <{}/{}> without user", dto.id(), dto.title());
         }
 
