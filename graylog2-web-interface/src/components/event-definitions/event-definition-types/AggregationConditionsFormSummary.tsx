@@ -17,8 +17,8 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import { Alert, Button } from 'components/bootstrap';
-import { Icon } from 'components/common';
+import { Button } from 'components/bootstrap';
+import { Icon, Section } from 'components/common';
 
 import AggregationConditionSummary from './AggregationConditionSummary';
 
@@ -43,7 +43,7 @@ const AggregationConditionsFormSummary = ({
   toggleShowValidation,
 }: AggregationConditionsFormSummaryProps) => (
   <div>
-    <Alert title="Condition summary" noIcon>
+    <Section title="Condition summary" titleAs="h3">
       {expressionValidation.isValid ? (
         <p className="text-success">
           <Icon name="check_box" />
@@ -59,7 +59,7 @@ const AggregationConditionsFormSummary = ({
         </p>
       )}
       <b>Preview:</b> <AggregationConditionSummary series={series} conditions={conditions} />
-    </Alert>
+    </Section>
   </div>
 );
 

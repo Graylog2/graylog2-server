@@ -16,12 +16,12 @@
  */
 import React from 'react';
 
-import { Alert } from 'components/bootstrap';
+import { Section } from 'components/common';
 
 import styles from './TemplateFieldValueProviderPreview.css';
 
 const TemplateFieldValueProviderPreview = () => (
-  <Alert className={styles.templatePreview} title="Available Fields in Template" noIcon>
+  <Section className={styles.templatePreview} title="Available Fields in Template" titleAs="h3">
     <p>
       It is possible to enrich generated Events with dynamic values. You can access Fields from the Event context{' '}
       {/* eslint-disable-next-line no-template-curly-in-string */}
@@ -40,6 +40,6 @@ const TemplateFieldValueProviderPreview = () => (
         <b>Correlation:</b> All Fields in the last matched and non-negated Event
       </li>
     </ul>
-  </Alert>
+  </Section>
 );
 export default TemplateFieldValueProviderPreview;

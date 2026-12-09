@@ -16,7 +16,8 @@
  */
 import React from 'react';
 
-import { Alert, Col } from 'components/bootstrap';
+import { Col } from 'components/bootstrap';
+import { Section } from 'components/common';
 import {
   CopyInputExtractorConfiguration,
   GrokExtractorConfiguration,
@@ -152,9 +153,9 @@ class EditExtractorConfiguration extends React.Component<
       extractorPreview = (
         <div className="form-group">
           <Col md={10} mdOffset={2}>
-            <Alert title="Extractor preview" bsStyle="info" noIcon>
+            <Section title="Extractor preview" titleAs="h3">
               {this.state.extractorPreview === '' ? <em>Nothing will be extracted</em> : this.state.extractorPreview}
-            </Alert>
+            </Section>
           </Col>
         </div>
       );

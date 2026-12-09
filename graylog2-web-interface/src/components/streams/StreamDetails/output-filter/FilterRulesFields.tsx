@@ -20,10 +20,9 @@ import styled, { css } from 'styled-components';
 import { useFormikContext } from 'formik';
 
 import Errors from 'components/rules/rule-builder/Errors';
-import { ConfirmDialog, Radio } from 'components/common';
+import { ConfirmDialog, Radio, Section } from 'components/common';
 import type { BlockType, RuleBlock } from 'components/rules/rule-builder/types';
 import RuleBuilderBlock from 'components/rules/rule-builder/RuleBuilderBlock';
-import { Alert } from 'components/bootstrap';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 import useStreamOutputRuleBuilder, { fetchValidateRule } from 'components/streams/hooks/useStreamOutputRuleBuilder';
 import generateObjectId from 'logic/generateObjectId';
@@ -86,28 +85,26 @@ const FilterRulesFields = ({ type }: Props) => {
 
   return (
     <>
-      <Alert
-        noIcon
-        title={
-          <WhenOperator>
-            {type === 'condition' ? 'When' : 'Then'}
-            {type === 'condition' && (
-              <>
-                <Radio
-                  name="operator"
-                  checked={values.rule?.operator === 'AND'}
-                  onChange={() => setFieldValue('rule.operator', 'AND')}>
-                  and
-                </Radio>
-                <Radio
-                  name="operator"
-                  checked={values.rule?.operator === 'OR'}
-                  onChange={() => setFieldValue('rule.operator', 'OR')}>
-                  or
-                </Radio>
-              </>
-            )}
-          </WhenOperator>
+      <Section
+        title={type === 'condition' ? 'When' : 'Then'}
+        titleAs="h3"
+        headerLeftSection={
+          type === 'condition' && (
+            <WhenOperator>
+              <Radio
+                name="operator"
+                checked={values.rule?.operator === 'AND'}
+                onChange={() => setFieldValue('rule.operator', 'AND')}>
+                and
+              </Radio>
+              <Radio
+                name="operator"
+                checked={values.rule?.operator === 'OR'}
+                onChange={() => setFieldValue('rule.operator', 'OR')}>
+                or
+              </Radio>
+            </WhenOperator>
+          )
         }>
         {values.rule?.[`${type}s`]?.map((item, index) => (
           <RuleBuilderBlock
@@ -134,7 +131,7 @@ const FilterRulesFields = ({ type }: Props) => {
             })
           }
         />
-      </Alert>
+      </Section>
       {blockToDelete && (
         <ConfirmDialog
           title={`Delete ${blockToDelete.type}`}

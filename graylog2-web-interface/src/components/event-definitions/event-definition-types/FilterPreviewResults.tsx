@@ -18,6 +18,7 @@ import * as React from 'react';
 import styled from 'styled-components';
 
 import { Alert } from 'components/bootstrap';
+import { Section } from 'components/common';
 
 import styles from './FilterPreview.css';
 
@@ -30,9 +31,9 @@ type Props = React.PropsWithChildren<{
   hasError?: boolean;
 }>;
 const FilterPreviewResults = ({ children = undefined, hasError = false }: Props) => (
-  <Alert className={styles.filterPreview} bsStyle={hasError ? 'danger' : 'default'} title="Filter Preview" noIcon>
-    <Content>{children}</Content>
-  </Alert>
+  <Section className={styles.filterPreview} title="Filter Preview" titleAs="h3">
+    {hasError ? <Alert bsStyle="danger">{children}</Alert> : <Content>{children}</Content>}
+  </Section>
 );
 
 export default FilterPreviewResults;

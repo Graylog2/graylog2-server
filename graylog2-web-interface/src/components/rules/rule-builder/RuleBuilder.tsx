@@ -19,8 +19,8 @@ import styled from 'styled-components';
 
 import useHistory from 'routing/useHistory';
 import Routes from 'routing/Routes';
-import { Alert, Row, Col, Button } from 'components/bootstrap';
-import { ConfirmDialog, FormSubmit, Radio } from 'components/common';
+import { Row, Col, Button } from 'components/bootstrap';
+import { ConfirmDialog, FormSubmit, Radio, Section } from 'components/common';
 import useRuleBuilder from 'hooks/useRuleBuilder';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -287,11 +287,11 @@ const RuleBuilder = () => {
           </Col>
           <Col xs={8}>
             <label htmlFor="rule_builder">Rule Builder</label>
-            <Alert
-              noIcon
-              title={
+            <Section
+              title="When"
+              titleAs="h3"
+              headerLeftSection={
                 <WhenOperator>
-                  When
                   <Radio checked={rule.rule_builder.operator === 'AND'} onChange={() => updateWhenOperator('AND')}>
                     and
                   </Radio>
@@ -325,8 +325,8 @@ const RuleBuilder = () => {
                   })
                 }
               />
-            </Alert>
-            <Alert noIcon title="Then">
+            </Section>
+            <Section title="Then" titleAs="h3">
               {rule.rule_builder.actions.map((action, index) => (
                 <RuleBuilderBlock
                   key={action.id}
@@ -349,7 +349,7 @@ const RuleBuilder = () => {
                 updateBlock={updateBlock}
                 deleteBlock={() => setBlockToDelete({ orderIndex: newActionBlockIndex, type: 'action' })}
               />
-            </Alert>
+            </Section>
             <Errors objectWithErrors={rule.rule_builder} />
           </Col>
           <Col xs={4}>
