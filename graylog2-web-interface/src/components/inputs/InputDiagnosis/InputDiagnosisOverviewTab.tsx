@@ -29,7 +29,6 @@ import type {
 import ShowReceivedMessagesButton from 'components/inputs/InputDiagnosis/ShowReceivedMessagesButton';
 import NetworkStats from 'components/inputs/InputDiagnosis/NetworkStats';
 import Routes from 'routing/Routes';
-import type { InputState } from 'hooks/useInputsStates';
 import type { Input } from 'components/messageloaders/Types';
 import SectionGrid from 'components/common/Section/SectionGrid';
 import StatusColorIndicator from 'components/common/StatusColorIndicator';
@@ -177,23 +176,25 @@ const NodeListItem = ({
   );
 };
 
-const StateListItem = ({ inputNodeStates, state }: { inputNodeStates: InputNodeStates; state: InputState }) => {
-  const showNodesList = (nodeState: InputState) => {
-    const statesWithShowableInfos = inputNodeStates.states[nodeState].filter(
-      (stateInfo: InputNodeStateInfo) => stateInfo.detailed_message || stateInfo.node_id,
-    );
+const StateListItem = ({
+  state,
+  nodeStates,
+  total,
+}: {
+  state: string;
+  nodeStates: Array<InputNodeStateInfo>;
+  total: number;
+}) => {
+  const showNodesList = nodeStates.some((stateInfo) => stateInfo.detailed_message || stateInfo.node_id);
 
-    return statesWithShowableInfos.length > 0;
-  };
-
-  if (showNodesList(state)) {
+  if (showNodesList) {
     return (
       <>
         <StyledListGroupItem>
           <StyledTitle>{capitalize(state)}:</StyledTitle>
-          {inputNodeStates.states[state].length}/{inputNodeStates.total} nodes
+          {nodeStates.length}/{total} nodes
         </StyledListGroupItem>
-        {inputNodeStates.states[state].map(({ detailed_message, last_failed_at, node_id }) => (
+        {nodeStates.map(({ detailed_message, last_failed_at, node_id }) => (
           <NodeListItem
             key={node_id}
             detailedMessage={detailed_message}
@@ -208,7 +209,7 @@ const StateListItem = ({ inputNodeStates, state }: { inputNodeStates: InputNodeS
   return (
     <StyledListGroupItem>
       <StyledTitle>{state}:</StyledTitle>
-      {inputNodeStates.states[state].length}/{inputNodeStates.total}
+      {nodeStates.length}/{total}
     </StyledListGroupItem>
   );
 };
@@ -302,8 +303,8 @@ const InputDiagnosisOverviewTab = ({
               {inputMetrics.failedStarts15mCount}
             </StyledListGroupItem>
           )}
-          {Object.keys(inputNodeStates.states).map((state: InputState) => (
-            <StateListItem key={state} state={state} inputNodeStates={inputNodeStates} />
+          {Object.entries(inputNodeStates.states).map(([state, nodeStates]) => (
+            <StateListItem key={state} state={state} nodeStates={nodeStates} total={inputNodeStates.total} />
           ))}
           {Object.keys(inputNodeStates.states).length === 0 && (
             <StyledListGroupItem>Input is not running.</StyledListGroupItem>

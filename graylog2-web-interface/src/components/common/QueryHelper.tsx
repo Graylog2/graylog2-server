@@ -41,7 +41,7 @@ const QueryHelpButton = styled(Button)`
   padding: 6px 8px;
 `;
 
-const row = (field: CommonFields, description: string) => (
+const row = (field: string, description: string) => (
   <tr key={`row-field-${field}`}>
     <td>{field}</td>
     <td>{description}</td>
@@ -84,7 +84,7 @@ const queryHelpPopover = (
       </thead>
       <tbody>
         {commonFields.map((field) => row(field, COMMON_FIELD_MAP[field](entityName)))}
-        {Object.keys(fieldMap).map((field: CommonFields) => row(field, fieldMap[field]))}
+        {Object.entries(fieldMap).map(([field, description]) => row(field, description))}
       </tbody>
     </Table>
     <p>

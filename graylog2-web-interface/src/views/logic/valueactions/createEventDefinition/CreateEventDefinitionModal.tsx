@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React, { useMemo, useCallback, useState } from 'react';
-import mapValues from 'lodash/mapValues';
 import pick from 'lodash/pick';
 import omit from 'lodash/omit';
 import isEmpty from 'lodash/isEmpty';
@@ -48,6 +47,15 @@ const CheckboxLabel = ({ itemKey, value }: { itemKey: ItemKey; value: string | n
     <b>{value}</b>
   </span>
 );
+
+const isItemKey = (key: string): key is ItemKey => key in labels;
+
+const checkboxLabels = (data: ModalData) =>
+  Object.fromEntries(
+    Object.entries(data).flatMap(([key, value]) =>
+      isItemKey(key) ? [[key, <CheckboxLabel key={key} itemKey={key} value={value} />]] : [],
+    ),
+  );
 
 const SECTION_LABELS = {
   aggregation: 'Aggregation settings',
@@ -93,23 +101,16 @@ const CreateEventDefinitionModal = ({
   const restChecks = useMemo<Partial<Checked>>(() => omit(checked, [...searchGroup, ...aggregationGroup]), [checked]);
 
   const aggregationLabels = useMemo<{ [name: string]: JSX.Element }>(
-    () =>
-      mapValues(pick(modalData, aggregationGroup), (value, key: ItemKey) => (
-        <CheckboxLabel itemKey={key} value={value} />
-      )),
+    () => checkboxLabels(pick(modalData, aggregationGroup)),
     [modalData],
   );
   const searchLabels = useMemo<{ [name: string]: JSX.Element }>(
-    () =>
-      mapValues(pick(modalData, searchGroup), (value, key: ItemKey) => <CheckboxLabel itemKey={key} value={value} />),
+    () => checkboxLabels(pick(modalData, searchGroup)),
     [modalData],
   );
 
   const restLabels = useMemo<{ [name: string]: JSX.Element }>(
-    () =>
-      mapValues(omit(modalData, [...aggregationGroup, ...searchGroup]), (value, key: ItemKey) => (
-        <CheckboxLabel itemKey={key} value={value} />
-      )),
+    () => checkboxLabels(omit(modalData, [...aggregationGroup, ...searchGroup])),
     [modalData],
   );
 
