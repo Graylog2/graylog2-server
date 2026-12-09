@@ -16,11 +16,11 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
-import { LinkContainer, Icon } from 'components/common';
+import { LinkContainer } from 'components/common';
 import Routes from 'routing/Routes';
-import { Button, Col, Panel, Row } from 'components/bootstrap';
+import { Alert, Button, Col, Row } from 'components/bootstrap';
 import LoaderTabs from 'components/messageloaders/LoaderTabs';
 import MatchingTypeSwitcher from 'components/streams/MatchingTypeSwitcher';
 import StreamRuleList from 'components/streamrules/StreamRuleList';
@@ -33,24 +33,21 @@ import StartStreamAfterRuleCreateDialog from 'components/streamrules/StartStream
 
 import useStream from '../streams/hooks/useStream';
 
-const StreamAlertHeader = styled(Panel.Heading)`
-  font-weight: bold;
-`;
-
-const MatchIcon = styled(Icon)<{ $empty?: boolean; $matches?: boolean }>(({ theme, $empty, $matches }) => {
-  const matchColor = $matches ? theme.colors.variant.success : theme.colors.variant.danger;
-
-  return css`
-    color: ${$empty ? theme.colors.variant.info : matchColor};
-    margin-right: 3px;
-  `;
-});
-
 const StyledSpinner = styled(Spinner)`
   margin-left: 10px;
 `;
 
 const getListClassName = (matchData) => (matchData.matches ? 'success' : 'danger');
+
+const getMatchTitle = (matchData: { matches: boolean } | undefined) => {
+  if (!matchData) {
+    return 'Please load a message in Step 1 above to check if it would match against these rules.';
+  }
+
+  return matchData.matches
+    ? 'This message would be routed to this stream!'
+    : 'This message would not be routed to this stream.';
+};
 
 type Props = {
   streamId: string;
@@ -122,29 +119,9 @@ const StreamRulesEditor = ({ streamId, messageId = '', index = '' }: Props) => {
         <h2>2. Manage stream rules</h2>
 
         <MatchingTypeSwitcher stream={stream} onChange={refetch} />
-        <Panel bsStyle={styles}>
-          <StreamAlertHeader>
-            {matchData?.matches && (
-              <>
-                <MatchIcon $matches name="check" /> This message would be routed to this stream!
-              </>
-            )}
-
-            {matchData && !matchData.matches && (
-              <>
-                <MatchIcon name="close" /> This message would not be routed to this stream.
-              </>
-            )}
-
-            {!matchData && (
-              <>
-                <MatchIcon $empty name="error" /> Please load a message in Step 1 above to check if it would match
-                against these rules.
-              </>
-            )}
-          </StreamAlertHeader>
+        <Alert bsStyle={styles} title={getMatchTitle(matchData)}>
           <StreamRuleList stream={stream} matchData={matchData} />
-        </Panel>
+        </Alert>
 
         <p>
           <LinkContainer to={Routes.STREAMS}>
