@@ -15,17 +15,46 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import styled from 'styled-components';
-import classNames from 'classnames';
+import { Input } from '@mantine/core';
+import { useTheme } from 'styled-components';
 
-import formControlStyles from 'components/common/formControlStyles';
+type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
+  error?: boolean;
+  size?: 'xs' | 'sm';
+};
 
-const StyledTextInput = styled.input(formControlStyles);
+const TextInput = (
+  { error = false, size = 'sm', type = 'text', ...props }: Props,
+  ref: React.ForwardedRef<HTMLInputElement>,
+) => {
+  const theme = useTheme();
+  // Only set without an error, so Mantine's error colors apply.
+  const colorVars = error
+    ? {}
+    : {
+        '--input-bd': theme.colors.input.border,
+        '--input-color': theme.colors.input.color,
+        '--input-placeholder-color': theme.colors.input.placeholder,
+      };
 
-type Props = React.ComponentPropsWithoutRef<'input'>;
-
-const TextInput = ({ className = undefined, ...props }: Props, ref: React.ForwardedRef<HTMLInputElement>) => (
-  <StyledTextInput type="text" {...props} ref={ref} className={classNames('form-control', className)} />
-);
+  return (
+    <Input
+      {...props}
+      ref={ref}
+      type={type}
+      size={size}
+      error={error}
+      styles={{
+        wrapper: {
+          ...colorVars,
+          '--input-bg': theme.colors.input.background,
+          '--input-bd-focus': theme.colors.input.borderFocus,
+          '--input-disabled-bg': theme.colors.input.backgroundDisabled,
+          '--input-disabled-color': theme.colors.input.colorDisabled,
+        },
+      }}
+    />
+  );
+};
 
 export default React.forwardRef(TextInput);

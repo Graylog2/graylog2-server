@@ -101,7 +101,6 @@ export { default as MessageDetailsDefinitionList } from './MessageDetailsDefinit
 export { default as ModalSubmit } from './ModalSubmit';
 export { MoreActionsIcon, MoreActionsMenu } from './MoreActions';
 export { default as MultiSelect } from './MultiSelect';
-export { default as NativeSelect } from './NativeSelect';
 export { default as NavTabs } from './NavTabs';
 export { default as NestedForm } from './NestedForm';
 export { default as OverlayTrigger } from './OverlayTrigger';
@@ -155,7 +154,6 @@ export { default as TimeUnitInput } from './TimeUnitInput';
 export { default as Timestamp } from './Timestamp';
 export { default as TimezoneSelect } from './TimezoneSelect';
 export { default as Text } from './Text';
-export { default as TextArea } from './TextArea';
 export { default as TextInput } from './TextInput';
 export { default as Title } from './Title';
 export { default as Tooltip } from './Tooltip';

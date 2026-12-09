@@ -15,22 +15,18 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import classNames from 'classnames';
 
 import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
 import Radio from 'components/common/Radio';
 import TextInput from 'components/common/TextInput';
-import TextArea from 'components/common/TextArea';
-import NativeSelect from 'components/common/NativeSelect';
 
 import Checkbox from './Checkbox';
 import ControlLabel from './ControlLabel';
+import FormControl from './FormControl';
 import FormGroup from './FormGroup';
 import InputGroup from './InputGroup';
 import InputWrapper from './InputWrapper';
-
-const SIZE_CLASS_SUFFIX = { large: 'lg', medium: 'md', small: 'sm', xsmall: 'xs' };
 
 type InputProps = Omit<
   React.InputHTMLAttributes<HTMLInputElement> &
@@ -117,9 +113,33 @@ class Input extends React.Component<
   // eslint-disable-next-line react/no-unused-class-component-methods
   getChecked = () => this.getInputDOMNode().checked;
 
-  // Callers also read textarea and select values through `getInputDOMNode`.
-  _setInputRef = (ref: HTMLElement) => {
-    this.input = ref as HTMLInputElement;
+  _renderFormControl = (componentClass, controlProps, children?) => (
+    <FormControl
+      inputRef={(ref) => {
+        this.input = ref;
+      }}
+      componentClass={componentClass}
+      {...controlProps}>
+      {children}
+    </FormControl>
+  );
+
+  _renderTextInput = (type: string, { bsSize = undefined, ...inputProps }) => {
+    const { id, name, bsStyle, error } = this.props;
+
+    return (
+      <TextInput
+        {...inputProps}
+        id={id}
+        name={name ?? id}
+        type={type}
+        size={['xs', 'xsmall', 'sm', 'small'].includes(bsSize) ? 'xs' : 'sm'}
+        error={!!error || bsStyle === 'error'}
+        ref={(ref) => {
+          this.input = ref;
+        }}
+      />
+    );
   };
 
   _renderFormGroup = (children) => {
@@ -242,7 +262,6 @@ class Input extends React.Component<
       children,
       label,
       name,
-      bsSize,
       // The following props need to be extracted even if they are not used
       // so they are not passed as control props to the input
       bsStyle: _bsStyle,
@@ -265,14 +284,6 @@ class Input extends React.Component<
       ...controlProps,
     };
 
-    // The props mix input and textarea attributes, which the untyped react-bootstrap FormControl used to accept.
-    const fieldProps = {
-      ...controlProps,
-      id,
-      name: name ?? id,
-      className: classNames(controlProps.className, bsSize && `input-${SIZE_CLASS_SUFFIX[bsSize] ?? bsSize}`),
-    } as React.AllHTMLAttributes<HTMLElement>;
-
     if (!type) {
       return this._renderFormGroup(children);
     }
@@ -283,17 +294,13 @@ class Input extends React.Component<
       case 'email':
       case 'number':
       case 'tel':
-        return this._renderFormGroup(<TextInput {...fieldProps} ref={this._setInputRef} type={type} />);
+        return this._renderFormGroup(this._renderTextInput(type, controlProps));
       case 'file':
-        return this._renderFormGroup(<input {...fieldProps} ref={this._setInputRef} type="file" />);
+        return this._renderFormGroup(this._renderFormControl('input', commonProps));
       case 'textarea':
-        return this._renderFormGroup(<TextArea {...fieldProps} ref={this._setInputRef} />);
+        return this._renderFormGroup(this._renderFormControl('textarea', commonProps));
       case 'select':
-        return this._renderFormGroup(
-          <NativeSelect {...fieldProps} ref={this._setInputRef}>
-            {children}
-          </NativeSelect>,
-        );
+        return this._renderFormGroup(this._renderFormControl('select', commonProps, children));
       case 'checkbox':
         return this._renderCheckboxGroup(commonProps);
       case 'radio':
