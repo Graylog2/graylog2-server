@@ -290,7 +290,8 @@ const RuleBuilder = () => {
             <Section
               title="When"
               titleAs="h3"
-              headerLeftSection={
+              collapsible
+              actions={
                 <WhenOperator>
                   <Radio checked={rule.rule_builder.operator === 'AND'} onChange={() => updateWhenOperator('AND')}>
                     and
@@ -326,7 +327,7 @@ const RuleBuilder = () => {
                 }
               />
             </Section>
-            <Section title="Then" titleAs="h3">
+            <Section title="Then" titleAs="h3" collapsible>
               {rule.rule_builder.actions.map((action, index) => (
                 <RuleBuilderBlock
                   key={action.id}

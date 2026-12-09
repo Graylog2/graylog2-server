@@ -88,7 +88,8 @@ const FilterRulesFields = ({ type }: Props) => {
       <Section
         title={type === 'condition' ? 'When' : 'Then'}
         titleAs="h3"
-        headerLeftSection={
+        collapsible
+        actions={
           type === 'condition' && (
             <WhenOperator>
               <Radio
