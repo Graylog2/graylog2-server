@@ -18,6 +18,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import uniqWith from 'lodash/uniqWith';
 import isEqual from 'lodash/isEqual';
 
+import { EventsDefinitions } from '@graylog/server-api';
+
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
 import { qualifyUrl } from 'util/URLUtils';
@@ -103,12 +105,25 @@ const eventDefinitionDataMapper = (data: EventDefinition): EventDefinitionMapped
       : [],
 });
 
-const fetchDefinition = (definitionId: string) =>
-  fetch('GET', definitionsUrl(definitionId)).then(eventDefinitionDataMapper);
+// Without the redirect to the start page that a 403 causes otherwise.
+const fetchDefinitionIfPermitted = (definitionId: string) =>
+  EventsDefinitions.get(definitionId, { ignoreUnauthorized: true });
+
+const fetchDefinition = (definitionId: string, ignoreForbidden: boolean) =>
+  (ignoreForbidden ? fetchDefinitionIfPermitted(definitionId) : fetch('GET', definitionsUrl(definitionId))).then(
+    eventDefinitionDataMapper,
+  );
 
 const useEventDefinition = (
   definitionId: string,
-  { onErrorHandler }: { onErrorHandler?: (e: FetchError) => void } = {},
+  {
+    onErrorHandler,
+    ignoreForbidden = false,
+  }: {
+    onErrorHandler?: (e: FetchError) => void;
+    // For users whose loaded permissions may be outdated: the event definition then stays empty.
+    ignoreForbidden?: boolean;
+  } = {},
 ): {
   data: EventDefinitionMappedData;
   refetch: () => void;
@@ -116,11 +131,13 @@ const useEventDefinition = (
   isFetched: boolean;
 } => {
   const { data, refetch, isLoading, isFetched } = useQuery({
-    queryKey: ['event-definition-by-id', definitionId],
+    queryKey: ['event-definition-by-id', definitionId, ignoreForbidden],
 
     queryFn: () =>
-      onError(fetchDefinition(definitionId), (errorThrown: FetchError) => {
+      onError(fetchDefinition(definitionId, ignoreForbidden), (errorThrown: FetchError) => {
         if (onErrorHandler) onErrorHandler(errorThrown);
+
+        if (ignoreForbidden && errorThrown.status === 403) return;
 
         UserNotification.error(
           `Loading event definition failed with status: ${errorThrown}`,

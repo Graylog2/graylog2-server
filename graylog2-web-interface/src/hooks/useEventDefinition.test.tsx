@@ -18,6 +18,8 @@ import React from 'react';
 import { renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
+import { EventsDefinitions } from '@graylog/server-api';
+
 import {
   mockEventDefinitionTwoAggregations,
   mockedMappedAggregation,
@@ -26,11 +28,16 @@ import suppressConsole from 'helpers/suppressConsole';
 import UserNotification from 'util/UserNotification';
 import asMock from 'helpers/mocking/AsMock';
 import fetch from 'logic/rest/FetchProvider';
+import FetchError from 'logic/errors/FetchError';
 import useEventDefinition, { definitionsUrl } from 'hooks/useEventDefinition';
 
 const definitionUrl = definitionsUrl(mockEventDefinitionTwoAggregations.id);
 
 jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
+
+jest.mock('@graylog/server-api', () => ({
+  EventsDefinitions: { get: jest.fn() },
+}));
 
 jest.mock('util/UserNotification', () => ({
   error: jest.fn(),
@@ -91,5 +98,23 @@ describe('useEventDefinition', () => {
         ),
       );
     });
+  });
+
+  it('ignores a 403 quietly when asked to', async () => {
+    asMock(EventsDefinitions.get).mockRejectedValue(new FetchError('Forbidden', 403, undefined));
+
+    const { result } = renderHook(
+      () => useEventDefinition(mockEventDefinitionTwoAggregations.id, { ignoreForbidden: true }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isFetched).toBeTruthy());
+
+    expect(EventsDefinitions.get).toHaveBeenCalledWith(mockEventDefinitionTwoAggregations.id, {
+      ignoreUnauthorized: true,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(UserNotification.error).not.toHaveBeenCalled();
+    expect(result.current.data.eventDefinition).toBeNull();
   });
 });
