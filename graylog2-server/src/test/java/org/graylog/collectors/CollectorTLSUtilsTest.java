@@ -18,8 +18,13 @@ package org.graylog.collectors;
 
 import com.google.common.util.concurrent.MoreExecutors;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.graylog.security.pki.Algorithm;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
@@ -32,12 +37,8 @@ import org.junit.jupiter.api.Test;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
-import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
-import java.security.KeyFactory;
-import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -153,7 +154,7 @@ class CollectorTLSUtilsTest {
     @Test
     void rejectsServerIdentityAsJdkObjects() throws Exception {
         // The BouncyCastle TLS provider recognizes Ed25519 by the algorithm name "Ed25519"; JDK objects say "EdDSA".
-        // This is why PemUtils decodes with BouncyCastle.
+        // This is why CollectorCaCache converts the objects from PemUtils.
         final var jdkCache = mock(CollectorCaCache.class);
         when(jdkCache.getServer()).thenReturn(jdkCacheEntry(server));
         when(jdkCache.getSigning()).thenReturn(jdkCacheEntry(signing));
@@ -172,20 +173,21 @@ class CollectorTLSUtilsTest {
                 MoreExecutors.directExecutor());
     }
 
+    // Like the entries of CollectorCaCache
     private CollectorCaCache.CacheEntry cacheEntry(CertificateEntry entry) throws Exception {
+        final var jdkEntry = jdkCacheEntry(entry);
+        final var key = new JcaPEMKeyConverter().setProvider(new BouncyCastleProvider())
+                .getPrivateKey(PrivateKeyInfo.getInstance(jdkEntry.privateKey().getEncoded()));
+        final var cert = new JcaX509CertificateConverter().setProvider(new BouncyCastleProvider())
+                .getCertificate(new X509CertificateHolder(jdkEntry.cert().getEncoded()));
+        return new CollectorCaCache.CacheEntry(key, cert, entry.fingerprint());
+    }
+
+    private CollectorCaCache.CacheEntry jdkCacheEntry(CertificateEntry entry) throws Exception {
         return new CollectorCaCache.CacheEntry(
                 PemUtils.parsePrivateKey(encryptedValueService.decrypt(entry.privateKey())),
                 PemUtils.parseCertificate(entry.certificate()),
                 entry.fingerprint());
-    }
-
-    private CollectorCaCache.CacheEntry jdkCacheEntry(CertificateEntry entry) throws Exception {
-        final var bcEntry = cacheEntry(entry);
-        final var key = KeyFactory.getInstance("Ed25519", "SunEC")
-                .generatePrivate(new PKCS8EncodedKeySpec(bcEntry.privateKey().getEncoded()));
-        final var cert = (X509Certificate) CertificateFactory.getInstance("X.509", "SUN")
-                .generateCertificate(new ByteArrayInputStream(bcEntry.cert().getEncoded()));
-        return new CollectorCaCache.CacheEntry(key, cert, entry.fingerprint());
     }
 
     private Client client(CertificateEntry issuer) throws Exception {

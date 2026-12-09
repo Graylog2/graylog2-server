@@ -24,7 +24,6 @@ import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
@@ -37,7 +36,6 @@ import java.io.StringWriter;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
-import java.security.Provider;
 import java.security.PublicKey;
 import java.security.Security;
 import java.security.cert.CertificateEncodingException;
@@ -53,22 +51,14 @@ import java.util.Optional;
  * This class provides static methods for working with X.509 certificates and private keys
  * in PEM format, as well as computing certificate fingerprints.
  * <p>
- * Certificates and keys are decoded with BouncyCastle, so every consumer gets the same key objects. The BouncyCastle
- * TLS provider needs them for a server identity: it recognizes Ed25519 keys and certificates by the algorithm name
- * {@code Ed25519}, while JDK objects report {@code EdDSA}. The JDK signature implementations accept the BouncyCastle
- * objects as well.
- * <p>
  * TODO: Consider consolidating with SAMLCredentialUtils (enterprise plugin) and
  *       PemCaReader/PemReader (certutil package) to reduce code duplication across
  *       the codebase. All use the same BouncyCastle patterns for PEM handling.
  */
 public final class PemUtils {
 
-    // Used by instance rather than by name, so decoding doesn't depend on which provider is registered as "BC"
-    private static final Provider PROVIDER = new BouncyCastleProvider();
-
     static {
-        Security.addProvider(PROVIDER);
+        Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
     }
 
     private PemUtils() {
@@ -132,7 +122,7 @@ public final class PemUtils {
         try (PEMParser pemParser = new PEMParser(new StringReader(pem))) {
             final Object object = pemParser.readObject();
             if (object instanceof X509CertificateHolder holder) {
-                return new JcaX509CertificateConverter().setProvider(PROVIDER).getCertificate(holder);
+                return new JcaX509CertificateConverter().getCertificate(holder);
             }
             throw new CertificateException("PEM does not contain a valid X.509 certificate");
         }
@@ -176,7 +166,7 @@ public final class PemUtils {
     public static PrivateKey parsePrivateKey(String pem) throws IOException {
         try (PEMParser pemParser = new PEMParser(new StringReader(pem))) {
             final Object object = pemParser.readObject();
-            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider(PROVIDER);
+            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter();
             if (object instanceof org.bouncycastle.asn1.pkcs.PrivateKeyInfo privateKeyInfo) {
                 return converter.getPrivateKey(privateKeyInfo);
             } else if (object instanceof PEMKeyPair pemKeyPair) {
@@ -198,7 +188,7 @@ public final class PemUtils {
     public static PublicKey parsePublicKey(String pem) throws IOException {
         try (PEMParser pemParser = new PEMParser(new StringReader(pem))) {
             final Object object = pemParser.readObject();
-            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider(PROVIDER);
+            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter();
             if (object instanceof org.bouncycastle.asn1.x509.SubjectPublicKeyInfo privateKeyInfo) {
                 return converter.getPublicKey(privateKeyInfo);
             } else if (object == null) {

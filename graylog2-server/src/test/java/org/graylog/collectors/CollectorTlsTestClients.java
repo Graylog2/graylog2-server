@@ -17,7 +17,12 @@
 package org.graylog.collectors;
 
 import jakarta.annotation.Nullable;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
+import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
@@ -25,6 +30,7 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509ExtendedKeyManager;
 import javax.net.ssl.X509ExtendedTrustManager;
+import java.io.IOException;
 import java.net.Socket;
 import java.security.GeneralSecurityException;
 import java.security.Principal;
@@ -48,10 +54,23 @@ public final class CollectorTlsTestClients {
     }
 
     /**
-     * Creates a client context that presents the given key and certificate chain.
+     * Creates a client context that presents the given key and certificate chain. Like the server, the client only uses
+     * BouncyCastle objects for its own identity, so it converts them.
      */
     public static SSLContext sslContext(PrivateKey key, X509Certificate... chain) throws GeneralSecurityException {
-        return create(new KeyManager[]{new FixedKeyManager(key, chain)});
+        final var provider = new BouncyCastleProvider();
+        try {
+            final var bcKey = new JcaPEMKeyConverter().setProvider(provider)
+                    .getPrivateKey(PrivateKeyInfo.getInstance(key.getEncoded()));
+            final var bcChain = new X509Certificate[chain.length];
+            for (int i = 0; i < chain.length; i++) {
+                bcChain[i] = new JcaX509CertificateConverter().setProvider(provider)
+                        .getCertificate(new X509CertificateHolder(chain[i].getEncoded()));
+            }
+            return create(new KeyManager[]{new FixedKeyManager(bcKey, bcChain)});
+        } catch (IOException e) {
+            throw new GeneralSecurityException("Couldn't convert the client identity", e);
+        }
     }
 
     private static SSLContext create(@Nullable KeyManager[] keyManagers) throws GeneralSecurityException {
