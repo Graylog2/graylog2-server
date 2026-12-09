@@ -202,7 +202,6 @@ const TeamsNotificationV2Form = ({ config, validation, onChange }: TeamsNotifica
         <SourceCodeEditor
           id="notification-adaptiveCard"
           mode="text"
-          theme="light"
           value={config.adaptive_card || ''}
           wrapEnabled
           onChange={handleAdaptiveCardChange}
