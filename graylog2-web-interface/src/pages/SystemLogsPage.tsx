@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 
 import { Row, Col, Button } from 'components/bootstrap';
@@ -32,28 +32,21 @@ const StyledButton = styled(Button)`
 const DEFAULT_LIMIT = 5000;
 
 const SystemLogsPage = () => {
-  const [isReloadingResults, setIsReloadingResults] = useState(false);
-  const [sysLogs, setSysLogs] = useState(undefined);
-  const [taken, setTaken] = useState<Date>(undefined);
   const { nodeId } = useParams();
   const history = useHistory();
   const { nodes } = useClusterNodes();
   const node = nodes?.[nodeId];
 
-  const fetchLogs = useCallback(() => {
-    setIsReloadingResults(true);
-
-    fetchSystemLogs(nodeId, DEFAULT_LIMIT).then((logs) => {
-      setSysLogs(logs);
-      setTaken(new Date());
-    });
-
-    setIsReloadingResults(false);
-  }, [nodeId]);
-
-  useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+  const {
+    data: sysLogs,
+    dataUpdatedAt,
+    isFetching: isReloadingResults,
+    refetch,
+  } = useQuery({
+    queryKey: ['system', 'logs', nodeId],
+    queryFn: () => fetchSystemLogs(nodeId, DEFAULT_LIMIT),
+  });
+  const taken = dataUpdatedAt ? new Date(dataUpdatedAt) : undefined;
 
   const onCancel = () => {
     history.push(Routes.SYSTEM.CLUSTER.NODES);
@@ -79,7 +72,7 @@ const SystemLogsPage = () => {
   const control = (
     <Col md={12}>
       <div className="pull-left">
-        <Button onClick={fetchLogs} disabled={isReloadingResults}>
+        <Button onClick={() => refetch()} disabled={isReloadingResults}>
           <small>Reload&nbsp;</small>
           <Icon name="sync" spin={isReloadingResults} />
         </Button>

@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import { Input } from 'components/bootstrap';
 import { Spinner } from 'components/common';
@@ -30,43 +30,34 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
   const { nodes } = useClusterNodes();
   const [globalState, setGlobal] = useState(global);
   const [nodeState, setNode] = useState(node);
+  const nodeIds = Object.keys(nodes ?? {});
+  const onlyNodeId = nodeIds.length === 1 ? nodeIds[0] : undefined;
 
   useEffect(() => {
-    if (!node && nodes) {
-      const nodeIds = Object.keys(nodes);
-
-      if (nodeIds.length === 1) {
-        onChange('node', nodeIds[0]);
-        setNode(nodeIds[0]);
-      }
+    if (!node && onlyNodeId) {
+      onChange('node', onlyNodeId);
     }
-  }, [nodes]);
+  }, [node, onlyNodeId, onChange]);
 
-  const _onChangeGlobal = useCallback(
-    (evt) => {
-      const isGlobal = evt.target.checked;
+  const _onChangeGlobal = (evt: React.ChangeEvent<HTMLInputElement>) => {
+    const isGlobal = evt.target.checked;
 
-      setGlobal(isGlobal);
+    setGlobal(isGlobal);
 
-      if (isGlobal) {
-        setNode('placeholder');
-        onChange('node', undefined);
-      } else {
-        onChange('node', nodeState);
-      }
+    if (isGlobal) {
+      setNode('placeholder');
+      onChange('node', undefined);
+    } else {
+      onChange('node', nodeState ?? onlyNodeId);
+    }
 
-      onChange('global', isGlobal);
-    },
-    [onChange, nodeState, setNode, setGlobal],
-  );
+    onChange('global', isGlobal);
+  };
 
-  const _onChangeNode = useCallback(
-    (evt) => {
-      setNode(evt.target.value);
-      onChange('node', evt.target.value);
-    },
-    [setNode, onChange],
-  );
+  const _onChangeNode = (evt: React.ChangeEvent<HTMLInputElement>) => {
+    setNode(evt.target.value);
+    onChange('node', evt.target.value);
+  };
 
   if (!nodes) {
     return <Spinner />;
