@@ -24,9 +24,8 @@ import { ApiContext } from 'integrations/aws/context/Api';
 import { SidebarContext } from 'integrations/aws/context/Sidebar';
 import useFetch from 'integrations/hooks/useFetch';
 import FormWrap from 'integrations/aws/common/FormWrap';
-import ValidatedInput from 'integrations/aws/common/ValidatedInput';
+import ValidatedSelect from 'integrations/aws/common/ValidatedSelect';
 import { ApiRoutes, DocsRoutes } from 'integrations/aws/common/Routes';
-import { renderOptions } from 'integrations/aws/common/Options';
 import formValidation from 'integrations/aws/utils/formValidation';
 import Spinner from 'components/common/Spinner';
 import useProductName from 'brand-customization/useProductName';
@@ -153,15 +152,15 @@ const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisS
             </p>
           </>
         }>
-        <ValidatedInput
+        <ValidatedSelect
           id="awsCloudWatchKinesisStream"
-          type="select"
           fieldData={formData.awsCloudWatchKinesisStream}
           onChange={onChange}
           label="Select Stream"
-          required>
-          {renderOptions(availableStreams, 'Select Kinesis Stream')}
-        </ValidatedInput>
+          options={availableStreams}
+          placeholder="Select Kinesis Stream"
+          required
+        />
 
         <FormAdvancedOptions onChange={onChange} />
       </FormWrap>

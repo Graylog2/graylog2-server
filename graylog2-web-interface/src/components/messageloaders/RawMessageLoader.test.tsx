@@ -18,9 +18,9 @@
 import React from 'react';
 import { screen, render } from 'wrappedTestingLibrary';
 import { PluginStore } from 'graylog-web-plugin/plugin';
-import userEvent from '@testing-library/user-event';
 
 import asMock from 'helpers/mocking/AsMock';
+import selectEvent from 'helpers/selectEvent';
 import AppConfig from 'util/AppConfig';
 import { inputs as inputsFixture } from 'components/messageloaders/MessageLoaders.fixtures';
 
@@ -73,19 +73,15 @@ describe('<RawMessageLoader.test>', () => {
     it('allows user to select between server and forwarder input on premise', async () => {
       render(<RawMessageLoader onMessageLoaded={jest.fn()} inputIdSelector />);
 
-      const inputTypeSelect = screen.getByRole('combobox', { name: /select an input type \(optional\)/i });
+      await selectEvent.chooseOption('Select an Input type', 'Server Input');
 
-      expect(inputTypeSelect).toBeInTheDocument();
-
-      await userEvent.selectOptions(inputTypeSelect, ['server']);
-
-      expect(screen.getByLabelText(/message input \(optional\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/select input/i)).toBeInTheDocument();
+      await screen.findByLabelText(/message input \(optional\)/i);
+      await screen.findByText('Select input');
       expect(screen.queryByText(/forwarder inputs/i)).not.toBeInTheDocument();
 
-      await userEvent.selectOptions(inputTypeSelect, ['forwarder']);
+      await selectEvent.chooseOption('Select an Input type', 'Forwarder Input');
 
-      expect(screen.getByText(/forwarder inputs/i)).toBeInTheDocument();
+      await screen.findByText(/forwarder inputs/i);
       expect(screen.queryByLabelText(/message input \(optional\)/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/select input/i)).not.toBeInTheDocument();
     });

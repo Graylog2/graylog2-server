@@ -19,9 +19,9 @@ import styled from 'styled-components';
 
 import { Button } from 'components/bootstrap';
 import ValidatedInput from 'integrations/aws/common/ValidatedInput';
+import ValidatedSelect from 'integrations/aws/common/ValidatedSelect';
 import FormWrap from 'integrations/aws/common/FormWrap';
 import { ApiRoutes } from 'integrations/aws/common/Routes';
-import { renderOptions } from 'integrations/aws/common/Options';
 import useFetch from 'integrations/hooks/useFetch';
 import formValidation from 'integrations/aws/utils/formValidation';
 import FormDataContext from 'integrations/contexts/FormDataContext';
@@ -143,16 +143,16 @@ const KinesisSetup = ({ onChange, onSubmit, toggleSetup = null }: KinesisSetupPr
         required
       />
 
-      <ValidatedInput
+      <ValidatedSelect
         id="awsCloudWatchAwsGroupName"
-        type="select"
         fieldData={formData.awsCloudWatchAwsGroupName}
         onChange={onChange}
         label="CloudWatch Group Name"
+        options={availableGroups}
+        placeholder={groupNamesStatus.loading ? 'Loading...' : 'Choose CloudWatch Group'}
         required
-        disabled={groupNamesStatus.loading || disabledGroups || disabledForm}>
-        {renderOptions(availableGroups, 'Choose CloudWatch Group', groupNamesStatus.loading)}
-      </ValidatedInput>
+        disabled={groupNamesStatus.loading || disabledGroups || disabledForm}
+      />
 
       {toggleSetup && (
         <BackButton onClick={toggleSetup} type="button" disabled={disabledForm}>

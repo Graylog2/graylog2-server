@@ -18,6 +18,7 @@ import React, { useState, useEffect } from 'react';
 
 import { Input } from 'components/bootstrap';
 import { Spinner } from 'components/common';
+import Select from 'components/common/Select';
 import useClusterNodes from 'hooks/useClusterNodes';
 
 type Props = {
@@ -53,35 +54,31 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
     onChange('global', isGlobal);
   };
 
-  const _onChangeNode = (evt: React.ChangeEvent<HTMLInputElement>) => {
-    setNode(evt.target.value);
-    onChange('node', evt.target.value);
+  const _onChangeNode = (newNode: string) => {
+    setNode(newNode);
+    onChange('node', newNode);
   };
 
   if (!nodes && !isError) {
     return <Spinner />;
   }
 
-  const options = Object.entries(nodes ?? {}).map(([nodeId, { short_node_id, hostname }]) => (
-    <option key={nodeId} value={nodeId}>
-      {short_node_id} / {hostname}
-    </option>
-  ));
+  const options = Object.entries(nodes ?? {}).map(([nodeId, { short_node_id, hostname }]) => ({
+    label: `${short_node_id} / ${hostname}`,
+    value: nodeId,
+  }));
 
   const nodeSelect = !globalState ? (
-    <Input
-      id="node-select"
-      type="select"
-      label="Node"
-      placeholder="placeholder"
-      value={node}
-      help="On which node should this input start"
-      onChange={_onChangeNode}
-      required>
-      <option key="placeholder" value="">
-        Select Node
-      </option>
-      {options}
+    <Input id="node-select" label="Node" help="On which node should this input start">
+      <Select
+        inputId="node-select"
+        options={options}
+        value={node}
+        onChange={_onChangeNode}
+        placeholder="Select Node"
+        clearable={false}
+        required
+      />
     </Input>
   ) : null;
 
