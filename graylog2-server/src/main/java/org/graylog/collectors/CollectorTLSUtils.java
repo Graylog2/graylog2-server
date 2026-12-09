@@ -26,6 +26,7 @@ import jakarta.inject.Singleton;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
 
+import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLParameters;
 import java.security.Provider;
@@ -46,7 +47,7 @@ import java.util.concurrent.Executor;
  */
 @Singleton
 public class CollectorTLSUtils {
-    static final String TLS_PROTOCOL = "TLSv1.3";
+    private static final String TLS_PROTOCOL = "TLSv1.3";
 
     /**
      * The only key exchange group the endpoint accepts. Every collector release offers it and sends a key share for
@@ -74,67 +75,47 @@ public class CollectorTLSUtils {
     }
 
     /**
-     * Creates a new {@link SslContextBuilder} configured for the OTLP server endpoint.
-     * <p>
-     * The builder is configured with:
+     * Creates an {@link SslHandler} for the OTLP server endpoint:
      * <ul>
-     *   <li>The BouncyCastle TLS provider and TLS 1.3 only</li>
+     *   <li>The BouncyCastle TLS provider, TLS 1.3 and the key exchange group {@value #KEY_EXCHANGE_GROUP} only</li>
      *   <li>The OTLP server certificate and private key for server identity</li>
      *   <li>Client authentication required (mTLS)</li>
      *   <li>The signing cert as the trust anchor for validating client certificates</li>
      * </ul>
-     * The key exchange group is set per connection, see {@link #newServerSslHandler(ByteBufAllocator)}.
-     *
-     * @return a configured SslContextBuilder ready to be built
-     */
-    public SslContextBuilder newServerSslContextBuilder() {
-        enableDelegatedTasks();
-        try {
-            // The Collector only has access to the CA cert, so we need to have the intermediate signing cert
-            // in the key cert chain.
-            return SslContextBuilder.forServer(keyManager)
-                    .sslProvider(SslProvider.JDK)
-                    .sslContextProvider(TlsProviderHolder.PROVIDER)
-                    .protocols(TLS_PROTOCOL)
-                    .clientAuth(ClientAuth.REQUIRE)
-                    .trustManager(trustManager);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to create OTLP server SSL context", e);
-        }
-    }
-
-    /**
-     * Creates an {@link SslHandler} for the OTLP server endpoint whose TLS handshake delegated
-     * tasks run on the {@link CollectorCertVerificationExecutor} rather than the Netty event loop.
-     * <p>
      * The TLS engine performs client-certificate validation
      * ({@link CollectorCaTrustManager#checkClientTrusted}) as a delegated task; passing the executor
      * to {@code newHandler} makes Netty run those tasks — including any MongoDB-backed instance
-     * binding lookup — off the event loop. Prefer this over building the context and creating the
-     * handler directly, so neither the executor nor the key exchange group is accidentally omitted.
+     * binding lookup — off the event loop.
      *
      * @param alloc the allocator for the new handler
      * @return an {@link SslHandler} configured for mTLS with off-loop handshake task execution
      */
     public SslHandler newServerSslHandler(ByteBufAllocator alloc) throws SSLException {
-        final SslHandler handler = newServerSslContextBuilder().build().newHandler(alloc, certVerificationExecutor);
-        final SSLParameters parameters = handler.engine().getSSLParameters();
+        // The Collector only has access to the CA cert, so we need to have the intermediate signing cert
+        // in the key cert chain.
+        final SslHandler handler = SslContextBuilder.forServer(keyManager)
+                .sslProvider(SslProvider.JDK)
+                .sslContextProvider(TlsProviderHolder.PROVIDER)
+                .protocols(TLS_PROTOCOL)
+                .clientAuth(ClientAuth.REQUIRE)
+                .trustManager(trustManager)
+                .build()
+                .newHandler(alloc, certVerificationExecutor);
+        final SSLEngine engine = handler.engine();
+        final SSLParameters parameters = engine.getSSLParameters();
         parameters.setNamedGroups(new String[]{KEY_EXCHANGE_GROUP});
-        handler.engine().setSSLParameters(parameters);
+        engine.setSSLParameters(parameters);
         return handler;
-    }
-
-    private static void enableDelegatedTasks() {
-        // An explicit setting, such as -D on the command line, takes precedence
-        if (System.getProperty(DELEGATED_TASKS_PROPERTY) == null) {
-            System.setProperty(DELEGATED_TASKS_PROPERTY, "true");
-        }
     }
 
     private static final class TlsProviderHolder {
         static {
             // The TLS provider needs the BouncyCastle provider registered, for its "DEFAULT" SecureRandom
             Security.addProvider(new BouncyCastleProvider());
+            // An explicit setting, such as -D on the command line, takes precedence
+            if (System.getProperty(DELEGATED_TASKS_PROPERTY) == null) {
+                System.setProperty(DELEGATED_TASKS_PROPERTY, "true");
+            }
         }
 
         // Not registered with java.security.Security: only the collector ingest endpoint uses it. The provider looks

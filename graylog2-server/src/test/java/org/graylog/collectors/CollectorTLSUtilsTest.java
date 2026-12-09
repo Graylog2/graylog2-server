@@ -18,10 +18,8 @@ package org.graylog.collectors;
 
 import com.google.common.util.concurrent.MoreExecutors;
 import io.netty.buffer.UnpooledByteBufAllocator;
-import jakarta.annotation.Nullable;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
-import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
 import org.graylog.security.pki.Algorithm;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
@@ -31,18 +29,12 @@ import org.graylog2.security.encryption.EncryptedValueService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
-import javax.net.ssl.X509ExtendedKeyManager;
-import javax.net.ssl.X509ExtendedTrustManager;
 import java.io.ByteArrayInputStream;
-import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.security.KeyFactory;
-import java.security.Principal;
-import java.security.PrivateKey;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
@@ -67,9 +59,6 @@ class CollectorTLSUtilsTest {
     private static final String COLLECTOR_UID = "test-agent";
     private static final Duration VALIDITY = Duration.ofDays(365);
 
-    // Set while the test runs a delegated task of an engine
-    private static final ThreadLocal<Boolean> IN_DELEGATED_TASK = ThreadLocal.withInitial(() -> false);
-
     private final EncryptedValueService encryptedValueService = new EncryptedValueService("1234567890abcdef");
     private final CertificateBuilder certBuilder = new CertificateBuilder(encryptedValueService, "Test", TestClocks.fixedEpoch());
 
@@ -78,6 +67,8 @@ class CollectorTLSUtilsTest {
     private CollectorCaCache caCache;
     private CertBindingResolver certBindingResolver;
     private final List<Boolean> bindingLookupsInDelegatedTask = new ArrayList<>();
+    // Set while the test runs a delegated task of an engine
+    private boolean inDelegatedTask;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -95,7 +86,7 @@ class CollectorTLSUtilsTest {
 
         certBindingResolver = mock(CertBindingResolver.class);
         when(certBindingResolver.resolve(any())).thenAnswer(invocation -> {
-            bindingLookupsInDelegatedTask.add(IN_DELEGATED_TASK.get());
+            bindingLookupsInDelegatedTask.add(inDelegatedTask);
             return Optional.of(COLLECTOR_UID);
         });
     }
@@ -153,10 +144,9 @@ class CollectorTLSUtilsTest {
 
     @Test
     void checksClientCertsInDelegatedTasks() throws Exception {
-        final var result = handshake(tlsUtils(), client(signing));
+        handshake(tlsUtils(), client(signing));
 
         assertThat(System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY)).isEqualTo("true");
-        assertThat(result.serverDelegatedTasks()).isPositive();
         assertThat(bindingLookupsInDelegatedTask).containsExactly(true);
     }
 
@@ -167,16 +157,17 @@ class CollectorTLSUtilsTest {
         final var jdkCache = mock(CollectorCaCache.class);
         when(jdkCache.getServer()).thenReturn(jdkCacheEntry(server));
         when(jdkCache.getSigning()).thenReturn(jdkCacheEntry(signing));
-        final var tlsUtils = new CollectorTLSUtils(new CollectorCaKeyManager(jdkCache),
-                new CollectorCaTrustManager(caCache, certBindingResolver, TestClocks.fixedEpoch()),
-                MoreExecutors.directExecutor());
         assertThat(jdkCache.getServer().privateKey().getAlgorithm()).isEqualTo("EdDSA");
 
-        assertThatThrownBy(() -> handshake(tlsUtils, client(signing))).isInstanceOf(SSLException.class);
+        assertThatThrownBy(() -> handshake(tlsUtils(jdkCache), client(signing))).isInstanceOf(SSLException.class);
     }
 
     private CollectorTLSUtils tlsUtils() {
-        return new CollectorTLSUtils(new CollectorCaKeyManager(caCache),
+        return tlsUtils(caCache);
+    }
+
+    private CollectorTLSUtils tlsUtils(CollectorCaCache keyCache) {
+        return new CollectorTLSUtils(new CollectorCaKeyManager(keyCache),
                 new CollectorCaTrustManager(caCache, certBindingResolver, TestClocks.fixedEpoch()),
                 MoreExecutors.directExecutor());
     }
@@ -200,14 +191,13 @@ class CollectorTLSUtilsTest {
     private Client client(CertificateEntry issuer) throws Exception {
         final var cert = certBuilder.createEndEntityCert(COLLECTOR_UID, issuer, KeyUsage.digitalSignature,
                 KeyPurposeId.id_kp_clientAuth, VALIDITY);
-        return new Client(cert, PemUtils.parsePrivateKey(encryptedValueService.decrypt(cert.privateKey())),
-                new X509Certificate[]{PemUtils.parseCertificate(cert.certificate()), PemUtils.parseCertificate(issuer.certificate())});
+        return new Client(cert, issuer);
     }
 
-    private record Result(List<String> serverChain, String clientCert, String protocol, int serverDelegatedTasks) {
+    private record Result(List<String> serverChain, String clientCert, String protocol) {
     }
 
-    private static Result handshake(CollectorTLSUtils tlsUtils, Client client) throws Exception {
+    private Result handshake(CollectorTLSUtils tlsUtils, Client client) throws Exception {
         final var serverEngine = tlsUtils.newServerSslHandler(UnpooledByteBufAllocator.DEFAULT).engine();
         final var clientEngine = client.engine();
 
@@ -219,10 +209,9 @@ class CollectorTLSUtilsTest {
 
         clientEngine.beginHandshake();
         serverEngine.beginHandshake();
-        int serverDelegatedTasks = 0;
         for (int i = 0; i < 100 && !(isDone(clientEngine) && isDone(serverEngine)); i++) {
             step(clientEngine, serverToClient, clientToServer, clientApp);
-            serverDelegatedTasks += step(serverEngine, clientToServer, serverToClient, serverApp);
+            step(serverEngine, clientToServer, serverToClient, serverApp);
         }
         assertThat(isDone(clientEngine) && isDone(serverEngine)).as("handshake finished").isTrue();
 
@@ -230,7 +219,7 @@ class CollectorTLSUtilsTest {
                 .map(cert -> fingerprint((X509Certificate) cert))
                 .toList();
         final var clientCert = fingerprint((X509Certificate) serverEngine.getSession().getPeerCertificates()[0]);
-        return new Result(serverChain, clientCert, serverEngine.getSession().getProtocol(), serverDelegatedTasks);
+        return new Result(serverChain, clientCert, serverEngine.getSession().getProtocol());
     }
 
     private static String fingerprint(X509Certificate cert) {
@@ -247,22 +236,18 @@ class CollectorTLSUtilsTest {
 
     /**
      * Advances the engine by one step, like an SslHandler would.
-     *
-     * @return the number of delegated tasks the engine asked to run
      */
-    private static int step(SSLEngine engine, ByteBuffer in, ByteBuffer out, ByteBuffer app) throws SSLException {
-        int tasks = 0;
+    private void step(SSLEngine engine, ByteBuffer in, ByteBuffer out, ByteBuffer app) throws SSLException {
         switch (engine.getHandshakeStatus()) {
             case NEED_TASK -> {
                 Runnable task;
                 while ((task = engine.getDelegatedTask()) != null) {
-                    IN_DELEGATED_TASK.set(true);
+                    inDelegatedTask = true;
                     try {
                         task.run();
                     } finally {
-                        IN_DELEGATED_TASK.set(false);
+                        inDelegatedTask = false;
                     }
-                    tasks++;
                 }
             }
             case NEED_WRAP -> engine.wrap(ByteBuffer.allocate(0), out);
@@ -274,21 +259,18 @@ class CollectorTLSUtilsTest {
             default -> {
             }
         }
-        return tasks;
     }
 
-    private static final class Client {
+    private final class Client {
         private final CertificateEntry cert;
-        private final PrivateKey key;
-        private final X509Certificate[] chain;
+        private final CertificateEntry issuer;
         private boolean withCert = true;
         private String[] namedGroups;
         private String[] protocols = {"TLSv1.3"};
 
-        private Client(CertificateEntry cert, PrivateKey key, X509Certificate[] chain) {
+        private Client(CertificateEntry cert, CertificateEntry issuer) {
             this.cert = cert;
-            this.key = key;
-            this.chain = chain;
+            this.issuer = issuer;
         }
 
         Client namedGroups(String... groups) {
@@ -307,9 +289,12 @@ class CollectorTLSUtilsTest {
         }
 
         SSLEngine engine() throws Exception {
-            final var context = SSLContext.getInstance("TLS", new BouncyCastleJsseProvider());
-            context.init(withCert ? new X509ExtendedKeyManager[]{new ClientKeyManager(key, chain)} : null,
-                    new X509ExtendedTrustManager[]{new AcceptAllTrustManager()}, null);
+            final var context = withCert
+                    ? CollectorTlsTestClients.sslContext(
+                            PemUtils.parsePrivateKey(encryptedValueService.decrypt(cert.privateKey())),
+                            PemUtils.parseCertificate(cert.certificate()),
+                            PemUtils.parseCertificate(issuer.certificate()))
+                    : CollectorTlsTestClients.sslContext();
             final var engine = context.createSSLEngine();
             engine.setUseClientMode(true);
             final var parameters = engine.getSSLParameters();
@@ -319,85 +304,6 @@ class CollectorTLSUtilsTest {
             }
             engine.setSSLParameters(parameters);
             return engine;
-        }
-    }
-
-    private static final class ClientKeyManager extends X509ExtendedKeyManager {
-        private static final String ALIAS = "collector";
-        private final PrivateKey key;
-        private final X509Certificate[] chain;
-
-        ClientKeyManager(PrivateKey key, X509Certificate[] chain) {
-            this.key = key;
-            this.chain = chain;
-        }
-
-        @Override
-        public String chooseEngineClientAlias(String[] keyType, Principal[] issuers, SSLEngine engine) {
-            return ALIAS;
-        }
-
-        @Override
-        public String chooseClientAlias(String[] keyType, Principal[] issuers, Socket socket) {
-            return ALIAS;
-        }
-
-        @Override
-        public String[] getClientAliases(String keyType, Principal[] issuers) {
-            return new String[]{ALIAS};
-        }
-
-        @Override
-        public X509Certificate[] getCertificateChain(String alias) {
-            return chain.clone();
-        }
-
-        @Override
-        public PrivateKey getPrivateKey(String alias) {
-            return key;
-        }
-
-        @Override
-        @Nullable
-        public String[] getServerAliases(String keyType, Principal[] issuers) {
-            return null;
-        }
-
-        @Override
-        @Nullable
-        public String chooseServerAlias(String keyType, Principal[] issuers, Socket socket) {
-            return null;
-        }
-    }
-
-    private static final class AcceptAllTrustManager extends X509ExtendedTrustManager {
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) {
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        @Override
-        public X509Certificate[] getAcceptedIssuers() {
-            return new X509Certificate[0];
         }
     }
 }

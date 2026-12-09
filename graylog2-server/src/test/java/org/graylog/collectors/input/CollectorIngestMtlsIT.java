@@ -36,7 +36,6 @@ import io.opentelemetry.proto.logs.v1.ResourceLogs;
 import io.opentelemetry.proto.logs.v1.ScopeLogs;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
-import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
 import org.bouncycastle.tls.AlertDescription;
 import org.bouncycastle.tls.TlsFatalAlertReceived;
 import org.graylog.collectors.CertBindingResolver;
@@ -47,6 +46,7 @@ import org.graylog.collectors.CollectorCaTrustManager;
 import org.graylog.collectors.CollectorInstanceService;
 import org.graylog.collectors.CollectorJournal;
 import org.graylog.collectors.CollectorTLSUtils;
+import org.graylog.collectors.CollectorTlsTestClients;
 import org.graylog.collectors.CollectorsConfig;
 import org.graylog.collectors.CollectorsConfigService;
 import org.graylog.collectors.input.transport.AgentCertChannelHandler;
@@ -75,19 +75,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.threeten.extra.MutableClock;
 
-import javax.net.ssl.KeyManager;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLEngine;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509ExtendedKeyManager;
-import javax.net.ssl.X509ExtendedTrustManager;
 import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
@@ -118,9 +110,9 @@ import static org.mockito.Mockito.when;
  * foreign-CA certificate is rejected at the crypto gate. A trusted connection propagates the resolved
  * instance UID to the journal record.
  * <p>
- * The test client uses an {@link X509ExtendedTrustManager} that accepts any server certificate, which
- * also bypasses the JDK's hostname-verification wrapper — so the real OTLP server certificate is used
- * as-is without needing an IP SAN for {@code 127.0.0.1}.
+ * The test client ({@link CollectorTlsTestClients}) accepts any server certificate without hostname
+ * verification — so the real OTLP server certificate is used as-is without needing an IP SAN for
+ * {@code 127.0.0.1}.
  */
 @ExtendWith(MongoDBExtension.class)
 @ExtendWith(ClusterConfigServiceExtension.class)
@@ -233,9 +225,7 @@ class CollectorIngestMtlsIT {
     void rejectsConnectionWithoutClientCert() throws Exception {
         final int port = startServer();
 
-        final SSLContext sslContext = SSLContext.getInstance("TLS", new BouncyCastleJsseProvider());
-        sslContext.init(null, new TrustManager[]{new TrustAllManager()}, null);
-        final HttpClient client = HttpClient.newBuilder().sslContext(sslContext).build();
+        final HttpClient client = HttpClient.newBuilder().sslContext(CollectorTlsTestClients.sslContext()).build();
 
         // The server requires client auth, so the handshake fails before any HTTP request is processed.
         assertRejected(client, port, AlertDescription.certificate_required);
@@ -413,12 +403,9 @@ class CollectorIngestMtlsIT {
     }
 
     private HttpClient createMtlsClient(PrivateKey clientKey, X509Certificate clientCert, X509Certificate issuerCert) throws Exception {
-        // Like collectors, the client needs the hybrid key exchange, which the JRE's TLS implementation lacks before
-        // Java 21.0.14
-        final X509ExtendedKeyManager km = new SimpleKeyManager(clientKey, clientCert, issuerCert);
-        final SSLContext sslContext = SSLContext.getInstance("TLS", new BouncyCastleJsseProvider());
-        sslContext.init(new KeyManager[]{km}, new TrustManager[]{new TrustAllManager()}, null);
-        return HttpClient.newBuilder().sslContext(sslContext).build();
+        return HttpClient.newBuilder()
+                .sslContext(CollectorTlsTestClients.sslContext(clientKey, clientCert, issuerCert))
+                .build();
     }
 
     private ExportLogsServiceRequest createTestRequest() {
@@ -446,91 +433,4 @@ class CollectorIngestMtlsIT {
     }
 
     private record AgentCert(PrivateKey key, X509Certificate cert, CertificateEntry entry) {}
-
-    /**
-     * A simple {@link X509ExtendedKeyManager} that returns a fixed client cert and key. This avoids the
-     * PKCS12 keystore chain validation that fails for Ed25519 certs.
-     */
-    private static class SimpleKeyManager extends X509ExtendedKeyManager {
-        private final PrivateKey privateKey;
-        private final X509Certificate[] certChain;
-
-        SimpleKeyManager(PrivateKey privateKey, X509Certificate clientCert, X509Certificate issuerCert) {
-            this.privateKey = privateKey;
-            this.certChain = new X509Certificate[]{clientCert, issuerCert};
-        }
-
-        @Override
-        public String[] getClientAliases(String keyType, Principal[] issuers) {
-            return new String[]{"agent"};
-        }
-
-        @Override
-        public String chooseClientAlias(String[] keyType, Principal[] issuers, Socket socket) {
-            return "agent";
-        }
-
-        @Override
-        public String chooseEngineClientAlias(String[] keyType, Principal[] issuers, SSLEngine engine) {
-            return "agent";
-        }
-
-        @Override
-        public String[] getServerAliases(String keyType, Principal[] issuers) {
-            return null;
-        }
-
-        @Override
-        public String chooseServerAlias(String keyType, Principal[] issuers, Socket socket) {
-            return null;
-        }
-
-        @Override
-        public X509Certificate[] getCertificateChain(String alias) {
-            return certChain;
-        }
-
-        @Override
-        public PrivateKey getPrivateKey(String alias) {
-            return privateKey;
-        }
-    }
-
-    /**
-     * Trust manager that accepts all server certificates and skips hostname verification.
-     * <p>
-     * Must extend {@link X509ExtendedTrustManager} (not just {@link javax.net.ssl.X509TrustManager})
-     * because the JDK wraps a plain X509TrustManager in AbstractTrustManagerWrapper which adds
-     * hostname/IP identity checks; X509ExtendedTrustManager is used directly, bypassing the wrapper.
-     */
-    private static class TrustAllManager extends X509ExtendedTrustManager {
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) {
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-        }
-
-        @Override
-        public X509Certificate[] getAcceptedIssuers() {
-            return new X509Certificate[0];
-        }
-    }
 }
