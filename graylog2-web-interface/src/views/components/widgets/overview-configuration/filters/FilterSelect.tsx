@@ -15,14 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 
 import { Select } from 'components/common';
 import { defaultCompare } from 'logic/DefaultCompare';
 import { Menu } from 'components/bootstrap';
 import type { FilterComponents, Filter } from 'views/components/widgets/overview-configuration/filters/types';
-import useElementSize from 'util/hooks/useElementSize';
+import useElementDimensions from 'hooks/useElementDimensions';
 
 const SELECT_TITLE = 'Configure a new filter';
 
@@ -46,7 +46,8 @@ type Props = {
 };
 
 const FilterSelect = ({ filterComponents, columnTitle, onCreate, selectedFilters }: Props) => {
-  const { ref: container, width: containerWidth } = useElementSize<HTMLDivElement>();
+  const container = useRef<HTMLDivElement>(null);
+  const { width: containerWidth } = useElementDimensions(container);
   const [open, setOpen] = useState(false);
   const [selectedColumn, setSelectedColumn] = useState<string>(null);
   const [createValue, setCreateValue] = useState<string>();
@@ -107,7 +108,7 @@ const FilterSelect = ({ filterComponents, columnTitle, onCreate, selectedFilters
         onChange={(selectedCol) => onSelectColumn(selectedCol)}
         value={selectedColumn}
       />
-      <Menu position="bottom-start" withinPortal onClose={onClose} opened={open} width={containerWidth}>
+      <Menu position="bottom-start" withinPortal onClose={onClose} opened={open} width={containerWidth || undefined}>
         <Menu.Target>
           <HiddenButton type="button" />
         </Menu.Target>
