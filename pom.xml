@@ -128,7 +128,7 @@
         <commons-csv.version>1.14.1</commons-csv.version>
         <commons-email.version>1.6.0</commons-email.version>
         <commons-exec.version>1.6.0</commons-exec.version>
-        <commons-lang3.version>3.21.0</commons-lang3.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <commons-net.version>3.13.0</commons-net.version>
         <commons-text.version>1.15.0</commons-text.version>
         <commons-validator.version>1.11.0</commons-validator.version>
