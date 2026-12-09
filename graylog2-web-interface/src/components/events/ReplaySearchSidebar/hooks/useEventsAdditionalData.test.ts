@@ -30,12 +30,12 @@ jest.mock('components/event-definitions/hooks/useCanReadEventDefinition');
 const eventData = { id: 'event-id', event_definition_id: 'definition-id' } as Event;
 const eventDefinition = { id: 'definition-id', title: 'Brute force' } as EventDefinition;
 
-const loaded = (definition: EventDefinition | null) =>
+const loaded = (definition: EventDefinition | null, isFetched = true) =>
   asMock(useEventDefinition).mockReturnValue({
     data: { eventDefinition: definition, aggregations: [] },
     refetch: jest.fn(),
     isLoading: false,
-    isFetched: true,
+    isFetched,
   });
 
 describe('useEventsAdditionalData', () => {
@@ -58,6 +58,25 @@ describe('useEventsAdditionalData', () => {
 
     expect(useEventDefinition).toHaveBeenCalledWith('definition-id', { ignoreForbidden: true });
     expect(result.current.canReadEventDefinition).toBe(true);
+  });
+
+  it('is loading until the event definition is fetched', () => {
+    asMock(useCanReadEventDefinition).mockReturnValue(false);
+    loaded(null, false);
+
+    const { result } = renderHook(() => useEventsAdditionalData({ eventData }));
+
+    expect(result.current.isLoadingEventDefinition).toBe(true);
+    expect(result.current.meta).toBeNull();
+  });
+
+  it('is not loading without an event definition', () => {
+    asMock(useCanReadEventDefinition).mockReturnValue(false);
+    loaded(null, false);
+
+    const { result } = renderHook(() => useEventsAdditionalData({ eventData: undefined }));
+
+    expect(result.current.isLoadingEventDefinition).toBe(false);
   });
 
   it('hides an event definition the user may not read', () => {

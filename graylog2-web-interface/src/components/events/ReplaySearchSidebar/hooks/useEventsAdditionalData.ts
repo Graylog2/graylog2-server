@@ -21,9 +21,11 @@ import type { Event, EventsAdditionalData } from 'components/events/events/types
 const useEventsAdditionalData = ({ eventData, definitionId = null }: { eventData: Event; definitionId?: string }) => {
   const eventDefinitionId = definitionId ?? eventData?.event_definition_id;
   // Users may see events of event definitions they may not read.
-  const { data, isLoading: isLoadingEventDefinition } = useEventDefinition(eventDefinitionId, {
+  const { data, isFetched } = useEventDefinition(eventDefinitionId, {
     ignoreForbidden: !useCanReadEventDefinition(eventDefinitionId),
   });
+  // The query's initial data makes `isLoading` stay false.
+  const isLoadingEventDefinition = !!eventDefinitionId && !isFetched;
   const canReadEventDefinition = !!data?.eventDefinition;
 
   const meta: EventsAdditionalData = !isLoadingEventDefinition
