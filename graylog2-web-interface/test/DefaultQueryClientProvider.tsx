@@ -34,14 +34,10 @@ const defaultQueryClientOptions = {
   },
 };
 
-const QueryClientProviderForTests = ({ children, options: optionsProp }: Props) => {
-  const options = merge(defaultQueryClientOptions, optionsProp);
-
-  return <DefaultQueryClientProvider options={options}>{children}</DefaultQueryClientProvider>;
-};
-
-QueryClientProviderForTests.defaultProps = {
-  options: undefined,
-};
+const QueryClientProviderForTests = ({ children, options = undefined }: Props) => (
+  <DefaultQueryClientProvider options={merge({}, defaultQueryClientOptions, options)}>
+    {children}
+  </DefaultQueryClientProvider>
+);
 
 export default QueryClientProviderForTests;
