@@ -50,10 +50,10 @@ describe('Open welcome empty state', () => {
     expect(OPEN_WELCOME_EMPTY_STATE).toMatch(/^\*\*No data available\*\*\n\nNo data has been found/);
   });
 
-  it('is not set on plain number widgets, so users of the shared builder (e.g. security) get the default text', () => {
+  it('defaults to the welcome text on number widgets, so the security welcome page gets it too', () => {
     const { widget } = numberWidget({ title: 'Messages Today', timeRange: { type: 'relative', from: 86400 } });
 
-    expect(widget.emptyState).toBeUndefined();
+    expect(widget.emptyState).toBe(OPEN_WELCOME_EMPTY_STATE);
   });
 
   it.each([false, true])('is set on all general metrics widgets (topSourcesOnly: %s)', (topSourcesOnly) => {

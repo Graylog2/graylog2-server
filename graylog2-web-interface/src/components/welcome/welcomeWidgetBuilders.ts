@@ -64,14 +64,14 @@ export const numberWidget = ({
   queryString = '',
   streams = [],
   link,
-  emptyState = undefined,
+  emptyState = OPEN_WELCOME_EMPTY_STATE,
 }: {
   title: string;
   timeRange: RelativeTimeRangeWithEnd;
   queryString?: string;
   streams?: Array<string>;
   link?: string;
-  /** Markdown shown when the widget has no data; the default text is used when omitted. */
+  /** Markdown shown when the widget has no data; defaults to the welcome page text. */
   emptyState?: string;
 }): { title: string; widget: Widget } => ({
   title,
