@@ -27,14 +27,20 @@ import jakarta.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
+import java.util.Set;
 
 public class ObjectSchemaWithOptionalSupport extends ObjectSchema {
+    private static final Set<Class<?>> OPTIONAL_TYPES = Set.of(Optional.class, OptionalInt.class, OptionalLong.class, OptionalDouble.class);
+
     public static final String ONE_OF = "one_of";
     public static final String DISCRIMINATOR = "discriminator";
     public static final String DISCRIMINATOR_PROPERTY_NAME = "property_name";
     public static final String DISCRIMINATOR_MAPPING = "mapping";
 
-    // The subtypes of a polymorphic type that opted in with @Schema(oneOf = ...). Not the inherited "oneOf", which
+    // The subtypes of a polymorphic type, from @Schema(oneOf = ...) or @JsonSubTypes. Not the inherited "oneOf", which
     // holds plain objects and loses the schema type of its entries.
     @JsonProperty(ONE_OF)
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -50,11 +56,17 @@ public class ObjectSchemaWithOptionalSupport extends ObjectSchema {
     }
 
     // A property marked as required, e.g. an id that is only missing before an entity is created, stays required.
+    // One marked as not required, e.g. a primitive with a default, is optional.
     @Override
     public void putOptionalProperty(BeanProperty property, JsonSchema jsonSchema) {
         final Schema schema = property.getAnnotation(Schema.class);
-        final boolean required = schema != null && schema.requiredMode() == Schema.RequiredMode.REQUIRED;
-        if (!required && (property.getType().isTypeOrSubTypeOf(Optional.class) || isNullable(property))) {
+        final Schema.RequiredMode requiredMode = schema != null ? schema.requiredMode() : Schema.RequiredMode.AUTO;
+        final boolean optional = switch (requiredMode) {
+            case REQUIRED -> false;
+            case NOT_REQUIRED -> true;
+            case AUTO -> OPTIONAL_TYPES.contains(property.getType().getRawClass()) || isNullable(property);
+        };
+        if (optional) {
             jsonSchema.setRequired(false);
         }
         super.putOptionalProperty(property, jsonSchema);
