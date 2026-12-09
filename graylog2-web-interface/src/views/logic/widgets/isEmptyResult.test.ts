@@ -14,7 +14,14 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { isEmptyAggregationResult, isEmptyEventsResult, isEmptyMessagesResult } from './isEmptyResult';
+import {
+  emptyAggregationResult,
+  emptyEventsResult,
+  emptyMessagesResult,
+  isEmptyAggregationResult,
+  isEmptyEventsResult,
+  isEmptyMessagesResult,
+} from './isEmptyResult';
 
 describe('isEmptyAggregationResult', () => {
   const row = { key: ['a'], values: [] };
@@ -104,5 +111,20 @@ describe('isEmptyEventsResult', () => {
   it('is not empty for undefined and an empty object', () => {
     expect(isEmptyEventsResult(undefined)).toBe(false);
     expect(isEmptyEventsResult({})).toBe(false);
+  });
+});
+
+describe('empty results', () => {
+  it('are recognized as empty by the predicate of their widget type', () => {
+    expect(isEmptyAggregationResult(emptyAggregationResult())).toBe(true);
+    expect(isEmptyMessagesResult(emptyMessagesResult())).toBe(true);
+    expect(isEmptyEventsResult(emptyEventsResult())).toBe(true);
+  });
+
+  it('of an aggregation has the effective time range which the visualizations read', () => {
+    const { effective_timerange: timerange } = emptyAggregationResult().chart;
+
+    expect(timerange.type).toBe('absolute');
+    expect(new Date(timerange.from).getTime()).toBeLessThan(new Date(timerange.to).getTime());
   });
 });

@@ -131,6 +131,8 @@ export interface WidgetDefinition<Config extends WidgetConfig = WidgetConfig> {
   searchResultTransformer?: (data: Array<unknown>) => unknown;
   /** Returns true when the transformed result contains no data. Absent means the widget is never considered empty. */
   isEmptyResult?: (data: unknown) => boolean;
+  /** Creates a transformed result without data, used to preview how the widget looks when it is empty. */
+  emptyResult?: () => unknown;
   searchTypes: (widget: Widget<string, Config>) => Array<any>;
   titleGenerator?: (widget: { config: Config }) => string;
   exportComponent?: React.ComponentType<{ widget: Widget<string, Config> }>;

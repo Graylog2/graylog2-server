@@ -21,10 +21,10 @@ import styled, { css } from 'styled-components';
 import { BootstrapModalWrapper, Modal } from 'components/bootstrap';
 import ModalSubmit from 'components/common/ModalSubmit';
 import MDBaseEditor from 'components/common/MarkdownEditor/BaseEditor';
-import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type Widget from 'views/logic/widgets/Widget';
-import { EmptyWidgetStateContent } from 'views/components/widgets/EmptyWidgetState';
 import { EMPTY_STATE_MAX_LENGTH } from 'views/logic/widgets/emptyState';
+
+import EmptyStatePreview from './EmptyStatePreview';
 
 const Help = styled.p(
   ({ theme }) => css`
@@ -70,7 +70,6 @@ const EmptyStateModal = ({ widget, onSave, onClose }: Props) => {
   const exceedsLimit = text.length > EMPTY_STATE_MAX_LENGTH;
 
   const previewWidget = useMemo(() => widget.withEmptyState(text.trim() ? text : undefined), [widget, text]);
-  const visualization = widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined;
 
   const submit = async () => {
     setIsSubmitting(true);
@@ -95,7 +94,7 @@ const EmptyStateModal = ({ widget, onSave, onClose }: Props) => {
           Markdown shown on top of the widget when it has no results. Leave it empty to show the default message.
         </Help>
         <Preview data-testid="empty-state-preview">
-          <EmptyWidgetStateContent widget={previewWidget} visualization={visualization} />
+          <EmptyStatePreview widget={previewWidget} />
         </Preview>
         <MDBaseEditor id="widget-empty-state" autoFocus value={text} height={180} onChange={setText} />
         <Counter $exceedsLimit={exceedsLimit}>{`${text.length} / ${EMPTY_STATE_MAX_LENGTH}`}</Counter>

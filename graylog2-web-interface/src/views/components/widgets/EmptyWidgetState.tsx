@@ -20,7 +20,6 @@ import styled, { css } from 'styled-components';
 import { Markdown } from 'components/common';
 import type Widget from 'views/logic/widgets/Widget';
 import { resolveEmptyState } from 'views/logic/widgets/emptyState';
-import WidgetContentSkeleton from 'views/components/widgets/WidgetContentSkeleton';
 import useReportRenderComplete from 'views/components/widgets/useReportRenderComplete';
 
 const Container = styled.div`
@@ -28,6 +27,15 @@ const Container = styled.div`
   height: 100%;
   width: 100%;
   display: flex;
+`;
+
+// The widget as it looks without data, faded out so that the text on top stays readable.
+const Dimmed = styled.div`
+  flex: 1;
+  min-width: 0;
+  filter: grayscale(1);
+  opacity: 0.3;
+  pointer-events: none;
 `;
 
 const Overlay = styled.div(
@@ -49,13 +57,13 @@ const Content = styled.div`
 
 type Props = {
   widget: Widget;
-  visualization?: string;
+  // The widget rendered without data, shown faded out below the text.
+  children: React.ReactNode;
 };
 
-// The skeleton of the visualization with the empty state text on top of it.
-export const EmptyWidgetStateContent = ({ widget, visualization = undefined }: Props) => (
+export const EmptyWidgetStateContent = ({ widget, children }: Props) => (
   <Container>
-    <WidgetContentSkeleton visualization={visualization} static />
+    <Dimmed aria-hidden="true">{children}</Dimmed>
     <Overlay data-testid="empty-widget-state">
       <Content>
         <Markdown text={resolveEmptyState(widget)} />
@@ -64,11 +72,11 @@ export const EmptyWidgetStateContent = ({ widget, visualization = undefined }: P
   </Container>
 );
 
-const EmptyWidgetState = ({ widget, visualization = undefined }: Props) => {
+const EmptyWidgetState = ({ widget, children }: Props) => {
   // Exports wait for every widget to render, including those without data.
   useReportRenderComplete();
 
-  return <EmptyWidgetStateContent widget={widget} visualization={visualization} />;
+  return <EmptyWidgetStateContent widget={widget}>{children}</EmptyWidgetStateContent>;
 };
 
 export default EmptyWidgetState;

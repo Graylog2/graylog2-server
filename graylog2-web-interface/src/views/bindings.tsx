@@ -122,6 +122,9 @@ import CoreKeyMappers from 'views/components/visualizations/keyMappers/CoreKeyMa
 import AddTextWidget, { CreateTextWidget } from 'views/logic/creatoractions/AddTextWidget';
 import TextWidget from 'views/logic/widgets/TextWidget';
 import {
+  emptyAggregationResult,
+  emptyEventsResult,
+  emptyMessagesResult,
   isEmptyAggregationResult,
   isEmptyEventsResult,
   isEmptyMessagesResult,
@@ -215,6 +218,7 @@ const exports: PluginExports = {
       needsControlledHeight: () => false,
       searchResultTransformer: (data: Array<unknown>) => data[0],
       isEmptyResult: isEmptyMessagesResult,
+      emptyResult: emptyMessagesResult,
       searchTypes: MessageConfigGenerator,
       titleGenerator: () => MessagesWidget.defaultTitle,
     },
@@ -234,6 +238,7 @@ const exports: PluginExports = {
       },
       searchResultTransformer: PivotTransformer,
       isEmptyResult: isEmptyAggregationResult,
+      emptyResult: emptyAggregationResult,
       searchTypes: PivotConfigGenerator,
       titleGenerator: (widget: { config: AggregationWidgetConfig }) => {
         if (widget.config.rowPivots.length > 0) {
@@ -260,6 +265,7 @@ const exports: PluginExports = {
       needsControlledHeight: () => false,
       searchResultTransformer: (data: Array<unknown>) => data?.[0],
       isEmptyResult: isEmptyEventsResult,
+      emptyResult: emptyEventsResult,
     },
     {
       type: TextWidget.type,

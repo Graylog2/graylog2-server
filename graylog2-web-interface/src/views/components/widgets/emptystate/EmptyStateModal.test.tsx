@@ -20,10 +20,19 @@ import userEvent from '@testing-library/user-event';
 
 import Widget from 'views/logic/widgets/Widget';
 import { EMPTY_STATE_MAX_LENGTH } from 'views/logic/widgets/emptyState';
+import { emptyAggregationResult, isEmptyAggregationResult } from 'views/logic/widgets/isEmptyResult';
+import { usePluginExports } from 'views/test/testPlugins';
 
 import EmptyStateModal from './EmptyStateModal';
 
 // The real editor is backed by Ace, which does not expose its document through a textbox in jsdom.
+jest.mock('views/hooks/useActiveQueryId', () => ({ __esModule: true, default: () => 'query-id' }));
+jest.mock('views/hooks/useQueryFieldTypes', () => ({ __esModule: true, default: () => [] }));
+jest.mock('views/components/widgets/WidgetVisualizationContent', () => ({
+  __esModule: true,
+  default: () => <span>visualization-component</span>,
+}));
+
 jest.mock('components/common/MarkdownEditor/BaseEditor', () => ({
   __esModule: true,
   default: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
@@ -32,6 +41,21 @@ jest.mock('components/common/MarkdownEditor/BaseEditor', () => ({
 }));
 
 describe('EmptyStateModal', () => {
+  usePluginExports({
+    enterpriseWidgets: [
+      {
+        type: 'aggregation',
+        displayName: 'Aggregation',
+        visualizationComponent: () => null,
+        editComponent: () => null,
+        needsControlledHeight: () => true,
+        searchTypes: () => [],
+        isEmptyResult: isEmptyAggregationResult,
+        emptyResult: emptyAggregationResult,
+      },
+    ],
+  });
+
   const widgetWith = (initialText: string | undefined) => {
     const widget = Widget.builder().id('widget-id').type('aggregation').config({}).build();
 
@@ -60,6 +84,14 @@ describe('EmptyStateModal', () => {
     const preview = await screen.findByTestId('empty-state-preview');
 
     expect(await within(preview).findByText('here')).toBeInTheDocument();
+  });
+
+  it('previews the visualization of the widget without data', async () => {
+    renderSUT({ initialText: 'Nothing' });
+
+    const preview = await screen.findByTestId('empty-state-preview');
+
+    expect(await within(preview).findByText('visualization-component')).toBeInTheDocument();
   });
 
   it('updates the preview while the text is edited', async () => {
