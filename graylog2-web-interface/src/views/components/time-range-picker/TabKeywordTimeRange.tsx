@@ -20,12 +20,12 @@ import { Field, useField } from 'formik';
 import { useQuery } from '@tanstack/react-query';
 import trim from 'lodash/trim';
 
-import { Alert, Col, FormControl, FormGroup, Row } from 'components/bootstrap';
+import { Col, FormControl, FormGroup, Row } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 import { testNaturalDate } from 'api/tools';
 import useUserDateTime from 'hooks/useUserDateTime';
-import { InputDescription, Timestamp } from 'components/common';
+import { InputDescription, Section, Timestamp } from 'components/common';
 import debounceWithPromise from 'views/logic/debounceWithPromise';
 import { EMPTY_RANGE } from 'views/components/time-range-picker/TimeRangeDisplay';
 
@@ -137,7 +137,7 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
     </Col>
 
     <Col sm={7}>
-      <Alert>
+      <Section title="Examples" titleAs="h3">
         <p>
           <code>last month</code> searches between one month ago and now
         </p>
@@ -164,7 +164,7 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
           />{' '}
           for more details.
         </p>
-      </Alert>
+      </Section>
     </Col>
   </Row>
 );
