@@ -18,10 +18,10 @@ import * as React from 'react';
 import { useMemo, useContext } from 'react';
 import * as Immutable from 'immutable';
 import { useQuery } from '@tanstack/react-query';
+import styled from 'styled-components';
 
 import { Table } from 'components/bootstrap';
-import { Spinner } from 'components/common';
-import HelpPanel from 'components/event-definitions/common/HelpPanel';
+import { Section, Spinner, Stack } from 'components/common';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 import generateId from 'logic/generateId';
 import useSearchExecutors from 'views/components/contexts/useSearchExecutors';
@@ -37,6 +37,10 @@ import FilterPreviewResults from 'components/event-definitions/event-definition-
 import useDebouncedValue from 'hooks/useDebouncedValue';
 import StreamsContext from 'contexts/StreamsContext';
 import type { Stream } from 'logic/streams/types';
+
+const EventCountList = styled.ul`
+  padding-left: 0;
+`;
 
 type FilterPreviewProps = {
   config: EventDefinition['config'];
@@ -186,13 +190,13 @@ const FilterPreview = ({ config }: FilterPreviewProps) => {
   const hasError = errors?.length > 0;
 
   return (
-    <>
-      <HelpPanel defaultExpanded={!displayPreview} title="How many Events will Filter & Aggregation create?">
+    <Stack gap="md">
+      <Section title="How many Events will Filter & Aggregation create?" titleAs="h3">
         <p>
           The Filter & Aggregation Condition will generate different number of Events, depending on how it is
           configured:
         </p>
-        <ul>
+        <EventCountList>
           <li>
             <b>Filter:</b>&emsp;One Event per message matching the filter
           </li>
@@ -202,8 +206,8 @@ const FilterPreview = ({ config }: FilterPreviewProps) => {
           <li>
             <b>Aggregation with groups:</b>&emsp;One Event per group whose aggregation result satisfies the condition
           </li>
-        </ul>
-      </HelpPanel>
+        </EventCountList>
+      </Section>
 
       {displayPreview && (
         <FilterPreviewResults hasError={hasError}>
@@ -214,7 +218,7 @@ const FilterPreview = ({ config }: FilterPreviewProps) => {
           )}
         </FilterPreviewResults>
       )}
-    </>
+    </Stack>
   );
 };
 
