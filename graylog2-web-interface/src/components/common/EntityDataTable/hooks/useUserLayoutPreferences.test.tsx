@@ -18,8 +18,9 @@ import React from 'react';
 import { renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
+import { EntityLists } from '@graylog/server-api';
+
 import asMock from 'helpers/mocking/AsMock';
-import fetch from 'logic/rest/FetchProvider';
 import UserNotification from 'util/UserNotification';
 import suppressConsole from 'helpers/suppressConsole';
 import { layoutPreferencesJSON, layoutPreferences } from 'fixtures/entityListLayoutPreferences';
@@ -37,7 +38,7 @@ const createQueryClient = () =>
 
 const wrapper = ({ children }) => <QueryClientProvider client={createQueryClient()}>{children}</QueryClientProvider>;
 
-jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
+jest.mock('@graylog/server-api', () => ({ EntityLists: { get: jest.fn() } }));
 jest.mock('util/UserNotification', () => ({ error: jest.fn() }));
 
 describe('useUserSearchFilterQuery hook', () => {
@@ -46,18 +47,18 @@ describe('useUserSearchFilterQuery hook', () => {
   });
 
   it('should return layout preferences', async () => {
-    asMock(fetch).mockImplementation(() => Promise.resolve(layoutPreferencesJSON));
+    asMock(EntityLists.get).mockImplementation(() => Promise.resolve(layoutPreferencesJSON));
     const { result } = renderHook(() => useUserLayoutPreferences('streams'), { wrapper });
 
     await waitFor(() => result.current.isInitialLoading);
     await waitFor(() => !result.current.isInitialLoading);
 
-    expect(fetch).toHaveBeenCalledWith('GET', expect.stringContaining('/entitylists/preferences/streams'));
+    expect(EntityLists.get).toHaveBeenCalledWith('streams', undefined);
     expect(result.current.data).toEqual(layoutPreferences);
   });
 
   it('should return slicing preferences', async () => {
-    asMock(fetch).mockImplementation(() =>
+    asMock(EntityLists.get).mockImplementation(() =>
       Promise.resolve({
         ...layoutPreferencesJSON,
         slicing: { slice_column: 'status', sort_by: 'risk_score', order: 'desc' as const },
@@ -75,7 +76,7 @@ describe('useUserSearchFilterQuery hook', () => {
   });
 
   it('should return null slicing preferences', async () => {
-    asMock(fetch).mockImplementation(() =>
+    asMock(EntityLists.get).mockImplementation(() =>
       Promise.resolve({
         ...layoutPreferencesJSON,
         slicing: null,
@@ -93,21 +94,18 @@ describe('useUserSearchFilterQuery hook', () => {
   });
 
   it('should fetch layout preferences for a layout variant', async () => {
-    asMock(fetch).mockImplementation(() => Promise.resolve(layoutPreferencesJSON));
+    asMock(EntityLists.get).mockImplementation(() => Promise.resolve(layoutPreferencesJSON));
     const { result } = renderHook(() => useUserLayoutPreferences('streams', 'security-events'), { wrapper });
 
     await waitFor(() => result.current.isInitialLoading);
     await waitFor(() => !result.current.isInitialLoading);
 
-    expect(fetch).toHaveBeenCalledWith(
-      'GET',
-      expect.stringContaining('/entitylists/preferences/streams?layout_variant=security-events'),
-    );
+    expect(EntityLists.get).toHaveBeenCalledWith('streams', 'security-events');
     expect(result.current.data).toEqual(layoutPreferences);
   });
 
   it('should trigger notification on error', async () => {
-    asMock(fetch).mockImplementation(() => Promise.reject(new Error('Error!')));
+    asMock(EntityLists.get).mockImplementation(() => Promise.reject(new Error('Error!')));
 
     const { result } = renderHook(() => useUserLayoutPreferences('streams'), { wrapper });
 
