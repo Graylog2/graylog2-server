@@ -283,6 +283,32 @@ describe('useClusterNode', () => {
     expect(screen.queryByText('Not found')).not.toBeInTheDocument();
   });
 
+  it('does not report a node as missing when reloading the nodes fails', async () => {
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockRejectedValue(Object.assign(new Error('Bad Gateway'), { status: 502 }));
+    render(<NodePageAfterCount nodeId="node-2" />);
+    await screen.findByText('1 nodes');
+
+    await user().click(screen.getByRole('button', { name: 'Open node page' }));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(MISSING_NODE_TIMEOUT);
+    });
+
+    expect(screen.getByText('Waiting for node')).toBeInTheDocument();
+    expect(screen.queryByText('Not found')).not.toBeInTheDocument();
+  });
+
+  it('does not report a node as missing without a node id', async () => {
+    asMock(SystemCluster.nodes).mockResolvedValue({ nodes: [node('node-1', 'cluster-a')], total: 1 });
+
+    const { result } = renderHook(() => useClusterNode(undefined));
+
+    await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalled());
+
+    expect(result.current).toEqual({ node: undefined, isNotFound: false });
+  });
+
   it('keeps reloading the nodes while the node is missing', async () => {
     asMock(SystemCluster.nodes)
       .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })

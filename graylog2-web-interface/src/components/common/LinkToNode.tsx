@@ -40,10 +40,10 @@ type LinkToNodeProps = {
  */
 
 const LinkToNode = ({ nodeId }: LinkToNodeProps) => {
-  const { nodes } = useClusterNodes();
+  const { nodes, isError } = useClusterNodes();
 
   if (!nodes) {
-    return <Spinner />;
+    return isError ? <>{nodeId}</> : <Spinner />;
   }
 
   const node = nodes[nodeId];

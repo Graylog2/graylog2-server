@@ -94,6 +94,7 @@ export const useClusterNode = (
   const {
     data: nodes,
     isFetchedAfterMount,
+    isError,
     dataUpdatedAt,
   } = useQuery({
     ...clusterNodesQuery(
@@ -103,7 +104,7 @@ export const useClusterNode = (
   });
   const node = nodeId ? nodes?.[nodeId] : undefined;
   const [foundNode, setFoundNode] = useState<{ nodeId: string; missingSince?: number }>();
-  const wasFound = foundNode?.nodeId === nodeId;
+  const wasFound = foundNode !== undefined && foundNode.nodeId === nodeId;
   const missingSince = wasFound ? foundNode.missingSince : undefined;
 
   if (node && (!wasFound || missingSince !== undefined)) {
@@ -118,7 +119,8 @@ export const useClusterNode = (
 
   return {
     node,
-    isNotFound: !!nodeId && !node && nodes !== undefined && isFetchedAfterMount && (!wasFound || isMissingTooLong),
+    isNotFound:
+      !!nodeId && !node && nodes !== undefined && isFetchedAfterMount && !isError && (!wasFound || isMissingTooLong),
   };
 };
 
