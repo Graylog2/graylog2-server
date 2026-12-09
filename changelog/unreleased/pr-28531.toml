@@ -1,4 +1,4 @@
 type = "r"
 message = "Removed the deprecated abuse.ch Ransomware Tracker data adapter and the `abusech_ransom_lookup_domain` and `abusech_ransom_lookup_ip` pipeline functions, which have returned no results since the service shut down in 2019. Pipeline rules that still call these functions need to be updated, and remaining data adapters of this type can be deleted."
 
-pulls = ["XXXXX"]
+pulls = ["28531"]
