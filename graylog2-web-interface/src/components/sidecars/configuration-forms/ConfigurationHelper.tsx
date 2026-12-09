@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { Col, Panel, Row, Tabs } from 'components/bootstrap';
+import { Alert, Col, Row, Tabs } from 'components/bootstrap';
 
 import TemplatesHelper from './TemplatesHelper';
 import ConfigurationVariablesHelper from './ConfigurationVariablesHelper';
@@ -27,7 +27,7 @@ type Props = {
 };
 
 const ConfigurationHelper = ({ onVariableRename }: Props) => (
-  <Panel header="Collector Configuration Reference">
+  <Alert title="Collector Configuration Reference" noIcon>
     <Row className="row-sm">
       <Col md={12}>
         <Tabs defaultValue="runtime-variables">
@@ -92,7 +92,7 @@ const ConfigurationHelper = ({ onVariableRename }: Props) => (
         </Tabs>
       </Col>
     </Row>
-  </Panel>
+  </Alert>
 );
 
 export default ConfigurationHelper;

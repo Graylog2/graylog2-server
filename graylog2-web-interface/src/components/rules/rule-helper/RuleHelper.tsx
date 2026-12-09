@@ -18,7 +18,7 @@ import React, { useState } from 'react';
 
 import ObjectUtils from 'util/ObjectUtils';
 import { PaginatedList, Spinner, SearchForm } from 'components/common';
-import { Row, Col, Panel, Tabs } from 'components/bootstrap';
+import { Alert, Row, Col, Tabs } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import withPaginationQueryParameter from 'components/common/withPaginationQueryParameter';
 import DocsHelper from 'util/DocsHelper';
@@ -103,7 +103,7 @@ const RuleHelper = ({ paginationQueryParameter, hideExampleTab = false }: Props)
   const pagedEntries = ruleDescriptors.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
-    <Panel header="Rules quick reference">
+    <Alert title="Rules quick reference" noIcon>
       <Row className="row-sm rule-ref-descriptions">
         <Col md={12}>
           <p className={RuleHelperStyle.marginQuickReferenceText}>
@@ -176,7 +176,7 @@ const RuleHelper = ({ paginationQueryParameter, hideExampleTab = false }: Props)
           </Col>
         )}
       </Row>
-    </Panel>
+    </Alert>
   );
 };
 

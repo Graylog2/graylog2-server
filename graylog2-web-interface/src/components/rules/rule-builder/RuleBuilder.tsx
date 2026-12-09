@@ -15,11 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React, { useState, useEffect } from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
 import useHistory from 'routing/useHistory';
 import Routes from 'routing/Routes';
-import { Row, Col, Button, Panel } from 'components/bootstrap';
+import { Alert, Row, Col, Button } from 'components/bootstrap';
 import { ConfirmDialog, FormSubmit, Radio } from 'components/common';
 import useRuleBuilder from 'hooks/useRuleBuilder';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -41,33 +41,10 @@ const ActionsCol = styled(Col)`
   margin-top: 50px;
 `;
 
-const StyledPanel = styled(Panel)(
-  ({ theme }) => css`
-    background-color: ${theme.colors.global.contentBackground};
-    border: 0;
-    box-shadow: none;
-    margin-bottom: 0;
-  `,
-);
-
-const StyledPanelHeading = styled(Panel.Heading)(
-  ({ theme }) => css`
-    display: flex;
-    justify-content: space-between;
-    background-color: ${theme.colors.table.row.backgroundStriped} !important;
-    border: 0;
-  `,
-);
-
 const WhenOperator = styled.div`
   display: flex;
   gap: 8px;
   align-items: center;
-`;
-
-const StyledPanelBody = styled(Panel.Body)`
-  border: 0;
-  padding: 0;
 `;
 
 const getLastOutputIndexFromRule = (rule: RuleBuilderRule): number => {
@@ -96,8 +73,6 @@ const RuleBuilder = () => {
   });
   const [blockToDelete, setBlockToDelete] = useState<{ orderIndex: number; type: BlockType } | null>(null);
   const [ruleSourceCodeToShow, setRuleSourceCodeToShow] = useState<RuleBuilderRule | null>(null);
-  const [conditionsExpanded] = useState<boolean>(true);
-  const [actionsExpanded] = useState<boolean>(true);
   const [lastOutputIndex, setLastOutputIndex] = useState<number>(0);
 
   useEffect(() => {
@@ -312,10 +287,11 @@ const RuleBuilder = () => {
           </Col>
           <Col xs={8}>
             <label htmlFor="rule_builder">Rule Builder</label>
-            <StyledPanel expanded={conditionsExpanded}>
-              <StyledPanelHeading>
-                <Panel.Title toggle>When</Panel.Title>
+            <Alert
+              noIcon
+              title={
                 <WhenOperator>
+                  When
                   <Radio checked={rule.rule_builder.operator === 'AND'} onChange={() => updateWhenOperator('AND')}>
                     and
                   </Radio>
@@ -323,69 +299,57 @@ const RuleBuilder = () => {
                     or
                   </Radio>
                 </WhenOperator>
-              </StyledPanelHeading>
-              <Panel.Collapse>
-                <StyledPanelBody>
-                  {rule.rule_builder.conditions.map((condition, index) => (
-                    <RuleBuilderBlock
-                      key={condition.id}
-                      blockDict={conditionsDict || []}
-                      block={condition}
-                      order={index}
-                      type="condition"
-                      addBlock={addBlock}
-                      updateBlock={updateBlock}
-                      deleteBlock={() => setBlockToDelete({ orderIndex: index, type: 'condition' })}
-                    />
-                  ))}
-                  <RuleBuilderBlock
-                    blockDict={conditionsDict || []}
-                    order={newConditionBlockIndex}
-                    type="condition"
-                    addBlock={addBlock}
-                    updateBlock={updateBlock}
-                    deleteBlock={() =>
-                      setBlockToDelete({
-                        orderIndex: newConditionBlockIndex,
-                        type: 'condition',
-                      })
-                    }
-                  />
-                </StyledPanelBody>
-              </Panel.Collapse>
-            </StyledPanel>
-            <br />
-            <StyledPanel expanded={actionsExpanded}>
-              <StyledPanelHeading>
-                <Panel.Title toggle>Then</Panel.Title>
-              </StyledPanelHeading>
-              <Panel.Collapse>
-                <StyledPanelBody>
-                  {rule.rule_builder.actions.map((action, index) => (
-                    <RuleBuilderBlock
-                      key={action.id}
-                      blockDict={actionsDict || []}
-                      block={action}
-                      order={index}
-                      type="action"
-                      outputVariableList={outputVariableList()}
-                      addBlock={addBlock}
-                      updateBlock={updateBlock}
-                      deleteBlock={() => setBlockToDelete({ orderIndex: index, type: 'action' })}
-                    />
-                  ))}
-                  <RuleBuilderBlock
-                    blockDict={actionsDict || []}
-                    order={newActionBlockIndex}
-                    type="action"
-                    outputVariableList={outputVariableList()}
-                    addBlock={addBlock}
-                    updateBlock={updateBlock}
-                    deleteBlock={() => setBlockToDelete({ orderIndex: newActionBlockIndex, type: 'action' })}
-                  />
-                </StyledPanelBody>
-              </Panel.Collapse>
-            </StyledPanel>
+              }>
+              {rule.rule_builder.conditions.map((condition, index) => (
+                <RuleBuilderBlock
+                  key={condition.id}
+                  blockDict={conditionsDict || []}
+                  block={condition}
+                  order={index}
+                  type="condition"
+                  addBlock={addBlock}
+                  updateBlock={updateBlock}
+                  deleteBlock={() => setBlockToDelete({ orderIndex: index, type: 'condition' })}
+                />
+              ))}
+              <RuleBuilderBlock
+                blockDict={conditionsDict || []}
+                order={newConditionBlockIndex}
+                type="condition"
+                addBlock={addBlock}
+                updateBlock={updateBlock}
+                deleteBlock={() =>
+                  setBlockToDelete({
+                    orderIndex: newConditionBlockIndex,
+                    type: 'condition',
+                  })
+                }
+              />
+            </Alert>
+            <Alert noIcon title="Then">
+              {rule.rule_builder.actions.map((action, index) => (
+                <RuleBuilderBlock
+                  key={action.id}
+                  blockDict={actionsDict || []}
+                  block={action}
+                  order={index}
+                  type="action"
+                  outputVariableList={outputVariableList()}
+                  addBlock={addBlock}
+                  updateBlock={updateBlock}
+                  deleteBlock={() => setBlockToDelete({ orderIndex: index, type: 'action' })}
+                />
+              ))}
+              <RuleBuilderBlock
+                blockDict={actionsDict || []}
+                order={newActionBlockIndex}
+                type="action"
+                outputVariableList={outputVariableList()}
+                addBlock={addBlock}
+                updateBlock={updateBlock}
+                deleteBlock={() => setBlockToDelete({ orderIndex: newActionBlockIndex, type: 'action' })}
+              />
+            </Alert>
             <Errors objectWithErrors={rule.rule_builder} />
           </Col>
           <Col xs={4}>

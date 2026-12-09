@@ -23,7 +23,7 @@ import Errors from 'components/rules/rule-builder/Errors';
 import { ConfirmDialog, Radio } from 'components/common';
 import type { BlockType, RuleBlock } from 'components/rules/rule-builder/types';
 import RuleBuilderBlock from 'components/rules/rule-builder/RuleBuilderBlock';
-import { Panel } from 'components/bootstrap';
+import { Alert } from 'components/bootstrap';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 import useStreamOutputRuleBuilder, { fetchValidateRule } from 'components/streams/hooks/useStreamOutputRuleBuilder';
 import generateObjectId from 'logic/generateObjectId';
@@ -32,24 +32,6 @@ type Props = {
   type: BlockType;
 };
 
-const StyledPanel = styled(Panel)(
-  ({ theme }) => css`
-    background-color: ${theme.colors.global.contentBackground};
-    border: 0;
-    box-shadow: none;
-    margin-bottom: 0;
-  `,
-);
-
-const StyledPanelHeading = styled(Panel.Heading)(
-  ({ theme }) => css`
-    display: flex;
-    justify-content: space-between;
-    background-color: ${theme.colors.table.row.backgroundStriped} !important;
-    border: 0;
-  `,
-);
-
 const WhenOperator = styled.div(
   ({ theme }) => css`
     display: flex;
@@ -57,11 +39,6 @@ const WhenOperator = styled.div(
     align-items: center;
   `,
 );
-
-const StyledPanelBody = styled(Panel.Body)`
-  border: 0;
-  padding: 0;
-`;
 
 const FilterRulesFields = ({ type }: Props) => {
   const { values, setFieldValue, setValues } = useFormikContext<StreamOutputFilterRule>();
@@ -108,55 +85,56 @@ const FilterRulesFields = ({ type }: Props) => {
   };
 
   return (
-    <StyledPanel expanded>
-      <StyledPanelHeading>
-        <Panel.Title toggle>{type === 'condition' ? 'When' : 'Then'}</Panel.Title>
-        {type === 'condition' && (
+    <>
+      <Alert
+        noIcon
+        title={
           <WhenOperator>
-            <Radio
-              name="operator"
-              checked={values.rule?.operator === 'AND'}
-              onChange={() => setFieldValue('rule.operator', 'AND')}>
-              and
-            </Radio>
-            <Radio
-              name="operator"
-              checked={values.rule?.operator === 'OR'}
-              onChange={() => setFieldValue('rule.operator', 'OR')}>
-              or
-            </Radio>
+            {type === 'condition' ? 'When' : 'Then'}
+            {type === 'condition' && (
+              <>
+                <Radio
+                  name="operator"
+                  checked={values.rule?.operator === 'AND'}
+                  onChange={() => setFieldValue('rule.operator', 'AND')}>
+                  and
+                </Radio>
+                <Radio
+                  name="operator"
+                  checked={values.rule?.operator === 'OR'}
+                  onChange={() => setFieldValue('rule.operator', 'OR')}>
+                  or
+                </Radio>
+              </>
+            )}
           </WhenOperator>
-        )}
-      </StyledPanelHeading>
-      <Panel.Collapse>
-        <StyledPanelBody>
-          {values.rule?.[`${type}s`]?.map((item, index) => (
-            <RuleBuilderBlock
-              key={item.id}
-              blockDict={conditions || []}
-              block={item}
-              order={index}
-              type={type}
-              addBlock={addBlock}
-              updateBlock={updateBlock}
-              deleteBlock={() => setBlockToDelete({ orderIndex: index, type })}
-            />
-          ))}
+        }>
+        {values.rule?.[`${type}s`]?.map((item, index) => (
           <RuleBuilderBlock
+            key={item.id}
             blockDict={conditions || []}
-            order={newConditionBlockIndex}
+            block={item}
+            order={index}
             type={type}
             addBlock={addBlock}
             updateBlock={updateBlock}
-            deleteBlock={() =>
-              setBlockToDelete({
-                orderIndex: newConditionBlockIndex,
-                type,
-              })
-            }
+            deleteBlock={() => setBlockToDelete({ orderIndex: index, type })}
           />
-        </StyledPanelBody>
-      </Panel.Collapse>
+        ))}
+        <RuleBuilderBlock
+          blockDict={conditions || []}
+          order={newConditionBlockIndex}
+          type={type}
+          addBlock={addBlock}
+          updateBlock={updateBlock}
+          deleteBlock={() =>
+            setBlockToDelete({
+              orderIndex: newConditionBlockIndex,
+              type,
+            })
+          }
+        />
+      </Alert>
       {blockToDelete && (
         <ConfirmDialog
           title={`Delete ${blockToDelete.type}`}
@@ -176,7 +154,7 @@ const FilterRulesFields = ({ type }: Props) => {
         </ConfirmDialog>
       )}
       <Errors objectWithErrors={values.rule} />
-    </StyledPanel>
+    </>
   );
 };
 

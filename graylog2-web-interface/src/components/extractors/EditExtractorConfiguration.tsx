@@ -152,7 +152,7 @@ class EditExtractorConfiguration extends React.Component<
       extractorPreview = (
         <div className="form-group">
           <Col md={10} mdOffset={2}>
-            <Alert title="Extractor preview" bsStyle="info">
+            <Alert title="Extractor preview" bsStyle="info" noIcon>
               {this.state.extractorPreview === '' ? <em>Nothing will be extracted</em> : this.state.extractorPreview}
             </Alert>
           </Col>
