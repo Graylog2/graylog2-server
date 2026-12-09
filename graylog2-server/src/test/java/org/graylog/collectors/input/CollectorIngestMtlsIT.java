@@ -84,6 +84,7 @@ import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -110,9 +111,9 @@ import static org.mockito.Mockito.when;
  * foreign-CA certificate is rejected at the crypto gate. A trusted connection propagates the resolved
  * instance UID to the journal record.
  * <p>
- * The test client ({@link CollectorTlsTestClients}) accepts any server certificate without hostname
- * verification — so the real OTLP server certificate is used as-is without needing an IP SAN for
- * {@code 127.0.0.1}.
+ * Like collectors, the test client ({@link CollectorTlsTestClients}) trusts the collector CA and checks
+ * that the server certificate names the cluster ID. It doesn't check the address it connects to, so the
+ * real OTLP server certificate is used as-is without needing an IP SAN for {@code 127.0.0.1}.
  */
 @ExtendWith(MongoDBExtension.class)
 @ExtendWith(ClusterConfigServiceExtension.class)
@@ -125,6 +126,8 @@ class CollectorIngestMtlsIT {
     private final EncryptedValueService encryptedValueService = new EncryptedValueService("1234567890abcdef");
 
     private CertificateBuilder certBuilder;
+    private String clusterId;
+    private X509Certificate caCert;
     private CertificateEntry signingCertEntry;
     private X509Certificate signingCert;
 
@@ -152,7 +155,8 @@ class CollectorIngestMtlsIT {
         final var certService = new CertificateService(mongoCollections, encryptedValueService, CustomizationConfig.empty(), Clock.systemUTC());
 
         final var clusterIdService = mock(ClusterIdService.class);
-        when(clusterIdService.getString()).thenReturn(UUID.randomUUID().toString());
+        clusterId = UUID.randomUUID().toString();
+        when(clusterIdService.getString()).thenReturn(clusterId);
         final var httpConfiguration = mock(HttpConfiguration.class);
         when(httpConfiguration.getHttpExternalUri()).thenReturn(URI.create("https://localhost:443/"));
 
@@ -165,6 +169,7 @@ class CollectorIngestMtlsIT {
                 .signingCertId(hierarchy.signingCert().id())
                 .otlpServerCertId(hierarchy.otlpServerCert().id())
                 .build());
+        caCert = PemUtils.parseCertificate(hierarchy.caCert().certificate());
         signingCertEntry = hierarchy.signingCert();
         signingCert = PemUtils.parseCertificate(signingCertEntry.certificate());
 
@@ -225,7 +230,7 @@ class CollectorIngestMtlsIT {
     void rejectsConnectionWithoutClientCert() throws Exception {
         final int port = startServer();
 
-        final HttpClient client = HttpClient.newBuilder().sslContext(CollectorTlsTestClients.sslContext()).build();
+        final HttpClient client = HttpClient.newBuilder().sslContext(CollectorTlsTestClients.sslContext(caCert, clusterId, Instant.now())).build();
 
         // The server requires client auth, so the handshake fails before any HTTP request is processed.
         assertRejected(client, port, AlertDescription.certificate_required);
@@ -404,7 +409,7 @@ class CollectorIngestMtlsIT {
 
     private HttpClient createMtlsClient(PrivateKey clientKey, X509Certificate clientCert, X509Certificate issuerCert) throws Exception {
         return HttpClient.newBuilder()
-                .sslContext(CollectorTlsTestClients.sslContext(clientKey, clientCert, issuerCert))
+                .sslContext(CollectorTlsTestClients.sslContext(caCert, clusterId, Instant.now(), clientKey, clientCert, issuerCert))
                 .build();
     }
 

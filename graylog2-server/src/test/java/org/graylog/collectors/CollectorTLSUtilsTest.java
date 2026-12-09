@@ -39,6 +39,7 @@ import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 import java.nio.ByteBuffer;
 import java.security.cert.X509Certificate;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -58,11 +59,14 @@ import static org.mockito.Mockito.when;
  */
 class CollectorTLSUtilsTest {
     private static final String COLLECTOR_UID = "test-agent";
+    private static final String SERVER_NAME = "cluster-id";
     private static final Duration VALIDITY = Duration.ofDays(365);
+    private static final Clock CLOCK = TestClocks.fixedEpoch();
 
     private final EncryptedValueService encryptedValueService = new EncryptedValueService("1234567890abcdef");
-    private final CertificateBuilder certBuilder = new CertificateBuilder(encryptedValueService, "Test", TestClocks.fixedEpoch());
+    private final CertificateBuilder certBuilder = new CertificateBuilder(encryptedValueService, "Test", CLOCK);
 
+    private CertificateEntry ca;
     private CertificateEntry signing;
     private CertificateEntry server;
     private CollectorCaCache caCache;
@@ -73,10 +77,10 @@ class CollectorTLSUtilsTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        final var ca = certBuilder.createRootCa("Test CA", Algorithm.ED25519, VALIDITY);
+        ca = certBuilder.createRootCa("Test CA", Algorithm.ED25519, VALIDITY);
         signing = certBuilder.createIntermediateCa("Test Signing", ca, VALIDITY);
         server = certBuilder.createEndEntityCert("Test Server", signing, KeyUsage.digitalSignature,
-                KeyPurposeId.id_kp_serverAuth, VALIDITY, List.of("cluster-id"));
+                KeyPurposeId.id_kp_serverAuth, VALIDITY, List.of(SERVER_NAME));
 
         caCache = mock(CollectorCaCache.class);
         when(caCache.getCa()).thenReturn(cacheEntry(ca));
@@ -169,7 +173,7 @@ class CollectorTLSUtilsTest {
 
     private CollectorTLSUtils tlsUtils(CollectorCaCache keyCache) {
         return new CollectorTLSUtils(new CollectorCaKeyManager(keyCache),
-                new CollectorCaTrustManager(caCache, certBindingResolver, TestClocks.fixedEpoch()),
+                new CollectorCaTrustManager(caCache, certBindingResolver, CLOCK),
                 MoreExecutors.directExecutor());
     }
 
@@ -291,12 +295,13 @@ class CollectorTLSUtilsTest {
         }
 
         SSLEngine engine() throws Exception {
+            final var caCert = PemUtils.parseCertificate(ca.certificate());
             final var context = withCert
-                    ? CollectorTlsTestClients.sslContext(
+                    ? CollectorTlsTestClients.sslContext(caCert, SERVER_NAME, CLOCK.instant(),
                             PemUtils.parsePrivateKey(encryptedValueService.decrypt(cert.privateKey())),
                             PemUtils.parseCertificate(cert.certificate()),
                             PemUtils.parseCertificate(issuer.certificate()))
-                    : CollectorTlsTestClients.sslContext();
+                    : CollectorTlsTestClients.sslContext(caCert, SERVER_NAME, CLOCK.instant());
             final var engine = context.createSSLEngine();
             engine.setUseClientMode(true);
             final var parameters = engine.getSSLParameters();
