@@ -31,27 +31,30 @@ jest.mock('mermaid', () => ({
 
 describe('EmptyWidgetState', () => {
   const widget = Widget.builder().id('w1').type('dummy').config({}).build();
+  const content = <span>widget-content</span>;
 
   beforeEach(() => {
     asMock(useRenderCompletionCallback).mockReturnValue(() => {});
   });
 
   it('renders the default text when the widget has no empty state', async () => {
-    render(<EmptyWidgetState widget={widget} />);
+    render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
 
     expect(await screen.findByText('No data found')).toBeInTheDocument();
     expect(screen.getByText('This widget returned no results for the query and selected time range.')).toBeVisible();
   });
 
   it('renders the custom text instead of the default', async () => {
-    render(<EmptyWidgetState widget={widget.withEmptyState('Nothing to see **here**')} />);
+    render(<EmptyWidgetState widget={widget.withEmptyState('Nothing to see **here**')}>{content}</EmptyWidgetState>);
 
     expect(await screen.findByText('here')).toBeInTheDocument();
     expect(screen.queryByText('No data found')).not.toBeInTheDocument();
   });
 
   it('renders markdown links as links', async () => {
-    render(<EmptyWidgetState widget={widget.withEmptyState('[Read the docs](https://example.org/docs)')} />);
+    render(<EmptyWidgetState widget={widget.withEmptyState('[Read the docs](https://example.org/docs)')}>
+        {content}
+      </EmptyWidgetState>);
 
     const link = await screen.findByRole('link', { name: /read the docs/i });
 
@@ -61,8 +64,9 @@ describe('EmptyWidgetState', () => {
   it('does not render scripts or event handlers from the text', async () => {
     const { container } = render(
       <EmptyWidgetState
-        widget={widget.withEmptyState('Hello <script>alert(1)</script> <img src=x onerror="alert(1)"> world')}
-      />,
+        widget={widget.withEmptyState('Hello <script>alert(1)</script> <img src=x onerror="alert(1)"> world')}>
+        {content}
+      </EmptyWidgetState>,
     );
 
     await screen.findByText(/Hello/);
@@ -74,14 +78,12 @@ describe('EmptyWidgetState', () => {
     /* eslint-enable testing-library/no-container, testing-library/no-node-access */
   });
 
-  it('is a static placeholder which does not announce itself as loading', async () => {
-    const { container } = render(<EmptyWidgetState widget={widget} />);
+  it('shows the widget below the text', async () => {
+    render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
 
     await screen.findByText('No data found');
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    expect(container.querySelector('[aria-busy]')).toBeNull();
+    expect(screen.getByText('widget-content')).toBeInTheDocument();
   });
 
   it('reports that it rendered, so exports do not wait for it', async () => {
@@ -89,7 +91,7 @@ describe('EmptyWidgetState', () => {
 
     asMock(useRenderCompletionCallback).mockReturnValue(onRenderComplete);
 
-    render(<EmptyWidgetState widget={widget} />);
+    render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
 
     await screen.findByText('No data found');
 

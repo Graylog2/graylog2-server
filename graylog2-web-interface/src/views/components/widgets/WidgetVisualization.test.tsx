@@ -107,13 +107,13 @@ describe('WidgetVisualization', () => {
   const mockResults = (widgetData: unknown, error: Array<SearchError> | undefined = undefined) =>
     asMock(useWidgetResults).mockReturnValue({ widgetData, error });
 
-  it('renders the empty state instead of the visualization when the aggregation has no results', async () => {
+  it('renders the empty state on top of the visualization when the aggregation has no results', async () => {
     mockResults(emptyData);
 
     renderSUT(aggregationWidget());
 
     expect(await screen.findByText('No data found')).toBeInTheDocument();
-    expect(screen.queryByText('visualization-component')).not.toBeInTheDocument();
+    expect(screen.getByText('visualization-component')).toBeInTheDocument();
   });
 
   it('renders the visualization when the aggregation has rows', async () => {
@@ -195,7 +195,7 @@ describe('WidgetVisualization', () => {
       renderSUT(aggregationWidget('numeric'));
 
       expect(await screen.findByText('No data found')).toBeInTheDocument();
-      expect(screen.queryByText('visualization-component')).not.toBeInTheDocument();
+      expect(screen.getByText('visualization-component')).toBeInTheDocument();
     });
 
     it('still renders a value of 0 when there are results', async () => {

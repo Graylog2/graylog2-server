@@ -23,12 +23,19 @@ import useFeature from 'hooks/useFeature';
 import usePermissions from 'hooks/usePermissions';
 import Widget from 'views/logic/widgets/Widget';
 import { usePluginExports } from 'views/test/testPlugins';
-import { isEmptyAggregationResult } from 'views/logic/widgets/isEmptyResult';
+import { emptyAggregationResult, isEmptyAggregationResult } from 'views/logic/widgets/isEmptyResult';
 
 import EditEmptyStateButton from './EditEmptyStateButton';
 
 jest.mock('hooks/useFeature');
 jest.mock('hooks/usePermissions');
+jest.mock('views/hooks/useActiveQueryId', () => ({ __esModule: true, default: () => 'query-id' }));
+jest.mock('views/hooks/useQueryFieldTypes', () => ({ __esModule: true, default: () => [] }));
+jest.mock('views/components/widgets/WidgetVisualizationContent', () => ({
+  __esModule: true,
+  default: () => <span>visualization-component</span>,
+}));
+
 jest.mock('components/common/MarkdownEditor/BaseEditor', () => ({
   __esModule: true,
   default: ({ value }: { value: string }) => <textarea aria-label="Empty state markdown" value={value} readOnly />,
@@ -45,6 +52,7 @@ describe('EditEmptyStateButton', () => {
         needsControlledHeight: () => true,
         searchTypes: () => [],
         isEmptyResult: isEmptyAggregationResult,
+        emptyResult: emptyAggregationResult,
       },
       {
         type: 'text',

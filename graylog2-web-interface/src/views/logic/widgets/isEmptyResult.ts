@@ -42,3 +42,29 @@ export const isEmptyAggregationResult = (data: unknown): boolean => {
 export const isEmptyMessagesResult = (data: unknown): boolean => isRecord(data) && data.total === 0;
 
 export const isEmptyEventsResult = (data: unknown): boolean => isRecord(data) && data.totalResults === 0;
+
+const FIVE_MINUTES = 5 * 60 * 1000;
+
+// The transformed result of an aggregation which matched nothing, as the aggregation visualizations receive it.
+export const emptyAggregationResult = () => {
+  const now = Date.now();
+
+  return {
+    chart: {
+      id: 'chart',
+      name: 'chart',
+      type: 'pivot',
+      rows: [],
+      total: 0,
+      effective_timerange: {
+        type: 'absolute',
+        from: new Date(now - FIVE_MINUTES).toISOString(),
+        to: new Date(now).toISOString(),
+      },
+    },
+  };
+};
+
+export const emptyMessagesResult = () => ({ id: 'empty', type: 'messages', messages: [], total: 0 });
+
+export const emptyEventsResult = () => ({ id: 'empty', type: 'events', events: [], totalResults: 0 });

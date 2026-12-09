@@ -27,8 +27,8 @@ const WAVE_STEP_MS = 60;
 
 const skeletonColor = (theme: DefaultTheme) => theme.utils.opacify(theme.colors.text.primary, 0.18);
 
-const Container = styled.div<{ $static: boolean }>(
-  ({ theme, $static }) => css`
+const Container = styled.div(
+  ({ theme }) => css`
     display: flex;
     flex: 1;
     min-height: 0;
@@ -43,13 +43,6 @@ const Container = styled.div<{ $static: boolean }>(
     .mantine-Skeleton-root::after {
       background-color: ${skeletonColor(theme)};
     }
-
-    ${$static &&
-    css`
-      .mantine-Skeleton-root::after {
-        animation: none;
-      }
-    `}
   `,
 );
 const NumberLayout = styled.div(
@@ -161,20 +154,15 @@ const skeletonForVisualization = (visualization: string | undefined) => {
 
 type Props = {
   visualization?: string;
-  /** Renders a plain, non-animated placeholder which does not announce itself as loading. */
-  static?: boolean;
 };
 
 /**
  * Placeholder for a widget's content while it is loading, roughly shaped like the given visualization.
  */
-const WidgetContentSkeleton = ({ visualization = undefined, static: isStatic = false }: Props) =>
-  isStatic ? (
-    <Container $static>{skeletonForVisualization(visualization)}</Container>
-  ) : (
-    <Container $static={false} aria-busy="true" aria-label="Loading widget content" role="status">
-      {skeletonForVisualization(visualization)}
-    </Container>
-  );
+const WidgetContentSkeleton = ({ visualization = undefined }: Props) => (
+  <Container aria-busy="true" aria-label="Loading widget content" role="status">
+    {skeletonForVisualization(visualization)}
+  </Container>
+);
 
 export default WidgetContentSkeleton;

@@ -73,7 +73,7 @@ describe('Open welcome empty state', () => {
       emptyState: OPEN_WELCOME_EMPTY_STATE,
     });
 
-    render(<EmptyWidgetState widget={widget} />);
+    render(<EmptyWidgetState widget={widget}>{null}</EmptyWidgetState>);
 
     expect(await screen.findByText('No data available')).toBeInTheDocument();
     expect(screen.queryByText('No data found')).not.toBeInTheDocument();
