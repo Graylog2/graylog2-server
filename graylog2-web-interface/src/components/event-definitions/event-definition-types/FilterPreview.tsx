@@ -187,10 +187,7 @@ const FilterPreview = ({ config }: FilterPreviewProps) => {
 
   return (
     <>
-      <HelpPanel
-        collapsible
-        defaultExpanded={!displayPreview}
-        title="How many Events will Filter & Aggregation create?">
+      <HelpPanel defaultExpanded={!displayPreview} title="How many Events will Filter & Aggregation create?">
         <p>
           The Filter & Aggregation Condition will generate different number of Events, depending on how it is
           configured:

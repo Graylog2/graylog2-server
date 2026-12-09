@@ -17,7 +17,6 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import { Alert } from 'components/bootstrap';
 import { Accordion, AccordionItem } from 'components/common';
 import { toAccordionKey } from 'components/common/Accordion';
 
@@ -30,37 +29,17 @@ const StyledAccordion = styled(Accordion)(
 );
 
 type Props = React.PropsWithChildren<{
-  className?: string;
-  collapsible?: boolean;
   title: string;
   defaultExpanded?: boolean;
 }>;
 
-export const HelpPanel = ({
-  children = undefined,
-  className = '',
-  collapsible = false,
-  title,
-  defaultExpanded = false,
-}: Props) => {
-  const classNames = `${styles.helpPanel} ${className}`;
-
-  if (collapsible) {
-    return (
-      <StyledAccordion
-        id={`help-${toAccordionKey(title)}`}
-        className={classNames}
-        defaultActiveKey={defaultExpanded ? title : undefined}>
-        <AccordionItem name={title}>{children}</AccordionItem>
-      </StyledAccordion>
-    );
-  }
-
-  return (
-    <Alert bsStyle="info" className={classNames} title={title}>
-      {children}
-    </Alert>
-  );
-};
+export const HelpPanel = ({ children = undefined, title, defaultExpanded = false }: Props) => (
+  <StyledAccordion
+    id={`help-${toAccordionKey(title)}`}
+    className={styles.helpPanel}
+    defaultActiveKey={defaultExpanded ? title : undefined}>
+    <AccordionItem name={title}>{children}</AccordionItem>
+  </StyledAccordion>
+);
 
 export default HelpPanel;
