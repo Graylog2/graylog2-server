@@ -14,17 +14,10 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { useMemo } from 'react';
-
 import usePluginEntities from 'hooks/usePluginEntities';
+import type { SaveViewControls } from 'views/types';
 
-const useSaveViewFormControls = () => {
-  const pluggableSaveViewControlFns = usePluginEntities('views.components.saveViewForm');
-
-  return useMemo(
-    () => pluggableSaveViewControlFns.map((controlFn) => controlFn()).filter((control) => !!control),
-    [pluggableSaveViewControlFns],
-  );
-};
+const useSaveViewFormControls = (): Array<SaveViewControls> =>
+  usePluginEntities('views.components.saveViewForm').filter((control) => control.useCondition?.() ?? true);
 
 export default useSaveViewFormControls;

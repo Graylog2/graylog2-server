@@ -32,7 +32,7 @@ const validate = async <T extends FormValues>(
   limitDuration: number,
   setFieldWarning: (fieldName: string, warning: unknown) => void,
   validateQueryString: (values: T) => Promise<QueryValidationState>,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   context: HandlerContext,
   userTimezone: string,
 ) => {

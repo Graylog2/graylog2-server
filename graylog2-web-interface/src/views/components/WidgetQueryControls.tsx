@@ -45,7 +45,7 @@ import {
   pluggableValidationPayload,
 } from 'views/logic/searchbar/pluggableSearchBarControlsHandler';
 import type { CombinedSearchBarFormValues, SearchBarControl, HandlerContext } from 'views/types';
-import usePluginEntities from 'hooks/usePluginEntities';
+import usePluggableSearchBarControls from 'views/hooks/usePluggableSearchBarControls';
 import useUserDateTime from 'hooks/useUserDateTime';
 import { TimeRangeRow, SearchQueryRow, searchBarContainerStyles } from 'views/components/searchbar/SearchBarLayout';
 import PluggableCommands from 'views/components/searchbar/queryinput/PluggableCommands';
@@ -95,7 +95,7 @@ export const updateWidgetSearchControls = (widget, { timerange, streamsAndCatego
 const onSubmit = async (
   dispatch: ViewsDispatch,
   values: CombinedSearchBarFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   widget: Widget,
 ) => {
   const { timerange, streamsAndCategories, queryString } = values;
@@ -173,7 +173,7 @@ const debouncedValidateQuery = debounceWithPromise(validateQuery, 350);
 const _validateQueryString = (
   values: SearchBarFormValues,
   globalOverride: GlobalOverride,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   userTimezone: string,
   context: HandlerContext,
 ) => {
@@ -201,7 +201,7 @@ const WidgetQueryControls = () => {
   const isValidatingQuery = !!useIsFetching({
     queryKey: ['validateSearchQuery'],
   });
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar');
+  const pluggableSearchBarControls = usePluggableSearchBarControls();
   const limitDuration = moment.duration(config?.query_time_range_limit).asSeconds() ?? 0;
   const hasTimeRangeOverride = globalOverride?.timerange !== undefined;
   const hasQueryOverride = !!globalOverride?.query?.query_string;

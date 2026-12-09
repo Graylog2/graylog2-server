@@ -82,7 +82,7 @@ const testPlugin = new PluginManifest(
   {},
   {
     'views.components.searchBar': [
-      () => ({
+      {
         id: 'pluggable-search-bar-control',
         component: PluggableSearchBarControl,
         useInitialDashboardWidgetValues: () => ({
@@ -98,7 +98,7 @@ const testPlugin = new PluginManifest(
         },
         onValidate: mockOnValidate,
         placement: 'right',
-      }),
+      },
     ],
   },
 );
