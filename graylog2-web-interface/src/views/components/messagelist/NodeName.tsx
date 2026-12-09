@@ -19,8 +19,7 @@ import styled from 'styled-components';
 
 import Routes from 'routing/Routes';
 import { Icon, Link } from 'components/common';
-import { useStore } from 'stores/connect';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 import AppConfig from 'util/AppConfig';
 
 type NodeId = string;
@@ -48,7 +47,8 @@ type Props = {
 };
 
 const NodeName = ({ nodeId }: Props) => {
-  const node = useStore(NodesStore, (state) => state?.nodes?.[nodeId]);
+  const { nodes } = useClusterNodes();
+  const node = nodes?.[nodeId];
 
   if (!node) {
     return <BreakWord>stopped node</BreakWord>;

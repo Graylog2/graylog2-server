@@ -31,7 +31,7 @@ import SystemInformation from 'components/nodes/SystemInformation';
 import RestApiOverview from 'components/nodes/RestApiOverview';
 import PluginsDataTable from 'components/nodes/PluginsDataTable';
 import InputTypesDataTable from 'components/nodes/InputTypesDataTable';
-import type { NodeInfo } from 'stores/nodes/NodesStore';
+import type { NodeInfo } from 'hooks/useClusterNodes';
 import type { Input } from 'components/messageloaders/Types';
 import type { InputDescription } from 'hooks/useInputType';
 import type { SystemOverview } from 'stores/cluster/types';

@@ -20,8 +20,7 @@ import { Link } from 'components/common';
 import Routes from 'routing/Routes';
 import AppConfig from 'util/AppConfig';
 import HideOnCloud from 'util/conditional/HideOnCloud';
-import { NodesStore } from 'stores/nodes/NodesStore';
-import { useStore } from 'stores/connect';
+import useClusterNodes from 'hooks/useClusterNodes';
 
 import Icon from './Icon';
 import Spinner from './Spinner';
@@ -37,11 +36,11 @@ type LinkToNodeProps = {
  *  - Short Graylog node ID
  *  - Graylog node hostname
  *
- * All this information will be obtained from the `NodesStore`.
+ * All this information will be obtained from the cluster nodes.
  */
 
 const LinkToNode = ({ nodeId }: LinkToNodeProps) => {
-  const nodes = useStore(NodesStore, (state) => state?.nodes);
+  const { nodes } = useClusterNodes();
 
   if (!nodes) {
     return <Spinner />;

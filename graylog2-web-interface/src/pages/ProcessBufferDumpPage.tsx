@@ -20,13 +20,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Row, Col } from 'components/bootstrap';
 import { DocumentTitle, PageHeader, Spinner, Timestamp } from 'components/common';
 import { fetchProcessBufferDump } from 'hooks/useClusterOverview';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
-import { useStore } from 'stores/connect';
 
 const ProcessBufferDumpPage = () => {
   const { nodeId } = useParams<{ nodeId: string }>();
-  const { nodes } = useStore(NodesStore);
+  const { nodes } = useClusterNodes();
   const { data: processbufferDump } = useQuery({
     queryKey: ['processBufferDump', nodeId],
 

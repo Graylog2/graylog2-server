@@ -21,16 +21,10 @@ import styled from 'styled-components';
 import { Row, Col, Button } from 'components/bootstrap';
 import { DocumentTitle, Icon, PageHeader, Spinner, Timestamp } from 'components/common';
 import { fetchSystemLogs } from 'hooks/useClusterOverview';
-import type { NodesStoreState } from 'stores/nodes/NodesStore';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 import Routes from 'routing/Routes';
-import { useStore } from 'stores/connect';
 import useParams from 'routing/useParams';
 import useHistory from 'routing/useHistory';
-
-function nodeFilter(state: NodesStoreState, nodeId: string) {
-  return state.nodes && state.nodes[nodeId];
-}
 
 const StyledButton = styled(Button)`
   margin-left: 5px;
@@ -43,7 +37,8 @@ const SystemLogsPage = () => {
   const [taken, setTaken] = useState<Date>(undefined);
   const { nodeId } = useParams();
   const history = useHistory();
-  const node = useStore(NodesStore, (state: NodesStoreState) => nodeFilter(state, nodeId));
+  const { nodes } = useClusterNodes();
+  const node = nodes?.[nodeId];
 
   const fetchLogs = useCallback(() => {
     setIsReloadingResults(true);

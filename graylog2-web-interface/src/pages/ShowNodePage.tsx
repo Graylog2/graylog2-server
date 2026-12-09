@@ -22,9 +22,8 @@ import { DocumentTitle, PageHeader, Spinner } from 'components/common';
 import { fetchInputStates } from 'hooks/useInputsStates';
 import useInputTypesDescriptions from 'hooks/useInputTypesDescriptions';
 import useClusterOverview, { fetchNodeJvm } from 'hooks/useClusterOverview';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
-import { useStore } from 'stores/connect';
 import usePluginList from 'hooks/usePluginList';
 import useProductName from 'brand-customization/useProductName';
 
@@ -32,7 +31,7 @@ const ShowNodePage = () => {
   const productName = useProductName();
   const { nodeId } = useParams<{ nodeId: string }>();
   const { data: inputDescriptions } = useInputTypesDescriptions();
-  const { nodes } = useStore(NodesStore);
+  const { nodes } = useClusterNodes();
   const { data: clusterOverview } = useClusterOverview();
   const { pluginList, isLoading: isLoadingPlugins } = usePluginList(nodeId);
   const { data: jvmInformation } = useQuery({

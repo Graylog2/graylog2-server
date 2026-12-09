@@ -18,9 +18,7 @@ import * as React from 'react';
 
 import { DocumentTitle, PageHeader, Spinner } from 'components/common';
 import { MetricsComponent } from 'components/metrics';
-import type { NodesStoreState } from 'stores/nodes/NodesStore';
-import { NodesStore } from 'stores/nodes/NodesStore';
-import { useStore } from 'stores/connect';
+import useClusterNodes, { type NodesById } from 'hooks/useClusterNodes';
 import { useMetricsNames } from 'hooks/useMetrics';
 import useQueryParameters from 'routing/useQuery';
 import useParams from 'routing/useParams';
@@ -28,7 +26,7 @@ import useProductName from 'brand-customization/useProductName';
 
 const metricsNamespace = 'org';
 
-const useNodeId = (nodes: NodesStoreState['nodes']) => {
+const useNodeId = (nodes: NodesById | undefined) => {
   const { nodeId } = useParams();
 
   // "leader" node ID is a placeholder for leader node, get first leader node ID
@@ -49,7 +47,7 @@ const useNodeId = (nodes: NodesStoreState['nodes']) => {
 
 const ShowMetricsPage = () => {
   const productName = useProductName();
-  const nodes = useStore(NodesStore, (state) => state.nodes);
+  const { nodes } = useClusterNodes();
   const nodeId = useNodeId(nodes);
   const { data: names, isLoading } = useMetricsNames(nodeId, metricsNamespace);
 

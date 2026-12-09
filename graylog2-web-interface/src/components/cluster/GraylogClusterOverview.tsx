@@ -19,11 +19,10 @@ import * as React from 'react';
 import styled, { css } from 'styled-components';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
-import { useStore } from 'stores/connect';
 import usePermissions from 'hooks/usePermissions';
 import { Col, Row } from 'components/bootstrap';
 import { Spinner } from 'components/common';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 import ClusterTrafficGraph from 'components/cluster/ClusterTrafficGraph';
 import GraphDaysContextProvider from 'components/common/Graph/contexts/GraphDaysContextProvider';
 
@@ -39,13 +38,11 @@ const StyledH2 = styled.h2(
 const Header = () => <StyledH2>Cluster</StyledH2>;
 
 const ClusterInfo = () => {
-  const nodes = useStore(NodesStore);
+  const { clusterId, nodeCount } = useClusterNodes();
 
-  if (!nodes?.clusterId) {
+  if (!clusterId) {
     return <Spinner />;
   }
-
-  const { clusterId, nodeCount } = nodes;
 
   return (
     <StyledDl className="system-dl">

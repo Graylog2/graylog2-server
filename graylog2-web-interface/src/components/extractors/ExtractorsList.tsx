@@ -23,7 +23,7 @@ import AddExtractorWizard from 'components/extractors/AddExtractorWizard';
 import EntityList from 'components/common/EntityList';
 import { useExtractors } from 'hooks/useExtractors';
 import type { ExtractorType } from 'hooks/useExtractors';
-import type { NodeInfo } from 'stores/nodes/NodesStore';
+import type { NodeInfo } from 'hooks/useClusterNodes';
 import type { Input } from 'components/messageloaders/Types';
 
 import ExtractorsListItem from './ExtractorsListItem';

@@ -20,9 +20,8 @@ import { Row, Col } from 'components/bootstrap';
 import { Link, DocumentTitle, PageHeader, Spinner } from 'components/common';
 import Routes from 'routing/Routes';
 import withParams from 'routing/withParams';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
-import { useStore } from 'stores/connect';
 import useProductName from 'brand-customization/useProductName';
 import { InputsOverview } from 'components/inputs/InputsOveriew';
 import useInputTypes from 'hooks/useInputTypes';
@@ -34,7 +33,7 @@ const NodeInputsPage = () => {
   const { data: inputTypes, isLoading: isLoadingInputTypes } = useInputTypes();
   const { data: inputTypeDescriptions, isLoading: isLoadingInputTypesDescriptions } = useInputTypesDescriptions();
 
-  const { nodes } = useStore(NodesStore);
+  const { nodes } = useClusterNodes();
   const node = nodes?.[nodeId];
 
   if (!node || isLoadingInputTypes || isLoadingInputTypesDescriptions) {

@@ -16,10 +16,9 @@
  */
 import React, { useCallback, useState, useEffect } from 'react';
 
-import { useStore } from 'stores/connect';
 import { Input } from 'components/bootstrap';
 import { Spinner } from 'components/common';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 
 type Props = {
   global?: boolean;
@@ -28,7 +27,7 @@ type Props = {
 };
 
 const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Props) => {
-  const { nodes } = useStore(NodesStore);
+  const { nodes } = useClusterNodes();
   const [globalState, setGlobal] = useState(global);
   const [nodeState, setNode] = useState(node);
 

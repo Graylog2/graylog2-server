@@ -17,23 +17,21 @@
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
-import { MockStore } from 'helpers/mocking';
 import type { InputSummary } from 'hooks/usePaginatedInputs';
 import type { InputStates } from 'hooks/useInputsStates';
 
 import InputStateBadge from './InputStateBadge';
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore([
-    'getInitialState',
-    () => ({
-      nodes: {
-        node1: { short_node_id: 'node1', hostname: 'node1.example.org' },
-        node2: { short_node_id: 'node2', hostname: 'node2.example.org' },
-      },
-    }),
-  ]),
-}));
+jest.mock('hooks/useClusterNodes', () =>
+  jest.fn(() => ({
+    nodes: {
+      node1: { short_node_id: 'node1', hostname: 'node1.example.org' },
+      node2: { short_node_id: 'node2', hostname: 'node2.example.org' },
+    },
+    clusterId: undefined,
+    nodeCount: 0,
+  })),
+);
 
 describe('InputStateBadge', () => {
   const input: InputSummary = {

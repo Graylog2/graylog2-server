@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import * as Immutable from 'immutable';
 
-import type { NodeInfo } from 'stores/nodes/NodesStore';
+import type { NodeInfo } from 'hooks/useClusterNodes';
 import { KEY_PREFIX, fetchInputs } from 'hooks/usePaginatedInputs';
 import PaginatedEntityTable from 'components/common/PaginatedEntityTable';
 import QueryHelper from 'components/common/QueryHelper';

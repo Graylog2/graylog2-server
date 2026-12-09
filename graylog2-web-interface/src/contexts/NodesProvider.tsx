@@ -18,8 +18,7 @@ import * as React from 'react';
 import isEqual from 'lodash/isEqual';
 
 import NodesContext from 'contexts/NodesContext';
-import { useStore } from 'stores/connect';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 
 const MemoNodesProvider = React.memo(
   ({
@@ -31,11 +30,12 @@ const MemoNodesProvider = React.memo(
   isEqual,
 );
 
+const NODES_REFETCH_INTERVAL = 5000;
+
 const NodesProvider = ({ children = undefined }: React.PropsWithChildren<{}>) => {
-  const value = useStore(NodesStore, ({ nodes }) =>
-    Object.fromEntries(
-      Object.entries(nodes ?? {}).map(([id, { short_node_id, hostname }]) => [id, { id, short_node_id, hostname }]),
-    ),
+  const { nodes } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
+  const value = Object.fromEntries(
+    Object.entries(nodes ?? {}).map(([id, { short_node_id, hostname }]) => [id, { id, short_node_id, hostname }]),
   );
 
   return <MemoNodesProvider value={value}>{children}</MemoNodesProvider>;
