@@ -18,7 +18,7 @@ import flatten from 'lodash/flatten';
 import flow from 'lodash/flow';
 import isEqual from 'lodash/isEqual';
 import set from 'lodash/set';
-import type { PlotData } from 'plotly.js';
+import type { PieData, ScatterData } from 'plotly.js';
 
 import type { Key, Leaf, Row, Rows, Value } from 'views/logic/searchtypes/pivot/PivotHandler';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
@@ -29,7 +29,7 @@ import { createCompositeKey, splitCompositeKey } from 'views/logic/compositeKey'
 import type { KeyMapper } from './TransformKeys';
 import transformKeys from './TransformKeys';
 
-export type ChartDefinition = Partial<Omit<PlotData, 'type' | 'colorbar'>> & {
+export type ChartDefinition = Partial<Omit<ScatterData, 'type' | 'colorbar' | 'offsetgroup' | 'textposition'>> & {
   type: string;
   name: string;
   x?: Array<string>;
@@ -61,6 +61,8 @@ export type ChartDefinition = Partial<Omit<PlotData, 'type' | 'colorbar'>> & {
   originalLabels?: Array<string>;
   domain?: { x: [number, number]; y: [number, number] };
   offsetgroup?: string | number;
+  textposition?: ScatterData['textposition'] | PieData['textposition'];
+  automargin?: boolean;
   width?: number;
   offset?: number;
   fullPath?: string;

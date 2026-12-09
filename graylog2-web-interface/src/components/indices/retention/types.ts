@@ -15,12 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import type { SystemConfigurationComponentProps } from 'views/types';
 import type { RetentionJsonSchema } from 'components/indices/Types';
 
 type IndexRetentionConfigProp = object;
 
-interface IndexRetentionConfigComponentProps extends SystemConfigurationComponentProps {
+interface IndexRetentionConfigComponentProps {
   config: IndexRetentionConfig;
   jsonSchema: RetentionJsonSchema;
   updateConfig: (update: IndexRetentionConfigProp) => void;

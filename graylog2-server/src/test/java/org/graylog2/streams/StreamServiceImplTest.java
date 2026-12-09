@@ -172,6 +172,28 @@ public class StreamServiceImplTest {
     }
 
     @Test
+    @MongoDBFixtures("someStreamsWithAlertConditions.json")
+    public void updateKeepsDescriptionWhenMissingInRequest() throws Exception {
+        final String streamId = "565f02223b0c25a537197af2";
+
+        streamService.update(streamId, UpdateStreamRequest.create(null, null, "OR", null, null, null));
+
+        final Stream stream = streamService.load(streamId);
+        assertThat(stream.getDescription()).isEqualTo("all logins");
+        assertThat(stream.getMatchingType()).isEqualTo(Stream.MatchingType.OR);
+    }
+
+    @Test
+    @MongoDBFixtures("someStreamsWithAlertConditions.json")
+    public void updateClearsDescriptionWhenEmptyInRequest() throws Exception {
+        final String streamId = "565f02223b0c25a537197af2";
+
+        streamService.update(streamId, UpdateStreamRequest.create(null, "", null, null, null, null));
+
+        assertThat(streamService.load(streamId).getDescription()).isEmpty();
+    }
+
+    @Test
     @MongoDBFixtures("someStreamsWithoutAlertConditions.json")
     public void addOutputs() throws NotFoundException {
         final ObjectId streamId = new ObjectId(STREAM_ID);

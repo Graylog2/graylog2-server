@@ -14,21 +14,12 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import Reflux from 'reflux';
+package org.graylog2.rest.resources.streams.destinations.filters;
 
-import type { RefluxActions } from 'stores/StoreTypes';
-import { singletonActions } from 'logic/singleton';
+import com.fasterxml.jackson.annotation.JsonProperty;
+import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 
-type QueryValidationActionsType = RefluxActions<{
-  displayValidationErrors: () => Promise<void>;
-}>;
+import java.util.List;
 
-const QueryValidationActions: QueryValidationActionsType = singletonActions('views.QueryValidation', () =>
-  Reflux.createActions({
-    displayValidationErrors: {
-      asyncResult: false,
-    },
-  }),
-);
-
-export default QueryValidationActions;
+public record FilterConditionsResponse(@JsonProperty("conditions") List<FunctionDescriptor> conditions) {
+}

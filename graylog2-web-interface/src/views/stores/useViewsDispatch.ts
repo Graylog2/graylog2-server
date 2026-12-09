@@ -15,12 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import type { RootState } from 'views/types';
+import type { RootState, ExtraArguments } from 'views/types';
 import type { AppDispatch } from 'stores/useAppDispatch';
 import useAppDispatch from 'stores/useAppDispatch';
 
-export type ViewsDispatch = AppDispatch<RootState>;
+export type ViewsDispatch = AppDispatch<RootState, ExtraArguments>;
 
-const useViewsDispatch = useAppDispatch<RootState>;
+const useViewsDispatch = useAppDispatch<RootState, ExtraArguments>;
 
 export default useViewsDispatch;
