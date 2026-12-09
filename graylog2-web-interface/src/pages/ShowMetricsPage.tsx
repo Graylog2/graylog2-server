@@ -48,20 +48,23 @@ const useNodeId = (nodes: NodesById | undefined) => {
 
 const ShowMetricsPage = () => {
   const productName = useProductName();
-  const { nodes } = useClusterNodes();
+  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
   const nodeId = useNodeId(nodes);
-  const { data: names, isLoading } = useMetricsNames(nodeId, metricsNamespace);
+  const node = nodes?.[nodeId];
+  const { data: names, isLoading } = useMetricsNames(node ? nodeId : undefined, metricsNamespace);
 
   const { filter } = useQueryParameters() as { filter: string };
 
-  if (!nodes || isLoading) {
+  if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;
   }
 
-  const node = nodes[nodeId];
-
   if (!node) {
     return <NotFoundPage displayPageLayout={false} />;
+  }
+
+  if (isLoading) {
+    return <Spinner />;
   }
 
   const title = (

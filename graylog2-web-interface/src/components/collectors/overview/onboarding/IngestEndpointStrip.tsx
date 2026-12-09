@@ -24,6 +24,7 @@ import InputStateBadge from 'components/inputs/InputStateBadge';
 import Routes from 'routing/Routes';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useInputsStates from 'hooks/useInputsStates';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import AppConfig from 'util/AppConfig';
 
 import {
@@ -77,6 +78,9 @@ const IngestEndpointStrip = ({ config, onConfirmed = undefined }: Props) => {
   const { loadedInputs, isLoading: isLoadingInputDetails } = useCollectorInputDetails();
   const { data: inputStates, isLoading: isLoadingInputStates } = useInputsStates({
     enabled: collectorInputIds.length > 0,
+  });
+  const { nodes } = useClusterNodes({
+    refetchInterval: collectorInputIds.length > 0 ? NODES_REFETCH_INTERVAL : undefined,
   });
   const sendTelemetry = useSendCollectorsTelemetry();
   const isCloud = AppConfig.isCloud();
@@ -300,7 +304,7 @@ const IngestEndpointStrip = ({ config, onConfirmed = undefined }: Props) => {
                 <tr key={input.id}>
                   <td>{input.title}</td>
                   <td>
-                    <InputStateBadge input={input} inputStates={inputStates} />
+                    <InputStateBadge input={input} inputStates={inputStates} nodes={nodes} />
                   </td>
                   <td>
                     {String(input.attributes?.bind_address ?? '')}:{String(input.attributes?.port ?? '')}

@@ -34,11 +34,14 @@ describe('ShowMetricsPage', () => {
       nodes: { 'node-1': clusterNode('node-1') },
       clusterId: 'CLUSTER-A',
       nodeCount: 1,
+      isOutdated: false,
     });
     asMock(useMetricsNames).mockReturnValue({ data: undefined, isLoading: false });
 
     render(<ShowMetricsPage />);
 
     await screen.findByText('Page not found');
+
+    expect(useMetricsNames).toHaveBeenCalledWith(undefined, 'org');
   });
 });

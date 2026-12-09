@@ -32,6 +32,7 @@ const mockNodes = (...nodeIds: Array<string>) =>
     nodes: Object.fromEntries(nodeIds.map((nodeId) => [nodeId, clusterNode(nodeId)])),
     clusterId: 'CLUSTER-A',
     nodeCount: nodeIds.length,
+    isOutdated: false,
   });
 
 const ControlledSelect = ({ onChange }: { onChange: jest.Mock }) => {

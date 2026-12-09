@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import * as Immutable from 'immutable';
 
-import type { NodeInfo } from 'hooks/useClusterNodes';
+import useClusterNodes, { type NodeInfo, NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import { KEY_PREFIX, fetchInputs } from 'hooks/usePaginatedInputs';
 import PaginatedEntityTable from 'components/common/PaginatedEntityTable';
 import QueryHelper from 'components/common/QueryHelper';
@@ -67,6 +67,7 @@ const InputsOverview = ({
   withoutURLParams = false,
 }: Props) => {
   const { data: inputStates } = useInputsStates();
+  const { nodes } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
   const { tableLayout, additionalAttributes } = getInputsTableElements();
   const resolvedTableLayout = entityTableId ? { ...tableLayout, entityTableId } : tableLayout;
   const resolvedKeyFn = (searchParams: SearchParams) => [
@@ -78,7 +79,7 @@ const InputsOverview = ({
     inputTypes,
     inputTypeDescriptions,
   });
-  const columnRenderers = customColumnRenderers({ inputTypes, inputStates });
+  const columnRenderers = customColumnRenderers({ inputTypes, inputStates, nodes });
   const fetchEntities = (options: SearchParams) => {
     const optionsCopy = { ...options };
 

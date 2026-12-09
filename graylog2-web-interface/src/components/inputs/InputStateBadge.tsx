@@ -20,7 +20,7 @@ import { OverlayTrigger, LinkToNode, Spinner } from 'components/common';
 import { Badge } from 'components/bootstrap';
 import type { BadgeColor } from 'components/bootstrap/Badge';
 import InputStateComparator from 'logic/inputs/InputStateComparator';
-import useClusterNodes, { type NodesById } from 'hooks/useClusterNodes';
+import type { NodesById } from 'hooks/useClusterNodes';
 import type { InputSummary } from 'hooks/usePaginatedInputs';
 import type { InputStates } from 'hooks/useInputsStates';
 import StringUtils from 'util/StringUtils';
@@ -28,6 +28,7 @@ import StringUtils from 'util/StringUtils';
 type Props = {
   input: InputSummary;
   inputStates?: InputStates;
+  nodes?: NodesById;
 };
 
 const comparator = new InputStateComparator();
@@ -63,9 +64,7 @@ const getTextForState = (sortedStates, input: InputSummary) =>
     input.global ? sortedStates.map((state) => `${state.count} ${state.state}`).join(', ') : sortedStates[0].state,
   );
 
-const InputStateBadge = ({ input, inputStates = undefined }: Props) => {
-  const { nodes } = useClusterNodes();
-
+const InputStateBadge = ({ input, inputStates = undefined, nodes = undefined }: Props) => {
   const isLoading = !(inputStates && nodes);
 
   if (isLoading) {

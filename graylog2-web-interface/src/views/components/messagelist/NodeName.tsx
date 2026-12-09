@@ -18,7 +18,7 @@ import * as React from 'react';
 import styled from 'styled-components';
 
 import Routes from 'routing/Routes';
-import { Icon, Link } from 'components/common';
+import { Icon, Link, Spinner } from 'components/common';
 import useClusterNodes from 'hooks/useClusterNodes';
 import AppConfig from 'util/AppConfig';
 
@@ -49,6 +49,10 @@ type Props = {
 const NodeName = ({ nodeId }: Props) => {
   const { nodes } = useClusterNodes();
   const node = nodes?.[nodeId];
+
+  if (!nodes) {
+    return <Spinner />;
+  }
 
   if (!node) {
     return <BreakWord>stopped node</BreakWord>;

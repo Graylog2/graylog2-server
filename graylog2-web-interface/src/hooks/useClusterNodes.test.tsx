@@ -17,6 +17,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { render, screen, act } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
@@ -25,7 +26,7 @@ import { SystemCluster } from '@graylog/server-api';
 import { asMock } from 'helpers/mocking';
 import { clusterNode } from 'fixtures/clusterNodes';
 
-import useClusterNodes, { NODES_REFETCH_INTERVAL } from './useClusterNodes';
+import useClusterNodes, { NODES_REFETCH_INTERVAL, useNodeNames } from './useClusterNodes';
 
 jest.mock('@graylog/server-api', () => ({
   SystemCluster: { nodes: jest.fn() },
@@ -34,9 +35,13 @@ jest.mock('@graylog/server-api', () => ({
 const node = (nodeId: string, clusterId: string) => clusterNode(nodeId, { cluster_id: clusterId });
 
 const NodeCount = () => {
-  const { nodeCount } = useClusterNodes();
+  const { nodeCount, isOutdated } = useClusterNodes();
 
-  return <span>{nodeCount} nodes</span>;
+  return (
+    <span>
+      {nodeCount} nodes{isOutdated && ' (outdated)'}
+    </span>
+  );
 };
 
 const NodeCounts = () => {
@@ -63,6 +68,10 @@ describe('useClusterNodes', () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('returns the nodes by id, the cluster id and the node count', async () => {
     const nodes = [node('node-1', 'cluster-a'), node('node-2', 'cluster-a')];
     asMock(SystemCluster.nodes).mockResolvedValue({ nodes, total: 2 });
@@ -81,7 +90,7 @@ describe('useClusterNodes', () => {
 
     const { result } = renderHook(() => useClusterNodes());
 
-    expect(result.current).toEqual({ nodes: undefined, clusterId: undefined, nodeCount: 0 });
+    expect(result.current).toEqual({ nodes: undefined, clusterId: undefined, nodeCount: 0, isOutdated: false });
   });
 
   it('returns an empty list when the cluster has no nodes', async () => {
@@ -100,6 +109,40 @@ describe('useClusterNodes', () => {
     renderHook(() => useClusterNodes({ refetchInterval: 10 }));
 
     await waitFor(() => expect(asMock(SystemCluster.nodes).mock.calls.length).toBeGreaterThan(2));
+  });
+
+  it('returns the same node names when only other node attributes change', async () => {
+    asMock(SystemCluster.nodes)
+      .mockResolvedValueOnce({ nodes: [node('node-1', 'cluster-a')], total: 1 })
+      .mockResolvedValueOnce({ nodes: [clusterNode('node-1', { last_seen: '2026-12-09T09:00:00.000Z' })], total: 1 });
+
+    const { result } = renderHook(() => ({ names: useNodeNames(), queryClient: useQueryClient() }));
+
+    await waitFor(() =>
+      expect(result.current.names).toEqual({ 'node-1': { short_node_id: 'node-1', hostname: 'node-1.example.org' } }),
+    );
+    const { names } = result.current;
+
+    await result.current.queryClient.invalidateQueries();
+
+    await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalledTimes(2));
+    expect(result.current.names).toBe(names);
+  });
+
+  it('keeps loading the nodes until they could be loaded', async () => {
+    jest.useFakeTimers();
+    asMock(SystemCluster.nodes)
+      .mockRejectedValueOnce(new Error('Service unavailable'))
+      .mockResolvedValue({ nodes: [node('node-1', 'cluster-a')], total: 1 });
+
+    render(<NodeCount />);
+    await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(NODES_REFETCH_INTERVAL);
+    });
+
+    await screen.findByText('1 nodes');
   });
 
   describe('when another component mounts', () => {
@@ -133,6 +176,31 @@ describe('useClusterNodes', () => {
       await showSecondCount();
 
       await waitFor(() => expect(SystemCluster.nodes).toHaveBeenCalledTimes(2));
+    });
+
+    it('reports the cached nodes as outdated until they are reloaded', async () => {
+      let resolveReload: (response: { nodes: Array<ReturnType<typeof node>>; total: number }) => void;
+      render(<NodeCounts />);
+      await screen.findByText('1 nodes');
+
+      asMock(SystemCluster.nodes).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveReload = resolve;
+        }),
+      );
+      act(() => {
+        jest.advanceTimersByTime(NODES_REFETCH_INTERVAL + 1);
+      });
+
+      await showSecondCount();
+
+      await screen.findByText('1 nodes (outdated)');
+
+      await act(async () => {
+        resolveReload({ nodes: [node('node-1', 'cluster-a')], total: 1 });
+      });
+
+      await waitFor(() => expect(screen.getAllByText('1 nodes')).toHaveLength(2));
     });
 
     it('does not reload nodes without a mount', async () => {

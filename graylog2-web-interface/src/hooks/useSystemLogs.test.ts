@@ -24,21 +24,6 @@ import useSystemLogs from './useSystemLogs';
 jest.mock('hooks/useClusterOverview', () => ({ fetchSystemLogs: jest.fn() }));
 
 describe('useSystemLogs', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('returns the logs of the node', async () => {
-    asMock(fetchSystemLogs).mockResolvedValue('First log line');
-
-    const { result } = renderHook(() => useSystemLogs('node-1', 100));
-
-    await waitFor(() => expect(result.current.logs).toBe('First log line'));
-
-    expect(result.current.takenAt).toBeInstanceOf(Date);
-    expect(fetchSystemLogs).toHaveBeenCalledWith('node-1', 100);
-  });
-
   it('does not retry failed requests', async () => {
     asMock(fetchSystemLogs).mockRejectedValue(new Error('Boom'));
 

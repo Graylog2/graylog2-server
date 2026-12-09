@@ -26,10 +26,11 @@ type SystemLogs = {
   refetch: () => void;
 };
 
-const useSystemLogs = (nodeId: string, limit: number): SystemLogs => {
+const useSystemLogs = (nodeId: string | undefined, limit: number): SystemLogs => {
   const { data, dataUpdatedAt, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['system', 'logs', nodeId, limit],
     queryFn: () => fetchSystemLogs(nodeId, limit),
+    enabled: nodeId !== undefined,
     retry: false,
   });
 

@@ -33,7 +33,13 @@ const node = clusterNode('node-1', { short_node_id: 'node-1-s', is_leader: true,
 
 describe('SystemLogsPage', () => {
   beforeEach(() => {
-    asMock(useClusterNodes).mockReturnValue({ nodes: { 'node-1': node }, clusterId: 'CLUSTER-A', nodeCount: 1 });
+    jest.clearAllMocks();
+    asMock(useClusterNodes).mockReturnValue({
+      nodes: { 'node-1': node },
+      clusterId: 'CLUSTER-A',
+      nodeCount: 1,
+      isOutdated: false,
+    });
   });
 
   it('shows the system logs of the node', async () => {
@@ -85,11 +91,23 @@ describe('SystemLogsPage', () => {
     await expect(screen.findByText('Loading...', {}, { timeout: 500 })).rejects.toThrow();
   });
 
-  it('shows that an unknown node does not exist', async () => {
-    asMock(useClusterNodes).mockReturnValue({ nodes: {}, clusterId: undefined, nodeCount: 0 });
+  it('shows that an unknown node does not exist without requesting its logs', async () => {
+    asMock(useClusterNodes).mockReturnValue({ nodes: {}, clusterId: undefined, nodeCount: 0, isOutdated: false });
 
     render(<SystemLogsPage />);
 
     await screen.findByText('Page not found');
+
+    expect(fetchSystemLogs).not.toHaveBeenCalled();
+  });
+
+  it('waits for outdated nodes before deciding that a node does not exist', async () => {
+    asMock(useClusterNodes).mockReturnValue({ nodes: {}, clusterId: undefined, nodeCount: 0, isOutdated: true });
+
+    render(<SystemLogsPage />);
+
+    await screen.findByText('Loading...');
+
+    expect(screen.queryByText('Page not found')).not.toBeInTheDocument();
   });
 });

@@ -19,19 +19,14 @@ import { render, screen } from 'wrappedTestingLibrary';
 
 import type { InputSummary } from 'hooks/usePaginatedInputs';
 import type { InputStates } from 'hooks/useInputsStates';
+import { clusterNode } from 'fixtures/clusterNodes';
 
 import InputStateBadge from './InputStateBadge';
 
-jest.mock('hooks/useClusterNodes', () =>
-  jest.fn(() => ({
-    nodes: {
-      node1: { short_node_id: 'node1', hostname: 'node1.example.org' },
-      node2: { short_node_id: 'node2', hostname: 'node2.example.org' },
-    },
-    clusterId: undefined,
-    nodeCount: 0,
-  })),
-);
+const nodes = {
+  node1: clusterNode('node1'),
+  node2: clusterNode('node2'),
+};
 
 describe('InputStateBadge', () => {
   const input: InputSummary = {
@@ -61,14 +56,22 @@ describe('InputStateBadge', () => {
   });
 
   it('shows success for global one-per-cluster input running on a single node', async () => {
-    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(true)} />);
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(true)} nodes={nodes} />);
 
     expect(await screen.findByText('1 Running')).toBeInTheDocument();
   });
 
   it('shows warning for regular global input not running on all nodes', async () => {
-    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} />);
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} nodes={nodes} />);
 
     expect(await screen.findByText('1 Running')).toBeInTheDocument();
+  });
+
+  it('waits for the nodes before showing the state', async () => {
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} />);
+
+    await screen.findByText('Loading...');
+
+    expect(screen.queryByText('1 Running')).not.toBeInTheDocument();
   });
 });

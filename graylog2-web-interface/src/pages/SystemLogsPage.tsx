@@ -34,7 +34,7 @@ const DEFAULT_LIMIT = 5000;
 const SystemLogsPage = () => {
   const { nodeId } = useParams();
   const history = useHistory();
-  const { nodes } = useClusterNodes();
+  const { nodes, isOutdated: isOutdatedNodes } = useClusterNodes();
   const node = nodes?.[nodeId];
 
   const {
@@ -43,13 +43,13 @@ const SystemLogsPage = () => {
     isLoading: isLoadingLogs,
     isFetching: isReloadingResults,
     refetch,
-  } = useSystemLogs(nodeId, DEFAULT_LIMIT);
+  } = useSystemLogs(node ? nodeId : undefined, DEFAULT_LIMIT);
 
   const onCancel = () => {
     history.push(Routes.SYSTEM.CLUSTER.NODES);
   };
 
-  if (!nodes) {
+  if (!nodes || (!node && isOutdatedNodes)) {
     return <Spinner />;
   }
 

@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { SystemCluster } from '@graylog/server-api';
 
@@ -27,11 +27,14 @@ type ClusterNodes = {
   nodes: NodesById | undefined;
   clusterId: string | undefined;
   nodeCount: number;
+  isOutdated: boolean;
 };
 
 type Options = {
   refetchInterval?: number;
 };
+
+type NodeNames = { [nodeId: string]: Pick<NodeInfo, 'short_node_id' | 'hostname'> };
 
 export const CLUSTER_NODES_QUERY_KEY = ['system', 'cluster', 'nodes'];
 export const NODES_REFETCH_INTERVAL = 5000;
@@ -46,18 +49,30 @@ const clusterIdOf = (nodes: NodesById) =>
     .find((node) => node.cluster_id)
     ?.cluster_id.toUpperCase();
 
-const useClusterNodes = ({ refetchInterval }: Options = {}): ClusterNodes => {
-  const { data: nodes } = useQuery({
+const clusterNodesQuery = (refetchInterval: number | undefined) =>
+  queryOptions({
     queryKey: CLUSTER_NODES_QUERY_KEY,
     queryFn: fetchClusterNodes,
     staleTime: NODES_REFETCH_INTERVAL,
-    refetchInterval,
+    refetchInterval: (query) => refetchInterval ?? (query.state.data === undefined ? NODES_REFETCH_INTERVAL : false),
   });
+
+const toNodeNames = (nodes: NodesById): NodeNames =>
+  Object.fromEntries(
+    Object.entries(nodes).map(([nodeId, { short_node_id, hostname }]) => [nodeId, { short_node_id, hostname }]),
+  );
+
+export const useNodeNames = (): NodeNames | undefined =>
+  useQuery({ ...clusterNodesQuery(undefined), select: toNodeNames }).data;
+
+const useClusterNodes = ({ refetchInterval }: Options = {}): ClusterNodes => {
+  const { data: nodes, isFetching, isFetchedAfterMount } = useQuery(clusterNodesQuery(refetchInterval));
 
   return {
     nodes,
     clusterId: nodes ? clusterIdOf(nodes) : undefined,
     nodeCount: nodes ? Object.keys(nodes).length : 0,
+    isOutdated: nodes !== undefined && isFetching && !isFetchedAfterMount,
   };
 };
 
