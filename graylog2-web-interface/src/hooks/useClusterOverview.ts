@@ -87,7 +87,8 @@ export const useThreadDump = (nodeId: string | undefined): NodeDump<string> => {
     queryFn: () => fetchThreadDump(nodeId),
     enabled: nodeId !== undefined,
     retry: false,
-    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
   });
 
   return { dump: data, isError };
@@ -101,7 +102,8 @@ export const useProcessBufferDump = (
     queryFn: () => fetchProcessBufferDump(nodeId),
     enabled: nodeId !== undefined,
     retry: false,
-    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
   });
 
   return { dump: data, isError };

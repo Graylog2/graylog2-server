@@ -74,4 +74,24 @@ describe('InputStateBadge', () => {
 
     expect(screen.queryByText('1 Running')).not.toBeInTheDocument();
   });
+
+  it('does not wait for the nodes for an input running on a single node', async () => {
+    render(
+      <InputStateBadge
+        input={{ ...input, global: false }}
+        inputStates={inputStatesRunningOnOneNode(false)}
+        nodes={undefined}
+      />,
+    );
+
+    await screen.findByText('Running');
+  });
+
+  it('shows the state of a global input when the nodes cannot be loaded', async () => {
+    render(
+      <InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} nodes={undefined} isNodesError />,
+    );
+
+    await screen.findByText('1 Running');
+  });
 });

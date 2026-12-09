@@ -67,7 +67,7 @@ const InputsOverview = ({
   withoutURLParams = false,
 }: Props) => {
   const { data: inputStates } = useInputsStates();
-  const { nodes } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
+  const { nodes, isError: isNodesError } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
   const { tableLayout, additionalAttributes } = getInputsTableElements();
   const resolvedTableLayout = entityTableId ? { ...tableLayout, entityTableId } : tableLayout;
   const resolvedKeyFn = (searchParams: SearchParams) => [
@@ -79,7 +79,7 @@ const InputsOverview = ({
     inputTypes,
     inputTypeDescriptions,
   });
-  const columnRenderers = customColumnRenderers({ inputTypes, inputStates, nodes });
+  const columnRenderers = customColumnRenderers({ inputTypes, inputStates, nodes, isNodesError });
   const fetchEntities = (options: SearchParams) => {
     const optionsCopy = { ...options };
 

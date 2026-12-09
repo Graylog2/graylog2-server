@@ -113,4 +113,12 @@ describe('NodeOrGlobalSelect', () => {
     expect(onChange).toHaveBeenCalledWith('node', 'node-2');
     expect(await screen.findByRole('combobox', { name: /node/i })).toHaveValue('node-2');
   });
+
+  it('offers starting the input globally when the nodes cannot be loaded', async () => {
+    asMock(useClusterNodes).mockReturnValue({ nodes: undefined, clusterId: undefined, nodeCount: 0, isError: true });
+
+    render(<NodeOrGlobalSelect onChange={jest.fn()} />);
+
+    await screen.findByRole('checkbox', { name: /global/i });
+  });
 });

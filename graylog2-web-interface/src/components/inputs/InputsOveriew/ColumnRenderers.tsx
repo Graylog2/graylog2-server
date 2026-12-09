@@ -36,9 +36,15 @@ type Props = {
   inputTypes: InputTypesSummary;
   inputStates?: InputStates;
   nodes: NodesById | undefined;
+  isNodesError: boolean;
 };
 
-const customColumnRenderers = ({ inputTypes, inputStates, nodes }: Props): ColumnRenderers<InputSummary> => ({
+const customColumnRenderers = ({
+  inputTypes,
+  inputStates,
+  nodes,
+  isNodesError,
+}: Props): ColumnRenderers<InputSummary> => ({
   attributes: {
     title: {
       renderCell: (_title: string, input: InputSummary) => (
@@ -52,7 +58,7 @@ const customColumnRenderers = ({ inputTypes, inputStates, nodes }: Props): Colum
     },
     desired_state: {
       renderCell: (_state: string, input: InputSummary) => (
-        <InputStateBadge input={input} inputStates={inputStates} nodes={nodes} />
+        <InputStateBadge input={input} inputStates={inputStates} nodes={nodes} isNodesError={isNodesError} />
       ),
       staticWidth: 130,
     },

@@ -18,8 +18,10 @@ import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
+import { clusterNode } from 'fixtures/clusterNodes';
 import { useClusterNode } from 'hooks/useClusterNodes';
 import { fetchNodeJvm } from 'hooks/useClusterOverview';
+import type { SystemOverview } from 'stores/cluster/types';
 import { fetchInputStates } from 'hooks/useInputsStates';
 import useInputTypesDescriptions from 'hooks/useInputTypesDescriptions';
 import usePluginList from 'hooks/usePluginList';
@@ -28,14 +30,32 @@ import ShowNodePage from './ShowNodePage';
 
 jest.mock('routing/useParams', () => () => ({ nodeId: 'unknown-node' }));
 jest.mock('hooks/useClusterNodes');
+const mockClusterOverview = jest.fn((): { data: { [nodeId: string]: SystemOverview } } => ({ data: {} }));
+
 jest.mock('hooks/useClusterOverview', () => ({
   __esModule: true,
-  default: () => ({ data: {} }),
+  default: () => mockClusterOverview(),
   fetchNodeJvm: jest.fn(),
 }));
 jest.mock('hooks/useInputsStates', () => ({ fetchInputStates: jest.fn() }));
 jest.mock('hooks/useInputTypesDescriptions');
 jest.mock('hooks/usePluginList');
+
+const systemOverview: SystemOverview = {
+  facility: 'graylog-server',
+  codename: 'Noir',
+  node_id: 'unknown-node',
+  cluster_id: 'cluster-a',
+  version: '7.0.0',
+  started_at: '2026-12-09T09:00:00.000Z',
+  hostname: 'unknown-node.example.org',
+  lifecycle: 'running',
+  lb_status: 'alive',
+  timezone: 'UTC',
+  operating_system: 'Linux',
+  is_processing: true,
+  is_leader: true,
+};
 
 const mockUnknownNode = () => asMock(useClusterNode).mockReturnValue({ node: undefined, isNotFound: true });
 
@@ -52,5 +72,18 @@ describe('ShowNodePage', () => {
     expect(fetchNodeJvm).not.toHaveBeenCalled();
     expect(fetchInputStates).not.toHaveBeenCalled();
     expect(usePluginList).toHaveBeenCalledWith(undefined);
+  });
+
+  it('shows the node when its plugins cannot be loaded', async () => {
+    asMock(useClusterNode).mockReturnValue({ node: clusterNode('unknown-node'), isNotFound: false });
+    mockClusterOverview.mockReturnValue({ data: { 'unknown-node': systemOverview } });
+    asMock(useInputTypesDescriptions).mockReturnValue({ data: {}, isLoading: false, refetch: jest.fn() });
+    asMock(usePluginList).mockReturnValue({ pluginList: undefined, isLoading: false });
+    asMock(fetchNodeJvm).mockReturnValue(new Promise(() => {}));
+    asMock(fetchInputStates).mockReturnValue(new Promise(() => {}));
+
+    render(<ShowNodePage />);
+
+    await screen.findByText(/Node unknown-node/);
   });
 });

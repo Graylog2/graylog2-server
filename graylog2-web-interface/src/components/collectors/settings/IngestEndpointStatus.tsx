@@ -47,7 +47,7 @@ const IngestEndpointStatus = ({ isInitialSetup }: Props) => {
   const { data: inputStates, isLoading: isLoadingInputStates } = useInputsStates({
     enabled: collectorInputIds.length > 0,
   });
-  const { nodes } = useClusterNodes({
+  const { nodes, isError: isNodesError } = useClusterNodes({
     refetchInterval: collectorInputIds.length > 0 ? NODES_REFETCH_INTERVAL : undefined,
   });
   const sendTelemetry = useSendCollectorsTelemetry();
@@ -120,7 +120,12 @@ const IngestEndpointStatus = ({ isInitialSetup }: Props) => {
                 <tr key={input.id}>
                   <td>{input.title}</td>
                   <td>
-                    <InputStateBadge input={input} inputStates={inputStates} nodes={nodes} />
+                    <InputStateBadge
+                      input={input}
+                      inputStates={inputStates}
+                      nodes={nodes}
+                      isNodesError={isNodesError}
+                    />
                   </td>
                   <td>{String(input.attributes?.bind_address ?? '')}</td>
                   <td>{String(input.attributes?.port ?? '')}</td>

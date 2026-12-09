@@ -38,18 +38,18 @@ const StyledH2 = styled.h2(
 const Header = () => <StyledH2>Cluster</StyledH2>;
 
 const ClusterInfo = () => {
-  const { clusterId, nodeCount } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
+  const { nodes, clusterId, nodeCount, isError } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
 
-  if (!clusterId) {
+  if (!nodes && !isError) {
     return <Spinner />;
   }
 
   return (
     <StyledDl className="system-dl">
       <dt>Cluster ID:</dt>
-      <dd>{clusterId || 'Not available'}</dd>
+      <dd>{clusterId ?? 'Not available'}</dd>
       <dt>Number of nodes:</dt>
-      <dd>{nodeCount}</dd>
+      <dd>{nodes ? nodeCount : 'Not available'}</dd>
     </StyledDl>
   );
 };

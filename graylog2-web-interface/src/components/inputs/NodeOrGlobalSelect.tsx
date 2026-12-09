@@ -27,7 +27,7 @@ type Props = {
 };
 
 const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Props) => {
-  const { nodes } = useClusterNodes();
+  const { nodes, isError } = useClusterNodes();
   const [globalState, setGlobal] = useState(global);
   const [nodeState, setNode] = useState(node);
   const nodeIds = Object.keys(nodes ?? {});
@@ -58,13 +58,13 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
     onChange('node', evt.target.value);
   };
 
-  if (!nodes) {
+  if (!nodes && !isError) {
     return <Spinner />;
   }
 
-  const options = Object.keys(nodes).map((nodeId) => (
+  const options = Object.entries(nodes ?? {}).map(([nodeId, { short_node_id, hostname }]) => (
     <option key={nodeId} value={nodeId}>
-      {nodes[nodeId].short_node_id} / {nodes[nodeId].hostname}
+      {short_node_id} / {hostname}
     </option>
   ));
 

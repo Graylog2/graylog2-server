@@ -100,7 +100,7 @@ const ShowNodePage = () => {
           node={node}
           systemOverview={systemOverview}
           jvmInformation={jvmInformation}
-          plugins={pluginList.plugins}
+          plugins={pluginList?.plugins}
           inputStates={inputStates}
           inputDescriptions={inputDescriptions as any}
         />
