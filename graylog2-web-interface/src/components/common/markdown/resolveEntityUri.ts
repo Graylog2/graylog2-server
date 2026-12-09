@@ -37,9 +37,9 @@ export const isEntityUri = (uri: string) => ENTITY_SCHEME.test(uri);
  * callers can turn into a route, an `{ onClick }` handler the link should invoke when activated, or `{ id, Link }`
  * with a component that renders the link itself.
  *
- * Entity URIs are `entity:<segment>(/<more>...)`. `entity:///<segment>/...` and the legacy
- * `graylog:///<segment>/...` that notebooks store are read the same way. `entity://<host>/...` is not: a host is
- * reserved for entities of another Graylog.
+ * Entity URIs are `entity:<segment>(/<more>...)`, with scheme and segment matched case-insensitively.
+ * `entity:///<segment>/...` and the legacy `graylog:///<segment>/...` that notebooks store are read the same way.
+ * `entity://<host>/...` is not: a host is reserved for entities of another Graylog.
  *
  * Returns `null` when the URI isn't an entity URI of this Graylog, no resolver claims its segment, or the matching
  * resolver declines.
@@ -54,7 +54,7 @@ const resolveEntityUri = (uri: string, resolvers: ReadonlyArray<EntityLinkResolv
   const [, uriSegment, trailing] = match;
   const trailingSegments = trailing?.split('/') ?? [];
 
-  const resolver = resolvers.find((candidate) => candidate.uriSegment === uriSegment);
+  const resolver = resolvers.find((candidate) => candidate.uriSegment.toLowerCase() === uriSegment.toLowerCase());
 
   if (!resolver) {
     return null;
