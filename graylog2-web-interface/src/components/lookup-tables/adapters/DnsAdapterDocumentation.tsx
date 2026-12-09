@@ -17,7 +17,7 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import { MantineAccordion } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 
 const StyledPre = styled.pre(
   ({ theme }) => css`
@@ -184,7 +184,13 @@ const DnsAdapterDocumentation = () => {
 
       <h5 style={styleMarginBottom}>DNS Lookup Type</h5>
 
-      <MantineAccordion accordionItems={accordionItems} defaultValue="ipv4" />
+      <Accordion id="dns-adapter-documentation" defaultActiveKey="ipv4">
+        {accordionItems.map(({ value, label, content }) => (
+          <AccordionItem key={value} id={value} name={label}>
+            {content}
+          </AccordionItem>
+        ))}
+      </Accordion>
 
       <hr />
       <h5 style={styleMarginBottom}>DNS Server IP Addresses</h5>
