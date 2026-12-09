@@ -60,9 +60,6 @@ updates:
           - "org.openrewrite:*"
           - "org.openrewrite.maven:*"
           - "org.openrewrite.recipe:*"
-      bouncycastle:
-        patterns:
-          - "org.bouncycastle:*"
       # Jersey pins its own Grizzly and HK2 versions, so bumping Jersey alone
       # trips the requireUpperBoundDeps enforcer rule.
       jersey-stack:
