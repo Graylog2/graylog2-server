@@ -107,8 +107,8 @@ public class CustomSchemaFactoryWrapper extends SchemaFactoryWrapper {
 
     private record Polymorphism(List<Subtype> subtypes, String discriminatorProperty) {}
 
-    // Subtypes listed in @Schema(oneOf = ...), otherwise the ones of an abstract type's @JsonSubTypes. Subtypes
-    // registered at runtime, e.g. by plugins, are unknown here, so those types keep their base schema.
+    // Subtypes listed in @Schema(oneOf = ...), otherwise the ones of an abstract type's @JsonSubTypes, unless it is
+    // annotated with @NoSubtypeUnion. Subtypes registered at runtime, e.g. by plugins, are unknown here.
     private static Optional<Polymorphism> polymorphism(JavaType type) {
         final Class<?> rawClass = type.getRawClass();
         final Schema schema = rawClass.getAnnotation(Schema.class);
@@ -122,7 +122,7 @@ public class CustomSchemaFactoryWrapper extends SchemaFactoryWrapper {
         final JsonSubTypes jsonSubTypes = rawClass.getAnnotation(JsonSubTypes.class);
         final JsonTypeInfo typeInfo = rawClass.getAnnotation(JsonTypeInfo.class);
         if (jsonSubTypes == null || jsonSubTypes.value().length == 0 || !hasTypeNameProperty(typeInfo)
-                || !Modifier.isAbstract(rawClass.getModifiers())) {
+                || !Modifier.isAbstract(rawClass.getModifiers()) || rawClass.isAnnotationPresent(NoSubtypeUnion.class)) {
             return Optional.empty();
         }
         final List<Subtype> subtypes = Arrays.stream(jsonSubTypes.value())
