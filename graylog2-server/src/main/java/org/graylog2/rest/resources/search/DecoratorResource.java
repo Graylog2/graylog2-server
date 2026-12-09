@@ -109,6 +109,7 @@ public class DecoratorResource extends RestResource {
     @POST
     @Timed
     @Path("/validate")
+    @AuditEvent(type = AuditEventTypes.MESSAGE_DECORATOR_CREATE)
     @Operation(summary = "Validates a message decoration configuration without saving it",
                description = "Responds with 400 and a message describing the problem if the configuration is invalid.")
     public void validateConfiguration(@RequestBody(required = true) @Valid @NotNull DecoratorImpl decorator) {
