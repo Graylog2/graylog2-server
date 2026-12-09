@@ -811,7 +811,7 @@ public class ContentPackServiceTest {
                 NativeEntityDescriptor.create(ModelId.of("new-stream-ref"), streamId, ModelTypes.STREAM_V1, stream.getTitle(), true));
 
         final ArgumentCaptor<ViewDTO> viewCaptor = ArgumentCaptor.forClass(ViewDTO.class);
-        verify(viewService).forceUpdate(viewCaptor.capture());
+        verify(viewService).update(viewCaptor.capture());
         assertThat(viewCaptor.getValue().state().values())
                 .flatMap(state -> state.widgets())
                 .flatMap(widget -> widget.streams())
@@ -876,7 +876,7 @@ public class ContentPackServiceTest {
                 NativeEntityDescriptor.create(ModelId.of("stream-ref"), recreatedStreamId, ModelTypes.STREAM_V1, recreatedStream.getTitle(), true));
 
         final ArgumentCaptor<ViewDTO> viewCaptor = ArgumentCaptor.forClass(ViewDTO.class);
-        verify(viewService).forceUpdate(viewCaptor.capture());
+        verify(viewService).update(viewCaptor.capture());
         assertThat(viewCaptor.getValue().state().values())
                 .flatMap(state -> state.widgets())
                 .flatMap(widget -> widget.streams())
