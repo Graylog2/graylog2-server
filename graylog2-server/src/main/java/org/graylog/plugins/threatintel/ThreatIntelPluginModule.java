@@ -21,15 +21,12 @@ import com.google.inject.Scopes;
 import com.google.inject.TypeLiteral;
 import com.google.inject.multibindings.MapBinder;
 import org.graylog.plugins.pipelineprocessor.ast.functions.Function;
-import org.graylog.plugins.threatintel.adapters.abusech.AbuseChRansomAdapter;
 import org.graylog.plugins.threatintel.adapters.otx.OTXDataAdapter;
 import org.graylog.plugins.threatintel.adapters.spamhaus.SpamhausEDROPDataAdapter;
 import org.graylog.plugins.threatintel.adapters.tor.TorExitNodeDataAdapter;
 import org.graylog.plugins.threatintel.functions.DomainFunctions;
 import org.graylog.plugins.threatintel.functions.GenericLookupResult;
 import org.graylog.plugins.threatintel.functions.IPFunctions;
-import org.graylog.plugins.threatintel.functions.abusech.AbuseChRansomDomainLookupFunction;
-import org.graylog.plugins.threatintel.functions.abusech.AbuseChRansomIpLookupFunction;
 import org.graylog.plugins.threatintel.functions.global.GlobalDomainLookupFunction;
 import org.graylog.plugins.threatintel.functions.global.GlobalIpLookupFunction;
 import org.graylog.plugins.threatintel.functions.misc.LookupTableFunction;
@@ -71,10 +68,6 @@ public class ThreatIntelPluginModule extends PluginModule {
         // Spamhaus DROP and EDROP lookup.
         addMessageProcessorFunction(SpamhausIpLookupFunction.NAME, SpamhausIpLookupFunction.class);
 
-        // abuse.ch Ransomware
-        addMessageProcessorFunction(AbuseChRansomDomainLookupFunction.NAME, AbuseChRansomDomainLookupFunction.class);
-        addMessageProcessorFunction(AbuseChRansomIpLookupFunction.NAME, AbuseChRansomIpLookupFunction.class);
-
         // Global/combined lookup
         addMessageProcessorFunction(GlobalIpLookupFunction.NAME, GlobalIpLookupFunction.class);
         addMessageProcessorFunction(GlobalDomainLookupFunction.NAME, GlobalDomainLookupFunction.class);
@@ -85,7 +78,6 @@ public class ThreatIntelPluginModule extends PluginModule {
         // Private network lookup.
         addMessageProcessorFunction(PrivateNetLookupFunction.NAME, PrivateNetLookupFunction.class);
 
-        installLookupDataAdapter(AbuseChRansomAdapter.NAME, AbuseChRansomAdapter.class, AbuseChRansomAdapter.Factory.class, AbuseChRansomAdapter.Config.class);
         installLookupDataAdapter(SpamhausEDROPDataAdapter.NAME, SpamhausEDROPDataAdapter.class, SpamhausEDROPDataAdapter.Factory.class, SpamhausEDROPDataAdapter.Config.class);
         installLookupDataAdapter(TorExitNodeDataAdapter.NAME, TorExitNodeDataAdapter.class, TorExitNodeDataAdapter.Factory.class, TorExitNodeDataAdapter.Config.class);
         installLookupDataAdapter(WhoisDataAdapter.NAME, WhoisDataAdapter.class, WhoisDataAdapter.Factory.class, WhoisDataAdapter.Config.class);
@@ -95,8 +87,8 @@ public class ThreatIntelPluginModule extends PluginModule {
         addMigration(V20170821100300_MigrateOTXAPIToken.class);
         addMigration(V20240531101100_RemoveAbusechContentPack.class);
 
-        addDomainFunction("abusech_ransomware", AbuseChRansomDomainLookupFunction.class);
-        addIPFunction("abusech_ransomware", AbuseChRansomIpLookupFunction.class);
+        // No domain lookup sources are left, but GlobalDomainLookupFunction still needs the (empty) map injected.
+        domainFunctionBinder();
         addIPFunction("spamhaus", SpamhausIpLookupFunction.class);
         addIPFunction("tor", TorExitNodeLookupFunction.class);
     }
@@ -120,10 +112,6 @@ public class ThreatIntelPluginModule extends PluginModule {
 
     private MapBinder<String, LookupTableFunction<? extends GenericLookupResult>> ipFunctionBinder() {
         return MapBinder.newMapBinder(binder(), TypeLiteral.get(String.class), new TypeLiteral<LookupTableFunction<? extends GenericLookupResult>>() {}, IPFunctions.class);
-    }
-
-    private void addDomainFunction(String id, Class<? extends LookupTableFunction<? extends GenericLookupResult>> functionClass) {
-        domainFunctionBinder().addBinding(id).to(functionClass);
     }
 
     private void addIPFunction(String id, Class<? extends LookupTableFunction<? extends GenericLookupResult>> functionClass) {

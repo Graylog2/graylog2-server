@@ -21,10 +21,8 @@ import org.graylog.plugins.pipelineprocessor.EvaluationContext;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionArgs;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 import org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor;
-import org.graylog.plugins.threatintel.ThreatIntelPluginConfiguration;
 import org.graylog.plugins.threatintel.functions.DomainFunctions;
 import org.graylog.plugins.threatintel.functions.GenericLookupResult;
-import org.graylog.plugins.threatintel.functions.abusech.AbuseChRansomDomainLookupFunction;
 import org.graylog.plugins.threatintel.functions.misc.LookupTableFunction;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.slf4j.Logger;
@@ -77,10 +75,6 @@ public class GlobalDomainLookupFunction extends AbstractGlobalLookupFunction {
 
     @Override
     boolean isEnabled(LookupTableFunction<? extends GenericLookupResult> function) {
-        final ThreatIntelPluginConfiguration configuration = this.threatIntelPluginConfiguration();
-        if (function.getClass().equals(AbuseChRansomDomainLookupFunction.class)) {
-            return configuration.abusechRansomEnabled();
-        }
         return true;
     }
 

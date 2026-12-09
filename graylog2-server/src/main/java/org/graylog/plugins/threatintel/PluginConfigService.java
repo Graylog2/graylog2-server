@@ -84,9 +84,6 @@ public class PluginConfigService {
 
             // check for changes in the configuration and bounce the corresponding adapters if something changed
             final ImmutableList.Builder<Object> adaptersToLoad = ImmutableList.builder();
-            if (previous.abusechRansomEnabled() != currentVersion.abusechRansomEnabled()) {
-                adaptersToLoad.add("abuse-ch-ransomware-domains", "abuse-ch-ransomware-ip");
-            }
             if (previous.torEnabled() != currentVersion.torEnabled()) {
                 adaptersToLoad.add("tor-exit-node");
             }
