@@ -15,56 +15,44 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled from 'styled-components';
 
-import { Panel } from 'components/bootstrap';
-import { Icon } from 'components/common';
+import { Alert } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
+import { toAccordionKey } from 'components/common/Accordion';
 
 import styles from './HelpPanel.css';
 
-const IconHeader = styled(Icon)`
-  margin-right: 9px;
-`;
-
-const ConditionalCollapse = ({ condition, wrapper, children }) => (condition ? wrapper(children) : children);
-
-type HelpPanelProps = {
-  bsStyle?: 'success' | 'warning' | 'danger' | 'info' | 'default' | 'primary';
-  children?: React.ReactNode;
+type Props = React.PropsWithChildren<{
   className?: string;
   collapsible?: boolean;
-  header?: React.ReactNode;
-  title?: string;
+  title: string;
   defaultExpanded?: boolean;
-};
+}>;
 
 export const HelpPanel = ({
-  bsStyle = 'info',
   children = undefined,
   className = '',
   collapsible = false,
-  header = undefined,
-  title = '',
+  title,
   defaultExpanded = false,
-}: HelpPanelProps) => {
-  const defaultHeader = (
-    <h3>
-      <IconHeader name="info" />
-      {title}
-    </h3>
-  );
+}: Props) => {
+  const classNames = `${styles.helpPanel} ${className}`;
+
+  if (collapsible) {
+    return (
+      <Accordion
+        id={`help-${toAccordionKey(title)}`}
+        className={classNames}
+        defaultActiveKey={defaultExpanded ? title : undefined}>
+        <AccordionItem name={title}>{children}</AccordionItem>
+      </Accordion>
+    );
+  }
 
   return (
-    <Panel defaultExpanded={defaultExpanded} className={`${styles.helpPanel} ${className}`} bsStyle={bsStyle}>
-      <Panel.Heading>
-        <Panel.Title toggle={collapsible}>{header || defaultHeader}</Panel.Title>
-      </Panel.Heading>
-      <ConditionalCollapse
-        condition={collapsible}
-        wrapper={(wrapChild) => <Panel.Collapse>{wrapChild}</Panel.Collapse>}>
-        <Panel.Body>{children}</Panel.Body>
-      </ConditionalCollapse>
-    </Panel>
+    <Alert bsStyle="info" className={classNames} title={title}>
+      {children}
+    </Alert>
   );
 };
 
