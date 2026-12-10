@@ -20,8 +20,11 @@ import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import selectEvent from 'helpers/selectEvent';
 
 import Select from './index';
+import type { SelectProps } from './Select';
 
 const createOption = (x) => ({ label: x, value: x });
+
+type TestOption = { label?: string; value?: string; [key: string]: unknown };
 
 describe('Select', () => {
   const defaultOptions = [
@@ -32,7 +35,7 @@ describe('Select', () => {
     options = defaultOptions,
     onChange = () => {},
     ...rest
-  }: Partial<React.ComponentProps<typeof Select>>) => (
+  }: Partial<SelectProps<unknown, TestOption>>) => (
     <Select className="simple-select" placeholder="Select value" options={options} onChange={onChange} {...rest} />
   );
 
@@ -111,7 +114,7 @@ describe('Select', () => {
     });
 
     it("should use optionRenderer to customize options' appearance", async () => {
-      const optionRenderer = (option: { label: string }) => <span>Custom {option.label}</span>;
+      const optionRenderer = (option: TestOption) => <span>Custom {option.label}</span>;
       render(<SimpleSelect optionRenderer={optionRenderer} menuIsOpen />);
       const select = await selectEvent.findSelectInput('Select value');
 
@@ -120,7 +123,7 @@ describe('Select', () => {
     });
 
     it("should use valueRenderer to customize selected value's appearance", async () => {
-      const valueRenderer = (option: { value: string }) => <span>Custom {option.value}</span>;
+      const valueRenderer = (option: TestOption) => <span>Custom {option.value}</span>;
       render(<SimpleSelect valueRenderer={valueRenderer} value={defaultOptions[0].value} />);
       await screen.findByText('Custom value1');
     });

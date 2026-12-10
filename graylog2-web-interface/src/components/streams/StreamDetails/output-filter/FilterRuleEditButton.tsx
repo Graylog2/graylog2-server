@@ -29,25 +29,24 @@ import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 type Props = {
-  filterRule: Partial<StreamOutputFilterRule>;
+  filterRule: StreamOutputFilterRule;
   streamId: string;
   destinationType: string;
 };
 
 const FilterRuleEditButton = ({ streamId, filterRule, destinationType }: Props) => {
   const [showForm, setShowForm] = useState(false);
-  const { createStreamOutputRule, updateStreamOutputRule } = useStreamOutputRuleMutation();
+  const { updateStreamOutputRule } = useStreamOutputRuleMutation();
   const sendTelemetry = useSendTelemetry();
 
   const queryClient = useQueryClient();
-  const isNew = !filterRule?.id;
 
   const onClick = () => {
     setShowForm(true);
 
     sendTelemetry(
       TELEMETRY_EVENT_TYPE.STREAMS[
-        `STREAM_ITEM_DATA_ROUTING_${upperCase(camelCase(destinationType))}_FILTER_${isNew ? 'CREATE_OPENED' : 'UPDATE_OPENED'}`
+        `STREAM_ITEM_DATA_ROUTING_${upperCase(camelCase(destinationType))}_FILTER_UPDATE_OPENED`
       ],
       {
         app_pathname: 'streams',
@@ -55,10 +54,8 @@ const FilterRuleEditButton = ({ streamId, filterRule, destinationType }: Props) 
     );
   };
 
-  const handleSubmit = (filterOutputRule: Partial<StreamOutputFilterRule>) => {
-    const submitFilterHandler = isNew ? createStreamOutputRule : updateStreamOutputRule;
-
-    submitFilterHandler({ streamId, filterOutputRule }).then(() => {
+  const handleSubmit = (filterOutputRule: StreamOutputFilterRule) => {
+    updateStreamOutputRule({ streamId, filterOutputRule }).then(() => {
       queryClient.invalidateQueries({
         queryKey: ['streams'],
       });
@@ -66,24 +63,15 @@ const FilterRuleEditButton = ({ streamId, filterRule, destinationType }: Props) 
     });
   };
 
-  const title = isNew ? 'Create Filter Rule' : 'Edit Filter Rule';
-
   return (
     <>
-      <Button bsStyle={isNew ? 'default' : 'default'} bsSize={isNew ? 'sm' : 'xs'} onClick={onClick} title="Edit">
-        {isNew ? (
-          <>
-            <Icon name="add" size="sm" /> Create rule
-          </>
-        ) : (
-          <Icon name="edit_square" />
-        )}
+      <Button bsStyle="default" bsSize="xs" onClick={onClick} title="Edit">
+        <Icon name="edit_square" />
       </Button>
       {showForm && (
         <FilterRuleForm
-          title={title}
-          filterRule={filterRule}
-          destinationType={destinationType}
+          title="Edit Filter Rule"
+          filterRule={{ ...filterRule, destination_type: destinationType }}
           onCancel={() => setShowForm(false)}
           handleSubmit={handleSubmit}
         />

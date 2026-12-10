@@ -16,19 +16,19 @@
  */
 import React from 'react';
 
-import { Panel } from 'components/bootstrap';
+import { Alert } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 
 export default function SidebarPermissions() {
   return (
-    <Panel bsStyle="info" header={<span>AWS Policy Permissions</span>}>
+    <Alert bsStyle="info" title="AWS Policy Permissions">
       <p>
         Please refer to the{' '}
         <DocumentationLink page={DocsHelper.PAGES.AWS_KINESIS_CLOUDWATCH_INPUT} text="official documentation" /> for
         information on required AWS permissions.
         <br />
       </p>
-    </Panel>
+    </Alert>
   );
 }

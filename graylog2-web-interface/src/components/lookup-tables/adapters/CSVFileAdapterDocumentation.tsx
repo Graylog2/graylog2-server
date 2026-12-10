@@ -17,7 +17,7 @@
 /* eslint-disable react/no-unescaped-entities */
 import React from 'react';
 
-import { MantineAccordion } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 import useProductName from 'brand-customization/useProductName';
 
 const csvFile1 = `"ipaddr","hostname"
@@ -163,7 +163,13 @@ const CSVFileAdapterDocumentation = () => {
 
       <hr />
 
-      <MantineAccordion defaultValue="example_1" accordionItems={accordionItems} />
+      <Accordion id="csv-file-adapter-documentation" defaultActiveKey="example_1">
+        {accordionItems.map(({ value, label, content }) => (
+          <AccordionItem key={value} id={value} name={label}>
+            {content}
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 };

@@ -69,7 +69,6 @@ function MDBaseEditor({
         focus={autoFocus}
         id={id}
         mode="markdown"
-        theme="light"
         toolbar={false}
         resizable={false}
         readOnly={readOnly}

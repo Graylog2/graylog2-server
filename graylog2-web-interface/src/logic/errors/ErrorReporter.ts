@@ -27,7 +27,6 @@ const createErrorReporter = () => {
     getState: store.getState,
     subscribe: store.subscribe,
     report: (error: ReportedError) => store.setState({ reportedError: error }),
-    reset: () => store.setState({ reportedError: undefined }),
   };
 };
 
