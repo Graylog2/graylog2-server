@@ -67,7 +67,11 @@ public class CollectorTLSUtils {
      * in the JVM. This endpoint is the only one: the provider isn't registered with {@link Security}, so nothing else
      * picks it up by name.
      */
-    public static final String DELEGATED_TASKS_PROPERTY = "org.bouncycastle.jsse.server.enableDelegatedTasks";
+    static final String DELEGATED_TASKS_PROPERTY = "org.bouncycastle.jsse.server.enableDelegatedTasks";
+
+    // Not registered with java.security.Security: only the collector ingest endpoint uses it. The provider looks up its
+    // primitives in the JCA default order, so symmetric ciphers keep the JRE's accelerated implementations.
+    private static final Provider TLS_PROVIDER = new BouncyCastleJsseProvider();
 
     private final CollectorCaKeyManager keyManager;
     private final CollectorCaTrustManager trustManager;
@@ -80,6 +84,13 @@ public class CollectorTLSUtils {
         this.keyManager = keyManager;
         this.trustManager = trustManager;
         this.certVerificationExecutor = certVerificationExecutor;
+
+        // The TLS provider takes its nonce generator from the BouncyCastle provider's "DEFAULT" SecureRandom. The
+        // server registers that provider at startup (CmdLineTool).
+        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+            throw new IllegalStateException("The BouncyCastle security provider isn't registered, but the TLS provider "
+                    + "of the collector ingest endpoint needs it");
+        }
 
         final String delegatedTasks = System.getProperty(DELEGATED_TASKS_PROPERTY);
         // Like the provider: it takes "true" in any case, unpadded, as true and anything else as false
@@ -112,7 +123,7 @@ public class CollectorTLSUtils {
         // in the key cert chain.
         final SslHandler handler = SslContextBuilder.forServer(keyManager)
                 .sslProvider(SslProvider.JDK)
-                .sslContextProvider(TlsProviderHolder.PROVIDER)
+                .sslContextProvider(TLS_PROVIDER)
                 .protocols(TLS_PROTOCOL)
                 .clientAuth(ClientAuth.REQUIRE)
                 .trustManager(trustManager)
@@ -123,16 +134,5 @@ public class CollectorTLSUtils {
         parameters.setNamedGroups(new String[]{KEY_EXCHANGE_GROUP});
         engine.setSSLParameters(parameters);
         return handler;
-    }
-
-    private static final class TlsProviderHolder {
-        static {
-            // The TLS provider needs the BouncyCastle provider registered, for its "DEFAULT" SecureRandom
-            Security.addProvider(new BouncyCastleProvider());
-        }
-
-        // Not registered with java.security.Security: only the collector ingest endpoint uses it. The provider looks
-        // up its primitives in the JCA default order, so symmetric ciphers keep the JRE's accelerated implementations.
-        private static final Provider PROVIDER = new BouncyCastleJsseProvider();
     }
 }

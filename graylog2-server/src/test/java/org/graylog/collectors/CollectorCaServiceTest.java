@@ -43,6 +43,7 @@ import org.graylog2.plugin.cluster.ClusterIdService;
 import org.graylog2.security.encryption.EncryptedValueService;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.web.customization.CustomizationConfig;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -73,6 +74,11 @@ class CollectorCaServiceTest {
     private CollectorCaService collectorCaService;
     private Clock clock = TestClocks.fixedEpoch();
     private EncryptedValueService encryptedValueService;
+
+    @BeforeAll
+    static void applyServerStartupSettings() {
+        CollectorTlsTestJvm.apply();
+    }
 
     @BeforeEach
     void setUp(MongoDBTestService mongodb, ClusterConfigService clusterConfigService) {

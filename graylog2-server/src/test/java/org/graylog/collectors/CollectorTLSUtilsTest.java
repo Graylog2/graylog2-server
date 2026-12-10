@@ -77,11 +77,8 @@ class CollectorTLSUtilsTest {
     private boolean inDelegatedTask;
 
     @BeforeAll
-    static void enableDelegatedTasks() {
-        // Like the server at startup (CmdLineTool), unless set explicitly
-        if (System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY) == null) {
-            System.setProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY, "true");
-        }
+    static void applyServerStartupSettings() {
+        CollectorTlsTestJvm.apply();
     }
 
     @BeforeEach

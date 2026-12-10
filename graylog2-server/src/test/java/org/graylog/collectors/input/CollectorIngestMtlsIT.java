@@ -47,6 +47,7 @@ import org.graylog.collectors.CollectorInstanceService;
 import org.graylog.collectors.CollectorJournal;
 import org.graylog.collectors.CollectorTLSUtils;
 import org.graylog.collectors.CollectorTlsTestClients;
+import org.graylog.collectors.CollectorTlsTestJvm;
 import org.graylog.collectors.CollectorsConfig;
 import org.graylog.collectors.CollectorsConfigService;
 import org.graylog.collectors.input.transport.AgentCertChannelHandler;
@@ -148,11 +149,8 @@ class CollectorIngestMtlsIT {
     private EventLoopGroup workerGroup;
 
     @BeforeAll
-    static void enableDelegatedTasks() {
-        // Like the server at startup (CmdLineTool), unless set explicitly
-        if (System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY) == null) {
-            System.setProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY, "true");
-        }
+    static void applyServerStartupSettings() {
+        CollectorTlsTestJvm.apply();
     }
 
     @BeforeEach
