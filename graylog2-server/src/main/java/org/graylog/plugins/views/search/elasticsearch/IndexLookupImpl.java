@@ -88,14 +88,14 @@ public class IndexLookupImpl implements IndexLookup {
 
     @Override
     public Optional<IndexRange> oldestIndexRangeForStreams(final Collection<String> streamIds) {
-        final Set<String> ids = nonDataStreamIds(streamIds);
-        final Set<Stream> usedStreams = streamService.loadByIds(ids);
+        final Set<Stream> usedStreams = streamService.loadByIds(nonDataStreamIds(streamIds));
         if (usedStreams.isEmpty()) {
             return Optional.empty();
         }
 
+        final Set<String> usedStreamIds = usedStreams.stream().map(Stream::getId).collect(Collectors.toSet());
         return indexRangeService.findOldest(
-                or(in(IndexRange.FIELD_STREAM_IDS, ids), eq(IndexRange.FIELD_STREAM_IDS, null)),
+                or(in(IndexRange.FIELD_STREAM_IDS, usedStreamIds), eq(IndexRange.FIELD_STREAM_IDS, null)),
                 range -> indexRangeContainsOneOfStreams.test(range, usedStreams));
     }
 

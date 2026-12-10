@@ -17,6 +17,7 @@
 package org.graylog.plugins.views.search.elasticsearch;
 
 import com.google.common.eventbus.EventBus;
+import org.graylog.plugins.views.search.IndexRangeContainsOneOfStreams;
 import org.graylog.testing.mongodb.MongoDBExtension;
 import org.graylog2.audit.NullAuditEventSender;
 import org.graylog2.database.MongoCollections;
@@ -39,7 +40,12 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -87,13 +93,16 @@ class IndexLookupImplOldestRangeTest {
     }
 
     @Test
-    void skipsRangesOfDeletedStreams() {
+    void doesNotQueryRangesOfDeletedStreams() {
         final Stream stream = streamService.loadByIds(Set.of("s-1")).iterator().next();
         when(streamService.loadByIds(Set.of("s-1", "deleted"))).thenReturn(Set.of(stream));
+        final IndexRangeContainsOneOfStreams filter = spy(new IndexRangeContainsOneOfStreams());
+        final IndexLookup lookup = new IndexLookupImpl(indexRangeService, streamService, filter);
         saveRange("deleted_0", 0, List.of("deleted"));
         saveRange("mine_1", 1, List.of("s-1"));
 
-        assertThat(indexLookup.oldestIndexRangeForStreams(Set.of("s-1", "deleted")).map(IndexRange::indexName)).contains("mine_1");
+        assertThat(lookup.oldestIndexRangeForStreams(Set.of("s-1", "deleted")).map(IndexRange::indexName)).contains("mine_1");
+        verify(filter, never()).test(argThat(range -> range.indexName().equals("deleted_0")), any());
     }
 
     @Test
