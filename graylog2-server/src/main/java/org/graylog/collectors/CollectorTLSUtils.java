@@ -33,11 +33,12 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLParameters;
 import java.security.Provider;
 import java.security.Security;
+import java.util.List;
 import java.util.concurrent.Executor;
 
 /**
  * Builds the TLS server side of the collector ingest endpoint: mutual TLS 1.3 with the collector CA, and the hybrid
- * key exchange group {@value #KEY_EXCHANGE_GROUP} only.
+ * key exchange groups {@link #KEY_EXCHANGE_GROUPS} only.
  * <p>
  * The endpoint runs on the BouncyCastle TLS provider. The JRE's TLS implementation has hybrid key exchange groups only
  * from Java 21.0.14 on, and the server also runs on earlier Java 21 releases. BoringSSL ({@link SslProvider#OPENSSL})
@@ -53,10 +54,14 @@ public class CollectorTLSUtils {
     private static final String TLS_PROTOCOL = "TLSv1.3";
 
     /**
-     * The only key exchange group the endpoint accepts. Every collector release offers it and sends a key share for
-     * it, so handshakes need no extra round trip.
+     * The key exchange groups the endpoint accepts, all of them hybrid. Every collector release offers all three and
+     * sends a key share for X25519MLKEM768, so handshakes need no extra round trip. The TLS provider picks the group
+     * the client sent a key share for, so the order only matters for clients that sent none for these groups.
      */
-    static final String KEY_EXCHANGE_GROUP = "X25519MLKEM768";
+    public static final List<String> KEY_EXCHANGE_GROUPS = List.of(
+            "X25519MLKEM768",
+            "SecP256r1MLKEM768",
+            "SecP384r1MLKEM1024");
 
     /**
      * Read by the BouncyCastle TLS provider when an SSL context is initialized. Without it, the provider runs the
@@ -105,7 +110,7 @@ public class CollectorTLSUtils {
     /**
      * Creates an {@link SslHandler} for the OTLP server endpoint:
      * <ul>
-     *   <li>The BouncyCastle TLS provider, TLS 1.3 and the key exchange group {@value #KEY_EXCHANGE_GROUP} only</li>
+     *   <li>The BouncyCastle TLS provider, TLS 1.3 and the key exchange groups {@link #KEY_EXCHANGE_GROUPS} only</li>
      *   <li>The OTLP server certificate and private key for server identity</li>
      *   <li>Client authentication required (mTLS)</li>
      *   <li>The signing cert as the trust anchor for validating client certificates</li>
@@ -131,7 +136,7 @@ public class CollectorTLSUtils {
                 .newHandler(alloc, certVerificationExecutor);
         final SSLEngine engine = handler.engine();
         final SSLParameters parameters = engine.getSSLParameters();
-        parameters.setNamedGroups(new String[]{KEY_EXCHANGE_GROUP});
+        parameters.setNamedGroups(KEY_EXCHANGE_GROUPS.toArray(String[]::new));
         engine.setSSLParameters(parameters);
         return handler;
     }

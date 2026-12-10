@@ -44,6 +44,8 @@ import org.graylog2.security.encryption.EncryptedValueService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
@@ -125,16 +127,17 @@ class CollectorTLSUtilsTest {
         assertThat(result.clientCert()).isEqualTo(client.cert.fingerprint());
     }
 
-    @Test
-    void completesHandshakeWithTheHybridGroupOnly() throws Exception {
-        final var client = client(signing).namedGroups(CollectorTLSUtils.KEY_EXCHANGE_GROUP);
+    @ParameterizedTest
+    @ValueSource(strings = {"X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024"})
+    void completesHandshakeWithEachHybridGroupAlone(String group) throws Exception {
+        final var client = client(signing).namedGroups(group);
 
         assertThat(handshake(tlsUtils(), client).protocol()).isEqualTo("TLSv1.3");
     }
 
     @Test
-    void rejectsClientsWithoutTheHybridGroup() throws Exception {
-        final var client = client(signing).namedGroups("x25519", "secp256r1", "SecP256r1MLKEM768");
+    void rejectsClientsWithoutAHybridGroup() throws Exception {
+        final var client = client(signing).namedGroups("x25519", "secp256r1", "secp384r1", "MLKEM1024");
 
         assertThatThrownBy(() -> handshake(tlsUtils(), client)).isInstanceOf(SSLException.class);
     }
