@@ -79,6 +79,35 @@ describe('Event definitions BulkActions', () => {
     );
   });
 
+  it('lists at most three distinct failure explanations and counts the rest', async () => {
+    asMock(useSelectedEntities).mockReturnValue({
+      selectedEntities: ['def-1', 'def-2', 'def-3', 'def-4', 'def-5'],
+      setSelectedEntities: () => {},
+      selectEntity: () => {},
+      deselectEntity: () => {},
+      toggleEntitySelect: () => {},
+      isSomeRowsSelected: true,
+      isAllRowsSelected: false,
+    });
+    asMock(EventsDefinitions.bulkSchedule).mockResolvedValue({
+      successfully_performed: 0,
+      errors: [],
+      failures: [
+        { entity_id: 'def-1', failure_explanation: 'Reason 1.' },
+        { entity_id: 'def-2', failure_explanation: 'Reason 2.' },
+        { entity_id: 'def-3', failure_explanation: 'Reason 3.' },
+        { entity_id: 'def-4', failure_explanation: 'Reason 4.' },
+        { entity_id: 'def-5', failure_explanation: 'Reason 5.' },
+      ],
+    });
+
+    await enableSelected();
+
+    expect(UserNotification.error).toHaveBeenCalledWith(
+      '5 out of 5 selected event definitions could not be enabled. Reason 1. Reason 2. Reason 3. And 2 more reasons.',
+    );
+  });
+
   it('lists every distinct failure explanation', async () => {
     asMock(EventsDefinitions.bulkSchedule).mockResolvedValue({
       successfully_performed: 1,

@@ -40,11 +40,15 @@ type ActionType = (typeof ACTION_TYPES)[keyof typeof ACTION_TYPES];
 type BulkFailure = { entity_id: string; failure_explanation?: string };
 const getDescriptor = (count: number) => StringUtils.pluralize(count, 'event definition', 'event definitions');
 
+const MAX_EXPLANATIONS = 3;
+
 const getFailureMessage = (failures: Array<BulkFailure>, total: number, actionType: ActionType) => {
   const countLine = `${failures.length} out of ${total} selected ${getDescriptor(total)} could not be ${actionType}d.`;
   const explanations = [...new Set(failures.map(({ failure_explanation }) => failure_explanation).filter(Boolean))];
+  const hidden = explanations.length - MAX_EXPLANATIONS;
+  const moreLine = hidden > 0 ? [`And ${hidden} more ${StringUtils.pluralize(hidden, 'reason', 'reasons')}.`] : [];
 
-  return [countLine, ...explanations].join(' ');
+  return [countLine, ...explanations.slice(0, MAX_EXPLANATIONS), ...moreLine].join(' ');
 };
 
 const ACTION_TEXT = {

@@ -300,8 +300,7 @@ public class EventDefinitionFacadeTest {
         when(jobSchedulerClock.nowUTC()).thenReturn(DateTime.now(DateTimeZone.UTC));
         when(jobDefinitionService.save(any(JobDefinitionDto.class))).thenReturn(jobDefinitionDto);
         when(jobTriggerService.create(any(JobTriggerDto.class))).thenReturn(jobTriggerDto);
-        final UserImpl kmerzUser = new UserImpl(mock(PasswordAlgorithmFactory.class), new Permissions(ImmutableSet.of()),
-                mock(ClusterConfigService.class), new ObjectMapperProvider().get(), ImmutableMap.of("username", "kmerz"));
+        final UserImpl kmerzUser = user("kmerz");
         when(userService.load("kmerz")).thenReturn(kmerzUser);
 
 
@@ -324,7 +323,7 @@ public class EventDefinitionFacadeTest {
     @Test
     public void createNativeEntityInstallsScheduledDefinitionDisabledWhenTheEnableCheckFails() {
         final EventDefinitionFacade checkingFacade = facadeWithCheck(new ValidationResult().addError("state", "Too many"));
-        when(userService.load("admin")).thenReturn(adminUser());
+        when(userService.load("admin")).thenReturn(user("admin"));
 
         final NativeEntity<EventDefinitionDto> nativeEntity = checkingFacade.createNativeEntity(
                 upgradedEntity("Capped definition", true), ImmutableMap.of(), ImmutableMap.of(), "admin");
@@ -338,7 +337,7 @@ public class EventDefinitionFacadeTest {
     @Test
     public void createNativeEntityInstallsScheduledDefinitionEnabledWhenTheEnableCheckPasses() {
         final EventDefinitionFacade checkingFacade = facadeWithCheck(new ValidationResult());
-        when(userService.load("admin")).thenReturn(adminUser());
+        when(userService.load("admin")).thenReturn(user("admin"));
         final JobDefinitionDto jobDefinitionDto = mock(JobDefinitionDto.class);
         when(jobDefinitionDto.id()).thenReturn("job-123123");
         when(jobSchedulerClock.nowUTC()).thenReturn(DateTime.now(DateTimeZone.UTC));
@@ -360,9 +359,9 @@ public class EventDefinitionFacadeTest {
                 new EventDefinitionEnableChecks(Set.of(dto -> checkResult)));
     }
 
-    private static UserImpl adminUser() {
+    private static UserImpl user(String name) {
         return new UserImpl(mock(PasswordAlgorithmFactory.class), new Permissions(ImmutableSet.of()),
-                mock(ClusterConfigService.class), new ObjectMapperProvider().get(), ImmutableMap.of("username", "admin"));
+                mock(ClusterConfigService.class), new ObjectMapperProvider().get(), ImmutableMap.of("username", name));
     }
 
     @Test

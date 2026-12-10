@@ -403,7 +403,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
 
         final ValidationResult result = dto.validate(null, eventDefinitionConfiguration, userContext);
         tacticsTechniquesValidator.validate(dto, result);
-        if (schedule) {
+        if (schedule && !result.failed()) {
             result.addAll(enableChecks.check(dto));
         }
         if (result.failed()) {
@@ -444,7 +444,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         if (!definitionId.equals(dto.id())) {
             result.addError("id", "Event definition IDs don't match");
         }
-        if (schedule) {
+        if (schedule && !result.failed()) {
             result.addAll(enableChecks.check(dto));
         }
 
