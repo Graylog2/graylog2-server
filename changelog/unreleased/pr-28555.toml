@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix the disk watermark error on the Data Node configuration page staying after all watermarks were changed to consistent units."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16555"]
+pulls = ["28555"]
