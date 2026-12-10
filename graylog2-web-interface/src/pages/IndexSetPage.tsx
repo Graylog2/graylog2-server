@@ -18,8 +18,8 @@ import React, { useEffect } from 'react';
 import numeral from 'numeral';
 
 import HideOnCloud from 'util/conditional/HideOnCloud';
-import { LinkContainer, DocumentTitle, PageHeader, Spinner, Icon } from 'components/common';
-import { Alert, Row, Col, Panel, Button, ButtonToolbar } from 'components/bootstrap';
+import { LinkContainer, DocumentTitle, PageHeader, Spinner } from 'components/common';
+import { Alert, Row, Col, Button, ButtonToolbar } from 'components/bootstrap';
 import useProductName from 'brand-customization/useProductName';
 import {
   IndicesConfigurationDropdown,
@@ -45,13 +45,7 @@ const ElasticsearchUnavailableInformation = () => {
     <Row className="content">
       <Col md={8} mdOffset={2}>
         <div className="top-margin">
-          <Panel
-            bsStyle="danger"
-            header={
-              <span>
-                <Icon name="warning" /> Indices overview unavailable
-              </span>
-            }>
+          <Alert bsStyle="danger" title="Indices overview unavailable">
             <p>
               We could not get the indices overview information. This usually means there was a problem connecting to
               the indexer, and <strong>you should ensure the indexer is up and reachable from {productName}</strong>.
@@ -60,7 +54,7 @@ const ElasticsearchUnavailableInformation = () => {
               Messages will continue to be stored in the journal, but searching on them will not be possible until the
               indexer is reachable again.
             </p>
-          </Panel>
+          </Alert>
         </div>
       </Col>
     </Row>

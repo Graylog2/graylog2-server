@@ -18,12 +18,12 @@ package org.graylog2.jackson;
 
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import com.fasterxml.jackson.databind.ser.std.StdScalarSerializer;
 import com.github.zafarkhaja.semver.Version;
 
 import java.io.IOException;
 
-public class VersionSerializer extends StdSerializer<Version> {
+public class VersionSerializer extends StdScalarSerializer<Version> {
     public VersionSerializer() {
         super(Version.class);
     }
