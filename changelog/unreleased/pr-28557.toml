@@ -1,0 +1,5 @@
+type = "f"
+message = "Prevent removing the cluster manager or data role from the last Data Node which has it in the configuration page."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16562"]
+pulls = ["28557"]
