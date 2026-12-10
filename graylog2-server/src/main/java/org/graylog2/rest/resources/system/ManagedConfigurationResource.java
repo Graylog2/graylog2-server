@@ -42,8 +42,10 @@ import org.graylog2.cluster.nodes.NodeService;
 import org.graylog2.configuration.managed.ConfigurationCatalog;
 import org.graylog2.configuration.managed.ConfigurationParameter;
 import org.graylog2.configuration.managed.ConfigurationSource;
+import org.graylog2.configuration.managed.DataNodeRoles;
 import org.graylog2.configuration.managed.DiskWatermarks;
 import org.graylog2.configuration.managed.ManagedConfigurationEntry;
+import org.graylog2.configuration.managed.ManagedConfigurationService;
 import org.graylog2.configuration.managed.ManagedConfigurationServices;
 import org.graylog2.configuration.managed.NodeType;
 import org.graylog2.configuration.managed.ParameterBacking;
@@ -127,6 +129,7 @@ public class ManagedConfigurationResource extends RestResource {
         }
         request.values().forEach((name, value) -> validate(request.nodeType(), scope, name, value));
         validateDiskWatermarks(request.nodeType(), scopeNodeId, request.values());
+        validateDataNodeRoles(request.nodeType(), scopeNodeId, request.values());
 
         configurationServices.get(request.nodeType())
                 .update(scopeNodeId, request.values(), currentUserName());
@@ -174,6 +177,36 @@ public class ManagedConfigurationResource extends RestResource {
                 .ifPresent(message -> {
                     throw new BadRequestException(message);
                 });
+    }
+
+    /**
+     * Refuses roles which leave the cluster without a cluster manager or a node for data, judged by the roles the
+     * other active Data Nodes have or will have after their next restart.
+     */
+    private void validateDataNodeRoles(NodeType nodeType, @Nullable String nodeId, Map<String, String> values) {
+        if (nodeType != NodeType.DATANODE || nodeId == null || !values.containsKey(DataNodeRoles.NAME)) {
+            return;
+        }
+        catalog.get(nodeType, DataNodeRoles.NAME).ifPresent(parameter -> {
+            final ManagedConfigurationService service = configurationServices.get(nodeType);
+            final var current = ManagedConfigurationParameter.of(parameter,
+                    service.get(nodeId).get(DataNodeRoles.NAME), false);
+            // Removing the stored value falls back to what applies without one
+            final String roles = values.get(DataNodeRoles.NAME) != null
+                    ? values.get(DataNodeRoles.NAME)
+                    : current.nodeValue();
+            final List<String> otherNodesRoles = dataNodeService.allActive().keySet().stream()
+                    .filter(id -> !id.equals(nodeId))
+                    .map(id -> ManagedConfigurationParameter.of(parameter,
+                            service.get(id).get(DataNodeRoles.NAME), false).value())
+                    .filter(Objects::nonNull)
+                    .toList();
+            if (roles != null) {
+                DataNodeRoles.check(roles, otherNodesRoles).ifPresent(message -> {
+                    throw new BadRequestException(message);
+                });
+            }
+        });
     }
 
     private ManagedConfiguration read(NodeType nodeType, @Nullable String nodeId) {
