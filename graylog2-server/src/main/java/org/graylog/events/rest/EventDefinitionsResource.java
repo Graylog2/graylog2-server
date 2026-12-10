@@ -154,6 +154,10 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                     .sortable(false)
                     .filterable(true)
                     .filterOptions(DBEntitySourceService.FILTER_OPTIONS)
+                    .build(),
+            EntityAttribute.builder().id(EventDefinitionDto.FIELD_MATCHED_AT).title("Last Matched")
+                    .type(SearchQueryField.Type.DATE)
+                    .sortable(true)
                     .build()
             // Note: `tags` and `tactics_techniques` are not listed here — see comment on dbQueryCreator below.
     );
@@ -225,7 +229,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                                                         @Parameter(name = "sort",
                                                                   description = "The field to sort the result on",
                                                                   required = true,
-                                                                  schema = @Schema(allowableValues = {"title", "description", "priority", "status"}))
+                                                                  schema = @Schema(allowableValues = {"title", "description", "priority", "status", "matched_at"}))
                                                         @DefaultValue(DEFAULT_SORT_FIELD) @QueryParam("sort") String sort,
                                                         @Parameter(name = "order", description = "The sort direction",
                                                                    schema = @Schema(allowableValues = {"asc", "desc"}))
