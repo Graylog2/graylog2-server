@@ -180,12 +180,20 @@ public class ManagedConfigurationResource extends RestResource {
     }
 
     /**
-     * Refuses roles which leave the cluster without a cluster manager or a node for data, judged by the roles the
-     * other active Data Nodes have or will have after their next restart.
+     * Refuses roles OpenSearch can't start with: the search role combined with others, and roles which leave the
+     * cluster without a cluster manager or a node for data, judged by the roles the other active Data Nodes have or
+     * will have after their next restart.
      */
     private void validateDataNodeRoles(NodeType nodeType, @Nullable String nodeId, Map<String, String> values) {
         if (nodeType != NodeType.DATANODE || nodeId == null || !values.containsKey(DataNodeRoles.NAME)) {
             return;
+        }
+        // Only stored roles are checked: what a node reports, e.g. the search role OpenSearch 2 nodes add on their
+        // own, is what resetting falls back to and has to stay possible
+        if (values.get(DataNodeRoles.NAME) != null) {
+            DataNodeRoles.checkSearchRole(values.get(DataNodeRoles.NAME)).ifPresent(message -> {
+                throw new BadRequestException(message);
+            });
         }
         catalog.get(nodeType, DataNodeRoles.NAME).ifPresent(parameter -> {
             final ManagedConfigurationService service = configurationServices.get(nodeType);

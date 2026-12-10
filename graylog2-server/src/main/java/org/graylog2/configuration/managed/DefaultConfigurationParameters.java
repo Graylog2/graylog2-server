@@ -200,7 +200,8 @@ public final class DefaultConfigurationParameters {
                         .description("The roles this Data Node performs in the OpenSearch cluster. Without roles "
                                 + "configured, a Data Node with a snapshot repository also takes the role for "
                                 + "searchable snapshots. Warm stands for that role on every OpenSearch version, "
-                                + "while Search is a separate role from OpenSearch 3 on.")
+                                + "while Search is a separate role from OpenSearch 3 on, for dedicated search "
+                                + "replica nodes which have no other role.")
                         .defaultValue("cluster_manager,data,ingest,remote_cluster_client")
                         .category(CATEGORY_NODE).order(20)
                         .type(ParameterType.LIST)

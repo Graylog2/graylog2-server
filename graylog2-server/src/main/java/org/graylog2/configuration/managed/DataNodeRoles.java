@@ -22,16 +22,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
- * Checks that the roles of a Data Node don't leave the cluster without a cluster manager or without a node for data.
- * Removing either role is fine for dedicated nodes, but OpenSearch can't form a cluster or store indices once no node
- * has it any more, and the Data Nodes then fail to start.
+ * Checks the roles of a Data Node for combinations OpenSearch can't start with: roles which leave the cluster without
+ * a cluster manager or without a node for data, and {@code search} combined with other roles.
+ * <p>
+ * Removing the cluster manager or data role is fine for dedicated nodes, but OpenSearch can't form a cluster or store
+ * indices once no node has it any more, and the Data Nodes then fail to start.
  */
 public final class DataNodeRoles {
     public static final String NAME = "node_roles";
+    private static final String SEARCH = "search";
 
     private record RequiredRole(Set<String> names, String label) {}
 
@@ -64,9 +68,32 @@ public final class DataNodeRoles {
                 several ? "them" : "it"));
     }
 
+    /**
+     * From OpenSearch 3 on, {@code search} is the role of dedicated search replica nodes, which OpenSearch refuses to
+     * combine with any other role. Before, it was the role for searchable snapshots, which {@code warm} stands for on
+     * every version. The combination is refused on every version, because a node running OpenSearch 2 would fail to
+     * start with it once it is upgraded.
+     *
+     * @param roles the roles to store
+     * @return why the roles are refused, empty if they don't combine {@code search} with another role
+     */
+    public static Optional<String> checkSearchRole(String roles) {
+        final Set<String> names = names(roles);
+        if (!names.contains(SEARCH) || names.size() == 1) {
+            return Optional.empty();
+        }
+        return Optional.of("Search can't be combined with other roles, it's the role of dedicated search replica "
+                + "nodes from OpenSearch 3 on. Use Warm for searchable snapshots instead.");
+    }
+
     private static boolean hasRole(String roles, RequiredRole required) {
+        return names(roles).stream().anyMatch(required.names()::contains);
+    }
+
+    private static Set<String> names(String roles) {
         return Arrays.stream(roles.split(","))
                 .map(role -> role.trim().toLowerCase(Locale.ROOT))
-                .anyMatch(required.names()::contains);
+                .filter(role -> !role.isEmpty())
+                .collect(Collectors.toSet());
     }
 }

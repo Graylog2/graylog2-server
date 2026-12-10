@@ -46,6 +46,20 @@ class DataNodeRolesTest {
                 .isEqualTo(valid);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "search | true",
+            " Search | true",
+            "cluster_manager,data,warm | true",
+            "cluster_manager,data,search | false",
+            "search, ingest | false",
+    })
+    void refusesTheSearchRoleCombinedWithOthers(String roles, boolean valid) {
+        assertThat(DataNodeRoles.checkSearchRole(roles).isEmpty())
+                .describedAs(roles)
+                .isEqualTo(valid);
+    }
+
     @Test
     void namesTheRoleNoNodeKeeps() {
         assertThat(DataNodeRoles.check("data", List.of("ingest"))).contains(
