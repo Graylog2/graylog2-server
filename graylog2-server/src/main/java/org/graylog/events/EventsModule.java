@@ -18,6 +18,7 @@ package org.graylog.events;
 
 import com.google.inject.Scopes;
 import com.google.inject.assistedinject.FactoryModuleBuilder;
+import com.google.inject.multibindings.Multibinder;
 import com.google.inject.multibindings.OptionalBinder;
 import org.graylog.events.audit.EventsAuditEventTypes;
 import org.graylog.events.contentpack.entities.AggregationEventProcessorConfigEntity;
@@ -48,6 +49,7 @@ import org.graylog.events.periodicals.EventNotificationStatusCleanUp;
 import org.graylog.events.procedures.DefaultEventProcedureProvider;
 import org.graylog.events.procedures.EventProcedureProvider;
 import org.graylog.events.processor.DefaultEventResolver;
+import org.graylog.events.processor.EventDefinitionEnableCheck;
 import org.graylog.events.processor.EventProcessorEngine;
 import org.graylog.events.processor.EventProcessorExecutionJob;
 import org.graylog.events.processor.EventProcessorExecutionMetrics;
@@ -103,8 +105,9 @@ public class EventsModule extends PluginModule {
         OptionalBinder.newOptionalBinder(binder(), TacticsTechniquesValidator.class)
                 .setDefault().to(TacticsTechniquesValidator.NoOp.class);
 
-        // Declare the set so it can be injected when no plugin adds a normalizer
+        // Declare the sets so they can be injected when no plugin adds a normalizer or an enable check
         eventDefinitionNormalizerBinder();
+        Multibinder.newSetBinder(binder(), EventDefinitionEnableCheck.class);
 
         addSystemRestResource(AvailableEntityTypesResource.class);
         addSystemRestResource(EventDefinitionsResource.class);

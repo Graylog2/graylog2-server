@@ -29,6 +29,7 @@ import org.graylog.events.contentpack.entities.EventDefinitionEntity;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableChecks;
 import org.graylog.events.processor.EventDefinitionHandler;
 import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorExecutionJob;
@@ -71,6 +72,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
     private final Set<PluginMetaData> pluginMetaData;
     private final UserService userService;
     private final EventDefinitionNormalizers normalizers;
+    private final EventDefinitionEnableChecks enableChecks;
 
     @Inject
     public EventDefinitionFacade(ObjectMapper objectMapper,
@@ -79,7 +81,8 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                                  DBJobDefinitionService jobDefinitionService,
                                  DBEventDefinitionService eventDefinitionService,
                                  UserService userService,
-                                 EventDefinitionNormalizers normalizers) {
+                                 EventDefinitionNormalizers normalizers,
+                                 EventDefinitionEnableChecks enableChecks) {
         this.objectMapper = objectMapper;
         this.pluginMetaData = pluginMetaData;
         this.eventDefinitionHandler = eventDefinitionHandler;
@@ -87,6 +90,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
         this.eventDefinitionService = eventDefinitionService;
         this.userService = userService;
         this.normalizers = normalizers;
+        this.enableChecks = enableChecks;
     }
 
     @VisibleForTesting
@@ -112,7 +116,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
     public Optional<Entity> exportEntity(EntityDescriptor entityDescriptor, EntityDescriptorIds entityDescriptorIds) {
         final ModelId modelId = entityDescriptor.id();
         final Optional<EventDefinitionDto> eventDefinition = eventDefinitionService.get(modelId.id());
-        if (!eventDefinition.isPresent()) {
+        if (eventDefinition.isEmpty()) {
             LOG.debug("Couldn't find event definition {}", entityDescriptor);
             return Optional.empty();
         }
@@ -147,7 +151,9 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                 EventDefinitionEntity.class);
         final EventDefinitionDto eventDefinition = normalizers.normalize(eventDefinitionEntity.toNativeEntity(parameters, nativeEntities));
         final EventDefinitionDto savedDto;
-        if (eventDefinitionEntity.isScheduled().asBoolean(parameters)) {
+        final boolean schedule = eventDefinitionEntity.isScheduled().asBoolean(parameters)
+                && !enableChecks.check(eventDefinition).failed();
+        if (schedule) {
             savedDto = eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
         } else {
             savedDto = eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
