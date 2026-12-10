@@ -59,7 +59,6 @@ import org.graylog.security.certutil.CaModule;
 import org.graylog.security.pki.PkiModule;
 import org.graylog.tracing.TracingModule;
 import org.graylog2.Configuration;
-import org.graylog2.alerts.AlertConditionBindings;
 import org.graylog2.audit.AuditActor;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.bindings.AlarmCallbackBindings;
@@ -210,7 +209,6 @@ public class Server extends ServerBootstrap implements DocumentedBeansService {
                 new RestApiBindings(configuration),
                 new PasswordAlgorithmBindings(),
                 new DecoratorBindings(),
-                new AlertConditionBindings(),
                 new IndexerBindings(),
                 new MigrationsModule(),
                 new NetFlowPluginModule(),
