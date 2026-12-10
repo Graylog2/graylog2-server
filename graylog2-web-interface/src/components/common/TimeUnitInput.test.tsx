@@ -138,6 +138,20 @@ describe('<TimeUnitInput />', () => {
     expect(await findUnitDropdown()).toBeDisabled();
   });
 
+  it('should follow changes of the enabled prop', async () => {
+    const onUpdate = jest.fn();
+    const { rerender } = render(<TimeUnitInput update={onUpdate} enabled={false} />);
+
+    expect(await findCheckbox()).not.toBeChecked();
+    expect(await findTimeInput()).toBeDisabled();
+
+    rerender(<TimeUnitInput update={onUpdate} enabled />);
+
+    expect(await findCheckbox()).toBeChecked();
+    expect(await findTimeInput()).toBeEnabled();
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
   it('should use default value when clearing the input', async () => {
     const onUpdate = jest.fn();
 
