@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix the Data Node configuration page reporting success for settings which OpenSearch then refused to apply."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16551"]
+pulls = ["28552"]
