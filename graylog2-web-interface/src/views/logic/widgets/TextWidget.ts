@@ -22,8 +22,8 @@ import type { TimeRange } from 'views/logic/queries/Query';
 import type { QueryString } from 'views/logic/queries/types';
 import type { FiltersType } from 'views/types';
 
-export default class TextWidget extends Widget {
-  static type = 'text';
+export default class TextWidget extends Widget<'text', TextWidgetConfig> {
+  static type = 'text' as const;
 
   static defaultTitle = 'Untitled Text Widget';
 

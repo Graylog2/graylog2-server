@@ -14,14 +14,15 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import fetch from 'logic/rest/FetchProvider';
+import { Users } from '@graylog/server-api';
+
 import asMock from 'helpers/mocking/AsMock';
 import CurrentUser from 'logic/users/CurrentUser';
 import UserNotification from 'util/UserNotification';
 
 import { setStartpage } from './startpage';
 
-jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
+jest.mock('@graylog/server-api', () => ({ Users: { changeUser: jest.fn(() => Promise.resolve()) } }));
 jest.mock('logic/users/CurrentUser', () => ({ reload: jest.fn() }));
 jest.mock('util/UserNotification', () => ({
   error: jest.fn(),
@@ -36,7 +37,7 @@ describe('setStartpage', () => {
   it('should send the current timezone together with the startpage', async () => {
     await setStartpage({ id: 'user-id', timezone: 'Europe/Berlin' }, 'stream', 'stream-id');
 
-    expect(fetch).toHaveBeenCalledWith('PUT', expect.stringContaining('/users/user-id'), {
+    expect(Users.changeUser).toHaveBeenCalledWith('user-id', {
       timezone: 'Europe/Berlin',
       startpage: { type: 'stream', id: 'stream-id' },
     });
@@ -45,7 +46,7 @@ describe('setStartpage', () => {
   });
 
   it('should show an error when the update fails', async () => {
-    asMock(fetch).mockImplementationOnce(() => Promise.reject(new Error('Boom')));
+    asMock(Users.changeUser).mockImplementationOnce(() => Promise.reject(new Error('Boom')));
 
     await setStartpage({ id: 'user-id', timezone: 'Europe/Berlin' }, 'stream', 'stream-id');
 

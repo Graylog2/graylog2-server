@@ -18,22 +18,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { SystemClusterConfig } from '@graylog/server-api';
 
+import readClusterConfig from 'logic/cluster-config/readClusterConfig';
+import type { ClusterConfigTypes } from 'logic/cluster-config/readClusterConfig';
+
 const QUERY_KEY = ['system', 'cluster_config'];
-const useClusterConfig = <T>(key: string) =>
+const useClusterConfig = <K extends keyof ClusterConfigTypes>(configClass: K) =>
   useQuery({
-    queryKey: [...QUERY_KEY, key],
-    queryFn: () => SystemClusterConfig.read(key) as Promise<T>,
+    queryKey: [...QUERY_KEY, configClass],
+    queryFn: () => readClusterConfig(configClass),
   });
 
-export const useUpdateClusterConfig = <T>(key: string) => {
+export const useUpdateClusterConfig = <K extends keyof ClusterConfigTypes>(configClass: K) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (config: T) => SystemClusterConfig.update(key, config),
+    mutationFn: (config: ClusterConfigTypes[K]) => SystemClusterConfig.update(configClass, config),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [...QUERY_KEY, key],
+        queryKey: [...QUERY_KEY, configClass],
       });
     },
   });

@@ -61,7 +61,7 @@ jest.mock('components/event-notifications/hooks/useEventNotifications', () => ({
 
 jest.mock('views/logic/Widgets', () => ({
   ...jest.requireActual('views/logic/Widgets'),
-  widgetDefinition: () => ({
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
     searchTypes: () => [
       {
         type: 'AGGREGATION',

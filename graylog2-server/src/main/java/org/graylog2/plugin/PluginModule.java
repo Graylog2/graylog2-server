@@ -64,7 +64,6 @@ import org.graylog2.database.DbEntity;
 import org.graylog2.database.entities.EntityScope;
 import org.graylog2.jersey.HttpServerExtension;
 import org.graylog2.migrations.Migration;
-import org.graylog2.plugin.alarms.AlertCondition;
 import org.graylog2.plugin.alarms.callbacks.AlarmCallback;
 import org.graylog2.plugin.filters.MessageFilter;
 import org.graylog2.plugin.indexer.retention.RetentionStrategy;
@@ -238,12 +237,6 @@ public abstract class PluginModule extends Graylog2Module {
 
     protected void addAuditEventFormatter(AuditEventType auditEventType, Class<? extends AuditEventFormatter> auditEventFormatterClass) {
         installAuditEventFormatter(auditEventFormatterMapBinder(), auditEventType, auditEventFormatterClass);
-    }
-
-    protected void addAlertCondition(String name,
-                                     Class<? extends AlertCondition> alertConditionClass,
-                                     Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        installAlertConditionWithCustomName(alertConditionBinder(), name, alertConditionClass, alertConditionFactoryClass);
     }
 
     protected void addMigration(Class<? extends Migration> migrationClass) {

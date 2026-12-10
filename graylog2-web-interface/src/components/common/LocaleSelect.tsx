@@ -17,6 +17,7 @@
 import * as React from 'react';
 
 import Select from 'components/common/Select';
+import type { SelectProps } from 'components/common/Select/Select';
 import type { Locales } from 'hooks/useSystemStore';
 import { useSystemLocales } from 'hooks/useSystemStore';
 import Spinner from 'components/common/Spinner';
@@ -58,7 +59,7 @@ const _renderOption = (option: Option) => (
  * values to quickly find the locale needed.
  */
 const LocaleSelect = (
-  props: Omit<React.ComponentProps<typeof Select>, 'placeholder' | 'options' | 'optionRenderer'>,
+  props: Omit<SelectProps<string, Option>, 'placeholder' | 'options' | 'optionRenderer'>,
 ) => {
   const locales = useSystemLocales();
 

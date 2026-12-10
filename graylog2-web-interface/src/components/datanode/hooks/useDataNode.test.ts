@@ -16,13 +16,21 @@
  */
 import { act, renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
 
-import { dataNodes } from 'fixtures/dataNodes';
+import { Datanode } from '@graylog/server-api';
+
+import { dataNodes as dataNodeFixtures } from 'fixtures/dataNodes';
 import asMock from 'helpers/mocking/AsMock';
-import { fetchPeriodically } from 'logic/rest/FetchProvider';
 
 import useDataNode from './useDataNode';
 
-jest.mock('logic/rest/FetchProvider');
+jest.mock('@graylog/server-api', () => ({ Datanode: { getDataNode: jest.fn() } }));
+
+const dataNodes = dataNodeFixtures.map((dataNode) => ({
+  ...dataNode,
+  error_msg: '',
+  version_compatible: true,
+  datanode_status: 'AVAILABLE' as const,
+}));
 
 describe('useDataNode', () => {
   afterEach(() => {
@@ -31,7 +39,7 @@ describe('useDataNode', () => {
   });
 
   it('keeps cached details separate for each node', async () => {
-    asMock(fetchPeriodically)
+    asMock(Datanode.getDataNode)
       .mockResolvedValueOnce(dataNodes[0])
       .mockResolvedValueOnce(dataNodes[1])
       .mockResolvedValue(dataNodes[0]);
@@ -43,19 +51,19 @@ describe('useDataNode', () => {
     await waitFor(() => expect(result.current.data?.node_id).toBe(dataNodes[1].node_id));
     rerender({ nodeId: dataNodes[0].node_id });
     expect(result.current.data?.node_id).toBe(dataNodes[0].node_id);
-    expect(fetchPeriodically).toHaveBeenCalledWith('GET', expect.stringContaining(`/datanode/${dataNodes[1].node_id}`));
+    expect(Datanode.getDataNode).toHaveBeenCalledWith(dataNodes[1].node_id, { requestShouldExtendSession: false });
   });
 
   it('uses polling requests for periodic refreshes', async () => {
     jest.useFakeTimers();
-    asMock(fetchPeriodically).mockResolvedValue(dataNodes[0]);
+    asMock(Datanode.getDataNode).mockResolvedValue(dataNodes[0]);
     const { result, unmount } = renderHook(() => useDataNode(dataNodes[0].node_id));
     await waitFor(() => expect(result.current.data?.node_id).toBe(dataNodes[0].node_id));
-    asMock(fetchPeriodically).mockClear();
+    asMock(Datanode.getDataNode).mockClear();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(5000);
     });
-    expect(fetchPeriodically).toHaveBeenCalledWith('GET', expect.stringContaining(`/datanode/${dataNodes[0].node_id}`));
+    expect(Datanode.getDataNode).toHaveBeenCalledWith(dataNodes[0].node_id, { requestShouldExtendSession: false });
     unmount();
   });
 });

@@ -21,9 +21,6 @@ import { useQuery } from '@tanstack/react-query';
 import { AuthorizationRoles } from '@graylog/server-api';
 
 import type { PaginatedUsersResponse } from 'hooks/useUsers';
-import fetch from 'logic/rest/FetchProvider';
-import ApiRoutes from 'routing/ApiRoutes';
-import { qualifyUrl } from 'util/URLUtils';
 import Role from 'logic/roles/Role';
 import type { RoleJSON } from 'logic/roles/Role';
 import UserOverview from 'logic/users/UserOverview';
@@ -88,17 +85,10 @@ const _responseToPaginatedUserList = ({
   },
 });
 
-const encodeApiUrl = (apiRoute: (...args: Array<string>) => { url: string }, uriParams: Array<string> = []): string => {
-  const encodedUriParams = uriParams.map((param) => encodeURIComponent(param));
-
-  return apiRoute(...encodedUriParams).url;
-};
-
-export const loadRole = (roleId: string): Promise<Role> => {
-  const url = qualifyUrl(encodeApiUrl(ApiRoutes.AuthzRolesController.load, [roleId]));
-
-  return fetch('GET', url).then(Role.fromJSON);
-};
+export const loadRole = (roleId: string): Promise<Role> =>
+  AuthorizationRoles.get(encodeURIComponent(roleId)).then((role) =>
+    Role.fromJSON({ ...role, permissions: ImmutableLib.Set(role.permissions) }),
+  );
 
 export const deleteRole = (roleId: string): Promise<void> => AuthorizationRoles.remove(encodeURIComponent(roleId));
 

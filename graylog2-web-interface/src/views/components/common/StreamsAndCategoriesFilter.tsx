@@ -19,6 +19,7 @@ import * as React from 'react';
 import styled from 'styled-components';
 
 import { Select, Icon, InputDescription } from 'components/common';
+import type { SelectProps } from 'components/common/Select/Select';
 import { FormGroup, ControlLabel } from 'components/bootstrap';
 import { defaultCompare } from 'logic/DefaultCompare';
 import streamCategoryName from 'logic/streams/streamCategoryName';
@@ -52,7 +53,10 @@ const renderOption = (option: StreamsAndCategoriesOption) =>
     </>
   );
 
-type StreamsAndCategoriesFilterProps = Omit<React.ComponentProps<typeof Select>, 'options' | 'value'> & {
+type StreamsAndCategoriesFilterProps = Omit<
+  SelectProps<Array<StreamsAndCategoriesOption>, StreamsAndCategoriesOption>,
+  'options' | 'value' | 'onChange'
+> & {
   onChange: (value: StreamsAndCategoriesSelection) => void;
   value?: StreamsAndCategoriesSelection;
   streams: Array<{ id: string; title: string; categories?: string[] }>;
@@ -115,7 +119,7 @@ const StreamsAndCategoriesFilter = ({
       (o.value.type === 'category' && value?.categories?.includes(o.value.id)),
   );
 
-  const handleReactSelectChange = (selected: StreamsAndCategoriesOption | StreamsAndCategoriesOption[]) => {
+  const handleReactSelectChange = (selected: StreamsAndCategoriesOption | ReadonlyArray<StreamsAndCategoriesOption>) => {
     // eslint-disable-next-line no-nested-ternary
     const selectedArray = Array.isArray(selected) ? selected : selected ? [selected] : [];
     onChange({

@@ -39,7 +39,7 @@ type AggregationWidgetJson = {
   description?: string;
   context?: string;
 };
-export default class AggregationWidget extends Widget {
+export default class AggregationWidget extends Widget<'aggregation', AggregationWidgetConfig> {
   constructor(
     id: string,
     config: AggregationWidgetConfig,
@@ -67,7 +67,7 @@ export default class AggregationWidget extends Widget {
     );
   }
 
-  static type = 'AGGREGATION';
+  static type = 'aggregation' as const;
 
   static defaultTitle = 'Untitled Aggregation';
 

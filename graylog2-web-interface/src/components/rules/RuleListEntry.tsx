@@ -79,11 +79,10 @@ const RuleListEntry = ({
   const { id, title, description, created_at, modified_at } = rule;
 
   const pipelinesLength = usingPipelines.length;
-  const isRuleBuilder = rule.rule_builder ? '?rule_builder=true' : '';
   const isManaged = scopePermissions && !scopePermissions?.is_mutable;
   const actions = (
     <ButtonToolbar>
-      <LinkContainer to={`${Routes.SYSTEM.PIPELINES.RULE(id)}${isRuleBuilder}`}>
+      <LinkContainer to={Routes.SYSTEM.PIPELINES.RULE(id)}>
         <Button bsSize="xsmall">Edit</Button>
       </LinkContainer>
       <Button bsStyle="danger" bsSize="xsmall" onClick={onDelete(rule)} title="Delete rule">
@@ -114,7 +113,7 @@ const RuleListEntry = ({
   return (
     <tr key={title}>
       <td>
-        <Link to={`${Routes.SYSTEM.PIPELINES.RULE(id)}${isRuleBuilder}`}>{title}</Link>
+        <Link to={Routes.SYSTEM.PIPELINES.RULE(id)}>{title}</Link>
         {isManaged && (
           <DefaultLabel bsStyle="default" bsSize="xsmall">
             Managed by Application

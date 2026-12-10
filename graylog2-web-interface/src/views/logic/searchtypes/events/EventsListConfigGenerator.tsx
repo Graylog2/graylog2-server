@@ -15,10 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import EventsWidget from 'views/logic/widgets/events/EventsWidget';
+import type EventsWidgetConfig from 'views/logic/widgets/events/EventsWidgetConfig';
 
 import EventsListSortConfig from './EventsListSortConfig';
 
-const EventsListConfigGenerator = ({ config: { filters, sort } }: EventsWidget) => [
+const EventsListConfigGenerator = ({ config: { filters, sort } }: { config: EventsWidgetConfig }) => [
   {
     sort: new EventsListSortConfig(sort.field, sort.direction),
     type: EventsWidget.type,

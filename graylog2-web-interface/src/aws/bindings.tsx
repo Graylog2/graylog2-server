@@ -17,7 +17,6 @@
 
 import type { PluginExports } from 'graylog-web-plugin/plugin';
 
-import type { SystemConfigurationComponentProps } from 'views/types';
 import AppConfig from 'util/AppConfig';
 
 import AwsPluginConfiguration from './components/AWSPluginConfiguration';
@@ -28,7 +27,7 @@ const bindings: PluginExports = AppConfig.isCloud()
   : {
       systemConfigurations: [
         {
-          component: AwsPluginConfiguration as React.ComponentType<SystemConfigurationComponentProps>,
+          component: AwsPluginConfiguration,
           displayName: 'Aws',
           configType: PLUGIN_CONFIG_CLASS_NAME,
         },

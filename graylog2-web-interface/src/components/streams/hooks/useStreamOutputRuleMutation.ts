@@ -19,21 +19,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { StreamDestinationsFilters } from '@graylog/server-api';
 
 import UserNotification from 'util/UserNotification';
-import { qualifyUrl } from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
-import ApiRoutes from 'routing/ApiRoutes';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 
-type StreamOutputParam = { streamId: string; filterOutputRule: Partial<StreamOutputFilterRule> };
+type StreamOutputParam = { streamId: string; filterOutputRule: StreamOutputFilterRule };
 
 const createStreamOutputRule = async ({ streamId, filterOutputRule }: StreamOutputParam) =>
-  fetch('POST', qualifyUrl(ApiRoutes.StreamOutputFilterRuleApiController.create(streamId).url), filterOutputRule);
+  StreamDestinationsFilters.createFilter(streamId, filterOutputRule);
 const updateStreamOutputRule = async ({ streamId, filterOutputRule }: StreamOutputParam) =>
-  fetch(
-    'PUT',
-    qualifyUrl(ApiRoutes.StreamOutputFilterRuleApiController.update(streamId, filterOutputRule.id).url),
-    filterOutputRule,
-  );
+  StreamDestinationsFilters.updateFilter(streamId, filterOutputRule.id, filterOutputRule);
 const removeStreamOutputRule = async ({ streamId, filterId }: { streamId: string; filterId: string }) =>
   StreamDestinationsFilters.deleteFilter(streamId, filterId);
 
