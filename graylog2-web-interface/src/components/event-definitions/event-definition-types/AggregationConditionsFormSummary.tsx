@@ -17,14 +17,10 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import { Button, Panel } from 'components/bootstrap';
-import { Icon } from 'components/common';
+import { Button } from 'components/bootstrap';
+import { Icon, Section } from 'components/common';
 
 import AggregationConditionSummary from './AggregationConditionSummary';
-
-const StyledPanel = styled(Panel)`
-  margin-top: 10px;
-`;
 
 const StyledButton = styled(Button)`
   margin-left: 15px;
@@ -47,7 +43,7 @@ const AggregationConditionsFormSummary = ({
   toggleShowValidation,
 }: AggregationConditionsFormSummaryProps) => (
   <div>
-    <StyledPanel header="Condition summary">
+    <Section title="Condition summary" titleAs="h3">
       {expressionValidation.isValid ? (
         <p className="text-success">
           <Icon name="check_box" />
@@ -63,7 +59,7 @@ const AggregationConditionsFormSummary = ({
         </p>
       )}
       <b>Preview:</b> <AggregationConditionSummary series={series} conditions={conditions} />
-    </StyledPanel>
+    </Section>
   </div>
 );
 

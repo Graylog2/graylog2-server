@@ -45,7 +45,6 @@ export { default as Nav } from './Nav';
 export { default as NavDropdown } from './NavDropdown';
 export { default as NavItem } from './NavItem';
 export { default as Navbar } from './Navbar';
-export { default as Panel } from './Panel';
 export { default as Row } from './Row';
 export { default as SegmentedControl } from './SegmentedControl';
 export { default as SplitButton } from './SplitButton';
