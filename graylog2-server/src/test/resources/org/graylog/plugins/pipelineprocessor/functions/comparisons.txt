@@ -26,6 +26,34 @@ when
     is_number(23.42) == true &&
     is_number(true) == false &&
     is_number("foobar") == false &&
+    is_number("23", true) == true &&
+    is_number("-23", true) == true &&
+    is_number("23.42", true) == true &&
+    is_number("0.5", true) == true &&
+    is_number("foobar", true) == false &&
+    is_number("", true) == false &&
+    is_number("0x1F", true) == false &&
+    is_number("NaN", true) == false &&
+    is_number("Infinity", true) == false &&
+    is_number("-Infinity", true) == false &&
+    is_number(" 1", true) == false &&
+    is_number("1 ", true) == false &&
+    is_number(" 1 ", true) == false &&
+    is_number("1.5d", true) == false &&
+    is_number("1.5f", true) == false &&
+    is_number("1.f", true) == false &&
+    is_number("2D", true) == false &&
+    is_number("2F", true) == false &&
+    is_number(".5", true) == true &&
+    is_number("-.5", true) == true &&
+    is_number("+1", true) == false &&
+    is_number("1.", true) == false &&
+    is_number(".", true) == false &&
+    is_number("-", true) == false &&
+    is_number("--1", true) == false &&
+    is_number("1.2.3", true) == false &&
+    is_number("1e5", true) == false &&
+    is_number("\u0663", true) == false &&
 
     is_collection(["foobar", "foobaz"]) == true &&
     is_collection({foo:"bar"}) == false &&

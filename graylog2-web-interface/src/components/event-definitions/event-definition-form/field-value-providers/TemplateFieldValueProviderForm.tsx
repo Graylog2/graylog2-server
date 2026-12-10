@@ -16,7 +16,7 @@
  */
 import React from 'react';
 import cloneDeep from 'lodash/cloneDeep';
-import type { FieldValueProvider } from 'graylog-web-plugin';
+import type { FieldValueProvider } from 'graylog-web-plugin/plugin';
 
 import { ExternalLink } from 'components/common';
 import { Checkbox, Col, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';

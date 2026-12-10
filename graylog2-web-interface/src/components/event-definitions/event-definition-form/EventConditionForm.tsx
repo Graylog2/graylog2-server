@@ -18,9 +18,8 @@ import * as React from 'react';
 import { useCallback, useMemo } from 'react';
 
 import { defaultCompare } from 'logic/DefaultCompare';
-import { ClearFloat, Select } from 'components/common';
+import { ClearFloat, Section, Select } from 'components/common';
 import { Col, ControlLabel, FormGroup, HelpBlock, Row } from 'components/bootstrap';
-import { HelpPanel } from 'components/event-definitions/common/HelpPanel';
 import type User from 'logic/users/User';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -195,9 +194,9 @@ const EventConditionForm = ({
 
       {canEditCondition && !disabledSelect && (
         <Col md={5} lg={5} lgOffset={1}>
-          <HelpPanel className={styles.conditionTypesInfo} title="Available Conditions">
+          <Section className={styles.conditionTypesInfo} title="Available Conditions" titleAs="h3">
             <ConditionTypeDescriptions eventDefinitionTypes={sortedEventDefinitionTypes} />
-          </HelpPanel>
+          </Section>
         </Col>
       )}
       <ClearFloat />

@@ -46,7 +46,9 @@ import org.graylog2.security.encryption.EncryptedValueService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.net.ssl.SSLHandshakeException;
 import java.io.IOException;
+import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -56,6 +58,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.graylog2.shared.utilities.ExceptionUtils.getRootCause;
+import static org.graylog2.shared.utilities.ExceptionUtils.hasCauseOf;
 
 public class AmqpTransport extends ThrottleableTransport2 {
     public static final String CK_HOSTNAME = "broker_hostname";
@@ -71,9 +74,22 @@ public class AmqpTransport extends ThrottleableTransport2 {
     public static final String CK_ROUTING_KEY = "routing_key";
     public static final String CK_PARALLEL_QUEUES = "parallel_queues";
     public static final String CK_TLS = "tls";
+    public static final String CK_TLS_SKIP_VERIFY = "tls_skip_verify";
     public static final String CK_REQUEUE_INVALID_MESSAGES = "requeue_invalid_messages";
     public static final String CK_HEARTBEAT_TIMEOUT = "heartbeat";
     public static final String CK_CONNECTION_RECOVERY_INTERVAL = "connection_recovery_interval";
+
+    /**
+     * Applies to new inputs and to inputs that don't have the {@link #CK_TLS_SKIP_VERIFY} setting, e.g. inputs
+     * created before it existed. TLS verification is skipped by default to keep those inputs working.
+     * The default will change to {@code false} in Graylog 8.0.
+     */
+    public static final boolean DEFAULT_TLS_SKIP_VERIFY = true;
+
+    // No trailing period: InputFailureRecorder appends the cause as ": (<cause>)".
+    static final String TLS_HANDSHAKE_FAILED_MESSAGE = "TLS handshake with the AMQP broker failed. " +
+            "Make sure the JVM trust store contains the broker's CA certificate and the certificate matches the " +
+            "broker hostname, or enable \"Skip TLS verification?\" on the input";
 
     private static final int DEFAULT_CONNECTION_RECOVERY_INTERVAL_VALUE = 5;
     private static final Logger LOG = LoggerFactory.getLogger(AmqpTransport.class);
@@ -217,11 +233,22 @@ public class AmqpTransport extends ThrottleableTransport2 {
             } catch (TimeoutException e) {
                 inputFailureRecorder.setFailing(getClass(), "Timeout while opening new AMQP connection", e);
             } catch (IOException e) {
-                inputFailureRecorder.setFailing(getClass(), "Error while opening new AMQP connection", getRootCause(e));
+                final String error = isTlsVerificationFailure(e)
+                        ? TLS_HANDSHAKE_FAILED_MESSAGE
+                        : "Error while opening new AMQP connection";
+                inputFailureRecorder.setFailing(getClass(), error, getRootCause(e));
             } catch (Exception e) {
                 inputFailureRecorder.setFailing(getClass(), "Could not launch AMQP consumer.", e);
             }
         }, 0, connectionRecoveryInterval().toSeconds(), TimeUnit.SECONDS);
+    }
+
+    boolean isTlsVerificationFailure(Throwable e) {
+        // A failed certificate or hostname check has a CertificateException as cause. Other handshake failures,
+        // e.g. a TLS protocol version mismatch, can't be fixed with the trust store or by skipping verification.
+        return !configuration.getBoolean(CK_TLS_SKIP_VERIFY, DEFAULT_TLS_SKIP_VERIFY)
+                && hasCauseOf(e, SSLHandshakeException.class)
+                && hasCauseOf(e, CertificateException.class);
     }
 
     private void cancelConsumerRunScheduler() {
@@ -416,7 +443,16 @@ public class AmqpTransport extends ThrottleableTransport2 {
                             CK_TLS,
                             "Enable TLS?",
                             false,
-                            "Enable transport encryption via TLS. (requires valid TLS port setting)"
+                            "Enable transport encryption via TLS. The broker's certificate is only verified if \"Skip TLS verification?\" is disabled. (requires valid TLS port setting)"
+                    )
+            );
+
+            cr.addField(
+                    new BooleanField(
+                            CK_TLS_SKIP_VERIFY,
+                            "Skip TLS verification?",
+                            DEFAULT_TLS_SKIP_VERIFY,
+                            "Do not verify the broker's TLS certificate and hostname. This is insecure and allows man-in-the-middle attacks. Disable this option to verify the certificate against the JVM trust store. Only has an effect if TLS is enabled."
                     )
             );
 

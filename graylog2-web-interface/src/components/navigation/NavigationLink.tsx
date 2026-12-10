@@ -39,11 +39,11 @@ type Props = {
   description: React.ReactNode;
   path: string;
   topLevel?: boolean;
-  Badge?: React.ComponentType<{ text: React.ReactNode }>;
+  Badge?: React.ComponentType<{ text: string }>;
 };
 
 const NavigationLink = ({ Badge = undefined, description, path, topLevel = false, ...rest }: Props) => {
-  const title = Badge ? <Badge text={description} /> : description;
+  const title = Badge && typeof description === 'string' ? <Badge text={description} /> : description;
 
   return (
     <LinkContainer key={path} to={path} relativeActive {...rest}>

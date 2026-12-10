@@ -29,7 +29,7 @@ const Container = styled.div`
 `;
 
 type Props = {
-  children: React.ReactElement;
+  children: React.ReactNode;
 };
 
 const VisualizationContainer = ({ children }: Props) => {

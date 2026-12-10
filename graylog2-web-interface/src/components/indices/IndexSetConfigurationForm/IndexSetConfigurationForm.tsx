@@ -75,6 +75,8 @@ type Props = {
 
 type Unit = 'seconds' | 'minutes';
 
+const toUnit = (unit: string): Unit => (unit.toLowerCase() === 'minutes' ? 'minutes' : 'seconds');
+
 type RetentionConfigSegment = 'data_tiering' | 'legacy';
 
 const FlexWrapper = styled.div(
@@ -432,8 +434,8 @@ const IndexSetConfigurationForm = ({
                                 value={moment.duration(value, 'milliseconds').as(fieldTypeRefreshIntervalUnit)}
                                 unit={fieldTypeRefreshIntervalUnit.toUpperCase()}
                                 units={['SECONDS', 'MINUTES']}
-                                update={(intervalValue: number, unit: Unit) =>
-                                  onFieldTypeRefreshIntervalChange(intervalValue, unit, name, onChange, setFieldValue)
+                                update={(intervalValue: number, unit: string) =>
+                                  onFieldTypeRefreshIntervalChange(intervalValue, toUnit(unit), name, onChange, setFieldValue)
                                 }
                                 required
                                 disabled={

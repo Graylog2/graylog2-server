@@ -115,7 +115,7 @@ export const ShareSubmitButton = styled(Button)(
   `,
 );
 
-export const GranteesSelect = styled(Select)`
+export const GranteesSelect = styled(Select<string>)`
   flex: 1;
 `;
 

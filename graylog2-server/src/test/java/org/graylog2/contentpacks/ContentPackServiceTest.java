@@ -757,6 +757,220 @@ public class ContentPackServiceTest {
     }
 
     @Test
+    @WithAuthorization(permissions = {ViewsRestPermissions.VIEW_CREATE, RestPermissions.STREAMS_CREATE})
+    public void upgradeContentPackResolvesStreamReferenceWhoseEntityIdChanged() throws Exception {
+        // The new revision ships the same stream_title reference under a different content pack entity ID, so there
+        // is no old descriptor for it. The upgrade must resolve the existing stream by title instead of trying to
+        // create it, and the upgraded view must keep pointing at that stream.
+        final String streamId = new ObjectId().toHexString();
+        final Stream stream = createTestStream(streamId);
+        final EntityV1 streamReference = EntityV1.builder()
+                .id(ModelId.of("new-stream-ref"))
+                .type(ModelTypes.STREAM_REF_V1)
+                .data(objectMapper.convertValue(StreamReferenceEntity.create(ValueReference.of(stream.getTitle())), JsonNode.class))
+                .build();
+        final ContentPackV1 newPack = ContentPackV1.builder()
+                .description("test")
+                .entities(ImmutableSet.of(createTestViewEntity(Set.of("new-stream-ref")), streamReference))
+                .name("test")
+                .revision(2)
+                .summary("")
+                .vendor("")
+                .url(URI.create("http://graylog.com"))
+                .id(ModelId.of("dead-beef"))
+                .build();
+
+        final NativeEntityDescriptor viewDescriptor = NativeEntityDescriptor.create(
+                ModelId.of("1"), "view-native-id", ModelTypes.SEARCH_V1, "title", false);
+        final NativeEntityDescriptor oldStreamDescriptor = NativeEntityDescriptor.create(
+                ModelId.of("old-stream-ref"), streamId, ModelTypes.STREAM_V1, stream.getTitle(), true);
+        final ContentPackInstallation oldInstall = ContentPackInstallation.builder()
+                .contentPackId(ModelId.of("dead-beef"))
+                .contentPackRevision(1)
+                .entities(ImmutableSet.of(viewDescriptor, oldStreamDescriptor))
+                .comment("Installed")
+                .parameters(ImmutableMap.copyOf(Collections.emptyMap()))
+                .createdAt(Instant.now())
+                .createdBy("me")
+                .build();
+
+        when(streamService.loadAllByTitle(stream.getTitle())).thenReturn(List.of(stream));
+        // The old installation still records the stream as found on the system.
+        when(contentPackInstallService.countInstallationOfEntityById(ModelId.of(streamId))).thenReturn(1L);
+        when(contentPackInstallService.countInstallationOfEntityByIdAndFoundOnSystem(ModelId.of(streamId))).thenReturn(1L);
+        final ViewDTO existingView = ViewDTO.builder().id("view-native-id").title("title").searchId("search-id").state(Collections.emptyMap()).build();
+        when(viewService.get("view-native-id")).thenReturn(Optional.of(existingView));
+        when(mockUser.getName()).thenReturn(TEST_USER);
+        when(userService.loadById(any())).thenReturn(mockUser);
+        when(contentPackInstallService.insert(any())).thenAnswer(i -> i.getArgument(0));
+
+        final UserContext userContext = SecurityTestUtils.getUserContext(userService);
+        final ContentPackUpgrade result = contentPackService.upgradeContentPack(
+                newPack, oldInstall, Collections.emptyMap(), "Upgrade", userContext, EntityShareRequest.EMPTY);
+
+        assertThat(result.installation().entities()).containsExactlyInAnyOrder(
+                viewDescriptor,
+                NativeEntityDescriptor.create(ModelId.of("new-stream-ref"), streamId, ModelTypes.STREAM_V1, stream.getTitle(), true));
+
+        final ArgumentCaptor<ViewDTO> viewCaptor = ArgumentCaptor.forClass(ViewDTO.class);
+        verify(viewService).forceUpdate(viewCaptor.capture());
+        assertThat(viewCaptor.getValue().state().values())
+                .flatMap(state -> state.widgets())
+                .flatMap(widget -> widget.streams())
+                .containsExactly(streamId);
+        verify(streamService, never()).destroy(any());
+    }
+
+    @Test
+    @WithAuthorization(permissions = {ViewsRestPermissions.VIEW_CREATE, RestPermissions.STREAMS_CREATE})
+    public void upgradeContentPackResolvesStreamReferenceWhoseStreamWasRecreated() throws Exception {
+        // The stream_title reference keeps its content pack entity ID, but the stream it pointed at was deleted and
+        // recreated under the same title, so the old native ID no longer loads. The upgrade must resolve the new
+        // stream by title instead of skipping the reference.
+        final String deletedStreamId = new ObjectId().toHexString();
+        final String recreatedStreamId = new ObjectId().toHexString();
+        final Stream recreatedStream = createTestStream(recreatedStreamId);
+        final EntityV1 streamReference = EntityV1.builder()
+                .id(ModelId.of("stream-ref"))
+                .type(ModelTypes.STREAM_REF_V1)
+                .data(objectMapper.convertValue(StreamReferenceEntity.create(ValueReference.of(recreatedStream.getTitle())), JsonNode.class))
+                .build();
+        final ContentPackV1 newPack = ContentPackV1.builder()
+                .description("test")
+                .entities(ImmutableSet.of(createTestViewEntity(Set.of("stream-ref")), streamReference))
+                .name("test")
+                .revision(2)
+                .summary("")
+                .vendor("")
+                .url(URI.create("http://graylog.com"))
+                .id(ModelId.of("dead-beef"))
+                .build();
+
+        final NativeEntityDescriptor viewDescriptor = NativeEntityDescriptor.create(
+                ModelId.of("1"), "view-native-id", ModelTypes.SEARCH_V1, "title", false);
+        final NativeEntityDescriptor oldStreamDescriptor = NativeEntityDescriptor.create(
+                ModelId.of("stream-ref"), deletedStreamId, ModelTypes.STREAM_V1, recreatedStream.getTitle(), true);
+        final ContentPackInstallation oldInstall = ContentPackInstallation.builder()
+                .contentPackId(ModelId.of("dead-beef"))
+                .contentPackRevision(1)
+                .entities(ImmutableSet.of(viewDescriptor, oldStreamDescriptor))
+                .comment("Installed")
+                .parameters(ImmutableMap.copyOf(Collections.emptyMap()))
+                .createdAt(Instant.now())
+                .createdBy("me")
+                .build();
+
+        when(streamService.load(deletedStreamId)).thenThrow(new NotFoundException("Stream was deleted"));
+        when(streamService.loadAllByTitle(recreatedStream.getTitle())).thenReturn(List.of(recreatedStream));
+        final ViewDTO existingView = ViewDTO.builder().id("view-native-id").title("title").searchId("search-id").state(Collections.emptyMap()).build();
+        when(viewService.get("view-native-id")).thenReturn(Optional.of(existingView));
+        when(mockUser.getName()).thenReturn(TEST_USER);
+        when(userService.loadById(any())).thenReturn(mockUser);
+        when(contentPackInstallService.insert(any())).thenAnswer(i -> i.getArgument(0));
+
+        final UserContext userContext = SecurityTestUtils.getUserContext(userService);
+        final ContentPackUpgrade result = contentPackService.upgradeContentPack(
+                newPack, oldInstall, Collections.emptyMap(), "Upgrade", userContext, EntityShareRequest.EMPTY);
+
+        // No installation uses the recreated stream yet, so it is recorded as found on the system.
+        assertThat(result.installation().entities()).containsExactlyInAnyOrder(
+                viewDescriptor,
+                NativeEntityDescriptor.create(ModelId.of("stream-ref"), recreatedStreamId, ModelTypes.STREAM_V1, recreatedStream.getTitle(), true));
+
+        final ArgumentCaptor<ViewDTO> viewCaptor = ArgumentCaptor.forClass(ViewDTO.class);
+        verify(viewService).forceUpdate(viewCaptor.capture());
+        assertThat(viewCaptor.getValue().state().values())
+                .flatMap(state -> state.widgets())
+                .flatMap(widget -> widget.streams())
+                .containsExactly(recreatedStreamId);
+    }
+
+    @Test
+    @WithAuthorization(permissions = {"inputs:create"})
+    public void upgradeContentPackCreatesUnmatchedNonReferenceEntityWithoutLookingItUp() throws Exception {
+        // Only reference entities are resolved by natural key on upgrade. An unmatched entity of any other type is
+        // created from the new revision, as before, so an existing entity with stale content isn't re-adopted.
+        final GrokPattern createdPattern = GrokPattern.builder().id("new-id").name("NAME").pattern("\\w").build();
+        when(patternService.save(any())).thenReturn(createdPattern);
+        when(mockUser.getName()).thenReturn(TEST_USER);
+        when(userService.loadById(any())).thenReturn(mockUser);
+        when(contentPackInstallService.insert(any())).thenAnswer(i -> i.getArgument(0));
+
+        final NativeEntityDescriptor oldDescriptorWithOtherId = NativeEntityDescriptor.create(
+                ModelId.of("old-grok-cp-id"), "old-native-id", ModelTypes.GROK_PATTERN_V1, "NAME", false);
+        final ContentPackInstallation oldInstall = contentPackInstallation.toBuilder()
+                .entities(ImmutableSet.of(oldDescriptorWithOtherId))
+                .build();
+
+        final UserContext userContext = SecurityTestUtils.getUserContext(userService);
+        final ContentPackUpgrade result = contentPackService.upgradeContentPack(
+                contentPack, oldInstall, Collections.emptyMap(), "Upgrade", userContext, EntityShareRequest.EMPTY);
+
+        verify(patternService, never()).loadByName(any());
+        verify(patternService).save(any());
+        assertThat(result.installation().entities()).hasSize(1);
+        final NativeEntityDescriptor descriptor = result.installation().entities().iterator().next();
+        assertThat(descriptor.contentPackEntityId()).isEqualTo(ModelId.of("12345"));
+        assertThat(descriptor.id()).isEqualTo(ModelId.of("new-id"));
+        assertThat(descriptor.foundOnSystem()).isFalse();
+    }
+
+    @Test
+    @WithAuthorization(permissions = {"inputs:create"})
+    public void upgradeContentPackThatDropsStreamReferenceKeepsFoundOnSystemStream() throws Exception {
+        final String streamId = new ObjectId().toHexString();
+        final NativeEntityDescriptor oldStreamDescriptor = NativeEntityDescriptor.create(
+                ModelId.of("old-stream-ref"), streamId, ModelTypes.STREAM_V1, "Stream Title", true);
+        final GrokPattern existingPattern = GrokPattern.builder().id("dead-beef1").name("NAME").pattern("\\w").build();
+        final NativeEntityDescriptor grokDescriptor = nativeEntityDescriptors.iterator().next();
+        final ContentPackInstallation oldInstall = contentPackInstallation.toBuilder()
+                .entities(ImmutableSet.of(grokDescriptor, oldStreamDescriptor))
+                .build();
+
+        when(patternService.load("dead-beef1")).thenReturn(existingPattern);
+        when(patternService.save(any())).thenReturn(existingPattern);
+        when(mockUser.getName()).thenReturn(TEST_USER);
+        when(userService.loadById(any())).thenReturn(mockUser);
+        when(contentPackInstallService.insert(any())).thenAnswer(i -> i.getArgument(0));
+
+        final UserContext userContext = SecurityTestUtils.getUserContext(userService);
+        final ContentPackUpgrade result = contentPackService.upgradeContentPack(
+                contentPack, oldInstall, Collections.emptyMap(), "Upgrade", userContext, EntityShareRequest.EMPTY);
+
+        // The dropped stream reference is left for the caller to clean up, which must not delete the stream.
+        assertThat(result.oldEntitySnapshots().entities()).contains(oldStreamDescriptor);
+        assertThat(contentPackService.deleteNativeEntity(oldStreamDescriptor)).isFalse();
+
+        verify(streamService, never()).load(streamId);
+        verify(streamService, never()).destroy(any());
+    }
+
+    @Test
+    public void deleteNativeEntityKeepsEntityUsedByAnotherInstallation() throws Exception {
+        final String streamId = new ObjectId().toHexString();
+        final NativeEntityDescriptor sharedStreamDescriptor = NativeEntityDescriptor.create(
+                ModelId.of("stream-cp-id"), streamId, ModelTypes.STREAM_V1, "Stream Title", false);
+        when(contentPackInstallService.countInstallationOfEntityById(ModelId.of(streamId))).thenReturn(1L);
+
+        assertThat(contentPackService.deleteNativeEntity(sharedStreamDescriptor)).isFalse();
+
+        verify(streamService, never()).load(streamId);
+        verify(streamService, never()).destroy(any());
+    }
+
+    @Test
+    public void deleteNativeEntityDeletesEntityNoInstallationUses() throws Exception {
+        final GrokPattern existingPattern = GrokPattern.builder().id("dead-beef1").name("NAME").pattern("\\w").build();
+        final NativeEntityDescriptor grokDescriptor = nativeEntityDescriptors.iterator().next();
+        when(contentPackInstallService.countInstallationOfEntityById(ModelId.of("dead-beef1"))).thenReturn(0L);
+        when(patternService.load("dead-beef1")).thenReturn(existingPattern);
+
+        assertThat(contentPackService.deleteNativeEntity(grokDescriptor)).isTrue();
+
+        verify(patternService).delete("dead-beef1");
+    }
+
+    @Test
     public void getUninstallDetails() {
         /* Test will be uninstalled */
         when(contentPackInstallService.countInstallationOfEntityById(ModelId.of("dead-beef1"))).thenReturn((long) 1);
@@ -818,6 +1032,10 @@ public class ContentPackServiceTest {
     }
 
     private EntityV1 createTestViewEntity() {
+        return createTestViewEntity(ALL_SYSTEM_STREAM_IDS);
+    }
+
+    private EntityV1 createTestViewEntity(Set<String> widgetStreams) {
         final QueryEntity query = QueryEntity.builder()
                 .id("dead-beef")
                 .timerange(KeywordRange.create("last 5 minutes", "Etc/UTC"))
@@ -835,7 +1053,7 @@ public class ContentPackServiceTest {
                 .filters(Collections.emptyList())
                 .timerange(KeywordRange.create("last 5 minutes", "Etc/UTC"))
                 .query(ElasticsearchQueryString.of("author: Talon Karrde"))
-                .streams(ALL_SYSTEM_STREAM_IDS)
+                .streams(widgetStreams)
                 .config(MessageListConfigDTO.Builder.builder()
                         .fields(ImmutableSet.of())
                         .showMessageRow(false)

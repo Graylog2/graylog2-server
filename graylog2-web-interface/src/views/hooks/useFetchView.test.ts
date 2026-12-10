@@ -16,7 +16,6 @@
  */
 import { waitFor } from 'wrappedTestingLibrary';
 import { renderHook } from 'wrappedTestingLibrary/hooks';
-import { List } from 'immutable';
 
 import type { ViewJson } from 'views/logic/views/View';
 import { asMock } from 'helpers/mocking';
@@ -34,7 +33,7 @@ const viewJson: ViewJson = {
   summary: 'summary',
   description: 'Foo',
   search_id: 'foosearch',
-  properties: List<any>(),
+  properties: [],
   state: {},
   created_at: '2022-01-01 00:00:00',
   last_updated_at: '2022-01-01 00:00:00',
@@ -49,7 +48,7 @@ jest.mock('views/api/views', () => ({
 
 jest.mock('views/logic/views/ViewDeserializer');
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 

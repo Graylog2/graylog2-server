@@ -16,7 +16,7 @@
  */
 import * as Immutable from 'immutable';
 
-import type { GRN } from './types';
+import type { EntityShareResponse, GRN } from './types';
 
 type Errors = {
   selectedGranteeCapabilities: Immutable.List<string>;
@@ -32,15 +32,7 @@ type InternalState = {
   failed: boolean;
 };
 
-export type ValidationResultJSON = {
-  errors: {
-    selected_grantee_capabilities: string[];
-  };
-  error_context: {
-    selected_grantee_capabilities: string[];
-  };
-  failed: boolean;
-};
+export type ValidationResultJSON = EntityShareResponse['validation_result'];
 
 export default class ValidationResult {
   _value: InternalState;
