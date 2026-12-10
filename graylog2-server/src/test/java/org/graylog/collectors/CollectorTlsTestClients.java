@@ -47,6 +47,8 @@ import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.Date;
 
+import static org.graylog2.shared.utilities.StringUtils.f;
+
 /**
  * TLS client contexts for tests of the collector ingest endpoint. They run on the BouncyCastle TLS provider: like
  * collectors, the clients need the hybrid key exchange, which the JRE's TLS implementation lacks before Java 21.0.14.
@@ -195,7 +197,7 @@ public final class CollectorTlsTestClients {
             final var names = chain[0].getSubjectAlternativeNames();
             if (names == null || names.stream().noneMatch(name ->
                     name.get(0).equals(GeneralName.dNSName) && serverName.equals(name.get(1)))) {
-                throw new CertificateException("The server certificate doesn't have the name " + serverName);
+                throw new CertificateException(f("The server certificate doesn't have the name %s", serverName));
             }
         }
 

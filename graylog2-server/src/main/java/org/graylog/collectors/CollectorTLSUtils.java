@@ -100,10 +100,10 @@ public class CollectorTLSUtils {
         final String delegatedTasks = System.getProperty(DELEGATED_TASKS_PROPERTY);
         // Like the provider: it takes "true" in any case, unpadded, as true and anything else as false
         if (!"true".equalsIgnoreCase(delegatedTasks)) {
-            LOG.warn("The system property <{}> is {}, so the collector ingest endpoint checks client certificates, "
-                            + "including database lookups, on the network threads. This can delay data on other "
-                            + "collector connections.",
-                    DELEGATED_TASKS_PROPERTY, delegatedTasks == null ? "not set" : "set to <" + delegatedTasks + ">");
+            LOG.warn("The system property <{}> is <{}> instead of <true>, so the collector ingest endpoint checks "
+                            + "client certificates, including database lookups, on the network threads. This can "
+                            + "delay data on other collector connections.",
+                    DELEGATED_TASKS_PROPERTY, delegatedTasks);
         }
     }
 
