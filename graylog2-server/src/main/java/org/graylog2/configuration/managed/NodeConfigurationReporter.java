@@ -95,6 +95,8 @@ public class NodeConfigurationReporter extends AbstractIdleService {
             }
             configurationInfoService.get(parameter.name())
                     .map(parameterInfo -> toReportedValue(parameter.name(), parameterInfo))
+                    // A stored value isn't the node's own, which is kept as reported before for resetting to it
+                    .filter(reported -> reported.source() != ConfigurationSource.DATABASE)
                     .ifPresent(reported -> reportedValues.put(parameter.name(), reported));
         }
 
