@@ -154,7 +154,7 @@ describe('InPlaceMigration', () => {
       name: /5. Stop message processing/i,
     });
 
-    await screen.findByRole('heading', { name: /Stop OpenSearch/i });
+    await screen.findByText('Stop OpenSearch');
   });
 
   it('should render RestartGraylog step', async () => {
