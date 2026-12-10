@@ -49,7 +49,6 @@ const getEventDefinitionTableElements = (pluggableAttributes?: {
 
   const additionalAttributes = [
     { id: 'scheduling', title: 'Scheduling', sortable: false },
-    { id: 'matched_at', title: 'Last Matched', sortable: true },
     ...(pluggableAttributes?.attributes || []),
   ];
 
