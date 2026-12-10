@@ -148,6 +148,17 @@ class ManagedConfigurationApplierTest {
     }
 
     @Test
+    void doesNotReportAValueResolvedFromAStoredOne() {
+        storedValues.put(MANAGED, "from the database");
+        applier().refresh();
+
+        // Like the node roles of a data node, which it reports as started with
+        reporter.reportResolvedValue(MANAGED, "from the database, extended");
+
+        assertThat(lastReportedValues()).doesNotContainKey(MANAGED);
+    }
+
+    @Test
     void removedValueFallsBackToTheConfigurationOfTheNode() {
         final var applier = applier();
         storedValues.put(MANAGED, "from the database");
