@@ -14,17 +14,18 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-package org.graylog2.alarmcallbacks;
+package org.graylog2.shared.rest.documentation.generator;
 
-import java.util.Date;
-import java.util.Map;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 
-public interface AlarmCallbackConfiguration {
-    String getId();
-    String getStreamId();
-    String getType();
-    String getTitle();
-    Map<String, Object> getConfiguration();
-    Date getCreatedAt();
-    String getCreatorUserId();
+/**
+ * Keeps the generated API stub of a type with {@code @JsonSubTypes} from becoming a union of its subtypes,
+ * e.g. when more subtypes are registered at runtime.
+ */
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface NoSubtypeUnion {
 }

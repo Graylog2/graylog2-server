@@ -18,12 +18,12 @@ package org.graylog2.jackson;
 
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import com.fasterxml.jackson.databind.ser.std.StdScalarSerializer;
 import com.vdurmont.semver4j.Requirement;
 
 import java.io.IOException;
 
-public class SemverRequirementSerializer extends StdSerializer<Requirement> {
+public class SemverRequirementSerializer extends StdScalarSerializer<Requirement> {
     public SemverRequirementSerializer() {
         super(Requirement.class);
     }
