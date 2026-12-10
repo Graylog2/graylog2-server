@@ -18,7 +18,9 @@ package org.graylog2.system.urlallowlist;
 
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -39,6 +41,10 @@ public class RegexHelper {
      * will become
      * <pre>^\Qhttps://example.com/api/lookup?key=\E.*?$</pre>
      * </p>
+     * <p>
+     * Consecutive placeholders are collapsed into a single {@code .*?}. A template that only consists of placeholders
+     * results in {@code ^$}, which doesn't match any URL, instead of a regex that matches every URL.
+     * </p>
      */
     public String createRegexForUrlTemplate(String url, String placeholder) {
         if (StringUtils.isEmpty(placeholder)) {
@@ -46,8 +52,16 @@ public class RegexHelper {
         }
         // Use a negative limit to keep leading and trailing empty parts, so that placeholders at the start or end of
         // the URL are replaced with a wildcard as well.
-        String transformedUrl = Arrays.stream(url.split(Pattern.quote(placeholder), -1))
-                .map(part -> StringUtils.isBlank(part) ? part : Pattern.quote(part))
+        final List<String> parts = new ArrayList<>(Arrays.asList(url.split(Pattern.quote(placeholder), -1)));
+        if (parts.stream().allMatch(String::isEmpty)) {
+            return "^$";
+        }
+        // Empty parts between consecutive placeholders would only add redundant wildcards.
+        if (parts.size() > 2) {
+            parts.subList(1, parts.size() - 1).removeIf(String::isEmpty);
+        }
+        final String transformedUrl = parts.stream()
+                .map(part -> part.isEmpty() ? part : Pattern.quote(part))
                 .collect(Collectors.joining(".*?"));
         return "^" + transformedUrl + "$";
     }
