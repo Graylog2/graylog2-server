@@ -103,10 +103,11 @@ const ConfigurationFieldInput = ({ parameter, canEdit, canDelete, selectedUnit, 
   const errorId = `${name}-error`;
   const describedBy = [helpId, error && errorId].filter(Boolean).join(' ');
   const onBlur = () => setTouched({ ...touched, [name]: true });
+  // Validates on change once errors show, so fixing one field also clears errors about others, e.g. the watermarks.
   const setValue = (nextValue: string) =>
     setValues(
       (currentValues) => applyConfigurationValue(currentValues, initialValues, parameter, nextValue),
-      submitCount > 0,
+      submitCount > 0 || Object.keys(errors).length > 0,
     );
   const applyQuantityChange = ({ value: nextValue, selectedUnit: nextUnit }: QuantityChange) => {
     if (nextUnit !== undefined) onSelectUnit(nextUnit);
