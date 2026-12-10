@@ -51,6 +51,15 @@ following locations where they are displayed:
   - `org.graylog2.alerts.types.FieldContentValueAlertCondition`
   - `org.graylog2.alerts.types.FieldValueAlertCondition`
   - `org.graylog2.alerts.types.MessageCountAlertCondition`
+  - `org.graylog2.alarmcallbacks.AlarmCallbackConfiguration`
+  - `org.graylog2.alarmcallbacks.AlarmCallbackConfigurationImpl`
+  - `org.graylog2.alarmcallbacks.AlarmCallbackFactory`
+  - `org.graylog2.rest.models.alarmcallbacks.requests.CreateAlarmCallbackRequest`
+  - `org.graylog2.rest.models.streams.alerts.requests.CreateConditionRequest`
+- `PluginModule#addAlertCondition` and the `Graylog2Module` methods `alertConditionBinder`,
+  `installAlertCondition`, and `installAlertConditionWithCustomName` have been removed.
+- `org.graylog2.alerts.AbstractAlertCondition` no longer exposes `Type`, `NegativeCheckResult`,
+  `getDefaultConfigurationFields()`, or the protected constants `CK_QUERY` and `CK_QUERY_DEFAULT_VALUE`.
 
 ## REST API Endpoint Changes
 
