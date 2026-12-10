@@ -16,21 +16,15 @@
  */
 import capitalize from 'lodash/capitalize';
 
-import { widgetDefinition } from 'views/logic/Widgets';
+import { withWidgetDefinition } from 'views/logic/Widgets';
 import type Widget from 'views/logic/widgets/Widget';
 
-interface WidgetLike {
-  type: string;
-  config: Widget['config'];
-}
-
-const defaultTitleGenerator = ({ type }: WidgetLike) =>
+const defaultTitleGenerator = ({ type }: { type: string }) =>
   `Untitled ${type.replace('_', ' ').split(' ').map(capitalize).join(' ')}`;
 
-const defaultTitle = (widget: WidgetLike) => {
-  const widgetDef = widgetDefinition(widget.type);
-
-  return (widgetDef.titleGenerator || defaultTitleGenerator)(widget);
-};
+const defaultTitle = (widget: Widget) =>
+  withWidgetDefinition(widget, (typedWidget, { titleGenerator }) =>
+    titleGenerator ? titleGenerator(typedWidget) : defaultTitleGenerator(typedWidget),
+  );
 
 export default defaultTitle;

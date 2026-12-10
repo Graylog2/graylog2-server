@@ -404,6 +404,7 @@ export const layoutsFor4axis = {
       size: 16,
     },
     tickformat: '.1%',
+    tickmode: 'auto',
     ticklabelposition: 'outside',
     ticklabelstandoff: 80,
     title: {
@@ -433,6 +434,7 @@ export const layoutsFor4axis = {
       size: 16,
     },
     tickformat: ',~r',
+    tickmode: 'auto',
     ticklabelposition: 'outside',
     ticklabelstandoff: 80,
     title: {

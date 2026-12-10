@@ -68,15 +68,15 @@ const ConfigurationsPage = () => {
   const coreSystemConfigurations = usePluginEntities('coreSystemConfigurations');
   const { isPermitted } = usePermissions();
 
-  const configurationSections = [
-    ...coreSystemConfigurations,
-    {
-      name: 'Plugins',
-      SectionComponent: PluginsConfig,
-      showCaret: true,
-      catchAll: true,
-    } as CoreSystemConfiguration,
-  ].filter(({ permissions }) => (permissions ? isPermitted(permissions) : true));
+  const pluginsSection: CoreSystemConfiguration = {
+    name: 'Plugins',
+    SectionComponent: PluginsConfig,
+    showCaret: true,
+    catchAll: true,
+  };
+  const configurationSections = [...coreSystemConfigurations, pluginsSection].filter(({ permissions }) =>
+    permissions ? isPermitted(permissions) : true,
+  );
 
   return (
     <DocumentTitle title="Configurations">
@@ -95,11 +95,17 @@ const ConfigurationsPage = () => {
 
         <Routes>
           <Route path="/" element={<Navigate to={configurationSections[0].name} replace />} />
-          {configurationSections.flatMap(({ catchAll, name, props = {}, SectionComponent }) => (
+          {configurationSections.map((section) => (
             <Route
-              path={catchAll ? `${name}/*` : name}
-              key={name}
-              element={<SectionComponent {...props} key={name} />}
+              path={section.catchAll ? `${section.name}/*` : section.name}
+              key={section.name}
+              element={
+                'props' in section ? (
+                  <section.SectionComponent {...section.props} key={section.name} />
+                ) : (
+                  <section.SectionComponent key={section.name} />
+                )
+              }
             />
           ))}
         </Routes>

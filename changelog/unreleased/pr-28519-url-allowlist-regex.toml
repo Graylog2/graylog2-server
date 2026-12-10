@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix the URL allowlist regex generation API (`POST /api/system/urlallowlist/generate_regex`) returning a regex that matched every URL for a URL template that only consists of placeholders, such as `${key}`. The generated regex now matches no URL."
+
+pulls = ["28519"]

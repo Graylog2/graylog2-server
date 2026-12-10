@@ -17,7 +17,7 @@
 import React from 'react';
 
 import { Select } from 'components/common';
-import { Row, Col, Panel, Button, Input } from 'components/bootstrap';
+import { Alert, Row, Col, Button, Input } from 'components/bootstrap';
 import {
   CSVConverterConfiguration,
   DateConverterConfiguration,
@@ -262,9 +262,9 @@ class EditExtractorConverters extends React.Component<
       return (
         <div className="form-group">
           <div className="col-md-offset-2 col-md-10">
-            <Panel bsStyle="info" style={{ marginBottom: 0 }}>
+            <Alert bsStyle="info" style={{ marginBottom: 0 }}>
               Cannot add converters to <em>{ExtractorUtils.getReadableExtractorTypeName(extractorType)}</em> extractors.
-            </Panel>
+            </Alert>
           </div>
         </div>
       );

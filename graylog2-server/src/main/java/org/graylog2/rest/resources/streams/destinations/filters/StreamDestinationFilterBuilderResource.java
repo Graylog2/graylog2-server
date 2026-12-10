@@ -43,7 +43,6 @@ import org.graylog2.shared.rest.resources.RestResource;
 import org.graylog2.shared.security.RestPermissions;
 
 import java.util.Comparator;
-import java.util.Map;
 import java.util.Set;
 
 import static java.util.Objects.requireNonNullElse;
@@ -96,7 +95,7 @@ public class StreamDestinationFilterBuilderResource extends RestResource {
     @Path("/conditions")
     @Operation(summary = "Get available filter rule conditions")
     @RequiresPermissions(RestPermissions.STREAM_DESTINATION_FILTERS_READ)
-    public Response getConditions() {
+    public FilterConditionsResponse getConditions() {
         final var conditions = ruleBuilderRegistry.conditions()
                 .values()
                 .stream()
@@ -105,20 +104,20 @@ public class StreamDestinationFilterBuilderResource extends RestResource {
                 .sorted(Comparator.comparing(descriptor -> requireNonNullElse(descriptor.ruleBuilderName(), descriptor.name())))
                 .toList();
 
-        return Response.ok(Map.of("conditions", conditions)).build();
+        return new FilterConditionsResponse(conditions);
     }
 
     @POST
     @Path("/validate")
     @Operation(summary = "Validate rule builder")
     @NoAuditEvent("No data changes. Only used to validate a rule builder.")
-    public Response validateRule(@Parameter(name = "rule", required = true) @NotNull RuleBuilderDto ruleBuilderDto) {
+    public FilterRuleValidationResponse validateRule(@Parameter(name = "rule", required = true) @NotNull RuleBuilderDto ruleBuilderDto) {
         final var validatedDto = validatorService.validate(ruleBuilderDto);
         final var dtoWithTitles = validatedDto.toBuilder()
                 .ruleBuilder(ruleBuilderService.generateTitles(validatedDto.ruleBuilder()))
                 .build();
 
-        return Response.ok(Map.of("rule_builder", dtoWithTitles)).build();
+        return new FilterRuleValidationResponse(dtoWithTitles);
     }
 
     @POST

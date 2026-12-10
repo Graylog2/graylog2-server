@@ -18,6 +18,8 @@ package org.graylog.integrations.inputs.paloalto;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,5 +62,26 @@ public class PaloAltoTemplateTest {
 
         templates.getAllErrors().forEach(error ->
             assertTrue(error.contains("[] is not a valid")));
+    }
+
+    @Test
+    public void verifyPositionValidation() {
+        final PaloAltoTemplates templates = PaloAltoTemplates.newInstance(DEFAULT_HEADER + "\n" +
+                                                                          "valid,1,STRING\n" +
+                                                                          "negative,-1,STRING\n" +
+                                                                          "signed,+1,STRING\n" +
+                                                                          "supplementary,\uD835\uDFD9,STRING\n" +
+                                                                          "overflow,99999999999,STRING",
+                                                                          DEFAULT_HEADER,
+                                                                          DEFAULT_HEADER);
+
+        assertEquals(1, templates.getSystemMessageTemplate().getFields().size());
+        assertEquals(1, templates.getSystemMessageTemplate().getFields().first().position());
+        final List<String> errors = templates.getSystemMessageTemplate().getParseErrors();
+        assertEquals(4, errors.size());
+        assertTrue(errors.get(0).contains("[-1] is not a valid positive integer value"));
+        assertTrue(errors.get(1).contains("[+1] is not a valid positive integer value"));
+        assertTrue(errors.get(2).contains("[\uD835\uDFD9] is not a valid positive integer value"));
+        assertTrue(errors.get(3).contains("[99999999999] is not a valid positive integer value"));
     }
 }

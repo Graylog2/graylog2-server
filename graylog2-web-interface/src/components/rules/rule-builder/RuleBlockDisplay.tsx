@@ -22,7 +22,7 @@ import { IconButton } from 'components/common';
 import { MORE_ACTIONS_TITLE, MORE_ACTIONS_HOVER_TITLE } from 'components/common/EntityDataTable/Constants';
 import OverlayDropdownButton from 'components/common/OverlayDropdownButton';
 
-import type { BlockDict, BlockType, RuleBlock } from './types';
+import type { BlockDict, BlockType, RuleBlock, RuleBuilderTypeName } from './types';
 import { RuleBuilderTypes } from './types';
 import { useRuleBuilder } from './RuleBuilderContext';
 
@@ -126,7 +126,7 @@ const RuleBlockDisplay = ({
     setShowActions(!isDropdownOpen);
   };
 
-  const readableReturnType = (_type: RuleBuilderTypes): string | undefined => {
+  const readableReturnType = (_type: RuleBuilderTypeName): string | undefined => {
     switch (_type) {
       case RuleBuilderTypes.Number:
         return 'Number';

@@ -41,6 +41,9 @@ import org.graylog2.indexer.indexset.IndexSetCategoryCounts;
 import org.graylog2.indexer.indexset.IndexSetConfig;
 import org.graylog2.indexer.indexset.IndexSetService;
 import org.graylog2.indexer.indexset.IndexSetStatsCreator;
+import org.graylog2.indexer.indexset.KeptField;
+import org.graylog2.indexer.indexset.KeptFieldsCollector;
+import org.graylog2.indexer.indexset.MongoIndexSet;
 import org.graylog2.indexer.indexset.MongoIndexSetService;
 import org.graylog2.indexer.indexset.PaginatedIndexSetService;
 import org.graylog2.indexer.indexset.registry.IndexSetRegistry;
@@ -52,6 +55,8 @@ import org.graylog2.indexer.retention.strategies.NoopRetentionStrategy;
 import org.graylog2.indexer.retention.strategies.NoopRetentionStrategyConfig;
 import org.graylog2.indexer.rotation.strategies.MessageCountRotationStrategy;
 import org.graylog2.indexer.rotation.strategies.MessageCountRotationStrategyConfig;
+import org.graylog2.indexer.template.IgnoreIndexTemplate;
+import org.graylog2.indexer.template.IndexMappingFactory;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.rest.models.SortOrder;
 import org.graylog2.rest.models.system.indices.DataTieringStatusService;
@@ -68,6 +73,7 @@ import org.graylog2.rest.resources.system.indexer.responses.IndexSetsResponse;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.shared.security.EntityPermissionsUtils;
+import org.graylog2.shared.security.RestPermissions;
 import org.graylog2.streams.StreamService;
 import org.graylog2.system.jobs.LegacySystemJobManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,6 +107,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -145,6 +152,12 @@ public class IndexSetsResourceTest {
     private EntityPermissionsUtils entityPermissionsUtils;
     @Mock
     private RefreshingLockService lockService;
+    @Mock
+    private KeptFieldsCollector keptFieldsCollector;
+    @Mock
+    private MongoIndexSet.Factory mongoIndexSetFactory;
+    @Mock
+    private IndexMappingFactory indexMappingFactory;
 
     public IndexSetsResourceTest() {
         GuiceInjectorHolder.createInjector(Collections.emptyList());
@@ -157,6 +170,7 @@ public class IndexSetsResourceTest {
     @BeforeEach
     public void setUp() throws Exception {
         this.permissionCheck = permission -> true;
+        when(mongoIndexSetFactory.create(any())).thenReturn(mock(IndexSet.class));
         this.indexSetsResource = createIndexSetsResource(Set.of(), Set.of());
         when(indexSetRestrictionsService.createIndexSetConfig(any(), anyBoolean())).then(invocationOnMock -> {
             IndexSetCreationRequest request = invocationOnMock.getArgument(0);
@@ -395,10 +409,118 @@ public class IndexSetsResourceTest {
         doThrow(new AlreadyLockedException("locked")).when(lockService).acquireAndKeepLock("warm-tier-repository/repo1", 1);
 
         final ClientErrorException exception = assertThrows(ClientErrorException.class,
-                () -> indexSetsResource.update(indexSetConfig.id(), IndexSetTestUtils.toUpdateRequest(indexSetConfig)));
+                () -> indexSetsResource.update(indexSetConfig.id(), false, IndexSetTestUtils.toUpdateRequest(indexSetConfig)));
 
         assertThat(exception.getResponse().getStatus()).isEqualTo(409);
         verify(indexSetService, never()).save(any());
+    }
+
+    @Test
+    public void updateCollectsKeptFieldsWhenDynamicMappingTurnsOff() {
+        final IndexSetConfig oldConfig = createIndexSetConfig();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().dynamicMappingDisabled(true).build();
+        final List<KeptField> keptFields = List.of(new KeptField("vendor_user", Map.of("type", "keyword")));
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetService.save(any())).then(invocation -> invocation.getArgument(0));
+        when(keptFieldsCollector.collect(any())).thenReturn(keptFields);
+
+        final IndexSetResponse response = indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig));
+
+        assertThat(response.keptFieldsCount()).isEqualTo(1);
+    }
+
+    @Test
+    public void updateRotatesFromTheSavedConfig() {
+        final IndexSetConfig oldConfig = createIndexSetConfig();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().fieldLimit(1500).build();
+        final IndexSet indexSet = mock(IndexSet.class);
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetService.save(any())).then(invocation -> invocation.<IndexSetConfig>getArgument(0).toBuilder().title("saved").build());
+        when(mongoIndexSetFactory.create(any())).thenReturn(indexSet);
+
+        indexSetsResource.update(oldConfig.id(), true, IndexSetTestUtils.toUpdateRequest(newConfig));
+
+        verify(mongoIndexSetFactory).create(argThat(config -> "saved".equals(config.title())));
+        verify(indexSet).cycle();
+    }
+
+    @Test
+    public void updateRejectsFieldLimitChangeWithoutIndexTemplate() {
+        final IndexSetConfig oldConfig = createIndexSetConfig();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().fieldLimit(1500).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexMappingFactory.createIndexMapping(any())).thenThrow(
+                new IgnoreIndexTemplate(true, "No enabled pack", "prefix", "template", "type"));
+
+        final BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig)));
+
+        assertThat(exception.getMessage()).contains("No enabled pack");
+        verify(indexSetService, never()).save(any());
+    }
+
+    @Test
+    public void updateChecksIndexTemplateOnlyWhenFieldLimitOrDynamicMappingChanges() {
+        final IndexSetConfig oldConfig = createIndexSetConfig().toBuilder().fieldLimit(1500).dynamicMappingDisabled(true).build();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().replicas(oldConfig.replicas() + 1).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetService.save(any())).then(invocation -> invocation.getArgument(0));
+
+        indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig));
+
+        verifyNoInteractions(indexMappingFactory);
+    }
+
+    @Test
+    public void updateWithRotationNeedsCyclePermission() {
+        permissionCheck = permission -> !RestPermissions.DEFLECTOR_CYCLE.equals(permission);
+        final IndexSetConfig config = createIndexSetConfig();
+
+        assertThrows(ForbiddenException.class, () -> indexSetsResource.update(config.id(), true, IndexSetTestUtils.toUpdateRequest(config)));
+
+        verify(indexSetService, never()).save(any());
+        verifyNoInteractions(mongoIndexSetFactory);
+    }
+
+    @Test
+    public void updateValidatesBeforeCollectingKeptFields() {
+        final IndexSetConfig oldConfig = createIndexSetConfig();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().dynamicMappingDisabled(true).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetValidator.validate(any(IndexSetConfig.class))).thenReturn(Optional.of(IndexSetValidator.Violation.create("invalid")));
+
+        assertThrows(BadRequestException.class, () -> indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig)));
+
+        verifyNoInteractions(keptFieldsCollector);
+    }
+
+    @Test
+    public void updateKeepsKeptFieldsWhileDynamicMappingStaysOff() {
+        final List<KeptField> keptFields = List.of(new KeptField("vendor_user", Map.of("type", "keyword")));
+        final IndexSetConfig oldConfig = createIndexSetConfig().toBuilder().dynamicMappingDisabled(true).keptFields(keptFields).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetService.save(any())).then(invocation -> invocation.getArgument(0));
+
+        final IndexSetResponse response = indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(oldConfig));
+
+        assertThat(response.keptFieldsCount()).isEqualTo(1);
+        verifyNoInteractions(keptFieldsCollector);
+    }
+
+    @Test
+    public void updateClearsKeptFieldsWhenDynamicMappingTurnsOn() {
+        final IndexSetConfig oldConfig = createIndexSetConfig().toBuilder()
+                .dynamicMappingDisabled(true)
+                .keptFields(List.of(new KeptField("vendor_user", Map.of("type", "keyword"))))
+                .build();
+        final IndexSetConfig newConfig = oldConfig.toBuilder().dynamicMappingDisabled(false).build();
+        when(indexSetService.get(oldConfig.id())).thenReturn(Optional.of(oldConfig));
+        when(indexSetService.save(any())).then(invocation -> invocation.getArgument(0));
+
+        final IndexSetResponse response = indexSetsResource.update(oldConfig.id(), false, IndexSetTestUtils.toUpdateRequest(newConfig));
+
+        assertThat(response.keptFieldsCount()).isNull();
+        verifyNoInteractions(keptFieldsCollector);
     }
 
     private static DataTieringConfig dataTieringWithLockId() {
@@ -454,7 +576,7 @@ public class IndexSetsResourceTest {
         Throwable exception = assertThrows(ForbiddenException.class, () -> {
 
             try {
-                indexSetsResource.update("wrong-id", IndexSetTestUtils.toUpdateRequest(indexSetConfig));
+                indexSetsResource.update("wrong-id", false, IndexSetTestUtils.toUpdateRequest(indexSetConfig));
             } finally {
                 verifyNoMoreInteractions(indexSetService);
             }
@@ -493,7 +615,7 @@ public class IndexSetsResourceTest {
         Throwable exception = assertThrows(ClientErrorException.class, () -> {
 
             try {
-                indexSetsResource.update("defaultIndexSet", IndexSetTestUtils.toUpdateRequest(defaultIndexSetConfigSetReadOnly));
+                indexSetsResource.update("defaultIndexSet", false, IndexSetTestUtils.toUpdateRequest(defaultIndexSetConfigSetReadOnly));
             } finally {
                 verify(indexSetService, never()).save(any());
             }
@@ -1059,7 +1181,8 @@ public class IndexSetsResourceTest {
                                                  Set<IndexSetOverviewAttributeProvider> attributeProviders) {
         return new TestResource(indices, indexSetService, indexSetRegistry, indexSetValidator, indexSetCleanupJobFactory,
                 indexSetStatsCreator, clusterConfigService, systemJobManager, permission -> permissionCheck.test(permission), openIndexSetFilterFactories,
-                attributeProviders, indexSetRestrictionsService, lockServiceFactory, paginatedIndexSetService, streamService, entityPermissionsUtils);
+                attributeProviders, indexSetRestrictionsService, lockServiceFactory, paginatedIndexSetService, streamService, entityPermissionsUtils,
+                keptFieldsCollector, mongoIndexSetFactory, indexMappingFactory);
     }
 
     private static class TestResource extends IndexSetsResource {
@@ -1073,11 +1196,14 @@ public class IndexSetsResourceTest {
                      Set<OpenIndexSetFilterFactory> openIndexSetFilterFactories,
                      Set<IndexSetOverviewAttributeProvider> attributeProviders, IndexSetRestrictionsService indexSetRestrictionsService,
                      RefreshingLockService.Factory lockServiceFactory, PaginatedIndexSetService paginatedIndexSetService,
-                     StreamService streamService, EntityPermissionsUtils entityPermissionsUtils) {
+                     StreamService streamService, EntityPermissionsUtils entityPermissionsUtils,
+                     KeptFieldsCollector keptFieldsCollector, MongoIndexSet.Factory mongoIndexSetFactory,
+                     IndexMappingFactory indexMappingFactory) {
             super(indices, indexSetService, indexSetRegistry, indexSetValidator, indexSetCleanupJobFactory,
                     indexSetStatsCreator, clusterConfigService, systemJobManager, mock(DataTieringStatusService.class),
                     openIndexSetFilterFactories, attributeProviders, indexSetRestrictionsService,
-                    mock(EventBus.class), lockServiceFactory, paginatedIndexSetService, streamService, entityPermissionsUtils);
+                    mock(EventBus.class), lockServiceFactory, paginatedIndexSetService, streamService, entityPermissionsUtils,
+                    keptFieldsCollector, mongoIndexSetFactory, indexMappingFactory);
             this.permissionCheck = permissionCheck;
         }
 

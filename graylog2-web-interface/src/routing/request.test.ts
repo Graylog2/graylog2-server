@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { Builder } from 'logic/rest/FetchProvider';
+import Session from 'logic/session/Session';
 
 import request from './request';
 
@@ -25,6 +26,7 @@ jest.mock('util/URLUtils', () => ({
 const mockSetHeaders = jest.fn();
 const mockJson = jest.fn();
 const mockBuild = jest.fn(() => Promise.resolve({}));
+const mockIgnoreUnauthorized = jest.fn(() => ({ build: mockBuild }));
 
 jest.mock('logic/rest/FetchProvider', () => ({
   Builder: jest.fn().mockImplementation(() => ({
@@ -35,7 +37,7 @@ jest.mock('logic/rest/FetchProvider', () => ({
         setHeaders: (headers: Record<string, unknown>) => {
           mockSetHeaders(headers);
 
-          return { build: mockBuild };
+          return { build: mockBuild, ignoreUnauthorized: mockIgnoreUnauthorized };
         },
       };
     },
@@ -47,8 +49,44 @@ describe('request', () => {
     mockSetHeaders.mockClear();
     mockJson.mockClear();
     mockBuild.mockClear();
+    mockIgnoreUnauthorized.mockClear();
     // eslint-disable-next-line no-restricted-syntax -- Builder is a class, asMock only takes functions
     (Builder as unknown as jest.Mock).mockClear();
+    Session.setUsername('alice');
+  });
+
+  afterEach(() => {
+    Session.setUsername(undefined);
+  });
+
+  it('waits for the login before sending the request', async () => {
+    Session.setUsername(undefined);
+    let completeLogin: () => void;
+    const waitForLogin = jest.spyOn(Session, 'waitForLogin').mockReturnValue(
+      new Promise<void>((resolve) => {
+        completeLogin = resolve;
+      }),
+    );
+
+    const response = request('GET', '/foo', null, {}, {});
+    await Promise.resolve();
+
+    expect(mockBuild).not.toHaveBeenCalled();
+
+    completeLogin();
+    await response;
+
+    expect(mockBuild).toHaveBeenCalledTimes(1);
+
+    waitForLogin.mockRestore();
+  });
+
+  it('sends the request right away when it does not require a session', () => {
+    Session.setUsername(undefined);
+
+    request('GET', '/foo', null, {}, {}, { requireSession: false });
+
+    expect(mockBuild).toHaveBeenCalledTimes(1);
   });
 
   it('does not set the session-extension header when no options are provided', () => {
@@ -88,6 +126,20 @@ describe('request', () => {
     request('PUT', '/foo', null, {}, { Accept: ['application/json'], 'If-Match': undefined, 'X-Empty': null });
 
     expect(mockSetHeaders).toHaveBeenCalledWith({ Accept: ['application/json'] });
+  });
+
+  it('keeps the redirect for unauthorized requests by default', () => {
+    request('GET', '/foo', null, {}, {});
+
+    expect(mockIgnoreUnauthorized).not.toHaveBeenCalled();
+    expect(mockBuild).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores unauthorized responses when ignoreUnauthorized is set', () => {
+    request('GET', '/foo', null, {}, {}, { ignoreUnauthorized: true });
+
+    expect(mockIgnoreUnauthorized).toHaveBeenCalledTimes(1);
+    expect(mockBuild).toHaveBeenCalledTimes(1);
   });
 
   it('passes method and qualified URL to the Builder', () => {

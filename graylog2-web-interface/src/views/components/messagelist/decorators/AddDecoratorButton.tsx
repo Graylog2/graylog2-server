@@ -21,11 +21,13 @@ import styled, { css } from 'styled-components';
 import { ConfigurationForm } from 'components/configurationforms';
 import type { ConfigurationFormData } from 'components/configurationforms';
 import { Select } from 'components/common';
+import { Alert } from 'components/bootstrap';
 import type { DecoratorType, Decorator } from 'views/components/messagelist/decorators/Types';
 import generateObjectId from 'logic/generateObjectId';
 
 import InlineForm from './InlineForm';
 import PopoverHelp from './PopoverHelp';
+import validateDecorator from './validateDecorator';
 import DecoratorStyles from './decoratorStyles.css';
 
 const ConfigurationFormContainer = styled.div(
@@ -67,7 +69,9 @@ const AddDecoratorButton = ({
 }: Props) => {
   const [typeName, setTypeName] = useState<string | undefined>(undefined);
   const [typeDefinition, setTypeDefinition] = useState<DecoratorType | undefined>(undefined);
+  const [validationError, setValidationError] = useState<string | undefined>(undefined);
   const _handleCancel = () => {
+    setValidationError(undefined);
     setTypeDefinition(undefined);
     setTypeName(undefined);
   };
@@ -82,14 +86,21 @@ const AddDecoratorButton = ({
         order: nextOrder,
       };
 
-      onCreate(request);
-      setTypeName(undefined);
+      validateDecorator(request).then((error) => {
+        setValidationError(error);
+
+        if (!error) {
+          onCreate(request);
+          setTypeName(undefined);
+        }
+      });
     },
     [nextOrder, onCreate, stream],
   );
 
   const _onTypeChange = useCallback(
     (decoratorType: string) => {
+      setValidationError(undefined);
       setTypeName(decoratorType);
       setTypeDefinition(decoratorTypes[decoratorType] ?? ({} as DecoratorType));
     },
@@ -130,7 +141,12 @@ const AddDecoratorButton = ({
       </div>
       {showHelp && <PopoverHelp />}
 
-      {typeName && <ConfigurationFormContainer>{configurationForm}</ConfigurationFormContainer>}
+      {typeName && (
+        <ConfigurationFormContainer>
+          {configurationForm}
+          {validationError && <Alert bsStyle="danger">{validationError}</Alert>}
+        </ConfigurationFormContainer>
+      )}
     </>
   );
 };

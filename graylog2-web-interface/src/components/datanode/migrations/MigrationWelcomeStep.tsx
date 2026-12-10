@@ -15,9 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
-import { Col, Row, Panel, Alert } from 'components/bootstrap';
+import { Col, Row, Alert } from 'components/bootstrap';
 import { DocumentationLink } from 'components/support';
 import MigrationDatanodeList from 'components/datanode/migrations/MigrationDatanodeList';
 import MigrationStepTriggerButtonToolbar from 'components/datanode/migrations/common/MigrationStepTriggerButtonToolbar';
@@ -32,18 +32,6 @@ const Headline = styled.h2`
   margin-top: 5px;
   margin-bottom: 10px;
 `;
-
-export const StyledPanel = styled(Panel)<{ bsStyle: string }>(
-  ({ bsStyle = 'default', theme }) => css`
-    &.panel {
-      background-color: ${theme.colors.global.contentBackground};
-
-      .panel-heading {
-        color: ${theme.colors.variant.darker[bsStyle]};
-      }
-    }
-  `,
-);
 
 const MigrationWelcomeStep = ({ currentStep, onTriggerStep, hideActions }: MigrationStepComponentProps) => {
   const isElasticsearch = useIsElasticsearch();
