@@ -37,7 +37,19 @@ const ACTION_TYPES = {
 } as const;
 
 type ActionType = (typeof ACTION_TYPES)[keyof typeof ACTION_TYPES];
+type BulkFailure = { entity_id: string; failure_explanation?: string };
 const getDescriptor = (count: number) => StringUtils.pluralize(count, 'event definition', 'event definitions');
+
+const MAX_EXPLANATIONS = 3;
+
+const getFailureMessage = (failures: Array<BulkFailure>, total: number, actionType: ActionType) => {
+  const countLine = `${failures.length} out of ${total} selected ${getDescriptor(total)} could not be ${actionType}d.`;
+  const explanations = [...new Set(failures.map(({ failure_explanation }) => failure_explanation).filter(Boolean))];
+  const hidden = explanations.length - MAX_EXPLANATIONS;
+  const moreLine = hidden > 0 ? [`And ${hidden} more ${StringUtils.pluralize(hidden, 'reason', 'reasons')}.`] : [];
+
+  return [countLine, ...explanations.slice(0, MAX_EXPLANATIONS), ...moreLine].join(' ');
+};
 
 const ACTION_TEXT = {
   [ACTION_TYPES.DELETE]: {
@@ -116,13 +128,11 @@ const BulkActions = () => {
   const onAction = useCallback(() => {
     ACTION_TEXT[actionType]
       .bulkAction({ entity_ids: selectedEntities })
-      .then(({ failures }: { failures: Array<{ entity_id: string }> }) => {
+      .then(({ failures }: { failures: Array<BulkFailure> }) => {
         if (failures?.length) {
           const notUpdatedDefinitionIds = failures.map(({ entity_id }) => entity_id);
           setSelectedEntities(notUpdatedDefinitionIds);
-          UserNotification.error(
-            `${notUpdatedDefinitionIds.length} out of ${selectedItemsAmount} selected ${getDescriptor(selectedItemsAmount)} could not be ${actionType}d.`,
-          );
+          UserNotification.error(getFailureMessage(failures, selectedItemsAmount, actionType));
         } else {
           setSelectedEntities([]);
           UserNotification.success(

@@ -62,6 +62,7 @@ import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionConfiguration;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableChecks;
 import org.graylog.events.processor.EventDefinitionHandler;
 import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorConfig;
@@ -181,6 +182,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     private final EntitySharesService entitySharesService;
     private final TacticsTechniquesValidator tacticsTechniquesValidator;
     private final EventDefinitionNormalizers normalizers;
+    private final EventDefinitionEnableChecks enableChecks;
 
     @Inject
     public EventDefinitionsResource(DBEventDefinitionService dbService,
@@ -194,7 +196,8 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                                     EventDefinitionConfiguration eventDefinitionConfiguration,
                                     EntitySharesService entitySharesService,
                                     TacticsTechniquesValidator tacticsTechniquesValidator,
-                                    EventDefinitionNormalizers normalizers
+                                    EventDefinitionNormalizers normalizers,
+                                    EventDefinitionEnableChecks enableChecks
     ) {
         this.dbService = dbService;
         this.eventDefinitionHandler = eventDefinitionHandler;
@@ -220,6 +223,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         this.entitySharesService = entitySharesService;
         this.tacticsTechniquesValidator = tacticsTechniquesValidator;
         this.normalizers = normalizers;
+        this.enableChecks = enableChecks;
     }
 
     @GET
@@ -403,6 +407,9 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
 
         final ValidationResult result = dto.validate(null, eventDefinitionConfiguration, userContext);
         tacticsTechniquesValidator.validate(dto, result);
+        if (schedule && !result.failed()) {
+            result.addAll(enableChecks.check(dto));
+        }
         if (result.failed()) {
             return Response.status(Response.Status.BAD_REQUEST).entity(result).build();
         }
@@ -440,6 +447,9 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         tacticsTechniquesValidator.validate(dto, result);
         if (!definitionId.equals(dto.id())) {
             result.addError("id", "Event definition IDs don't match");
+        }
+        if (schedule && !result.failed()) {
+            result.addAll(enableChecks.check(dto));
         }
 
         if (result.failed()) {
@@ -514,6 +524,10 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         checkPermission(RestPermissions.EVENT_DEFINITIONS_EDIT, definitionId);
         final EventDefinitionDto eventDefinitionDto = dbService.get(definitionId).orElseThrow(() ->
                 new BadRequestException(f("Unable to find event definition '%s' to enable", definitionId)));
+        final ValidationResult check = enableChecks.check(eventDefinitionDto);
+        if (check.failed()) {
+            throw new BadRequestException(EventDefinitionEnableChecks.message(check));
+        }
         eventDefinitionHandler.schedule(definitionId);
         return eventDefinitionDto.toBuilder().state(EventDefinition.State.ENABLED).build();
     }
