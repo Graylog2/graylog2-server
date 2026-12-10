@@ -409,6 +409,47 @@ public class PivotAggregationSearchTest {
     }
 
     @Test
+    public void testDateRangeBucketWithHopSizeAboveIntRange() {
+        // A hop of 30 days in milliseconds does not fit an int; the second bucket must still start after the first.
+        final long processingWindowSize = Duration.standardDays(1).getMillis();
+        final long processingHopSize = Duration.standardDays(30).getMillis();
+        final DateTime now = DateTime.now(DateTimeZone.UTC);
+        final DateTime to = now.plusDays(31);
+        TimeRange timeRange = AbsoluteRange.create(now, to);
+        final DateRangeBucket rangeBucket = PivotAggregationSearch.buildDateRangeBuckets(timeRange, processingWindowSize, processingHopSize);
+
+        assertThat(rangeBucket.ranges()).containsExactly(
+                DateRange.create(now, now.plusDays(1)),
+                DateRange.create(now.plusDays(30), to)
+        );
+    }
+
+    @Test
+    public void testDateRangeBucketWithSubSecondSizes() {
+        // Milliseconds are kept as they are; a hop below one second steps on instead of staying in place.
+        final DateTime now = DateTime.now(DateTimeZone.UTC);
+        TimeRange timeRange = AbsoluteRange.create(now, now.plusMillis(1500));
+        final DateRangeBucket rangeBucket = PivotAggregationSearch.buildDateRangeBuckets(timeRange, 700, 700);
+
+        assertThat(rangeBucket.ranges()).containsExactly(
+                DateRange.create(now, now.plusMillis(700)),
+                DateRange.create(now.plusMillis(700), now.plusMillis(1400)),
+                DateRange.create(now.plusMillis(1400), now.plusMillis(2100))
+        );
+    }
+
+    @Test
+    public void testDateRangeBucketRejectsAHopThatDoesNotAdvance() {
+        final DateTime now = DateTime.now(DateTimeZone.UTC);
+        TimeRange timeRange = AbsoluteRange.create(now, now.plusSeconds(60));
+
+        Assertions.assertThatThrownBy(() -> PivotAggregationSearch.buildDateRangeBuckets(timeRange, 60_000, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> PivotAggregationSearch.buildDateRangeBuckets(timeRange, 60_000, -1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     public void testQueryParameterSubstitution() {
         final AbsoluteRange timerange = AbsoluteRange.create(DateTime.now(DateTimeZone.UTC).minusSeconds(3600), DateTime.now(DateTimeZone.UTC));
         var seriesCount = Count.builder().field("source").build();
