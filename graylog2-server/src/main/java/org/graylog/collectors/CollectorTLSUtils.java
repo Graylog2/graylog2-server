@@ -62,10 +62,12 @@ public class CollectorTLSUtils {
      * Read by the BouncyCastle TLS provider when an SSL context is initialized. Without it, the provider runs the
      * whole handshake, including the trust manager's checks, on the thread that calls the engine: the event loop.
      * <p>
-     * As a system property, it applies to every BouncyCastle TLS server in the JVM. This endpoint is the only one: the
-     * provider isn't registered with {@link Security}, so nothing else picks it up by name.
+     * The server sets it to true at startup, before any SSL context exists, unless it is set explicitly
+     * ({@link org.graylog2.bootstrap.CmdLineTool}). As a system property, it applies to every BouncyCastle TLS server
+     * in the JVM. This endpoint is the only one: the provider isn't registered with {@link Security}, so nothing else
+     * picks it up by name.
      */
-    static final String DELEGATED_TASKS_PROPERTY = "org.bouncycastle.jsse.server.enableDelegatedTasks";
+    public static final String DELEGATED_TASKS_PROPERTY = "org.bouncycastle.jsse.server.enableDelegatedTasks";
 
     private final CollectorCaKeyManager keyManager;
     private final CollectorCaTrustManager trustManager;
@@ -78,6 +80,15 @@ public class CollectorTLSUtils {
         this.keyManager = keyManager;
         this.trustManager = trustManager;
         this.certVerificationExecutor = certVerificationExecutor;
+
+        final String delegatedTasks = System.getProperty(DELEGATED_TASKS_PROPERTY);
+        // Like the provider: it takes "true" in any case, unpadded, as true and anything else as false
+        if (!"true".equalsIgnoreCase(delegatedTasks)) {
+            LOG.warn("The system property <{}> is {}, so the collector ingest endpoint checks client certificates, "
+                            + "including database lookups, on the network threads. This can delay data on other "
+                            + "collector connections.",
+                    DELEGATED_TASKS_PROPERTY, delegatedTasks == null ? "not set" : "set to <" + delegatedTasks + ">");
+        }
     }
 
     /**
@@ -118,17 +129,6 @@ public class CollectorTLSUtils {
         static {
             // The TLS provider needs the BouncyCastle provider registered, for its "DEFAULT" SecureRandom
             Security.addProvider(new BouncyCastleProvider());
-            // An explicit setting, such as -D on the command line, takes precedence
-            final String delegatedTasks = System.getProperty(DELEGATED_TASKS_PROPERTY);
-            if (delegatedTasks == null) {
-                System.setProperty(DELEGATED_TASKS_PROPERTY, "true");
-            } else if (!"true".equalsIgnoreCase(delegatedTasks)) {
-                // Like the provider: it takes "true" in any case, unpadded, as true and anything else as false
-                LOG.warn("The system property <{}> is set to <{}>, so the collector ingest endpoint checks client "
-                                + "certificates, including database lookups, on the network threads. This can delay "
-                                + "data on other collector connections.",
-                        DELEGATED_TASKS_PROPERTY, delegatedTasks);
-            }
         }
 
         // Not registered with java.security.Security: only the collector ingest endpoint uses it. The provider looks

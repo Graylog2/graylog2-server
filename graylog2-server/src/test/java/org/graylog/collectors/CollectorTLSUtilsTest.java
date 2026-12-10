@@ -31,6 +31,7 @@ import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.PemUtils;
 import org.graylog.testing.TestClocks;
 import org.graylog2.security.encryption.EncryptedValueService;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +75,14 @@ class CollectorTLSUtilsTest {
     private final List<Boolean> bindingLookupsInDelegatedTask = new ArrayList<>();
     // Set while the test runs a delegated task of an engine
     private boolean inDelegatedTask;
+
+    @BeforeAll
+    static void enableDelegatedTasks() {
+        // Like the server at startup (CmdLineTool), unless set explicitly
+        if (System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY) == null) {
+            System.setProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY, "true");
+        }
+    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -151,7 +160,6 @@ class CollectorTLSUtilsTest {
     void checksClientCertsInDelegatedTasks() throws Exception {
         handshake(tlsUtils(), client(signing));
 
-        assertThat(System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY)).isEqualToIgnoringCase("true");
         assertThat(bindingLookupsInDelegatedTask).containsExactly(true);
     }
 

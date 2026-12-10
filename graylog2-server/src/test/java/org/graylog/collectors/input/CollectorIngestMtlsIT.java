@@ -69,6 +69,7 @@ import org.graylog2.plugin.journal.RawMessage;
 import org.graylog2.security.encryption.EncryptedValueService;
 import org.graylog2.web.customization.CustomizationConfig;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -145,6 +146,14 @@ class CollectorIngestMtlsIT {
     private Channel serverChannel;
     private EventLoopGroup bossGroup;
     private EventLoopGroup workerGroup;
+
+    @BeforeAll
+    static void enableDelegatedTasks() {
+        // Like the server at startup (CmdLineTool), unless set explicitly
+        if (System.getProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY) == null) {
+            System.setProperty(CollectorTLSUtils.DELEGATED_TASKS_PROPERTY, "true");
+        }
+    }
 
     @BeforeEach
     void setUp(MongoCollections mongoCollections, ClusterConfigService clusterConfigService) throws Exception {
