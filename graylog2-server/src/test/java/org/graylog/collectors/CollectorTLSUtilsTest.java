@@ -17,7 +17,17 @@
 package org.graylog.collectors;
 
 import com.google.common.util.concurrent.MoreExecutors;
+import io.netty.bootstrap.Bootstrap;
+import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.channel.local.LocalAddress;
+import io.netty.channel.local.LocalChannel;
+import io.netty.channel.local.LocalIoHandler;
+import io.netty.channel.local.LocalServerChannel;
+import io.netty.handler.ssl.SslHandler;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
@@ -42,10 +52,13 @@ import java.nio.ByteBuffer;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,9 +85,8 @@ class CollectorTLSUtilsTest {
     private CertificateEntry server;
     private CollectorCaCache caCache;
     private CertBindingResolver certBindingResolver;
-    private final List<Boolean> bindingLookupsInDelegatedTask = new ArrayList<>();
-    // Set while the test runs a delegated task of an engine
-    private boolean inDelegatedTask;
+    // The threads the trust manager looked up client certificate bindings on
+    private final List<String> bindingLookupThreads = new CopyOnWriteArrayList<>();
 
     @BeforeAll
     static void applyServerStartupSettings() {
@@ -97,7 +109,7 @@ class CollectorTLSUtilsTest {
 
         certBindingResolver = mock(CertBindingResolver.class);
         when(certBindingResolver.resolve(any())).thenAnswer(invocation -> {
-            bindingLookupsInDelegatedTask.add(inDelegatedTask);
+            bindingLookupThreads.add(Thread.currentThread().getName());
             return Optional.of(COLLECTOR_UID);
         });
     }
@@ -150,14 +162,40 @@ class CollectorTLSUtilsTest {
         final var foreignSigning = certBuilder.createIntermediateCa("Foreign Signing", foreignCa, VALIDITY);
 
         assertThatThrownBy(() -> handshake(tlsUtils(), client(foreignSigning))).isInstanceOf(SSLException.class);
-        assertThat(bindingLookupsInDelegatedTask).as("rejected before the binding lookup").isEmpty();
+        assertThat(bindingLookupThreads).as("rejected before the binding lookup").isEmpty();
     }
 
     @Test
-    void checksClientCertsInDelegatedTasks() throws Exception {
-        handshake(tlsUtils(), client(signing));
+    void checksClientCertsOnTheVerificationExecutor() throws Exception {
+        // A real handshake through Netty: the TLS provider hands the client certificate checks out as delegated tasks,
+        // and the server's SslHandler runs them on the executor CollectorTLSUtils gets, not on the event loop.
+        final var verificationExecutor = Executors.newSingleThreadExecutor(r -> new Thread(r, "cert-verification"));
+        final var eventLoops = new MultiThreadIoEventLoopGroup(2, LocalIoHandler.newFactory());
+        try {
+            final var tlsUtils = tlsUtils(caCache, verificationExecutor);
+            final var serverSsl = new AtomicReference<SslHandler>();
+            final var address = new LocalAddress(CollectorTLSUtilsTest.class);
+            new ServerBootstrap().group(eventLoops).channel(LocalServerChannel.class)
+                    .childHandler(new ChannelInitializer<Channel>() {
+                        @Override
+                        protected void initChannel(Channel channel) throws Exception {
+                            serverSsl.set(tlsUtils.newServerSslHandler(channel.alloc()));
+                            channel.pipeline().addLast(serverSsl.get());
+                        }
+                    })
+                    .bind(address).sync();
+            final var clientSsl = new SslHandler(client(signing).engine());
+            new Bootstrap().group(eventLoops).channel(LocalChannel.class).handler(clientSsl).connect(address).sync();
 
-        assertThat(bindingLookupsInDelegatedTask).containsExactly(true);
+            clientSsl.handshakeFuture().sync();
+            // With TLS 1.3, the client is done before the server has checked the client certificate
+            serverSsl.get().handshakeFuture().sync();
+        } finally {
+            eventLoops.shutdownGracefully().sync();
+            verificationExecutor.shutdownNow();
+        }
+
+        assertThat(bindingLookupThreads).containsExactly("cert-verification");
     }
 
     @Test
@@ -169,17 +207,18 @@ class CollectorTLSUtilsTest {
         when(jdkCache.getSigning()).thenReturn(jdkCacheEntry(signing));
         assertThat(jdkCache.getServer().privateKey().getAlgorithm()).isEqualTo("EdDSA");
 
-        assertThatThrownBy(() -> handshake(tlsUtils(jdkCache), client(signing))).isInstanceOf(SSLException.class);
+        assertThatThrownBy(() -> handshake(tlsUtils(jdkCache, MoreExecutors.directExecutor()), client(signing)))
+                .isInstanceOf(SSLException.class);
     }
 
     private CollectorTLSUtils tlsUtils() {
-        return tlsUtils(caCache);
+        return tlsUtils(caCache, MoreExecutors.directExecutor());
     }
 
-    private CollectorTLSUtils tlsUtils(CollectorCaCache keyCache) {
+    private CollectorTLSUtils tlsUtils(CollectorCaCache keyCache, Executor verificationExecutor) {
         return new CollectorTLSUtils(new CollectorCaKeyManager(keyCache),
                 new CollectorCaTrustManager(caCache, certBindingResolver, CLOCK),
-                MoreExecutors.directExecutor());
+                verificationExecutor);
     }
 
     // Like the entries of CollectorCaCache
@@ -253,12 +292,7 @@ class CollectorTLSUtilsTest {
             case NEED_TASK -> {
                 Runnable task;
                 while ((task = engine.getDelegatedTask()) != null) {
-                    inDelegatedTask = true;
-                    try {
-                        task.run();
-                    } finally {
-                        inDelegatedTask = false;
-                    }
+                    task.run();
                 }
             }
             case NEED_WRAP -> engine.wrap(ByteBuffer.allocate(0), out);
