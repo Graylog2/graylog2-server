@@ -132,6 +132,14 @@ const renderPage = (section = storageSection, children?: React.ReactNode) => {
 
 const getApplyButton = () => screen.getByRole('button', { name: /apply changes/i });
 
+// The Data Nodes apply settings which need no restart after saving, the page checks for errors a few seconds later
+const applyLiveSettings = async () => {
+  jest.useFakeTimers();
+  await userEvent.click(getApplyButton(), { advanceTimers: jest.advanceTimersByTimeAsync });
+  await act(() => jest.advanceTimersByTimeAsync(3000));
+  jest.useRealTimers();
+};
+
 describe('DataNodeConfigurationPage', () => {
   beforeEach(() => {
     mockManagedConfigurationApi([sampleClusterConfiguration]);
@@ -146,6 +154,7 @@ describe('DataNodeConfigurationPage', () => {
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     PluginStore.unregister(clusterPlugin);
     jest.restoreAllMocks();
     jest.clearAllMocks();
@@ -424,12 +433,35 @@ describe('DataNodeConfigurationPage', () => {
       await changeConfigurationField('Shard limit per Data Node', '1200');
       expect(getApplyButton()).toHaveAccessibleName('Apply changes');
       expect(screen.queryByText('Restart required after saving')).not.toBeInTheDocument();
-      await userEvent.click(getApplyButton());
+      await applyLiveSettings();
 
       await waitFor(() =>
         expect(notify).toHaveBeenCalledWith('Configuration saved. These changes do not need a Data Node restart.'),
       );
       expect(client.restartAll).not.toHaveBeenCalled();
+    });
+
+    it('tells that the saved settings have not been applied when OpenSearch refuses them', async () => {
+      const client = mockManagedConfigurationApi([sampleClusterConfiguration]);
+      const notify = jest.spyOn(UserNotification, 'success');
+      const notifyError = jest.spyOn(UserNotification, 'error');
+      renderPage();
+
+      await changeConfigurationField('Shard limit per Data Node', '1200');
+      client.get.mockResolvedValue({
+        ...sampleClusterConfiguration,
+        live_settings_errors: { 'node-1': 'Opensearch refused stored cluster settings: cluster.max_shards_per_node' },
+      });
+      await applyLiveSettings();
+
+      await waitFor(() =>
+        expect(notifyError).toHaveBeenCalledWith(
+          'OpenSearch did not accept some of the saved settings. The page shows why.',
+          'Configuration saved, but not applied',
+        ),
+      );
+      expect(notify).not.toHaveBeenCalled();
+      await screen.findByText('OpenSearch did not accept some saved settings');
     });
 
     it('does not restart all Data Nodes for values saved for a single Data Node', async () => {
@@ -1157,7 +1189,7 @@ describe('DataNodeConfigurationPage', () => {
       await changeConfigurationField('Shard limit per Data Node', '1200');
       const saved = managedConfigurationResponse({ [shardLimitName]: '1200' });
       client.update.mockResolvedValueOnce(omitUnknownValues(saved));
-      await userEvent.click(getApplyButton());
+      await applyLiveSettings();
 
       await waitFor(() => expect(getApplyButton()).toBeDisabled());
       expect(client.update).toHaveBeenCalledWith({
