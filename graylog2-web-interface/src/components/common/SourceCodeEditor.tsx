@@ -95,7 +95,7 @@ type Props = {
   innerRef?: React.MutableRefObject<AceEditor>;
   mode?: AvailableModes;
   onLoad?: () => void;
-  onChange?: () => void;
+  onChange?: (value: string) => void;
   onBlur?: () => void;
   readOnly?: boolean;
   resizable?: boolean;
@@ -117,7 +117,7 @@ class SourceCodeEditor extends React.Component<Props, State> {
     fontSize: 13,
     height: 200,
     innerRef: undefined,
-    mode: 'text',
+    mode: 'text' as const,
     onChange: () => {},
     onBlur: () => {},
     onLoad: () => {},

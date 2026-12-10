@@ -1,0 +1,3 @@
+type = "f"
+message = "Fix navigation dropdown title not showing the active entry when Graylog runs with an app path prefix."
+pulls = ["28512"]

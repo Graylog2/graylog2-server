@@ -45,6 +45,7 @@ import org.graylog2.contentpacks.exceptions.MissingParametersException;
 import org.graylog2.contentpacks.exceptions.SkippableEntityException;
 import org.graylog2.contentpacks.exceptions.UnexpectedEntitiesException;
 import org.graylog2.contentpacks.facades.EntityWithExcerptFacade;
+import org.graylog2.contentpacks.facades.ReferenceEntityFacade;
 import org.graylog2.contentpacks.facades.StreamFacade;
 import org.graylog2.contentpacks.facades.UnsupportedEntityFacade;
 import org.graylog2.contentpacks.facades.UpdatableEntityFacade;
@@ -199,17 +200,7 @@ public class ContentPackService {
                     if (existingEntity.isPresent()) {
                         LOG.trace("Found existing entity for {}", entityDescriptor);
                         final NativeEntity<?> nativeEntity = existingEntity.get();
-                        final NativeEntityDescriptor nativeEntityDescriptor = nativeEntity.descriptor();
-                        /* Found entity on the system or we found a other installation which stated that */
-                        if (contentPackInstallationPersistenceService.countInstallationOfEntityById(nativeEntityDescriptor.id()) <= 0 ||
-                                contentPackInstallationPersistenceService.countInstallationOfEntityByIdAndFoundOnSystem(nativeEntityDescriptor.id()) > 0) {
-                            final NativeEntityDescriptor serverDescriptor = nativeEntityDescriptor.toBuilder()
-                                    .foundOnSystem(true)
-                                    .build();
-                            allEntityDescriptors.add(serverDescriptor);
-                        } else {
-                            allEntityDescriptors.add(nativeEntity.descriptor());
-                        }
+                        allEntityDescriptors.add(existingEntityDescriptor(nativeEntity.descriptor()));
                         allEntities.put(entityDescriptor, nativeEntity.entity());
                     } else {
                         LOG.trace("Creating new entity for {}", entityDescriptor);
@@ -361,18 +352,15 @@ public class ContentPackService {
                                 allEntities.put(entityDescriptor, recreatedEntity.entity());
                             }
                         } else {
-                            LOG.trace("Old entity {} no longer exists in DB, creating new", entityDescriptor);
-                            final NativeEntity<?> createdEntity = facade.createNativeEntity(entity, validatedParameters, allEntities, userContext.getUser().getName());
-                            allEntityDescriptors.add(createdEntity.descriptor());
-                            createdEntities.put(entityDescriptor, createdEntity.entity());
-                            allEntities.put(entityDescriptor, createdEntity.entity());
+                            LOG.trace("Old entity {} no longer exists in DB, resolving or creating it", entityDescriptor);
+                            resolveReferenceOrCreate(entity, entityDescriptor, facade, validatedParameters, allEntities,
+                                    createdEntities, allEntityDescriptors, userContext.getUser().getName());
                         }
                     } else {
-                        LOG.trace("Creating new entity for {}", entityDescriptor);
-                        final NativeEntity<?> createdEntity = facade.createNativeEntity(entity, validatedParameters, allEntities, userContext.getUser().getName());
-                        allEntityDescriptors.add(createdEntity.descriptor());
-                        createdEntities.put(entityDescriptor, createdEntity.entity());
-                        allEntities.put(entityDescriptor, createdEntity.entity());
+                        // No old descriptor matches this entity's content pack ID, either because it is new in this
+                        // revision or because its content pack ID changed between revisions.
+                        resolveReferenceOrCreate(entity, entityDescriptor, facade, validatedParameters, allEntities,
+                                createdEntities, allEntityDescriptors, userContext.getUser().getName());
                     }
                 } catch (SkippableEntityException e) {
                     // An optional reference (e.g. a stream_title pointing at a stream that does not exist here) could
@@ -407,6 +395,56 @@ public class ContentPackService {
                 .build();
 
         return new ContentPackUpgrade(persistedInstallation, oldEntitySnapshots);
+    }
+
+    /**
+     * Upgrade step for an entity that has no live entity from the old installation, either because no old descriptor
+     * matches its content pack entity ID or because the old entity no longer exists.
+     * <p>
+     * A reference entity (see {@link ReferenceEntityFacade}) only points at an existing entity, so it is resolved
+     * through {@code findExisting} the same way a fresh install does, e.g. a {@code stream_title} whose content pack
+     * entity ID changed between revisions, or whose stream was recreated under the same title. Any other entity is
+     * created from the new revision, without looking for an existing entity by natural key.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void resolveReferenceOrCreate(Entity entity,
+                                          EntityDescriptor entityDescriptor,
+                                          EntityWithExcerptFacade facade,
+                                          ImmutableMap<String, ValueReference> parameters,
+                                          Map<EntityDescriptor, Object> allEntities,
+                                          Map<EntityDescriptor, Object> createdEntities,
+                                          ImmutableSet.Builder<NativeEntityDescriptor> allEntityDescriptors,
+                                          String username) {
+        if (facade instanceof ReferenceEntityFacade) {
+            final Optional<NativeEntity<?>> existingEntity = (Optional) facade.findExisting(entity, parameters);
+            if (existingEntity.isPresent()) {
+                LOG.trace("Resolved existing entity for reference {}", entityDescriptor);
+                final NativeEntity<?> nativeEntity = existingEntity.get();
+                allEntityDescriptors.add(existingEntityDescriptor(nativeEntity.descriptor()));
+                allEntities.put(entityDescriptor, nativeEntity.entity());
+                return;
+            }
+        }
+        LOG.trace("Creating new entity for {}", entityDescriptor);
+        final NativeEntity<?> createdEntity = facade.createNativeEntity(entity, parameters, allEntities, username);
+        allEntityDescriptors.add(createdEntity.descriptor());
+        createdEntities.put(entityDescriptor, createdEntity.entity());
+        allEntities.put(entityDescriptor, createdEntity.entity());
+    }
+
+    /**
+     * Returns the descriptor to record for an entity that already existed on the system before installation.
+     * It is marked as found on system unless another installation already owns it, so that uninstalling or
+     * upgrading the content pack never deletes it.
+     */
+    private NativeEntityDescriptor existingEntityDescriptor(NativeEntityDescriptor nativeEntityDescriptor) {
+        if (contentPackInstallationPersistenceService.countInstallationOfEntityById(nativeEntityDescriptor.id()) <= 0 ||
+                contentPackInstallationPersistenceService.countInstallationOfEntityByIdAndFoundOnSystem(nativeEntityDescriptor.id()) > 0) {
+            return nativeEntityDescriptor.toBuilder()
+                    .foundOnSystem(true)
+                    .build();
+        }
+        return nativeEntityDescriptor;
     }
 
     public void shareEntities(ContentPackInstallation installation, EntityShareRequest shareRequest, UserContext userContext) {
@@ -577,19 +615,42 @@ public class ContentPackService {
                 .build();
     }
 
+    /**
+     * Deletes the native entity of a descriptor that a content pack installation no longer contains, e.g. an entity
+     * dropped by a content pack upgrade. The installation that owned the descriptor must already have been removed.
+     * <p>
+     * Like {@link #uninstallContentPack(ContentPack, ContentPackInstallation)}, this never deletes an entity that was
+     * found on the system instead of being created by a content pack, or one that a content pack installation still
+     * uses.
+     *
+     * @return {@code true} if the native entity no longer exists, {@code false} if it was kept or could not be deleted
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public void deleteNativeEntity(NativeEntityDescriptor descriptor) {
+    public boolean deleteNativeEntity(NativeEntityDescriptor descriptor) {
+        if (descriptor.foundOnSystem()) {
+            LOG.debug("Keeping native entity {}: it was found on the system, not created by a content pack", descriptor);
+            return false;
+        }
+        final ModelId entityId = descriptor.id();
+        final long installCount = contentPackInstallationPersistenceService.countInstallationOfEntityById(entityId);
+        if (installCount > 0) {
+            LOG.debug("Keeping native entity {}: {} content pack installation(s) still use it", descriptor, installCount);
+            return false;
+        }
         final EntityWithExcerptFacade facade = entityFacades.getOrDefault(descriptor.type(), UnsupportedEntityFacade.INSTANCE);
         final Optional nativeEntity = facade.loadNativeEntity(descriptor);
         if (nativeEntity.isPresent()) {
             try {
                 facade.delete(((NativeEntity) nativeEntity.get()).entity());
                 LOG.debug("Deleted native entity {}", descriptor);
+                return true;
             } catch (Exception e) {
                 LOG.warn("Failed to delete native entity {}", descriptor, e);
+                return false;
             }
         } else {
             LOG.debug("Native entity {} not found, nothing to delete", descriptor);
+            return true;
         }
     }
 

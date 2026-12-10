@@ -53,7 +53,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-public class StreamReferenceFacade extends StreamFacade implements UpdatableEntityFacade<Stream> {
+public class StreamReferenceFacade extends StreamFacade implements UpdatableEntityFacade<Stream>, ReferenceEntityFacade {
     private static final Logger LOG = LoggerFactory.getLogger(StreamReferenceFacade.class);
 
     public static final ModelType TYPE_V1 = ModelTypes.STREAM_REF_V1;

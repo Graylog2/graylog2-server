@@ -410,7 +410,6 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
                 <SourceCodeEditor
                   id="notification-body-template"
                   mode="text"
-                  theme="light"
                   value={config.body_template || ''}
                   wrapEnabled
                   onChange={this.handleJsonBodyTemplateChange}

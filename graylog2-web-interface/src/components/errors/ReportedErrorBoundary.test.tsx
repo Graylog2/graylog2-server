@@ -60,6 +60,10 @@ describe('ReportedErrorBoundary', () => {
     asMock(useProductName).mockReturnValue(DEFAULT_PRODUCT_NAME);
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   describe('displays', () => {
     beforeEach(async () => {
       // eslint-disable-next-line testing-library/no-render-in-lifecycle
@@ -190,8 +194,6 @@ describe('ReportedErrorBoundary', () => {
     });
 
     expect(reportSpy).toHaveBeenCalledTimes(1);
-
-    reportSpy.mockRestore();
   });
 
   it('does not display an error reported before it was mounted again', async () => {
@@ -202,5 +204,19 @@ describe('ReportedErrorBoundary', () => {
     render(<ReportedErrorBoundary>Hello World!</ReportedErrorBoundary>);
 
     await screen.findByText('Hello World!');
+  });
+
+  it('does not display an error reported while it was not mounted', async () => {
+    act(() =>
+      ErrorReporter.report(createReactError(new Error('The error message'), { componentStack: 'The component stack' })),
+    );
+
+    render(<ReportedErrorBoundary>Hello World!</ReportedErrorBoundary>);
+
+    await screen.findByText('Hello World!');
+
+    await triggerError(createReactError(new Error('Another error'), { componentStack: 'The component stack' }));
+
+    await screen.findByText('Another error');
   });
 });
