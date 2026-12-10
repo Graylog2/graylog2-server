@@ -72,7 +72,13 @@ const transformExpressionsToArray = ({ series, conditions }): Array<EventDefinit
         // eslint-disable-next-line no-case-declarations
         const selectedSeries = series.find((s) => s.id === ref);
         // eslint-disable-next-line no-case-declarations
-        const fnSeries = selectedSeries?.type ? `${selectedSeries.type}(${selectedSeries.field || ''})` : undefined;
+        const seriesParameter = selectedSeries?.percentile ?? selectedSeries?.strategy;
+        // eslint-disable-next-line no-case-declarations
+        const optionalParameter = seriesParameter ? `,${seriesParameter}` : '';
+        // eslint-disable-next-line no-case-declarations
+        const fnSeries = selectedSeries?.type
+          ? `${selectedSeries.type}(${selectedSeries.field || ''}${optionalParameter})`
+          : undefined;
         res.push({
           expr: expression.expr,
           value: expression.right.value,

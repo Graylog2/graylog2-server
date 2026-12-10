@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed the replay search of event definitions with a percentile condition."
+
+issues = ["Graylog2/graylog-plugin-enterprise#15677"]
+pulls = ["28563"]

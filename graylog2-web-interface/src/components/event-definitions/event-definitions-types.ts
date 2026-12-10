@@ -76,7 +76,7 @@ export type EventProcessorConfig = {
   stream_categories?: string[];
   group_by?: string[];
   _is_scheduled?: boolean;
-  series?: Array<{ field: string; id: string; type: string }>;
+  series?: Array<{ field: string; id: string; type: string; percentile?: number; strategy?: string }>;
   conditions?: {
     expression: string | null | {};
   };
