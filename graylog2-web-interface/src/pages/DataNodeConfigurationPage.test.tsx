@@ -158,7 +158,7 @@ describe('DataNodeConfigurationPage', () => {
 
       expect(router.state.location.pathname).toBe(`${settingsPath}/${storageSection}`);
       expect(screen.getByRole('heading', { name: 'Data Node Configuration' })).toBeInTheDocument();
-      expect(screen.getByText(/following order of precedence/)).toBeInTheDocument();
+      expect(screen.getByText(/this order of precedence decides which value is used/)).toBeInTheDocument();
       expect(screen.queryByRole('navigation', { name: 'Data Node configuration sections' })).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Storage and Capacity' })).toBeInTheDocument();
       expect(lowWatermark).toHaveValue(85);
