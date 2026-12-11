@@ -247,8 +247,8 @@ public class StreamFacade implements EntityFacade<Stream> {
 
     @Override
     public void delete(Stream nativeEntity) {
-        if (nativeEntity.isDefaultStream()) {
-            LOG.debug("The default stream should not be deleted");
+        if (nativeEntity.isDefaultStream() || Stream.ALL_SYSTEM_STREAM_IDS.contains(nativeEntity.getId())) {
+            LOG.debug("The system stream {} should not be deleted", nativeEntity.getTitle());
             return;
         }
         try {
