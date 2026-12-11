@@ -15,8 +15,20 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { Input } from '@mantine/core';
+import styled, { css } from 'styled-components';
 
-import { StyledTextInput } from './TextInput';
+import { fieldStyles } from './TextInput';
+
+// Exported for the validation styles of `FormGroup`.
+export const StyledTextArea = styled(Input)(
+  ({ theme }) => css`
+    > textarea {
+      ${fieldStyles(theme)}
+      resize: vertical;
+    }
+  `,
+);
 
 type Props = React.ComponentPropsWithoutRef<'textarea'> & {
   error?: boolean;
@@ -24,7 +36,7 @@ type Props = React.ComponentPropsWithoutRef<'textarea'> & {
 
 // `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
 const TextArea = ({ error = false, ...props }: Props, ref: React.ForwardedRef<HTMLTextAreaElement>) => (
-  <StyledTextInput {...props} component="textarea" ref={ref} error={error} />
+  <StyledTextArea {...props} component="textarea" ref={ref} error={error} />
 );
 
 export default React.forwardRef(TextArea);

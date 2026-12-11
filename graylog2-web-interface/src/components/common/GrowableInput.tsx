@@ -18,7 +18,7 @@ import React from 'react';
 import styled, { css } from 'styled-components';
 
 import { Input } from 'components/bootstrap';
-import { StyledTextInput } from 'components/common/TextInput';
+import { StyledTextArea } from 'components/common/TextArea';
 
 type Props = {
   bsStyle?: 'success' | 'warning' | 'error';
@@ -49,7 +49,7 @@ const Wrapper = styled.div(
     }
 
     .growable-input-wrapper::after,
-    .growable-input-wrapper > ${StyledTextInput} {
+    .growable-input-wrapper > ${StyledTextArea} {
       grid-area: 1 / 1 / 2 / 2;
     }
 
