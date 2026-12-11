@@ -66,4 +66,17 @@ describe('EventDefinitionActions', () => {
     expect(copyEventDefinition).toHaveBeenCalledTimes(1);
     expect(confirmButton).toBeDisabled();
   });
+
+  it('keeps the confirm dialog open on Escape while the copy request is running', async () => {
+    asMock(copyEventDefinition).mockReturnValue(new Promise(() => {}));
+
+    render(<EventDefinitionActions eventDefinition={simpleEventDefinition} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /more/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /duplicate/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /confirm/i }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.getByRole('button', { name: /submitting/i })).toBeDisabled();
+  });
 });

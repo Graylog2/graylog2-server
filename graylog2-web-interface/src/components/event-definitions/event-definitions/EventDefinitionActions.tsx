@@ -339,7 +339,7 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
           isSubmitting={isSubmitting}
           submitLoadingText="Submitting..."
           onConfirm={handleConfirm}
-          onCancel={handleClearState}>
+          onCancel={isSubmitting ? undefined : handleClearState}>
           {DIALOG_TEXT[dialogType].dialogBody(currentDefinition.title)}
         </ConfirmDialog>
       )}
