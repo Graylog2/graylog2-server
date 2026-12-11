@@ -130,7 +130,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
                   'yaxis.range': zoomedYAxis.range,
                   'yaxis.tickvals': zoomedYAxis.tickvals,
                   'yaxis.ticktext': zoomedYAxis.ticktext,
-                  // The traffic limit line is out of view when zoomed in, so its legend entry is hidden as well.
+                  // Zooming in moves the traffic limit line out of view (see `canZoomIn`), so its legend entry is
+                  // hidden as well.
                   showlegend: false,
                 },
               ],

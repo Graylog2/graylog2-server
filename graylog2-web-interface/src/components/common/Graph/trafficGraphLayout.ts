@@ -45,11 +45,17 @@ export const getYAxis = (traffic: Array<number>, trafficLimit?: number): YAxisLa
 // The y-axis for the traffic only, to zoom in on it.
 export const getZoomedYAxis = (traffic: Array<number>): YAxisLayout => getBinarySizeYAxis(traffic);
 
-// Zooming in needs traffic below a traffic limit. Without traffic, the zoomed y-axis range would be [0, 0].
+// Zooming in on the traffic only helps when it moves the traffic limit line out of view. The zoomed y-axis ends at a
+// rounded-up tick, which can reach the traffic limit even when the traffic stays below it. Without traffic, the zoomed
+// y-axis range would be [0, 0].
 export const canZoomIn = (traffic: Array<number>, trafficLimit?: number): boolean => {
-  const maxDailyValue = traffic.reduce((max, value) => Math.max(max, value), 0);
+  if (!trafficLimit) {
+    return false;
+  }
 
-  return !!trafficLimit && maxDailyValue > 0 && maxDailyValue < trafficLimit;
+  const [, zoomedRangeMax] = getZoomedYAxis(traffic).range;
+
+  return zoomedRangeMax > 0 && zoomedRangeMax < trafficLimit;
 };
 
 export const getGraphHeight = (trafficLimit?: number) =>

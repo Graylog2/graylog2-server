@@ -40,8 +40,18 @@ describe('trafficGraphLayout', () => {
   });
 
   describe('canZoomIn', () => {
-    it('is possible when the traffic stays below the traffic limit', () => {
+    it('is possible when the zoomed y-axis ends below the traffic limit', () => {
       expect(canZoomIn([19 * GiB], 100 * GiB)).toBe(true);
+      expect(canZoomIn([95 * GiB], 100 * GiB)).toBe(true);
+    });
+
+    it('is not possible when the zoomed y-axis reaches the traffic limit, although the traffic stays below it', () => {
+      // 98 GiB rounds up to a zoomed y-axis ending at 100 GiB
+      expect(canZoomIn([98 * GiB], 100 * GiB)).toBe(false);
+      // 4.2 GiB rounds up to 5 GiB, above the limit of about 4.66 GiB
+      expect(canZoomIn([4.2 * GiB], 5_000_000_000)).toBe(false);
+      // 11 GiB rounds up to 15 GiB
+      expect(canZoomIn([11 * GiB], 14 * GiB)).toBe(false);
     });
 
     it('is not possible without a traffic limit', () => {
@@ -50,6 +60,7 @@ describe('trafficGraphLayout', () => {
 
     it('is not possible without traffic', () => {
       expect(canZoomIn([0, 0], 100 * GiB)).toBe(false);
+      expect(canZoomIn([], 100 * GiB)).toBe(false);
     });
 
     it('is not possible when the traffic exceeds the traffic limit', () => {
