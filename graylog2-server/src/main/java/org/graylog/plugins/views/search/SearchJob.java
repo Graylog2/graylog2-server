@@ -24,7 +24,6 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import one.util.streamex.EntryStream;
 import org.graylog.plugins.views.search.errors.SearchError;
 import org.graylog.plugins.views.search.rest.ExecutionInfo;
 
@@ -135,11 +134,15 @@ public class SearchJob implements ParameterProvider {
 
     @JsonProperty("results")
     public Map<String, QueryResult> results() {
-        return EntryStream.of(queryResults)
-                .mapValues(future -> future.getNow(QueryResult.incomplete()))
-                .filterKeys(queryId -> !queryId.isEmpty()) // the root query result is meaningless, so we don't include it here
-                .filterValues(r -> (r.state() == QueryResult.State.COMPLETED) || (r.state() == QueryResult.State.FAILED))
-                .toMap();
+        final Map<String, QueryResult> results = new HashMap<>();
+        queryResults.forEach((queryId, future) -> {
+            final QueryResult result = future.getNow(QueryResult.incomplete());
+            // the root query result is meaningless, so we don't include it here
+            if (!queryId.isEmpty() && (result.state() == QueryResult.State.COMPLETED || result.state() == QueryResult.State.FAILED)) {
+                results.put(queryId, result);
+            }
+        });
+        return results;
     }
 
     @JsonProperty("execution")

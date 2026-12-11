@@ -219,7 +219,6 @@
         <oshi.version>7.8.1</oshi.version>
         <siv-mode.version>1.6.1</siv-mode.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <streamex.version>0.9.0</streamex.version>
         <swagger.version>2.2.56</swagger.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
         <syslog4j.version>0.9.63</syslog4j.version>

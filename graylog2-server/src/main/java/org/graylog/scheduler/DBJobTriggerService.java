@@ -28,7 +28,6 @@ import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.ReturnDocument;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
-import one.util.streamex.StreamEx;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -232,9 +231,8 @@ public class DBJobTriggerService {
 
         final var filter = in(FIELD_JOB_DEFINITION_ID, queryValues);
         final Map<String, List<JobTriggerDto>> groupedTriggers;
-        try (final var stream = stream(collection.find(filter));
-             final var streamEx = StreamEx.of(stream)) {
-            groupedTriggers = streamEx.groupingBy(JobTriggerDto::jobDefinitionId);
+        try (final var stream = stream(collection.find(filter))) {
+            groupedTriggers = stream.collect(Collectors.groupingBy(JobTriggerDto::jobDefinitionId));
         }
 
         // We are currently expecting only one trigger per job definition. This will most probably change in the
