@@ -20,6 +20,7 @@ import userEvent from '@testing-library/user-event';
 import { act, fireEvent } from '@testing-library/react';
 
 import { asMock } from 'helpers/mocking';
+import selectEvent from 'helpers/selectEvent';
 import useSendCollectorsTelemetry from 'components/collectors/hooks/useSendCollectorsTelemetry';
 
 import SourceFormModal, { splitToList } from './SourceFormModal';
@@ -37,8 +38,7 @@ describe('SourceFormModal', () => {
   it('renders source type selector', async () => {
     render(<SourceFormModal fleetId="fleet-1" onClose={jest.fn()} onSave={jest.fn()} />);
 
-    await screen.findByText('File');
-    await screen.findByText('Journald');
+    await selectEvent.assertOptionExists('Source Type', ['File', 'Journald']);
   });
 
   it('renders name input field', async () => {
@@ -66,8 +66,7 @@ describe('SourceFormModal', () => {
   it('renders macOS predicate field when macos source type selected', async () => {
     render(<SourceFormModal fleetId="fleet-1" onClose={jest.fn()} onSave={jest.fn()} />);
 
-    await screen.findByText('macOS Unified Logging');
-    await userEvent.selectOptions(screen.getByLabelText(/Source Type/i), 'macos_unified_logging');
+    await selectEvent.chooseOption('Source Type', 'macOS Unified Logging');
 
     await screen.findByLabelText(/Predicate/i);
   });
@@ -75,7 +74,7 @@ describe('SourceFormModal', () => {
   it('renders macOS poll interval and log age fields when macos source type selected', async () => {
     render(<SourceFormModal fleetId="fleet-1" onClose={jest.fn()} onSave={jest.fn()} />);
 
-    await userEvent.selectOptions(screen.getByLabelText(/Source Type/i), 'macos_unified_logging');
+    await selectEvent.chooseOption('Source Type', 'macOS Unified Logging');
 
     await screen.findByLabelText(/Max poll interval/i);
     await screen.findByLabelText(/Max log age/i);
@@ -140,7 +139,7 @@ describe('SourceFormModal value splitting (field wiring)', () => {
 
   it('preserves the raw windows event log channels input as the user typed it', async () => {
     render(<SourceFormModal fleetId="f-1" onClose={jest.fn()} onSave={jest.fn()} />);
-    await userEvent.selectOptions(screen.getByLabelText(/Source Type/i), 'windows_event_log');
+    await selectEvent.chooseOption('Source Type', 'Windows Event Log');
 
     const channelsInput = screen.getByLabelText(/^Channels/i) as HTMLInputElement;
     await act(async () => {
@@ -290,8 +289,7 @@ describe('SourceFormModal telemetry', () => {
   it('emits CREATE_CANCELLED with source_type and source_type_changed_from_default after type change', async () => {
     render(<SourceFormModal fleetId="f-1" onClose={jest.fn()} onSave={jest.fn()} />);
 
-    const typeSelect = screen.getByLabelText(/Source Type/i);
-    await userEvent.selectOptions(typeSelect, 'journald');
+    await selectEvent.chooseOption('Source Type', 'Journald');
 
     await userEvent.click(screen.getByRole('button', { name: /Cancel/i }));
 

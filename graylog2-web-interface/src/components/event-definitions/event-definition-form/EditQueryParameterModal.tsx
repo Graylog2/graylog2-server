@@ -17,6 +17,7 @@
 import React, { useCallback, useState } from 'react';
 
 import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
+import Select from 'components/common/Select';
 import usePluginEntities from 'hooks/usePluginEntities';
 import type Parameter from 'views/logic/parameters/Parameter';
 import type { ParameterJson } from 'views/logic/parameters/Parameter';
@@ -58,8 +59,7 @@ const EditQueryParameterModal = ({ queryParameters, onChange, queryParameter: in
   }, [initialParameter]);
 
   const handleTypeChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newType = e.target.value;
+    (newType: string) => {
       const newTypeDef = parameterTypes.find((t) => t.type === newType);
       if (!newTypeDef) return;
 
@@ -124,17 +124,14 @@ const EditQueryParameterModal = ({ queryParameters, onChange, queryParameter: in
         onCancel={handleClose}
         submitButtonText="Save">
         {parameterTypes.length > 1 && (
-          <Input
-            id={`parameter-type-${initialParameter.name}`}
-            type="select"
-            label="Type"
-            value={parameter.type}
-            onChange={handleTypeChange}>
-            {parameterTypes.map(({ type, title }) => (
-              <option key={type} value={type}>
-                {title}
-              </option>
-            ))}
+          <Input id={`parameter-type-${initialParameter.name}`} label="Type">
+            <Select
+              inputId={`parameter-type-${initialParameter.name}`}
+              options={parameterTypes.map(({ type, title }) => ({ label: title, value: type }))}
+              value={parameter.type}
+              onChange={handleTypeChange}
+              clearable={false}
+            />
           </Input>
         )}
         {EditComponent && (

@@ -21,8 +21,8 @@ import FormDataContext from 'integrations/contexts/FormDataContext';
 import { ApiContext } from 'integrations/aws/context/Api';
 import { SidebarContext } from 'integrations/aws/context/Sidebar';
 import ValidatedInput from 'integrations/aws/common/ValidatedInput';
+import ValidatedSelect from 'integrations/aws/common/ValidatedSelect';
 import FormWrap from 'integrations/aws/common/FormWrap';
-import { renderOptions } from 'integrations/aws/common/Options';
 import { ApiRoutes } from 'integrations/aws/common/Routes';
 import { AWS_AUTH_TYPES } from 'integrations/aws/common/constants';
 import useFetch from 'integrations/hooks/useFetch';
@@ -171,17 +171,17 @@ const StepAuthorize = ({ onChange, onSubmit, sidebarComponent = null }: StepAuth
 
       <AWSAuthenticationTypes onChange={onChange} />
 
-      <ValidatedInput
+      <ValidatedSelect
         id="awsCloudWatchAwsRegion"
-        type="select"
         fieldData={formData.awsCloudWatchAwsRegion}
         onChange={onChange}
         label="AWS Region"
         help="The AWS Region your service is running in."
+        options={availableRegions}
+        placeholder={fetchRegionsStatus.loading ? 'Loading...' : 'Choose AWS Region'}
         disabled={fetchRegionsStatus.loading}
-        required>
-        {renderOptions(availableRegions, 'Choose AWS Region', fetchRegionsStatus.loading)}
-      </ValidatedInput>
+        required
+      />
 
       <AWSCustomEndpoints onChange={onChange} />
     </FormWrap>
