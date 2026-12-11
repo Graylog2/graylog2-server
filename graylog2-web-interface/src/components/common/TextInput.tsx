@@ -19,10 +19,10 @@ import { Input } from '@mantine/core';
 import styled, { css } from 'styled-components';
 
 // Sized like the Bootstrap fields, so Mantine and Bootstrap fields line up in the same form.
-const sizeStyles = (fontSize: string, paddingY: string) => css`
+const sizeStyles = (fontSize: string, paddingY: string, paddingX: string) => css`
   height: auto;
   min-height: 0;
-  padding-block: ${paddingY};
+  padding: ${paddingY} ${paddingX};
   font-size: ${fontSize};
 `;
 
@@ -30,7 +30,7 @@ const sizeStyles = (fontSize: string, paddingY: string) => css`
 export const StyledTextInput = styled(Input)(
   ({ theme }) => css`
     > input {
-      ${sizeStyles(theme.fonts.size.body, `${theme.spacings.px.xs}px`)}
+      ${sizeStyles(theme.fonts.size.body, `${theme.spacings.px.xs}px`, '12px')}
       line-height: ${theme.fonts.lineHeight.body};
       color: ${theme.colors.input.color};
       background-color: ${theme.colors.input.background};
@@ -54,15 +54,21 @@ export const StyledTextInput = styled(Input)(
     }
 
     &[data-size='xs'] > input {
-      ${sizeStyles(theme.fonts.size.small, '5px')}
+      ${sizeStyles(theme.fonts.size.small, '5px', '10px')}
+    }
+
+    &[data-size='lg'] > input {
+      font-size: ${theme.fonts.size.large};
     }
   `,
 );
 
 type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
   error?: boolean;
-  size?: 'xs' | 'sm';
+  size?: 'xs' | 'sm' | 'lg';
 };
+
+// `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
 
 const TextInput = (
   { error = false, size = 'sm', type = 'text', ...props }: Props,

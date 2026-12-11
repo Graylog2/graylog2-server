@@ -74,12 +74,9 @@ const TitleInputWrapper = styled.div`
   }
 `;
 
-const TitleInput = styled(Input)(
-  ({ theme }) => css`
-    font-size: ${theme.fonts.size.large};
-    width: 100%;
-  `,
-);
+const TitleInput = styled(Input)`
+  width: 100%;
+`;
 
 type WidgetTitleProps = {
   onChange?: (newTitle: string) => void;
@@ -102,6 +99,7 @@ const WidgetTitle = ({ onChange = undefined, editing, title, titleIcon = undefin
     <TitleInputWrapper>
       <TitleInput
         type="text"
+        bsSize="large"
         id="widget-title"
         onChange={(e) => onChange(e.target.value)}
         defaultValue={title}
@@ -132,12 +130,9 @@ const DescriptionInputWrapper = styled.div`
   }
 `;
 
-const DescriptionInput = styled(Input)(
-  ({ theme }) => css`
-    font-size: ${theme.fonts.size.large};
-    width: 100%;
-  `,
-);
+const DescriptionInput = styled(Input)`
+  width: 100%;
+`;
 
 const DescriptionPopover = ({ description }: { description: string }) => (
   <OverlayTrigger
@@ -161,6 +156,7 @@ const WidgetDescription = ({ onChange = undefined, editing, description }: Widge
     <DescriptionInputWrapper>
       <DescriptionInput
         type="text"
+        bsSize="large"
         id="widget-description"
         placeholder="Please add a helpful description to the widget"
         onChange={(e) => onChange(e.target.value)}

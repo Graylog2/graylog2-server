@@ -62,6 +62,13 @@ type InputProps = Omit<
  * code is adapted to the new API.
  *
  */
+const textInputSize = (bsSize: string) => {
+  if (['xs', 'xsmall', 'sm', 'small'].includes(bsSize)) return 'xs';
+  if (['lg', 'large'].includes(bsSize)) return 'lg';
+
+  return 'sm';
+};
+
 class Input extends React.Component<
   InputProps,
   {
@@ -133,7 +140,7 @@ class Input extends React.Component<
         id={id}
         name={name ?? id}
         type={type}
-        size={['xs', 'xsmall', 'sm', 'small'].includes(bsSize) ? 'xs' : 'sm'}
+        size={textInputSize(bsSize)}
         error={!!error || bsStyle === 'error'}
         ref={(ref) => {
           this.input = ref;
