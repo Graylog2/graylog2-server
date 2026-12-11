@@ -126,6 +126,10 @@ public class CollectorTLSUtils {
     public SslHandler newServerSslHandler(ByteBufAllocator alloc) throws SSLException {
         // The Collector only has access to the CA cert, so we need to have the intermediate signing cert
         // in the key cert chain.
+        //
+        // We deliberately build a new SSL context for every connection instead of reusing one. A shared context
+        // would allow session resumption, which skips the client certificate checks. We chose the safer option
+        // and accept the performance cost.
         final SslHandler handler = SslContextBuilder.forServer(keyManager)
                 .sslProvider(SslProvider.JDK)
                 .sslContextProvider(TLS_PROVIDER)
