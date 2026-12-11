@@ -92,7 +92,9 @@ const StreamRuleModal = ({
 
   const _onSubmit = useCallback(
     ({ type, field, value, inverted, description }: FormValues) =>
-      onSubmit(initialValues?.id, { type, field, value, inverted: inverted ?? false, description }).then(() => onClose()),
+      onSubmit(initialValues?.id, { type, field, value, inverted: inverted ?? false, description }).then(() =>
+        onClose(),
+      ),
     [onSubmit, initialValues?.id, onClose],
   );
 
