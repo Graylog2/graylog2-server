@@ -337,6 +337,15 @@ describe('InputSetupWizard Start Input', () => {
       expect(await screen.findByText(/Input started successfully!/i)).toBeInTheDocument();
     });
 
+    it('should show the progress of a pending step', async () => {
+      asMock(Streams.create).mockReturnValue(new Promise(() => {}));
+      renderWizard();
+      await createStream();
+      await startInput();
+
+      expect(await screen.findByText(/Creating Stream "Wingardium".../i)).toBeInTheDocument();
+    });
+
     it('should start the input', async () => {
       renderWizard();
       await createStream();
