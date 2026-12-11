@@ -19,7 +19,6 @@ import styled, { css, useTheme } from 'styled-components';
 
 import type { PlotLayout } from 'views/components/visualizations/GenericPlot';
 import GenericPlot from 'views/components/visualizations/GenericPlot';
-import AppConfig from 'util/AppConfig';
 import {
   getHoverTemplateSettings,
   getFormatSettingsByData,
@@ -67,7 +66,6 @@ const getMaxDailyValue = (arr: Array<number>) => arr.reduce((a, b) => Math.max(a
 
 const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
   const theme = useTheme();
-  const isCloud = AppConfig.isCloud();
 
   const yValues = useMemo(() => Object.values(traffic), [traffic]);
 
@@ -154,7 +152,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
         {
           buttons: [
             {
-              // args: ['yaxis.range', [0, isCloud ? trafficLimit : range]],
               args: [
                 {
                   'yaxis.range': zoomedLayout.range,
@@ -182,7 +179,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           active: 1,
           type: 'buttons',
           // Plotly shows the button for any value except `false`, including `undefined` when there is no traffic limit.
-          visible: !!trafficLimit && maxDailyValue < trafficLimit && !isCloud,
+          visible: !!trafficLimit && maxDailyValue < trafficLimit,
           xanchor: 'right',
           yanchor: 'top',
           x: 1,
@@ -191,7 +188,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
       ],
     }),
     [
-      isCloud,
       notZoomedLayout,
       maxDailyValue,
       theme.colors.global.contentBackground,
