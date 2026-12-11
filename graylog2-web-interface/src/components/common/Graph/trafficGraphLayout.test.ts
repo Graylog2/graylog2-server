@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { canZoomIn, getGraphHeight, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
+import { canZoomIn, getGraphHeight, getTrafficLimitLabel, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
 
 const GiB = 1024 ** 3;
 
@@ -65,6 +65,13 @@ describe('trafficGraphLayout', () => {
 
     it('is not possible when the traffic exceeds the traffic limit', () => {
       expect(canZoomIn([130 * GiB], 100 * GiB)).toBe(false);
+    });
+  });
+
+  describe('getTrafficLimitLabel', () => {
+    it('includes the traffic limit in a readable unit', () => {
+      expect(getTrafficLimitLabel(100 * GiB)).toBe('Licensed traffic limit: 100.0 GiB');
+      expect(getTrafficLimitLabel(5_000_000_000)).toBe('Licensed traffic limit: 4.7 GiB');
     });
   });
 

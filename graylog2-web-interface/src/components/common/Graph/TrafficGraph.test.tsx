@@ -62,7 +62,12 @@ describe('TrafficGraph', () => {
     expect(layout.showlegend).toBe(true);
     expect(layout.annotations).toBeUndefined();
     expect(layout.shapes).toEqual([
-      expect.objectContaining({ name: 'Licensed traffic limit', showlegend: true, y0: trafficLimit, y1: trafficLimit }),
+      expect.objectContaining({
+        name: 'Licensed traffic limit: 8.0 KiB',
+        showlegend: true,
+        y0: trafficLimit,
+        y1: trafficLimit,
+      }),
     ]);
     expect(chartData).toEqual([expect.objectContaining({ type: 'bar', showlegend: false })]);
   });
@@ -104,14 +109,5 @@ describe('TrafficGraph', () => {
 
     expect(zoomButton.args[0]['yaxis.range']).toEqual([0, 4096]);
     expect(zoomButton.args2[0]['yaxis.range']).toEqual(layout.yaxis.range);
-  });
-
-  it('hides the traffic limit legend while zoomed in on the traffic', () => {
-    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
-
-    const [zoomButton] = lastLayout().updatemenus[0].buttons;
-
-    expect(zoomButton.args[0]).toEqual(expect.objectContaining({ showlegend: false }));
-    expect(zoomButton.args2[0]).toEqual(expect.objectContaining({ showlegend: true }));
   });
 });

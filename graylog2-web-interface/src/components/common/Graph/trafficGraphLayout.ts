@@ -15,6 +15,8 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { getFormatSettingsByData } from 'views/components/visualizations/utils/chartLayoutGenerators';
+import formatValueWithUnitLabel from 'views/components/visualizations/utils/formatValueWithUnitLabel';
+import { getPrettifiedValue } from 'views/components/visualizations/utils/unitConverters';
 
 export type YAxisLayout = {
   range: [number, number];
@@ -56,6 +58,13 @@ export const canZoomIn = (traffic: Array<number>, trafficLimit?: number): boolea
   const [, zoomedRangeMax] = getZoomedYAxis(traffic).range;
 
   return zoomedRangeMax > 0 && zoomedRangeMax < trafficLimit;
+};
+
+// Includes the value, so the legend still makes sense when zoomed in, with the traffic limit line out of view.
+export const getTrafficLimitLabel = (trafficLimit: number) => {
+  const prettified = getPrettifiedValue(trafficLimit, { abbrev: 'b', unitType: 'binary_size' });
+
+  return `Licensed traffic limit: ${formatValueWithUnitLabel(prettified.value, prettified.unit.abbrev)}`;
 };
 
 export const getGraphHeight = (trafficLimit?: number) =>

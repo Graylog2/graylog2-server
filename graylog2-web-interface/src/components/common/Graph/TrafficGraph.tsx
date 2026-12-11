@@ -22,7 +22,7 @@ import GenericPlot from 'views/components/visualizations/GenericPlot';
 import { getHoverTemplateSettings } from 'views/components/visualizations/utils/chartLayoutGenerators';
 import FieldUnit from 'views/logic/aggregationbuilder/FieldUnit';
 
-import { canZoomIn, getGraphHeight, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
+import { canZoomIn, getGraphHeight, getTrafficLimitLabel, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
 
 type Props = {
   traffic: { [key: string]: number };
@@ -86,7 +86,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           x1: 1,
           y0: trafficLimit,
           y1: trafficLimit,
-          name: 'Licensed traffic limit',
+          name: trafficLimit ? getTrafficLimitLabel(trafficLimit) : undefined,
           showlegend: true,
           xref: 'paper',
           yref: 'y',
@@ -130,9 +130,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
                   'yaxis.range': zoomedYAxis.range,
                   'yaxis.tickvals': zoomedYAxis.tickvals,
                   'yaxis.ticktext': zoomedYAxis.ticktext,
-                  // Zooming in moves the traffic limit line out of view (see `canZoomIn`), so its legend entry is
-                  // hidden as well.
-                  showlegend: false,
                 },
               ],
               args2: [
@@ -140,7 +137,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
                   'yaxis.range': yAxis.range,
                   'yaxis.tickvals': yAxis.tickvals,
                   'yaxis.ticktext': yAxis.ticktext,
-                  showlegend: true,
                 },
               ],
               label: 'Zoom/Reset',
