@@ -37,6 +37,7 @@ import org.graylog2.shared.security.RestPermissions;
 import jakarta.inject.Inject;
 
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -81,7 +82,7 @@ public class LoadBalancerStatusResource extends RestResource {
                             schema = @Schema(type = "string")))
     })
     public Response status() {
-        final LoadBalancerStatus lbStatus = serverStatus.getLifecycle().getLoadbalancerStatus();
+        final LoadBalancerStatus lbStatus = serverStatus.getLoadBalancerStatus();
 
         Response.StatusType status;
         switch (lbStatus) {
@@ -106,7 +107,12 @@ public class LoadBalancerStatusResource extends RestResource {
     @RequiresPermissions(RestPermissions.LBSTATUS_CHANGE)
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Override load balancer status of this Graylog server node. Next lifecycle " +
-            "change will override it again to its default. Set to ALIVE, DEAD, or THROTTLED.")
+            "change will override it again to its default. Set to ALIVE, DEAD, or THROTTLED. " +
+            "Not possible while the node is draining.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "400", description = "Unknown load balancer status"),
+            @ApiResponse(responseCode = "409", description = "The node is draining and stays DEAD until it is shut down")
+    })
     @Path("/override/{status}")
     @AuditEvent(type = AuditEventTypes.LOAD_BALANCER_STATUS_UPDATE)
     public void override(@Parameter(name = "status") @PathParam("status") String status) {
@@ -115,6 +121,11 @@ public class LoadBalancerStatusResource extends RestResource {
             lbStatus = LoadBalancerStatus.valueOf(status.toUpperCase(Locale.ENGLISH));
         } catch (IllegalArgumentException e) {
             throw new BadRequestException(e);
+        }
+
+        if (serverStatus.isDraining()) {
+            throw new ClientErrorException("The node is draining. Its load balancer status stays DEAD until it is shut down.",
+                    Response.Status.CONFLICT);
         }
 
         switch (lbStatus) {

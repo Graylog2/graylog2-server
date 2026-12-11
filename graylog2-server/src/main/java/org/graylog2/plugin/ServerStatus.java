@@ -27,6 +27,7 @@ import org.graylog2.audit.AuditActor;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.cluster.leader.LeaderElectionService;
 import org.graylog2.plugin.lifecycles.Lifecycle;
+import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
 import org.graylog2.plugin.system.NodeId;
 import org.graylog2.shared.SuppressForbidden;
 import org.joda.time.DateTime;
@@ -35,15 +36,36 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.graylog2.audit.AuditEventTypes.MESSAGE_PROCESSING_LOCK;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 @Singleton
 public class ServerStatus {
     private static final Logger LOG = LoggerFactory.getLogger(ServerStatus.class);
+
+    /**
+     * Lifecycles that drain mode replaces with {@link Lifecycle#DRAINING}, so that neither journal throttling nor
+     * resuming message processing nor a load balancer override can make a draining node ALIVE again.
+     */
+    private static final Set<Lifecycle> REPLACED_WHILE_DRAINING = Sets.immutableEnumSet(
+            Lifecycle.RUNNING,
+            Lifecycle.THROTTLED,
+            Lifecycle.OVERRIDE_LB_DEAD,
+            Lifecycle.OVERRIDE_LB_ALIVE,
+            Lifecycle.OVERRIDE_LB_THROTTLED);
+    private static final Set<Lifecycle> DRAINABLE_LIFECYCLES = Sets.immutableEnumSet(
+            Lifecycle.RUNNING,
+            Lifecycle.PAUSED,
+            Lifecycle.THROTTLED,
+            Lifecycle.DRAINING,
+            Lifecycle.OVERRIDE_LB_DEAD,
+            Lifecycle.OVERRIDE_LB_ALIVE,
+            Lifecycle.OVERRIDE_LB_THROTTLED);
 
     public MessageDetailRecordingStrategy getDetailedMessageRecordingStrategy() {
         return messageDetailRecordingStrategy;
@@ -72,8 +94,10 @@ public class ServerStatus {
     private final AtomicBoolean isProcessing = new AtomicBoolean(false);
     private final AtomicBoolean processingPauseLocked = new AtomicBoolean(false);
     private final CountDownLatch runningLatch = new CountDownLatch(1);
+    private final Object lifecycleLock = new Object();
 
     private volatile Lifecycle lifecycle = Lifecycle.UNINITIALIZED;
+    private volatile DateTime drainingSince = null;
 
     @Inject
     public ServerStatus(GraylogNodeConfiguration configuration, Set<Capability> capabilities, EventBus eventBus, Provider<AuditEventSender> auditEventSenderProvider, final NodeId nodeId) {
@@ -101,8 +125,13 @@ public class ServerStatus {
     }
 
     private void publishLifecycle(final Lifecycle lifecycle) {
-        setLifecycle(lifecycle);
-        eventBus.post(lifecycle);
+        synchronized (lifecycleLock) {
+            final Lifecycle effectiveLifecycle = isDraining() && REPLACED_WHILE_DRAINING.contains(lifecycle)
+                    ? Lifecycle.DRAINING
+                    : lifecycle;
+            setLifecycle(effectiveLifecycle);
+            eventBus.post(effectiveLifecycle);
+        }
     }
 
     private void setLifecycle(final Lifecycle lifecycle) {
@@ -155,6 +184,48 @@ public class ServerStatus {
 
     public void overrideLoadBalancerThrottled() {
         publishLifecycle(Lifecycle.OVERRIDE_LB_THROTTLED);
+    }
+
+    /**
+     * Puts this node into drain mode. A draining node reports itself DEAD to load balancers until it is shut down;
+     * there is no way back other than restarting the node.
+     * <p>
+     * The lifecycle changes to {@link Lifecycle#DRAINING}, unless message processing is paused: then it stays
+     * {@link Lifecycle#PAUSED} and changes to {@link Lifecycle#DRAINING} when processing is resumed.
+     *
+     * @return true if this call started drain mode, false if the node was already draining
+     * @throws IllegalStateException if the node is not running, e.g. because it is still starting or shutting down
+     */
+    public boolean startDraining() {
+        synchronized (lifecycleLock) {
+            if (isDraining()) {
+                return false;
+            }
+            if (!DRAINABLE_LIFECYCLES.contains(lifecycle)) {
+                throw new IllegalStateException(f("Node cannot be drained in lifecycle %s", lifecycle));
+            }
+            drainingSince = Tools.nowUTC();
+            if (lifecycle != Lifecycle.PAUSED) {
+                publishLifecycle(Lifecycle.DRAINING);
+            }
+            return true;
+        }
+    }
+
+    public boolean isDraining() {
+        return drainingSince != null;
+    }
+
+    public Optional<DateTime> getDrainingSince() {
+        return Optional.ofNullable(drainingSince);
+    }
+
+    /**
+     * The load balancer status this node reports. It is the status of the current lifecycle, except for a draining
+     * node, which is always DEAD, even while its message processing is paused.
+     */
+    public LoadBalancerStatus getLoadBalancerStatus() {
+        return isDraining() ? LoadBalancerStatus.DEAD : lifecycle.getLoadbalancerStatus();
     }
 
     /**

@@ -18,6 +18,8 @@ import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
+import { startDraining } from 'api/system-drain';
+
 import { LOAD_BALANCER_STATUS } from '../graylog-nodes/fetchClusterGraylogNodes';
 import type { ClusterGraylogNode as GraylogNode } from '../graylog-nodes/fetchClusterGraylogNodes';
 import GraylogNodeActions from '../graylog-nodes/GraylogNodeActions';
@@ -43,6 +45,10 @@ const nodeMock: GraylogNode = {
   id: 'a853111d-85ce-42c0-bc6d-22f7f0fecbb4',
   metrics: {},
 };
+
+jest.mock('api/system-drain', () => ({
+  startDraining: jest.fn(() => Promise.resolve()),
+}));
 
 describe('GraylogNodeActions', () => {
   it('opens upon click on More button', async () => {
@@ -88,5 +94,26 @@ describe('GraylogNodeActions', () => {
     await userEvent.click(button);
 
     await screen.findByRole('menuitem', { name: /Override load balancer status to ALIVE/i });
+  });
+
+  it('drains the node after confirming', async () => {
+    render(<GraylogNodeActions node={nodeMock} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /More/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Drain node/i }));
+    await screen.findByText(/Drain mode can only be ended by restarting the node/i);
+    await userEvent.click(await screen.findByRole('button', { name: /Drain node/i }));
+
+    expect(startDraining).toHaveBeenCalledWith(nodeMock.node_id);
+  });
+
+  it('hides drain and load balancer actions when the node is draining', async () => {
+    render(<GraylogNodeActions node={{ ...nodeMock, is_draining: true, lb_status: LOAD_BALANCER_STATUS.DEAD }} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /More/i }));
+    await screen.findByRole('menuitem', { name: /Metrics/i });
+
+    expect(screen.queryByRole('menuitem', { name: /Drain node/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Override load balancer status/i })).not.toBeInTheDocument();
   });
 });

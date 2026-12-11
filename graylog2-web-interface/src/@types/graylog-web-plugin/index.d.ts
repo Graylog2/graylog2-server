@@ -308,7 +308,7 @@ declare module 'graylog-web-plugin/plugin' {
     mongodb: 'enableprofiling';
     messagecount: 'read';
     messages: 'analyze' | 'read';
-    node: 'shutdown';
+    node: 'drain' | 'shutdown';
     notifications: 'delete' | 'read';
     outputs: 'create' | 'edit' | 'read' | 'terminate';
     pipeline: 'create' | 'delete' | 'edit' | 'read';

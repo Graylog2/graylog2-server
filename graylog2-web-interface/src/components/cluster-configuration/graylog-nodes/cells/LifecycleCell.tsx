@@ -21,6 +21,17 @@ import { Label } from 'components/bootstrap';
 import type { ClusterGraylogNode } from '../fetchClusterGraylogNodes';
 import { MetricsColumn, MetricsRow } from '../../shared-components/NodeMetricsLayout';
 
+const DRAINING = 'DRAINING';
+
+const labelStyle = (lifecycleStatus: string) => {
+  if (lifecycleStatus === 'RUNNING') {
+    return 'success';
+  }
+
+  // Draining is an intended state on the way to removing a node, not a problem.
+  return lifecycleStatus === DRAINING ? 'info' : 'warning';
+};
+
 type Props = {
   node: ClusterGraylogNode;
 };
@@ -32,16 +43,20 @@ const LifecycleCell = ({ node }: Props) => {
     return null;
   }
 
+  // A draining node stays PAUSED while its message processing is paused, so drain mode is shown separately then.
+  const showDrainingLabel = node.is_draining && lifecycleStatus !== DRAINING;
+
   return (
     <MetricsColumn>
       <MetricsRow>
-        <Label
-          bsStyle={lifecycleStatus === 'RUNNING' ? 'success' : 'warning'}
-          bsSize="xs"
-          title={lifecycleStatus}
-          aria-label={lifecycleStatus}>
+        <Label bsStyle={labelStyle(lifecycleStatus)} bsSize="xs" title={lifecycleStatus} aria-label={lifecycleStatus}>
           {lifecycleStatus}
         </Label>
+        {showDrainingLabel && (
+          <Label bsStyle="info" bsSize="xs" title={DRAINING} aria-label={DRAINING}>
+            {DRAINING}
+          </Label>
+        )}
       </MetricsRow>
     </MetricsColumn>
   );

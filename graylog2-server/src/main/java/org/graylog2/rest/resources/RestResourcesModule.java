@@ -32,6 +32,7 @@ import org.graylog2.rest.resources.cluster.ClusterLoggersResource;
 import org.graylog2.rest.resources.cluster.ClusterLookupTableResource;
 import org.graylog2.rest.resources.cluster.ClusterMetricsResource;
 import org.graylog2.rest.resources.cluster.ClusterNodeMetricsResource;
+import org.graylog2.rest.resources.cluster.ClusterSystemDrainResource;
 import org.graylog2.rest.resources.cluster.ClusterSystemJobResource;
 import org.graylog2.rest.resources.cluster.ClusterSystemPluginResource;
 import org.graylog2.rest.resources.cluster.ClusterSystemProcessingResource;
@@ -77,6 +78,7 @@ import org.graylog2.rest.resources.system.PermissionsResource;
 import org.graylog2.rest.resources.system.SearchVersionResource;
 import org.graylog2.rest.resources.system.SessionsResource;
 import org.graylog2.rest.resources.system.StatsResource;
+import org.graylog2.rest.resources.system.SystemDrainResource;
 import org.graylog2.rest.resources.system.SystemFieldsResource;
 import org.graylog2.rest.resources.system.SystemProcessingResource;
 import org.graylog2.rest.resources.system.SystemShutdownResource;
@@ -167,6 +169,7 @@ public class RestResourcesModule extends Graylog2Module {
         }
         addSystemRestResource(NotificationsResource.class);
         addSystemRestResource(StatsResource.class);
+        addSystemRestResource(SystemDrainResource.class);
         addSystemRestResource(SystemShutdownResource.class);
         addSystemRestResource(TrafficResource.class);
         addSystemRestResource(SearchVersionResource.class);
@@ -214,6 +217,7 @@ public class RestResourcesModule extends Graylog2Module {
         addSystemRestResource(ClusterSystemPluginResource.class);
         addSystemRestResource(ClusterSystemProcessingResource.class);
         addSystemRestResource(ClusterSystemResource.class);
+        addSystemRestResource(ClusterSystemDrainResource.class);
         addSystemRestResource(ClusterSystemShutdownResource.class);
         addSystemRestResource(ClusterLookupTableResource.class);
     }
