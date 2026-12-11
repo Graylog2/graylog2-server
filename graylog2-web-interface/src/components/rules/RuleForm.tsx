@@ -16,7 +16,7 @@
  */
 import React, { useContext, useState } from 'react';
 
-import { Button, Col, ControlLabel, FormControl, FormGroup, Row, Input } from 'components/bootstrap';
+import { Button, Col, ControlLabel, FormGroup, Row, Input } from 'components/bootstrap';
 import { ConfirmLeaveDialog, SourceCodeEditor, FormSubmit } from 'components/common';
 import Routes from 'routing/Routes';
 import useHistory from 'routing/useHistory';
@@ -89,9 +89,7 @@ const RuleForm = ({ create = false, isManaged = false }: Props) => {
       <fieldset>
         <FormGroup id="ruleTitleInformation">
           <ControlLabel>Title</ControlLabel>
-          <FormControl.Static>
-            You can set the rule title in the rule source. See the quick reference for more information.
-          </FormControl.Static>
+          <p>You can set the rule title in the rule source. See the quick reference for more information.</p>
         </FormGroup>
 
         {isDirty && (
