@@ -26,6 +26,7 @@ import org.graylog2.featureflag.FeatureFlags;
 import org.graylog2.inputs.Input;
 import org.graylog2.plugin.IOState;
 import org.graylog2.plugin.InputFailureRecorder;
+import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.buffers.InputBuffer;
 import org.graylog2.plugin.inputs.MessageInput;
 import org.graylog2.shared.metrics.SlidingWindowCounter;
@@ -54,11 +55,13 @@ public class InputLauncher {
     private final LeaderElectionService leaderElectionService;
     private final FeatureFlags featureFlags;
     private final MetricRegistry metricRegistry;
+    private final ServerStatus serverStatus;
 
     @Inject
     public InputLauncher(IOState.Factory<MessageInput> inputStateFactory, InputBuffer inputBuffer, PersistedInputs persistedInputs,
                          InputRegistry inputRegistry, MetricRegistry metricRegistry, Configuration configuration, LeaderElectionService leaderElectionService,
-                         FeatureFlags featureFlags) {
+                         FeatureFlags featureFlags, ServerStatus serverStatus) {
+        this.serverStatus = serverStatus;
         this.inputStateFactory = inputStateFactory;
         this.inputBuffer = inputBuffer;
         this.persistedInputs = persistedInputs;
@@ -103,6 +106,13 @@ public class InputLauncher {
             return inputState;
         }
 
+        // A draining node takes no new messages, so its inputs stay stopped until the node is restarted.
+        if (serverStatus.isDraining()) {
+            LOG.info("Not launching input {} because the node is draining.", input.toIdentifier());
+            inputState.setState(IOState.Type.STOPPED);
+            return inputState;
+        }
+
         executor.submit(new Runnable() {
             @Override
             public void run() {
@@ -114,6 +124,12 @@ public class InputLauncher {
                     inputState.setState(IOState.Type.RUNNING);
                     String msg = "Completed starting [" + input.getClass().getCanonicalName() + "] input " + input.toIdentifier();
                     LOG.debug(msg);
+                    if (serverStatus.isDraining()) {
+                        // The node started draining while the input was launching, possibly after the drain
+                        // stopped all inputs.
+                        LOG.info("Stopping input {} because the node is draining.", input.toIdentifier());
+                        inputRegistry.stop(input);
+                    }
                 } catch (Exception e) {
                     handleLaunchException(e, inputState);
                 }

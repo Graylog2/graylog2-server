@@ -97,6 +97,15 @@ public class JobWorkerPool {
     }
 
     /**
+     * Returns the number of used slots, i.e. the number of jobs currently running in the worker pool.
+     *
+     * @return number of used slots
+     */
+    public int usedSlots() {
+        return poolSize - freeSlots();
+    }
+
+    /**
      * Exeute the given job in the worker pool if there are any free slots.
      *
      * @param job the job to execute

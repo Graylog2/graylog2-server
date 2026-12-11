@@ -102,6 +102,7 @@ import org.graylog2.streams.StreamRouterEngine;
 import org.graylog2.system.activities.SystemMessageActivityWriter;
 import org.graylog2.system.debug.ClusterDebugEventListener;
 import org.graylog2.system.debug.LocalDebugEventListener;
+import org.graylog2.system.drain.NodeDrainModule;
 import org.graylog2.system.jobs.LegacySystemJobFactory;
 import org.graylog2.system.jobs.LegacySystemJobManager;
 import org.graylog2.system.shutdown.GracefulShutdown;
@@ -159,6 +160,7 @@ public class ServerBindings extends Graylog2Module {
         }
         install(new LockServiceModule());
         install(new ServerNodeCapabilitiesModule());
+        install(new NodeDrainModule());
 
         // Just to create the binders so they are present in the injector. Prevents a server startup error when no
         // outputs are bound that implement MessageOutput.Factory2.

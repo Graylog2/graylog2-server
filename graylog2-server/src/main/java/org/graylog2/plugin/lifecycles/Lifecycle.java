@@ -25,6 +25,12 @@ public enum Lifecycle {
     HALTING("Halting", LoadBalancerStatus.DEAD),
     FAILED("Failed", LoadBalancerStatus.DEAD),
     THROTTLED("Throttled", LoadBalancerStatus.THROTTLED),
+    /**
+     * The node is being drained before it gets removed from the cluster: it reports itself DEAD to load balancers,
+     * its inputs are stopped and it takes no new scheduler jobs, but it keeps processing the messages in its journals.
+     * Draining ends only when the node is shut down.
+     */
+    DRAINING("Draining", LoadBalancerStatus.DEAD),
 
     // Manual lifecycle override, usually set by REST calls.
     OVERRIDE_LB_DEAD("Override lb:DEAD", LoadBalancerStatus.DEAD),

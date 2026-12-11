@@ -62,6 +62,7 @@ export type GraylogNode = {
   last_seen?: string;
   is_leader: boolean;
   is_processing: boolean;
+  is_draining?: boolean;
   lb_status?: LoadBalancerStatus;
   lifecycle?: string;
   cluster_id?: string;

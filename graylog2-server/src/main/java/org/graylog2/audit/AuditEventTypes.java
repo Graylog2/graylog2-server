@@ -137,6 +137,7 @@ public class AuditEventTypes implements PluginAuditEventTypes {
     public static final String MESSAGE_PROCESSING_STOP = PREFIX + "message_processing:stop";
     public static final String MESSAGE_PROCESSING_UNLOCK = PREFIX + "message_processing:unlock";
     public static final String MESSAGE_PROCESSOR_CONFIGURATION_UPDATE = PREFIX + "message_processor_configuration:update";
+    public static final String NODE_DRAIN_INITIATE = PREFIX + "node_drain:initiate";
     public static final String NODE_SHUTDOWN_COMPLETE = PREFIX + "node_shutdown:complete";
     public static final String NODE_SHUTDOWN_INITIATE = PREFIX + "node_shutdown:initiate";
     public static final String NODE_STARTUP_COMPLETE = PREFIX + "node_startup:complete";
@@ -329,6 +330,7 @@ public class AuditEventTypes implements PluginAuditEventTypes {
             .add(MESSAGE_PROCESSING_STOP)
             .add(MESSAGE_PROCESSING_UNLOCK)
             .add(MESSAGE_PROCESSOR_CONFIGURATION_UPDATE)
+            .add(NODE_DRAIN_INITIATE)
             .add(NODE_SHUTDOWN_COMPLETE)
             .add(NODE_SHUTDOWN_INITIATE)
             .add(NODE_STARTUP_COMPLETE)

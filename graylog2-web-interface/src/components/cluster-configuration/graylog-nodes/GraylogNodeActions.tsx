@@ -21,6 +21,7 @@ import { MoreActions } from 'components/common/EntityDataTable';
 import { MenuItem } from 'components/bootstrap';
 import Routes from 'routing/Routes';
 import HideOnCloud from 'util/conditional/HideOnCloud';
+import { startDraining } from 'api/system-drain';
 import { overrideLoadBalancerStatus } from 'api/system-load-balancer';
 import { pauseProcessing, resumeProcessing } from 'api/system-processing';
 
@@ -36,8 +37,10 @@ const GraylogNodeActions = ({ node }: Props) => {
   const [loadBalancerStatusToConfirm, setLoadBalancerStatusToConfirm] = useState<LoadBalancerStatus | undefined>(
     undefined,
   );
+  const [showDrainModal, setShowDrainModal] = useState<boolean>(false);
 
   const nodeName = `${node.short_node_id} / ${node.hostname}`;
+  const isDraining = node.is_draining ?? false;
 
   const toggleMessageProcessing = () => {
     if (node.is_processing) {
@@ -53,6 +56,11 @@ const GraylogNodeActions = ({ node }: Props) => {
     setLoadBalancerStatusToConfirm(undefined);
   };
 
+  const drainNode = () => {
+    startDraining(node.node_id);
+    setShowDrainModal(false);
+  };
+
   return (
     <>
       <MoreActions>
@@ -61,18 +69,25 @@ const GraylogNodeActions = ({ node }: Props) => {
             {node.is_processing ? 'Pause' : 'Resume'} message processing
           </MenuItem>
         </IfPermitted>
-        <IfPermitted permissions="lbstatus:change">
-          {node.lb_status === LOAD_BALANCER_STATUS.ALIVE ? (
-            <MenuItem onSelect={() => setLoadBalancerStatusToConfirm(LOAD_BALANCER_STATUS.DEAD)}>
-              Override load balancer status to DEAD
-            </MenuItem>
-          ) : (
-            <MenuItem onSelect={() => setLoadBalancerStatusToConfirm(LOAD_BALANCER_STATUS.ALIVE)}>
-              Override load balancer status to ALIVE
-            </MenuItem>
-          )}
-        </IfPermitted>
-        <IfPermitted permissions={['processing:changestate', 'lbstatus:change', 'node:shutdown']} anyPermissions>
+        {!isDraining && (
+          <IfPermitted permissions="lbstatus:change">
+            {node.lb_status === LOAD_BALANCER_STATUS.ALIVE ? (
+              <MenuItem onSelect={() => setLoadBalancerStatusToConfirm(LOAD_BALANCER_STATUS.DEAD)}>
+                Override load balancer status to DEAD
+              </MenuItem>
+            ) : (
+              <MenuItem onSelect={() => setLoadBalancerStatusToConfirm(LOAD_BALANCER_STATUS.ALIVE)}>
+                Override load balancer status to ALIVE
+              </MenuItem>
+            )}
+          </IfPermitted>
+        )}
+        {!isDraining && (
+          <IfPermitted permissions="node:drain">
+            <MenuItem onSelect={() => setShowDrainModal(true)}>Drain node</MenuItem>
+          </IfPermitted>
+        )}
+        <IfPermitted permissions={['processing:changestate', 'lbstatus:change', 'node:drain']} anyPermissions>
           <IfPermitted permissions={['inputs:read', 'threads:dump']} anyPermissions>
             <MenuItem divider />
           </IfPermitted>
@@ -124,6 +139,22 @@ const GraylogNodeActions = ({ node }: Props) => {
           <>
             You are about to change the load balancer status for <b>{nodeName}</b> node to{' '}
             <b>{loadBalancerStatusToConfirm}</b>. Are you sure?
+          </>
+        </ConfirmDialog>
+      )}
+      {showDrainModal && (
+        <ConfirmDialog
+          show
+          onConfirm={drainNode}
+          onCancel={() => setShowDrainModal(false)}
+          title="Drain Node"
+          btnConfirmText="Drain node">
+          <>
+            <p>
+              You are about to drain <b>{nodeName}</b>. The node will report itself as <b>DEAD</b> to load balancers,
+              stop its inputs and take no new jobs, but it keeps processing the messages in its journals.
+            </p>
+            <p>Drain mode can only be ended by restarting the node. Are you sure?</p>
           </>
         </ConfirmDialog>
       )}

@@ -113,7 +113,18 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
         log.debug("Server entered RUNNING state, starting scheduler loop");
 
         boolean executionEnabled = true;
+        boolean drainingLogged = false;
         while (isRunning()) {
+            if (serverStatus.isDraining()) {
+                // A draining node finishes its running jobs but takes no new ones, so other nodes run them instead.
+                if (!drainingLogged) {
+                    log.info("Node is draining. Not starting new jobs, waiting for {} running jobs to finish.",
+                            runningJobs());
+                    drainingLogged = true;
+                }
+                clock.sleepUninterruptibly(1, TimeUnit.SECONDS);
+                continue;
+            }
             if (!canExecute()) {
                 executionEnabled = logExecutionConfigState(executionEnabled, false);
                 clock.sleepUninterruptibly(1, TimeUnit.SECONDS);
@@ -139,6 +150,13 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
             }
             log.debug("Ending scheduler loop iteration");
         }
+    }
+
+    /**
+     * Returns the number of jobs that are currently running on this node.
+     */
+    public int runningJobs() {
+        return workerPool.usedSlots();
     }
 
     @Subscribe
