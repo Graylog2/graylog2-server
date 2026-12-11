@@ -209,9 +209,9 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
         // because it sets up the default SSLAlgorithmConstraints
         applySecuritySettings(parseAndGetTLSConfiguration(configFile));
 
-        // Set these early in the startup because netty's NativeLibraryUtil uses a static initializer
+        // Set these early in the startup because the native library loaders (e.g., netty) read them in static initializers
         if (configuration instanceof NativeLibPathConfiguration) {
-            setNettyNativeDefaults(parseAndGetNativeLibPathConfiguration(configFile));
+            setNativeLibraryDefaults(parseAndGetNativeLibPathConfiguration(configFile));
         }
     }
 
@@ -268,19 +268,24 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
     }
 
 
-    private void setNettyNativeDefaults(NativeLibPathConfiguration pathConfiguration) {
+    private void setNativeLibraryDefaults(NativeLibPathConfiguration pathConfiguration) {
+        final Path nativeLibDir = pathConfiguration.getNativeLibDir().toAbsolutePath();
+
         // Give netty a better spot than /tmp to unpack its tcnative libraries
-        if (System.getProperty("io.netty.native.workdir") == null) {
-            System.setProperty("io.netty.native.workdir", pathConfiguration.getNativeLibDir().toAbsolutePath().toString());
-        }
+        setSystemPropertyIfEmpty("io.netty.native.workdir", nativeLibDir.toString());
         // The jna.tmpdir should reside in the native lib dir. (See: https://github.com/Graylog2/graylog2-server/issues/21223)
-        if (System.getProperty("jna.tmpdir") == null) {
-            System.setProperty("jna.tmpdir", pathConfiguration.getNativeLibDir().toAbsolutePath().resolve("jna").toString());
-        }
+        setSystemPropertyIfEmpty("jna.tmpdir", nativeLibDir.resolve("jna").toString());
         // Don't delete the native lib after unpacking, as this confuses needrestart(1) on some distributions
-        if (System.getProperty("io.netty.native.deleteLibAfterLoading") == null) {
-            System.setProperty("io.netty.native.deleteLibAfterLoading", "false");
-        }
+        setSystemPropertyIfEmpty("io.netty.native.deleteLibAfterLoading", "false");
+
+        // The Netty copy shaded into grpc-netty-shaded (used by the Google Cloud client libraries) reads relocated
+        // property names and ignores the ones above. Without these, it unpacks its natives into java.io.tmpdir and
+        // silently falls back to JDK TLS and NIO on hosts that mount /tmp with noexec.
+        setSystemPropertyIfEmpty("io.grpc.netty.shaded.io.netty.native.workdir", nativeLibDir.toString());
+        setSystemPropertyIfEmpty("io.grpc.netty.shaded.io.netty.native.deleteLibAfterLoading", "false");
+
+        // Conscrypt (a transitive dependency of the gRPC and Google Cloud libraries) has its own native loader.
+        setSystemPropertyIfEmpty("org.conscrypt.native.workdir", nativeLibDir.toString());
     }
 
     private static void setSystemPropertyIfEmpty(String key, String value) {
