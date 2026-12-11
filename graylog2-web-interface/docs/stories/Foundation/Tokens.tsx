@@ -21,85 +21,61 @@ import { COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT } from 'theme/sawmill';
 import SawmillMantine from 'theme/sawmill/mantine/Sawmill';
 import SawmillSC from 'theme/sawmill/styled-components/Sawmill';
 
-import { ColorSwatch, FoundationTable, HexValue, StoryContainer, Token } from './shared';
+import { FoundationTable, StoryContainer, Token } from './shared';
 import { PALETTE_NAMES } from './colorPalette';
-import { BORDER_TOKENS } from './lumaTokens';
+import { LUMA_TOKEN_GROUPS, dividerColor } from './lumaTokens';
+import type { LumaToken } from './lumaTokens';
 
-// ─── Token groups ──────────────────────────────────────────────────────────
-// Edit this list to add, remove or regroup tokens. `path` is the path below `theme.colors`.
-// Light and dark values are read from the real Graylog theme, so they never go stale.
-
-type TokenEntry = {
-  /** Path below `theme.colors`, for tokens that exist in the Graylog theme. */
-  path?: string;
-  /** Luma token name and values, for tokens not in the theme yet (see lumaTokens.ts). */
-  name?: string;
-  values?: { light: string; dark: string };
-  usage: string;
-};
-
-const GROUPS = {
-  text: [
-    { path: 'text.primary', usage: 'Default body and heading text.' },
-    { path: 'text.secondary', usage: 'Supporting text: descriptions, help text, metadata, table headers.' },
-    { path: 'text.disabled', usage: 'Text in disabled controls.' },
-    {
-      path: 'global.textAlt',
-      usage: 'Text on dark or colored surfaces where the primary text color would not contrast.',
-    },
-    { path: 'input.placeholder', usage: 'Placeholder text inside form inputs.' },
-    { path: 'global.link', usage: 'Inline links.' },
-    { path: 'global.linkHover', usage: 'Inline links on hover.' },
-  ],
-  surfaces: [
-    { path: 'global.background', usage: 'Page background behind all content.' },
-    { path: 'global.contentBackground', usage: 'Main content areas: panels, cards, tables and modals.' },
-    { path: 'global.navigationBackground', usage: 'Top navigation bar.' },
-    { path: 'background.secondaryNav', usage: 'Secondary navigation.' },
-    { path: 'section.filled.background', usage: 'Filled sections that group content inside a page.' },
-    { path: 'cards.background', usage: 'Card backgrounds.' },
-    { path: 'input.background', usage: 'Form input backgrounds.' },
-    { path: 'table.row.backgroundStriped', usage: 'Alternate rows in striped tables.' },
-    { path: 'table.row.backgroundHover', usage: 'Table rows on hover.' },
-  ],
-  borders: [
-    {
-      name: 'divider',
-      values: BORDER_TOKENS.divider,
-      usage: 'All borders: section header lines, tables, cards, inputs and swatches.',
-    },
-    {
-      name: 'dividerSecondary',
-      values: BORDER_TOKENS.dividerSecondary,
-      usage: 'Stronger, fully opaque separators where divider is too subtle.',
-    },
-  ],
-} satisfies Record<string, TokenEntry[]>;
-
-// ─── Theme values ──────────────────────────────────────────────────────────
+// The tokens and their usage are listed in lumaTokens.ts. Their colors are only defined in the Graylog theme: this
+// file reads them from it and works out the Luma palette color and opacity, so the docs never repeat a color.
 
 const buildColors = (scheme: typeof COLOR_SCHEME_LIGHT | typeof COLOR_SCHEME_DARK) =>
   SawmillSC(SawmillMantine({ colorScheme: scheme })).colors;
 
-const THEME_COLORS = { light: buildColors(COLOR_SCHEME_LIGHT), dark: buildColors(COLOR_SCHEME_DARK) };
+type ThemeColors = ReturnType<typeof buildColors>;
+type Mode = 'light' | 'dark';
 
-const lookup = (colors: unknown, path: string): string | undefined =>
-  path.split('.').reduce<any>((value, key) => (value == null ? undefined : value[key]), colors);
+const THEME_COLORS: Record<Mode, ThemeColors> = {
+  light: buildColors(COLOR_SCHEME_LIGHT),
+  dark: buildColors(COLOR_SCHEME_DARK),
+};
 
-// Matches a value to a Luma palette color. 8-digit hex values are a palette color plus opacity.
-const paletteName = (value: string | undefined) => {
-  if (!value || !value.startsWith('#')) return undefined;
+// Ring tokens hold a whole box-shadow, e.g. '0 0 0 3px #1877ef33'. The docs show its color.
+const shadowColor = (value: unknown) =>
+  typeof value === 'string' && value.includes(' ') ? value.split(' ').find((part) => part.startsWith('#')) : value;
+
+/** The value of a token in the theme, e.g. themeColor('border.1', 'light'). */
+const themeColor = (name: string, mode: Mode): string | undefined =>
+  shadowColor(
+    name.split('.').reduce<any>((value, key) => (value == null ? undefined : value[key]), THEME_COLORS[mode]),
+  ) as string | undefined;
+
+// The token as used in code, e.g. theme.colors.text.primary or theme.colors.surfaces[1].
+const codeName = (name: string) =>
+  `theme.colors${name
+    .split('.')
+    .map((key) => (/^\d+$/.test(key) ? `[${key}]` : `.${key}`))
+    .join('')}`;
+
+type PaletteColor = { name: string; opacity?: number };
+
+/**
+ * The Luma palette color of a theme value, e.g. '#c1c7dc73' -> Gray/2 at 45%. 8-digit hex values are a palette color
+ * plus opacity. Undefined if the value isn't a palette color.
+ */
+const paletteColor = (value: string | undefined): PaletteColor | undefined => {
+  if (!value?.startsWith('#')) return undefined;
 
   let hex = value.toUpperCase();
 
   if (hex.length === 4) hex = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
 
-  const base = PALETTE_NAMES[hex.slice(0, 7)];
+  const name = PALETTE_NAMES[hex.slice(0, 7)];
 
-  if (!base) return undefined;
-  if (hex.length === 9) return `${base} @ ${Math.round((parseInt(hex.slice(7), 16) / 255) * 100)}%`;
+  if (!name) return undefined;
+  if (hex.length === 9) return { name, opacity: Math.round((parseInt(hex.slice(7), 16) / 255) * 100) };
 
-  return base;
+  return { name };
 };
 
 // ─── Layout ────────────────────────────────────────────────────────────────
@@ -110,51 +86,110 @@ const ValueCell = styled.div`
   gap: ${({ theme }) => theme.spacings.xs};
 `;
 
-const PaletteLabel = styled.span<{ $missing?: boolean }>`
+// Checkerboard behind the swatch so semi-transparent colors are visible.
+const SwatchChip = styled.div<{ $color: string }>`
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  border: 1px solid ${({ theme }) => dividerColor(theme)};
+  background:
+    linear-gradient(${({ $color }) => $color}, ${({ $color }) => $color}),
+    repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+`;
+
+const PaletteName = styled.span`
   display: block;
   font-size: ${({ theme }) => theme.fonts.size.small};
-  color: ${({ $missing, theme }) => ($missing ? theme.colors.variant.dark.danger : theme.colors.text.secondary)};
+`;
+
+const Opacity = styled.span`
+  margin-left: ${({ theme }) => theme.spacings.xxs};
+  color: ${({ theme }) => theme.colors.text.secondary};
+`;
+
+const Warning = styled.span`
+  display: block;
+  font-size: 11px;
+  color: ${({ theme }) => theme.colors.textAccents.red};
 `;
 
 const ColorValue = ({ value }: { value: string | undefined }) => {
-  if (!value) return <HexValue>—</HexValue>;
-
-  const name = paletteName(value);
+  const palette = paletteColor(value);
 
   return (
     <ValueCell>
-      <ColorSwatch color={value} />
+      <SwatchChip $color={value ?? 'transparent'} />
       <div>
-        <HexValue>{value}</HexValue>
-        <PaletteLabel $missing={!name}>{name ?? 'Not in Luma palette'}</PaletteLabel>
+        {palette && (
+          <PaletteName>
+            {palette.name}
+            {palette.opacity !== undefined && <Opacity>{palette.opacity}%</Opacity>}
+          </PaletteName>
+        )}
+        {value && !palette && <PaletteName>{value}</PaletteName>}
+        {value && !palette && <Warning>Not a Luma palette color</Warning>}
+        {!value && <Warning>Not in the theme</Warning>}
       </div>
     </ValueCell>
   );
 };
 
-type Row = TokenEntry & { light?: string; dark?: string };
+type TokenTableProps = { tokens: LumaToken[] };
 
-const COLUMNS = [
-  {
-    header: 'Token',
-    width: '300px',
-    render: (r: Row) => <Token>{r.path ? `theme.colors.${r.path}` : r.name}</Token>,
-  },
-  { header: 'Light', width: '190px', render: (r: Row) => <ColorValue value={r.light} /> },
-  { header: 'Dark', width: '190px', render: (r: Row) => <ColorValue value={r.dark} /> },
-  { header: 'Usage', render: (r: Row) => r.usage },
-];
+/** A table of color tokens: Light, Dark, Token, Usage. Used by the Tokens page and by component pages. */
+export const TokenTable = ({ tokens }: TokenTableProps) => (
+  <FoundationTable
+    columns={[
+      {
+        header: 'Light',
+        width: '170px',
+        render: (token: LumaToken) => <ColorValue value={themeColor(token.name, 'light')} />,
+      },
+      {
+        header: 'Dark',
+        width: '170px',
+        render: (token: LumaToken) => <ColorValue value={themeColor(token.name, 'dark')} />,
+      },
+      {
+        header: 'Token',
+        width: '300px',
+        render: (token: LumaToken) => <Token>{codeName(token.name)}</Token>,
+      },
+      { header: 'Usage', render: (token: LumaToken) => token.usage },
+    ]}
+    rows={tokens}
+    keyBy={(token) => token.name}
+    striped
+  />
+);
 
-export const TokenGroupDoc = ({ group }: { group: keyof typeof GROUPS }) => {
-  const rows: Row[] = GROUPS[group].map((token: TokenEntry) => ({
-    ...token,
-    light: token.values?.light ?? lookup(THEME_COLORS.light, token.path),
-    dark: token.values?.dark ?? lookup(THEME_COLORS.dark, token.path),
-  }));
+type TokenGroupDocProps = { group: string };
 
-  return (
-    <StoryContainer>
-      <FoundationTable columns={COLUMNS} rows={rows} keyBy={(r) => r.path ?? r.name} />
-    </StoryContainer>
-  );
+/** The tokens of one group of lumaTokens.ts, by its title. The page puts the heading and intro in the MDX. */
+export const TokenGroupDoc = ({ group }: TokenGroupDocProps) => (
+  <StoryContainer>
+    <TokenTable tokens={LUMA_TOKEN_GROUPS.find(({ title }) => title === group)?.tokens ?? []} />
+  </StoryContainer>
+);
+
+const describeColor = (name: string, mode: Mode) => {
+  const value = themeColor(name, mode);
+  const palette = paletteColor(value);
+
+  if (!palette) return value ?? 'not in the theme';
+
+  const label = palette.name.replace('/', ' ');
+
+  return palette.opacity === undefined ? label : `${label} at ${palette.opacity}%`;
 };
+
+/**
+ * The colors of a token in running text, read from the theme, e.g. <TokenColors token="border.1" /> renders
+ * "Gray 2 at 45% in light mode, Gray 3 at 50% in dark mode".
+ */
+export const TokenColors = ({ token }: { token: string }) => (
+  <>
+    {describeColor(token, 'light')} in light mode, {describeColor(token, 'dark')} in dark mode
+  </>
+);

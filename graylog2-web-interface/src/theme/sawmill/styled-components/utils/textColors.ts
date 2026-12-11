@@ -19,8 +19,8 @@ import { opacify } from '../../utils';
 
 const textColors = (isLightTheme: boolean, colors: MantineColors, primaryTextColor: string) => ({
   primary: primaryTextColor,
-  secondary: isLightTheme ? opacify(primaryTextColor, 0.6) : opacify(primaryTextColor, 0.6),
-  disabled: isLightTheme ? opacify(primaryTextColor, 0.4) : opacify(primaryTextColor, 0.5),
+  secondary: isLightTheme ? opacify(primaryTextColor, 0.75) : opacify(primaryTextColor, 0.7),
+  disabled: isLightTheme ? opacify(primaryTextColor, 0.3) : opacify(primaryTextColor, 0.4),
   severity: {
     success: isLightTheme ? colors.success[6] : colors.success[5],
     danger: isLightTheme ? colors.success[5] : colors.success[4],

@@ -68,7 +68,12 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
   const textColors = generateTextColors(isLightTheme, colors, brandColors.tertiary);
 
   const gray = generateGrayScale(baseColors.grayScale.start, baseColors.grayScale.end);
-  const table = tableColors(mantineTheme.colorScheme, completeVariant, colors);
+  // Border 1 is the default, darker border. Border 2 is lighter, for subtle borders.
+  const border = {
+    1: isLightTheme ? opacify(colors.gray[2], 0.45) : opacify(colors.gray[3], 0.5),
+    2: isLightTheme ? opacify(colors.gray[2], 0.25) : opacify(colors.gray[3], 0.25),
+  };
+  const table = tableColors(mantineTheme.colorScheme, completeVariant, colors, border[1]);
   const input = inputColors(
     completeGlobal,
     gray,
@@ -86,6 +91,40 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
   const contrastColors = Object.fromEntries(
     Object.keys(colors).map((variant) => [variant, contrastingColor(colors[variant as ColorVariant][primaryShade])]),
   ) as ContrastColors;
+  // Luma tokens, see the Foundation/Colors/Tokens page of the graylog-luma design system.
+  const textAccents = {
+    default: COLOR_WHITE,
+    cyan: isLightTheme ? colors.info[8] : colors.info[4],
+    gray: isLightTheme ? colors.gray[8] : COLOR_WHITE,
+    green: isLightTheme ? colors.success[9] : colors.success[4],
+    red: isLightTheme ? colors.danger[7] : colors.danger[3],
+    blue: isLightTheme ? colors.primary[7] : colors.primary[2],
+    yellow: isLightTheme ? colors.warning[8] : colors.warning[4],
+  };
+  const surfaces = {
+    1: completeGlobal.background,
+    2: completeGlobal.contentBackground,
+    3: isLightTheme ? opacify(colors.gray[2], 0.2) : opacify(colors.gray[9], 0.4),
+  };
+  const componentBackgrounds = {
+    filled: {
+      blue: isLightTheme ? colors.primary[5] : colors.primary[4],
+      gray: colors.gray[3],
+      red: isLightTheme ? colors.danger[6] : colors.danger[5],
+      disabled: isLightTheme ? opacify(colors.gray[5], 0.1) : opacify(colors.gray[2], 0.1),
+    },
+    secondary: {
+      cyan: isLightTheme ? opacify(colors.primary[5], 0.1) : opacify(colors.primary[4], 0.2),
+      gray: isLightTheme ? opacify(colors.gray[5], 0.1) : opacify(colors.gray[2], 0.2),
+      red: isLightTheme ? opacify(colors.danger[6], 0.1) : opacify(colors.danger[5], 0.2),
+      green: isLightTheme ? opacify(colors.success[6], 0.1) : opacify(colors.success[5], 0.2),
+      yellow: isLightTheme ? opacify(colors.warning[5], 0.1) : opacify(colors.warning[5], 0.2),
+      // The cyan of the info palette. secondary.cyan is the blue of primary components.
+      lightCyan: isLightTheme ? opacify(colors.info[5], 0.1) : opacify(colors.info[4], 0.2),
+      disabled: isLightTheme ? opacify(colors.gray[2], 0.2) : opacify(colors.gray[2], 0.1),
+    },
+  };
+
   const buttonColors = generateButtonColors(mantineTheme.colorScheme, colors, primaryShade);
   const pagination = generatePaginationColors(colors);
 
@@ -96,14 +135,14 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
     disabled: disabledColors,
     section: {
       filled: {
-        border: isLightTheme ? colors.gray[1] : colors.gray[9],
-        background: isLightTheme ? colors.gray[0] : colors.gray[7],
+        border: border[2],
+        background: surfaces[1],
       },
     },
     global: completeGlobal,
     gray,
     misc: {
-      divider: isLightTheme ? colors.gray[1] : colors.gray[9],
+      divider: border[2],
       logoColor: isLightTheme ? colors.gray[5] : colors.gray[0],
       stripedBackground: isLightTheme ? colors.gray[0] : opacify(colors.gray[4], 0.35),
     },
@@ -239,8 +278,8 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
       },
     },
     cards: {
-      background: isLightTheme ? COLOR_WHITE : colors.gray[4],
-      border: isLightTheme ? colors.gray[1] : colors.gray[7],
+      background: surfaces[2],
+      border: border[2],
     },
     charts: {
       containerBackground: isLightTheme ? colors.gray[0] : colors.gray[0],
@@ -300,6 +339,12 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
       active: isLightTheme ? colors.primary[5] : colors.primary[4],
     },
     text: textColors,
+
+    // Luma tokens, see the Foundation/Colors/Tokens page of the graylog-luma design system.
+    textAccents,
+    surfaces,
+    border,
+    componentBackgrounds,
   };
 };
 
