@@ -14,22 +14,19 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useState } from 'react';
 
 import usePermissions from 'hooks/usePermissions';
-import { useStore } from 'stores/connect';
+import useUrlAllowList, { useUpdateUrlAllowList } from 'hooks/useUrlAllowList';
 import { Button } from 'components/bootstrap';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import UrlAllowListForm from 'components/configurations/UrlAllowListForm';
-import type { ConfigurationsStoreState, AllowListConfig } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
+import type { AllowListConfig } from 'components/configurations/Types';
 // Explicit import to fix eslint import/no-cycle
 import IfPermitted from 'components/common/IfPermitted';
 import generateId from 'logic/generateId';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-
-const URL_ALLOWLIST_CONFIG = 'org.graylog2.system.urlallowlist.UrlAllowlist';
 
 type Props = {
   newUrlEntry?: string;
@@ -38,64 +35,47 @@ type Props = {
 };
 
 const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate = () => {} }: Props) => {
-  const prevNewUrlEntry = useRef<string>();
   const [config, setConfig] = useState<AllowListConfig>({ entries: [], disabled: false });
   const [isValid, setIsValid] = useState<boolean>(false);
   const [newUrlEntryId, setNewUrlEntryId] = useState<string | undefined>();
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
 
-  const { configuration } = useStore<ConfigurationsStoreState>(ConfigurationsStore);
-  const urlAllowListConfig = configuration[URL_ALLOWLIST_CONFIG];
-
   const { isPermitted } = usePermissions();
+  const { data: urlAllowListConfig } = useUrlAllowList({ enabled: isPermitted(['urlallowlist:read']) });
+  const { updateUrlAllowList } = useUpdateUrlAllowList();
   const sendTelemetry = useSendTelemetry('urlallowlist');
 
-  useEffect(() => {
-    if (isPermitted(['urlallowlist:read'])) {
-      ConfigurationsActions.listAllowListConfig(URL_ALLOWLIST_CONFIG);
+  const [suggestion, setSuggestion] = useState({ newUrlEntry, urlType });
+
+  const withNewEntry = (base: AllowListConfig, url: string, type: Props['urlType']) => {
+    const id = generateId();
+    setNewUrlEntryId(id);
+    setConfig({
+      entries: [...base.entries, { id, title: '', value: url, type: type ?? 'literal' }],
+      disabled: base.disabled,
+    });
+  };
+
+  // The suggested URL can still change while the modal is open, e.g. once a regex for it was generated.
+  if (suggestion.newUrlEntry !== newUrlEntry || suggestion.urlType !== urlType) {
+    setSuggestion({ newUrlEntry, urlType });
+
+    if (showConfigModal) {
+      withNewEntry(
+        { ...config, entries: config.entries.filter((entry) => entry.id !== newUrlEntryId) },
+        newUrlEntry,
+        urlType,
+      );
     }
-  }, [isPermitted]);
-
-  const setDefaultAllowListState = useCallback(
-    (defaultUrlAllowListConfig) => {
-      const id = generateId();
-      const defaultConfig = {
-        entries: [
-          ...defaultUrlAllowListConfig.entries,
-          {
-            id: id,
-            title: '',
-            value: newUrlEntry,
-            type: urlType ?? 'literal',
-          },
-        ],
-        disabled: defaultUrlAllowListConfig.disabled,
-      };
-      setNewUrlEntryId(id);
-      setConfig(defaultConfig);
-    },
-    [newUrlEntry, urlType],
-  );
-
-  useEffect(() => {
-    const { entries } = config;
-
-    if (urlAllowListConfig) {
-      if (entries.length === 0 || prevNewUrlEntry.current !== newUrlEntry) {
-        setDefaultAllowListState(urlAllowListConfig);
-      }
-    }
-
-    prevNewUrlEntry.current = newUrlEntry;
-  }, [setDefaultAllowListState, urlAllowListConfig, config, newUrlEntry, urlType]);
+  }
 
   const openModal = () => {
+    withNewEntry(urlAllowListConfig, newUrlEntry, urlType);
     setShowConfigModal(true);
   };
 
   const closeModal = () => {
     setShowConfigModal(false);
-    setDefaultAllowListState(urlAllowListConfig);
   };
 
   const handleUpdate = (nextConfig, nextIsValid) => {
@@ -114,10 +94,13 @@ const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate
     });
 
     if (isValid) {
-      ConfigurationsActions.updateAllowlist(URL_ALLOWLIST_CONFIG, config).then(() => {
-        onUpdate();
-        closeModal();
-      });
+      updateUrlAllowList(config).then(
+        () => {
+          onUpdate();
+          closeModal();
+        },
+        () => {},
+      );
     }
   };
 

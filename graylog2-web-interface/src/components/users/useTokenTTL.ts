@@ -14,12 +14,10 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { useStore } from 'stores/connect';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig from 'hooks/useClusterConfig';
 
 const FallbackDefaultTokenTTL = 'P30D';
 
@@ -31,28 +29,16 @@ const useTokenTTL = (
   setTokenTtl: (ttl: string) => void;
   resetTokenTtl: () => void;
 } => {
-  const [tokenTtl, setTokenTtl] = useState(forceDefaultTokenTTL || FallbackDefaultTokenTTL);
-  const [defaultTokenTtl, setDefaultTokenTtl] = useState(forceDefaultTokenTTL || FallbackDefaultTokenTTL);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
+  const [selectedTokenTtl, setTokenTtl] = useState<string | undefined>();
+  const { data: userConfig } = useClusterConfig(ConfigurationType.USER_CONFIG, { enabled: !forceDefaultTokenTTL });
+  const defaultTokenTtl = forceDefaultTokenTTL ?? userConfig?.default_ttl_for_new_tokens ?? FallbackDefaultTokenTTL;
 
-  useEffect(() => {
-    if (!forceDefaultTokenTTL) {
-      ConfigurationsActions.listUserConfig(ConfigurationType.USER_CONFIG).then(() => {
-        const config = getConfig(ConfigurationType.USER_CONFIG, configuration);
-
-        if (config?.default_ttl_for_new_tokens) {
-          setTokenTtl(config?.default_ttl_for_new_tokens);
-          setDefaultTokenTtl(config?.default_ttl_for_new_tokens);
-        }
-      });
-    }
-  }, [configuration, forceDefaultTokenTTL]);
-
-  const resetTokenTtl = () => {
-    setTokenTtl(defaultTokenTtl);
+  return {
+    tokenTtl: selectedTokenTtl ?? defaultTokenTtl,
+    defaultTokenTtl,
+    setTokenTtl,
+    resetTokenTtl: () => setTokenTtl(undefined),
   };
-
-  return { tokenTtl, defaultTokenTtl, setTokenTtl, resetTokenTtl };
 };
 
 export default useTokenTTL;

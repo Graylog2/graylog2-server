@@ -15,19 +15,17 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Form, Formik } from 'formik';
 
-import { useStore } from 'stores/connect';
-import type { PermissionsConfigType } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
+import type { PermissionsConfigType } from 'components/configurations/Types';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
-import { InputDescription, ModalSubmit, IfPermitted } from 'components/common';
+import { FetchErrorAlert, InputDescription, ModalSubmit, IfPermitted } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -49,27 +47,30 @@ const LabelSpan = styled.span(
   `,
 );
 
+// Same defaults as the backend uses when no configuration was saved.
+const DEFAULT_PERMISSIONS_CONFIG: PermissionsConfigType = {
+  allow_sharing_with_everyone: true,
+  allow_sharing_with_users: true,
+};
+
 const PermissionsConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [config, setConfig] = useState<PermissionsConfigType | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
+  const { data, error, isLoading } = useClusterConfig(ConfigurationType.PERMISSIONS_CONFIG);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(ConfigurationType.PERMISSIONS_CONFIG);
+  const loadError = !isLoading && data === undefined ? error : null;
+  const config = isLoading || loadError ? undefined : (data ?? DEFAULT_PERMISSIONS_CONFIG);
 
   const sendTelemetry = useSendTelemetry('permissions');
-
-  useEffect(() => {
-    ConfigurationsActions.listPermissionsConfig(ConfigurationType.PERMISSIONS_CONFIG).then(() => {
-      setConfig(getConfig(ConfigurationType.PERMISSIONS_CONFIG, configuration));
-    });
-  }, [configuration]);
 
   const saveConfig = (values: PermissionsConfigType) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.CONFIGURATIONS.PERMISSIONS_UPDATED, {
       app_action_value: 'configuration-save',
     });
 
-    ConfigurationsActions.update(ConfigurationType.PERMISSIONS_CONFIG, values).then(() => {
-      setShowModal(false);
-    });
+    return updateConfig(values).then(
+      () => setShowModal(false),
+      () => {},
+    );
   };
 
   const resetConfig = () => {
@@ -83,9 +84,9 @@ const PermissionsConfig = () => {
       <h2>Permissions Configuration</h2>
       <p>These settings can be used to control which entity sharing options are available.</p>
 
-      {!config ? (
-        <Spinner />
-      ) : (
+      {loadError && <FetchErrorAlert message="Could not load the Permissions configuration" error={loadError} />}
+      {!config && !loadError && <Spinner />}
+      {config && (
         <>
           <StyledDefList>
             <dt>Share with everyone:</dt>

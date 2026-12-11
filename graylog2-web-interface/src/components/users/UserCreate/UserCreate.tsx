@@ -36,7 +36,7 @@ import useIsGlobalTimeoutEnabled from 'hooks/useIsGlobalTimeoutEnabled';
 import { Headline } from 'components/common/Section/SectionComponent';
 import useProductName from 'brand-customization/useProductName';
 import usePasswordComplexityConfig from 'components/users/usePasswordComplexityConfig';
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 
 import TimezoneFormGroup from './TimezoneFormGroup';
 import TimeoutFormGroup from './TimeoutFormGroup';

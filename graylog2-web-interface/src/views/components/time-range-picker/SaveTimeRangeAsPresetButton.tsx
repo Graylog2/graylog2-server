@@ -24,9 +24,9 @@ import { Button } from 'components/bootstrap';
 import Popover from 'components/common/Popover';
 import { Icon, ModalSubmit, FormikInput, Link } from 'components/common';
 import type { TimeRange, KeywordTimeRange } from 'views/logic/queries/Query';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import useSearchConfiguration from 'hooks/useSearchConfiguration';
+import { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import useUserDateTime from 'hooks/useUserDateTime';
 import Routes from 'routing/Routes';
 import generateId from 'logic/generateId';
@@ -36,7 +36,6 @@ import {
   normalizeFromPickerForSearchBar,
   normalizeFromSearchBarForBackend,
 } from 'views/logic/queries/NormalizeTimeRange';
-import { NO_TIMERANGE_OVERRIDE } from 'views/Constants';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 type FormValues = {
@@ -147,11 +146,13 @@ const SaveTimeRangeAsPresetButton = () => {
   const formTarget = useRef();
   const activeTabTimeRange = timeRangeTabs[activeTab];
 
-  const { config, refresh } = useSearchConfiguration();
+  const { config } = useSearchConfiguration();
+  const { mutateAsync: updateSearchesConfig } = useUpdateClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
   const [showForm, setShowForm] = useState(false);
   const sendTelemetry = useSendTelemetry('search-bar');
 
-  const isValidTimeRange = !errors.timeRangeTabs?.[activeTab];
+  const isValidTimeRange = !!activeTabTimeRange && !errors.timeRangeTabs?.[activeTab];
+  const canSave = !!config && isValidTimeRange;
 
   const toggleModal = useCallback(() => {
     setShowForm((cur) => !cur);
@@ -159,42 +160,42 @@ const SaveTimeRangeAsPresetButton = () => {
 
   const addTimerange = useCallback(
     (description: string) => {
+      if (!activeTabTimeRange || !config) {
+        return;
+      }
+
       const timeRangePreset = {
         description,
-        timerange: activeTabTimeRange
-          ? normalizeFromSearchBarForBackend(
-              normalizeFromPickerForSearchBar(activeTabTimeRange) as TimeRange,
-              userTimezone,
-            )
-          : NO_TIMERANGE_OVERRIDE,
+        timerange: normalizeFromSearchBarForBackend(
+          normalizeFromPickerForSearchBar(activeTabTimeRange) as TimeRange,
+          userTimezone,
+        ),
         id: generateId(),
       };
 
-      ConfigurationsActions.update(ConfigurationType.SEARCHES_CLUSTER_CONFIG, {
+      updateSearchesConfig({
         ...config,
-        quick_access_timerange_presets: [...config.quick_access_timerange_presets, timeRangePreset],
-      }).then(() => {
-        refresh();
-        toggleModal();
-      });
+        quick_access_timerange_presets: [...(config.quick_access_timerange_presets ?? []), timeRangePreset],
+      }).then(
+        () => setShowForm(false),
+        () => {},
+      );
 
-      if (timeRangePreset) {
-        sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_TIMERANGE_PRESET_ADD_QUICK_ACCESS, {
-          app_pathname: 'search',
-          event_details: {
-            timerange: timeRangePreset.timerange,
-            id: timeRangePreset.id,
-          },
-        });
-      }
+      sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_TIMERANGE_PRESET_ADD_QUICK_ACCESS, {
+        app_pathname: 'search',
+        event_details: {
+          timerange: timeRangePreset.timerange,
+          id: timeRangePreset.id,
+        },
+      });
     },
-    [config, refresh, sendTelemetry, activeTabTimeRange, toggleModal, userTimezone],
+    [config, updateSearchesConfig, sendTelemetry, activeTabTimeRange, userTimezone],
   );
 
   return (
     <TimeRangeAddToQuickListForm show={showForm} addTimerange={addTimerange} toggleModal={toggleModal}>
       <Button
-        disabled={!isValidTimeRange}
+        disabled={!canSave}
         title="Save current time range as preset"
         ref={formTarget}
         bsSize="small"

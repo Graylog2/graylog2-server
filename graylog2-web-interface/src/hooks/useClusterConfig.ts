@@ -34,10 +34,12 @@ type ClusterConfigQuery<T> = {
 
 const useClusterConfig = <K extends keyof ClusterConfigTypes>(
   configClass: K,
+  { enabled = true }: { enabled?: boolean } = {},
 ): ClusterConfigQuery<ClusterConfigTypes[K]> => {
   const { data, error, isLoading, isInitialLoading, refetch } = useQuery({
     queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass],
     queryFn: () => readClusterConfig(configClass),
+    enabled,
   });
 
   return { data, error, isLoading, isInitialLoading, refetch };

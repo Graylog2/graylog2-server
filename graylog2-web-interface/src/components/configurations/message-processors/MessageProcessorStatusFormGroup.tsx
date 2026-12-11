@@ -19,7 +19,7 @@ import { useFormikContext } from 'formik';
 
 import type { FormConfig } from 'components/configurations/message-processors/Types';
 import { naturalSortIgnoreCase } from 'util/SortUtils';
-import { isProcessorEnabled } from 'components/configurations/helpers';
+import isProcessorEnabled from 'components/configurations/helpers';
 
 const toggleProcessorStatus = (className: string, enabled: boolean, values: FormConfig) => {
   const disabledProcessors = values.disabled_processors;
