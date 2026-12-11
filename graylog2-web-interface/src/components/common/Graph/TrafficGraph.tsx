@@ -31,11 +31,16 @@ type Props = {
   trafficLimit?: number;
 };
 
+const GRAPH_HEIGHT = 200;
+// The traffic limit legend below the graph takes about this much height, which is added to keep the plot area size.
+const TRAFFIC_LIMIT_LEGEND_HEIGHT = 30;
+
 const GraphWrapper = styled.div<{
   $width: number;
+  $height: number;
 }>(
-  ({ $width }) => css`
-    height: 200px;
+  ({ $width, $height }) => css`
+    height: ${$height}px;
     width: ${$width}px;
   `,
 );
@@ -217,7 +222,10 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
   }, [layout, trafficLimit, trafficLimitAnnotationShape]);
 
   return (
-    <GraphWrapper $width={width}>
+    <GraphWrapper
+      $width={width}
+      $height={trafficLimit ? GRAPH_HEIGHT + TRAFFIC_LIMIT_LEGEND_HEIGHT : GRAPH_HEIGHT}
+      data-testid="traffic-graph">
       <GenericPlot chartData={chartData} layout={trafficLayout} />
     </GraphWrapper>
   );

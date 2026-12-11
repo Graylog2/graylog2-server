@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render } from 'wrappedTestingLibrary';
+import { render, screen } from 'wrappedTestingLibrary';
 
 import asMock from 'helpers/mocking/AsMock';
 import mockComponent from 'helpers/mocking/MockComponent';
@@ -76,6 +76,16 @@ describe('TrafficGraph', () => {
 
     expect(layout.yaxis.range[1]).toBeGreaterThan(trafficLimit);
     expect(layout.updatemenus[0].buttons[0].args2[0]['yaxis.range']).toEqual(layout.yaxis.range);
+  });
+
+  it('makes the graph taller with a traffic limit, to make room for the legend', () => {
+    const { rerender } = render(<TrafficGraph traffic={sampleTraffic} width={600} />);
+
+    expect(screen.getByTestId('traffic-graph')).toHaveStyleRule('height', '200px');
+
+    rerender(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
+
+    expect(screen.getByTestId('traffic-graph')).toHaveStyleRule('height', '230px');
   });
 
   it('does not show a legend without a traffic limit', () => {
