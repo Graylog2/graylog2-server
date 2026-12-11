@@ -175,7 +175,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           ],
           direction: 'right',
           showactive: false,
-          // A border would cross the bars when zoomed in, because the button reaches slightly into the plot area.
+          // A border would show as a line along the top edge of the plot area, right above the bars.
           borderwidth: 0,
           font: {
             color: theme.colors.global.link,
@@ -184,10 +184,11 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           type: 'buttons',
           // Plotly shows the button for any value except `false`, including `undefined` when there is no traffic limit.
           visible: !!trafficLimit && maxDailyValue < trafficLimit,
+          // Directly above the plot area, so Plotly reserves exactly the height of the button for it.
           xanchor: 'right',
-          yanchor: 'top',
+          yanchor: 'bottom',
           x: 1,
-          y: 1.3,
+          y: 1,
         },
       ],
     }),

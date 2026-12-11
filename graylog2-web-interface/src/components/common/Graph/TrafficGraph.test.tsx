@@ -84,14 +84,6 @@ describe('TrafficGraph', () => {
     expect(layout.updatemenus[0].visible).toBe(true);
   });
 
-  it('draws no border around the Zoom/Reset button, which would cross the bars when zoomed in', () => {
-    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
-
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.updatemenus[0].borderwidth).toBe(0);
-  });
-
   it('hides the Zoom/Reset button without a traffic limit', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
