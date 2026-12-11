@@ -91,4 +91,14 @@ describe('TrafficGraph', () => {
 
     expect(layout.updatemenus[0].visible).toBe(false);
   });
+
+  it('hides the traffic limit legend while zoomed in on the traffic', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
+
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
+    const [zoomButton] = layout.updatemenus[0].buttons;
+
+    expect(zoomButton.args[0]).toEqual(expect.objectContaining({ showlegend: false }));
+    expect(zoomButton.args2[0]).toEqual(expect.objectContaining({ showlegend: true }));
+  });
 });

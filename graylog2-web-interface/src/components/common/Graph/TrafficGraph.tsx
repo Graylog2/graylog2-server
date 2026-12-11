@@ -157,6 +157,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
                   'yaxis.range': zoomedLayout.range,
                   'yaxis.tickvals': zoomedLayout.tickvals,
                   'yaxis.ticktext': zoomedLayout.ticktext,
+                  // The traffic limit line is out of view when zoomed in, so its legend entry is hidden as well.
+                  showlegend: false,
                 },
               ],
               args2: [
@@ -164,6 +166,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
                   'yaxis.range': notZoomedLayout.range,
                   'yaxis.tickvals': notZoomedLayout.tickvals,
                   'yaxis.ticktext': notZoomedLayout.ticktext,
+                  showlegend: true,
                 },
               ],
               label: 'Zoom/Reset',
