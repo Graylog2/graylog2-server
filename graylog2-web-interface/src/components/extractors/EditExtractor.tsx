@@ -15,8 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
+import styled from 'styled-components';
 
-import { Col, ControlLabel, FormControl, FormGroup, Row, Button, Input } from 'components/bootstrap';
+import { Col, ControlLabel, FormGroup, Row, Button, Input } from 'components/bootstrap';
 import ExtractorUtils from 'util/ExtractorUtils';
 import { getValueFromInput } from 'util/FormsUtils';
 import { testContainsString, testRegex } from 'api/tools';
@@ -26,13 +27,18 @@ import EditExtractorConverters from './EditExtractorConverters';
 import EditExtractorConfiguration from './EditExtractorConfiguration';
 import ExtractorExampleMessage from './ExtractorExampleMessage';
 
+// Lines up with the padded labels of horizontal forms.
+const StaticValue = styled.p`
+  padding-top: 7px;
+`;
+
 const StaticField = ({ label, text }: { label: string; text: string }) => (
   <FormGroup>
     <Col componentClass={ControlLabel} md={2}>
       {label}
     </Col>
     <Col md={10}>
-      <FormControl.Static>{text}</FormControl.Static>
+      <StaticValue>{text}</StaticValue>
     </Col>
   </FormGroup>
 );
