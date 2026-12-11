@@ -51,6 +51,7 @@ const DropdownField = ({
     <Input id={id} label={optionableLabel(field)} help={field.description}>
       <Select
         inputId={id}
+        aria-label={optionableLabel(field)}
         name={`configuration[${title}]`}
         options={options}
         value={value}

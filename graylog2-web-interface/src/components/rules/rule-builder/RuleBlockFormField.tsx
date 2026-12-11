@@ -56,6 +56,7 @@ const OutputVariableSelect = ({
       error={error}>
       <Select
         inputId={name}
+        aria-label={name}
         name={name}
         options={options}
         value={field.value}
