@@ -62,6 +62,9 @@ const trafficLimitLegend: Partial<PlotLayout> = {
   },
 };
 
+// The y-axis range usually ends exactly at the traffic limit, which cuts off the upper half of its line.
+const TRAFFIC_LIMIT_HEADROOM = 0.05;
+
 const getMaxDailyValue = (arr: Array<number>) => arr.reduce((a, b) => Math.max(a, b), 0);
 
 const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
@@ -114,13 +117,16 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
     [trafficLimit, yValues],
   );
 
-  const notZoomedLayout = useMemo<GeneratedLayout>(
-    () => ({
+  const notZoomedLayout = useMemo<GeneratedLayout>(() => {
+    const formatSettings = getFormatSettingsByData('binary_size', valuesToGetFormatSettings) as GeneratedLayout;
+    const [rangeMin, rangeMax] = formatSettings.range;
+
+    return {
       rangemode: 'tozero',
-      ...(getFormatSettingsByData('binary_size', valuesToGetFormatSettings) as GeneratedLayout),
-    }),
-    [valuesToGetFormatSettings],
-  );
+      ...formatSettings,
+      range: trafficLimit ? [rangeMin, rangeMax * (1 + TRAFFIC_LIMIT_HEADROOM)] : formatSettings.range,
+    };
+  }, [trafficLimit, valuesToGetFormatSettings]);
   const zoomedLayout = useMemo(
     () => ({
       rangemode: 'tozero',

@@ -67,6 +67,17 @@ describe('TrafficGraph', () => {
     expect(chartData).toEqual([expect.objectContaining({ type: 'bar', showlegend: false })]);
   });
 
+  it('leaves room above the traffic limit line, so it is not cut off at the top of the graph', () => {
+    const trafficLimit = 8192;
+
+    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={trafficLimit} />);
+
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
+
+    expect(layout.yaxis.range[1]).toBeGreaterThan(trafficLimit);
+    expect(layout.updatemenus[0].buttons[0].args2[0]['yaxis.range']).toEqual(layout.yaxis.range);
+  });
+
   it('does not show a legend without a traffic limit', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
