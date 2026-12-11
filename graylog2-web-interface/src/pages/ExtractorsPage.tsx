@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { DocumentTitle, Spinner } from 'components/common';
@@ -26,33 +25,30 @@ import Routes from 'routing/Routes';
 import DocsHelper from 'util/DocsHelper';
 import withParams from 'routing/withParams';
 import { fetchInput } from 'hooks/useInputs';
-import { NodesActions, NodesStore } from 'stores/nodes/NodesStore';
-import { useStore } from 'stores/connect';
+import useClusterNodes, { NODES_REFETCH_INTERVAL, useClusterNode } from 'hooks/useClusterNodes';
+import type { NodesById } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
+import NotFoundPage from 'pages/NotFoundPage';
+
+const findLeader = (nodes: NodesById | undefined) => Object.values(nodes ?? {}).find((node) => node.is_leader);
 
 const ExtractorsPage = () => {
   const params = useParams<{ inputId: string; nodeId: string }>();
-  const node = useStore(NodesStore, (nodes) => {
-    if (!nodes?.nodes) {
-      return undefined;
-    }
-
-    return params.nodeId
-      ? nodes.nodes?.[params.nodeId]
-      : Object.values(nodes.nodes).filter((_node) => _node.is_leader)[0];
+  const { nodes } = useClusterNodes({
+    refetchInterval: (currentNodes) => (params.nodeId || findLeader(currentNodes) ? undefined : NODES_REFETCH_INTERVAL),
   });
+  const { node: requestedNode, isNotFound } = useClusterNode(params.nodeId);
+  const node = params.nodeId ? requestedNode : findLeader(nodes);
   const { data: input } = useQuery({
     queryKey: ['input', params.inputId],
     queryFn: () => fetchInput(params.inputId),
   });
 
-  useEffect(() => {
-    NodesActions.list();
-  }, []);
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
 
-  const _isLoading = !(input && node);
-
-  if (_isLoading) {
+  if (!(input && node)) {
     return <Spinner />;
   }
 

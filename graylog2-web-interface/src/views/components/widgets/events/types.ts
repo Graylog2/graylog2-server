@@ -14,7 +14,6 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type * as React from 'react';
 
 export type EventListItem = {
   archived: boolean;
@@ -35,19 +34,9 @@ export type EventListItem = {
   };
 };
 
-export type AttributeFilter = {
-  configuration: (filterValues: Array<any>, setFilterValues: (filterValues: Array<any>) => void) => React.ReactNode;
-  renderValue: (values: string) => React.ReactNode;
-  valueFromConfig: (value: string) => Array<any>;
-  valuesForConfig: (values: Array<any>) => Array<string>;
-  multiEdit?: boolean;
-};
-
 export type EventsListResult = {
   id: string;
   events: Array<EventListItem>;
   totalResults: number;
   type: 'events';
 };
-
-export type AttributesFilter = Record<string, AttributeFilter>;

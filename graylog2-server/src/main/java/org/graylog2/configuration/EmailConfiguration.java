@@ -33,13 +33,21 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 @DocumentationSection(heading = "Email transport", description = "")
 public class EmailConfiguration {
+    /**
+     * Token endpoint and scope for Google Workspace, used when a service account key file is configured.
+     */
+    public static final URI GOOGLE_TOKEN_URL = URI.create("https://oauth2.googleapis.com/token");
+    public static final String GOOGLE_MAIL_SCOPE = "https://mail.google.com/";
+
     @Documentation("Enable sending emails (e. g. for email notifications).")
     @Parameter(value = "transport_email_enabled")
     private boolean enabled = false;
@@ -62,10 +70,14 @@ public class EmailConfiguration {
             Authentication method used when transport_email_use_auth is enabled.
 
               password: Authenticate with transport_email_auth_username and transport_email_auth_password.
-              oauth2:   Authenticate with an OAuth 2.0 access token (SASL XOAUTH2), obtained with the client credentials
-                        grant using the transport_email_auth_oauth2_* settings. Requires transport_email_use_auth = true.
-                        transport_email_auth_username must be set to the mailbox used for sending. Use this for Microsoft
-                        Exchange Online / Microsoft 365, which no longer accepts basic (password) authentication for SMTP.
+              oauth2:   Authenticate with an OAuth 2.0 access token (SASL XOAUTH2) using the
+                        transport_email_auth_oauth2_* settings. Requires transport_email_use_auth = true.
+                        transport_email_auth_username must be set to the mailbox used for sending.
+                        Microsoft Exchange Online / Microsoft 365, which no longer accepts basic (password) authentication
+                        for SMTP: the token is obtained with the client credentials grant (client ID with a client secret
+                        or a certificate).
+                        Google Workspace: the token is obtained for a service account with domain-wide delegation, see
+                        transport_email_auth_oauth2_service_account_file.
             """)
     @Parameter(value = "transport_email_auth_method", converter = AuthMethod.Converter.class)
     private AuthMethod authMethod = AuthMethod.PASSWORD;
@@ -73,6 +85,7 @@ public class EmailConfiguration {
     @Documentation("""
             OAuth 2.0 token endpoint used to obtain access tokens for SMTP authentication.
             Microsoft 365: https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token
+            Google Workspace: https://oauth2.googleapis.com/token (the default if a service account key file is configured)
             """)
     @Parameter(value = "transport_email_auth_oauth2_token_url")
     private URI oauth2TokenUrl;
@@ -112,8 +125,19 @@ public class EmailConfiguration {
     private String oauth2ClientPrivateKeyPassword;
 
     @Documentation("""
+            Google Workspace service account key file (JSON, as downloaded from the Google Cloud console) used to obtain
+            access tokens for SMTP authentication instead of a client ID with a client secret or certificate.
+            The service account needs domain-wide delegation for the scope https://mail.google.com/ and acts on behalf
+            of the mailbox in transport_email_auth_username.
+            The file is read for every token request, so a new key is used without a restart.
+            """)
+    @Parameter(value = "transport_email_auth_oauth2_service_account_file", validators = FilePathReadableValidator.class)
+    private Path oauth2ServiceAccountFile;
+
+    @Documentation("""
             OAuth 2.0 scope requested for SMTP access tokens. Multiple scopes are separated by spaces.
             Microsoft 365: https://outlook.office365.com/.default
+            Google Workspace: https://mail.google.com/ (the default if a service account key file is configured)
             """)
     @Parameter(value = "transport_email_auth_oauth2_scope")
     private String oauth2Scope;
@@ -207,7 +231,13 @@ public class EmailConfiguration {
         return isUseAuth() && authMethod == AuthMethod.OAUTH2;
     }
 
+    /**
+     * @return the configured token endpoint, or Google's if a service account key file is configured without one
+     */
     public URI getOAuth2TokenUrl() {
+        if (oauth2TokenUrl == null && isUseOAuth2ServiceAccount()) {
+            return GOOGLE_TOKEN_URL;
+        }
         return oauth2TokenUrl;
     }
 
@@ -219,8 +249,26 @@ public class EmailConfiguration {
         return oauth2ClientSecret;
     }
 
+    /**
+     * @return the configured scope, or Google's mail scope if a service account key file is configured without one
+     */
     public String getOAuth2Scope() {
+        if (Strings.isNullOrEmpty(oauth2Scope) && isUseOAuth2ServiceAccount()) {
+            return GOOGLE_MAIL_SCOPE;
+        }
         return oauth2Scope;
+    }
+
+    /**
+     * @return whether access tokens are obtained for a Google Workspace service account instead of with the client
+     * credentials grant
+     */
+    public boolean isUseOAuth2ServiceAccount() {
+        return oauth2ServiceAccountFile != null;
+    }
+
+    public Path getOAuth2ServiceAccountFile() {
+        return oauth2ServiceAccountFile;
     }
 
     /**
@@ -279,6 +327,40 @@ public class EmailConfiguration {
         if (Strings.isNullOrEmpty(getUsername())) {
             missing.add("transport_email_auth_username");
         }
+        if (isUseOAuth2ServiceAccount()) {
+            validateOAuth2ServiceAccount();
+        } else {
+            addMissingOAuth2ClientCredentials(missing);
+        }
+        if (!missing.isEmpty()) {
+            throw new ValidationException(f("OAuth 2.0 email authentication requires the following settings: %s",
+                    String.join(", ", missing)));
+        }
+        final String scheme = getOAuth2TokenUrl().getScheme();
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
+            throw new ValidationException("transport_email_auth_oauth2_token_url must be an http(s) URL");
+        }
+    }
+
+    private void validateOAuth2ServiceAccount() throws ValidationException {
+        // The service account key file contains the client's identity and key, so these would be ignored.
+        final Map<String, Object> clientSettings = new LinkedHashMap<>();
+        clientSettings.put("transport_email_auth_oauth2_client_id", Strings.emptyToNull(oauth2ClientId));
+        clientSettings.put("transport_email_auth_oauth2_client_secret", Strings.emptyToNull(oauth2ClientSecret));
+        clientSettings.put("transport_email_auth_oauth2_client_certificate_file", oauth2ClientCertificateFile);
+        clientSettings.put("transport_email_auth_oauth2_client_private_key_file", oauth2ClientPrivateKeyFile);
+        clientSettings.put("transport_email_auth_oauth2_client_private_key_password", Strings.emptyToNull(oauth2ClientPrivateKeyPassword));
+        final List<String> conflicting = clientSettings.entrySet().stream()
+                .filter(setting -> setting.getValue() != null)
+                .map(Map.Entry::getKey)
+                .toList();
+        if (!conflicting.isEmpty()) {
+            throw new ValidationException(f("transport_email_auth_oauth2_service_account_file cannot be combined with: %s",
+                    String.join(", ", conflicting)));
+        }
+    }
+
+    private void addMissingOAuth2ClientCredentials(List<String> missing) throws ValidationException {
         if (getOAuth2TokenUrl() == null) {
             missing.add("transport_email_auth_oauth2_token_url");
         }
@@ -302,14 +384,6 @@ public class EmailConfiguration {
         }
         if (Strings.isNullOrEmpty(getOAuth2Scope())) {
             missing.add("transport_email_auth_oauth2_scope");
-        }
-        if (!missing.isEmpty()) {
-            throw new ValidationException(f("OAuth 2.0 email authentication requires the following settings: %s",
-                    String.join(", ", missing)));
-        }
-        final String scheme = getOAuth2TokenUrl().getScheme();
-        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
-            throw new ValidationException("transport_email_auth_oauth2_token_url must be an http(s) URL");
         }
     }
 

@@ -21,6 +21,7 @@ import jakarta.annotation.Nullable;
 import org.graylog.security.certutil.CertConstants;
 import org.graylog.security.certutil.csr.FilesystemKeystoreInformation;
 import org.graylog.security.certutil.csr.KeystoreInformation;
+import org.graylog.security.certutil.keystore.storage.KeystoreUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,8 +46,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class TruststoreCreator {
 
@@ -140,7 +139,7 @@ public class TruststoreCreator {
     public TruststoreCreator addCertificates(KeyStore keystore, @Nullable String keyAlias) throws KeyStoreException {
         final List<String> aliases = Collections.list(keystore.aliases());
 
-        final Optional<String> privateKeyAlias = selectPrivateKeyAlias(keystore, aliases, keyAlias);
+        final Optional<String> privateKeyAlias = KeystoreUtils.findPrivateKeyAlias(keystore, keyAlias);
         if (privateKeyAlias.isPresent()) {
             LOG.info("Adding key certificate chain of alias {} to the truststore", privateKeyAlias.get());
             addCertificates(toX509Certs(keystore.getCertificateChain(privateKeyAlias.get())));
@@ -201,21 +200,6 @@ public class TruststoreCreator {
         } catch (GeneralSecurityException e) {
             return false;
         }
-    }
-
-    private static Optional<String> selectPrivateKeyAlias(KeyStore keystore, List<String> aliases, @Nullable String keyAlias) throws KeyStoreException {
-        if (keyAlias != null) {
-            if (!keystore.entryInstanceOf(keyAlias, KeyStore.PrivateKeyEntry.class)) {
-                throw new IllegalArgumentException(f("Keystore alias %s doesn't exist or is not a private key entry", keyAlias));
-            }
-            return Optional.of(keyAlias);
-        }
-        for (String alias : aliases) {
-            if (keystore.entryInstanceOf(alias, KeyStore.PrivateKeyEntry.class)) {
-                return Optional.of(alias);
-            }
-        }
-        return Optional.empty();
     }
 
     @Nonnull

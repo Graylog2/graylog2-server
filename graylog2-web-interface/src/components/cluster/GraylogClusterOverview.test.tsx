@@ -25,6 +25,8 @@ import { SystemClusterTraffic } from '@graylog/server-api';
 import { adminUser } from 'fixtures/users';
 import asMock from 'helpers/mocking/AsMock';
 import useCurrentUser from 'hooks/useCurrentUser';
+import useClusterNodes from 'hooks/useClusterNodes';
+import { clusterNode } from 'fixtures/clusterNodes';
 
 import GraylogClusterOverview from './GraylogClusterOverview';
 
@@ -98,6 +100,7 @@ const trafficResponse = {
 };
 
 jest.mock('hooks/useCurrentUser');
+jest.mock('hooks/useClusterNodes', () => ({ __esModule: true, default: jest.fn(), NODES_REFETCH_INTERVAL: 5000 }));
 
 jest.mock('@graylog/server-api', () => ({
   SystemClusterTraffic: {
@@ -113,6 +116,12 @@ describe('GraylogClusterOverview', () => {
       .build();
 
     asMock(useCurrentUser).mockReturnValue(currentUserWithPermissions);
+    asMock(useClusterNodes).mockReturnValue({
+      nodes: { 'node-1': clusterNode('node-1') },
+      clusterId: 'CLUSTER-A',
+      nodeCount: 1,
+      isError: false,
+    });
   });
 
   afterEach(() => {
@@ -139,5 +148,20 @@ describe('GraylogClusterOverview', () => {
     await waitFor(() => expect(SystemClusterTraffic.get).toHaveBeenCalledWith(365, false));
 
     await screen.findByText(/Last 365 days/);
+  });
+
+  it('shows the cluster id and the number of nodes', async () => {
+    render(<GraylogClusterOverview />);
+
+    await screen.findByText('CLUSTER-A');
+    await screen.findByText('1');
+  });
+
+  it('shows that the cluster information is not available when the nodes cannot be loaded', async () => {
+    asMock(useClusterNodes).mockReturnValue({ nodes: undefined, clusterId: undefined, nodeCount: 0, isError: true });
+
+    render(<GraylogClusterOverview />);
+
+    expect(await screen.findAllByText('Not available')).toHaveLength(2);
   });
 });

@@ -178,6 +178,12 @@ export type TColors = {
     hover: string;
     disabled: string;
   };
+  list: {
+    item: {
+      backgroundHover: string;
+      backgroundActive: string;
+    };
+  };
   menu: {
     default: {
       color: string;

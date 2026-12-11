@@ -21,6 +21,8 @@ import ModalSubmit from 'components/common/ModalSubmit';
 
 type Props = {
   btnConfirmDisabled?: boolean;
+  // `danger` when confirming destroys data, e.g. deleting an entity.
+  btnConfirmStyle?: 'primary' | 'danger';
   btnConfirmText?: React.ReactNode;
   children: React.ReactNode;
   hideCancelButton?: boolean;
@@ -39,6 +41,7 @@ type Props = {
  */
 const ConfirmDialog = ({
   btnConfirmDisabled = false,
+  btnConfirmStyle = 'primary',
   btnConfirmText = 'Confirm',
   children,
   hideCancelButton = false,
@@ -58,6 +61,7 @@ const ConfirmDialog = ({
       onSubmit={onConfirm}
       submitButtonType="button"
       disabledSubmit={btnConfirmDisabled}
+      submitButtonStyle={btnConfirmStyle}
       submitButtonText={btnConfirmText}
     />
   ) : (
@@ -69,6 +73,7 @@ const ConfirmDialog = ({
       isSubmitting={isSubmitting}
       onCancel={onCancel}
       onSubmit={onConfirm}
+      submitButtonStyle={btnConfirmStyle}
       submitButtonText={btnConfirmText}
       submitButtonType="button"
       submitLoadingText={submitLoadingText}

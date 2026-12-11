@@ -29,7 +29,6 @@ import type {
 import ShowReceivedMessagesButton from 'components/inputs/InputDiagnosis/ShowReceivedMessagesButton';
 import NetworkStats from 'components/inputs/InputDiagnosis/NetworkStats';
 import Routes from 'routing/Routes';
-import type { InputState } from 'hooks/useInputsStates';
 import type { Input } from 'components/messageloaders/Types';
 import SectionGrid from 'components/common/Section/SectionGrid';
 import StatusColorIndicator from 'components/common/StatusColorIndicator';
@@ -37,7 +36,7 @@ import DiagnosisMessageErrors from 'components/inputs/InputDiagnosis/DiagnosisMe
 import { DIAGNOSIS_HELP } from 'components/inputs/InputDiagnosis/Constants';
 import HelpPopoverButton from 'components/common/HelpPopoverButton';
 
-const StyledListGroupItem = styled(ListGroupItem)`
+export const StyledListGroupItem = styled(ListGroupItem)`
   display: flex;
 `;
 
@@ -49,7 +48,7 @@ const StyledP = styled.p(
   `,
 );
 
-const StyledSectionGrid = styled(SectionGrid)<{ $rows?: string }>(
+export const StyledSectionGrid = styled(SectionGrid)<{ $rows?: string }>(
   ({ $rows, theme }) => css`
     grid-template-rows: ${$rows || '1fr'};
     gap: ${theme.spacings.xs};
@@ -69,7 +68,7 @@ const InputMessage = styled.p(
   `,
 );
 
-const StyledListGroup = styled(ListGroup)(
+export const StyledListGroup = styled(ListGroup)(
   ({ theme }) => css`
     border: 1px solid ${theme.colors.table.row.divider};
     background-color: ${theme.colors.global.contentBackground};
@@ -77,7 +76,7 @@ const StyledListGroup = styled(ListGroup)(
   `,
 );
 
-const StyledTitle = styled.p(
+export const StyledTitle = styled.p(
   ({ theme }) => css`
     font-weight: bold;
     margin-bottom: 0;
@@ -106,7 +105,7 @@ const StyledSpan = styled.span`
   padding-left: ${({ theme }) => theme.spacings.xs};
 `;
 
-const NodeListItemContent = styled.div(
+export const NodeListItemContent = styled.div(
   ({ theme }) => css`
     display: flex;
     flex-direction: column;
@@ -115,12 +114,12 @@ const NodeListItemContent = styled.div(
   `,
 );
 
-const NodeDetailsRow = styled.div`
+export const NodeDetailsRow = styled.div`
   display: flex;
   align-items: flex-start;
 `;
 
-const TroubleshootingContainer = styled.div`
+export const TroubleshootingContainer = styled.div`
   max-height: 400px;
   overflow-y: scroll;
 `;
@@ -177,23 +176,25 @@ const NodeListItem = ({
   );
 };
 
-const StateListItem = ({ inputNodeStates, state }: { inputNodeStates: InputNodeStates; state: InputState }) => {
-  const showNodesList = (nodeState: InputState) => {
-    const statesWithShowableInfos = inputNodeStates.states[nodeState].filter(
-      (stateInfo: InputNodeStateInfo) => stateInfo.detailed_message || stateInfo.node_id,
-    );
+const StateListItem = ({
+  state,
+  nodeStates,
+  total,
+}: {
+  state: string;
+  nodeStates: Array<InputNodeStateInfo>;
+  total: number;
+}) => {
+  const showNodesList = nodeStates.some((stateInfo) => stateInfo.detailed_message || stateInfo.node_id);
 
-    return statesWithShowableInfos.length > 0;
-  };
-
-  if (showNodesList(state)) {
+  if (showNodesList) {
     return (
       <>
         <StyledListGroupItem>
           <StyledTitle>{capitalize(state)}:</StyledTitle>
-          {inputNodeStates.states[state].length}/{inputNodeStates.total} nodes
+          {nodeStates.length}/{total} nodes
         </StyledListGroupItem>
-        {inputNodeStates.states[state].map(({ detailed_message, last_failed_at, node_id }) => (
+        {nodeStates.map(({ detailed_message, last_failed_at, node_id }) => (
           <NodeListItem
             key={node_id}
             detailedMessage={detailed_message}
@@ -208,7 +209,7 @@ const StateListItem = ({ inputNodeStates, state }: { inputNodeStates: InputNodeS
   return (
     <StyledListGroupItem>
       <StyledTitle>{state}:</StyledTitle>
-      {inputNodeStates.states[state].length}/{inputNodeStates.total}
+      {nodeStates.length}/{total}
     </StyledListGroupItem>
   );
 };
@@ -302,8 +303,8 @@ const InputDiagnosisOverviewTab = ({
               {inputMetrics.failedStarts15mCount}
             </StyledListGroupItem>
           )}
-          {Object.keys(inputNodeStates.states).map((state: InputState) => (
-            <StateListItem key={state} state={state} inputNodeStates={inputNodeStates} />
+          {Object.entries(inputNodeStates.states).map(([state, nodeStates]) => (
+            <StateListItem key={state} state={state} nodeStates={nodeStates} total={inputNodeStates.total} />
           ))}
           {Object.keys(inputNodeStates.states).length === 0 && (
             <StyledListGroupItem>Input is not running.</StyledListGroupItem>

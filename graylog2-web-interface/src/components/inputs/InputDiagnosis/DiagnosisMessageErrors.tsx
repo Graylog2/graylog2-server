@@ -17,7 +17,7 @@
 import React, { useMemo } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Section } from 'components/common';
+import { Section, Spinner } from 'components/common';
 import StatusColorIndicator from 'components/common/StatusColorIndicator';
 import { ListGroup, ListGroupItem } from 'components/bootstrap';
 import usePluginEntities from 'hooks/usePluginEntities';
@@ -33,6 +33,8 @@ type Props = {
     failures_indexing: number;
   };
   inputId: string;
+  isIncomplete?: boolean;
+  isLoading?: boolean;
 };
 
 const StyledListGroup = styled(ListGroup)(
@@ -69,7 +71,15 @@ const StyledP = styled.p(
 );
 
 const Component = ({ children }) => children;
-const DiagnosisMessageErrors = ({ messageErrors, inputId }: Props) => {
+const indicatorStyle = (hasError: boolean, isIncomplete: boolean) => {
+  if (hasError) {
+    return 'danger';
+  }
+
+  return isIncomplete ? 'warning' : 'gray';
+};
+
+const DiagnosisMessageErrors = ({ messageErrors, inputId, isIncomplete = false, isLoading = false }: Props) => {
   const productName = useProductName();
   const hasError = Object.keys(messageErrors).some((error) => messageErrors[error] > 0);
   const inputSetupWizards = usePluginEntities('inputSetupWizard');
@@ -81,7 +91,7 @@ const DiagnosisMessageErrors = ({ messageErrors, inputId }: Props) => {
 
   return (
     <Section
-      preHeaderSection={<StatusColorIndicator radius="50%" bsStyle={hasError ? 'danger' : 'gray'} />}
+      preHeaderSection={<StatusColorIndicator radius="50%" bsStyle={indicatorStyle(hasError, isIncomplete)} />}
       headerLeftSection={
         <HelpPopoverButton
           helpText={`Message Error at Input:
@@ -100,32 +110,39 @@ const DiagnosisMessageErrors = ({ messageErrors, inputId }: Props) => {
         Messages can fail to process at the Input, at the processing pipeline, or when being indexed to the Search
         Cluster.
       </StyledP>
-      <StyledListGroup>
-        <StyledListGroupItem>
-          <StyledTitle>
-            <LinkCompoment failureType="input" inputId={inputId}>
-              Message Error at Input:
-            </LinkCompoment>
-          </StyledTitle>
-          {messageErrors.failures_inputs_codecs}
-        </StyledListGroupItem>
-        <StyledListGroupItem>
-          <StyledTitle>
-            <LinkCompoment failureType="processing" inputId={inputId}>
-              Message failed to process:
-            </LinkCompoment>
-          </StyledTitle>
-          {messageErrors.failures_processing}
-        </StyledListGroupItem>
-        <StyledListGroupItem>
-          <StyledTitle>
-            <LinkCompoment failureType="indexing" inputId={inputId}>
-              Message failed to index:
-            </LinkCompoment>
-          </StyledTitle>
-          {messageErrors.failures_indexing}
-        </StyledListGroupItem>
-      </StyledListGroup>
+      {isIncomplete && (
+        <StyledP>Some server nodes did not report their error counts, so these counts may be too low.</StyledP>
+      )}
+      {isLoading ? (
+        <Spinner />
+      ) : (
+        <StyledListGroup>
+          <StyledListGroupItem>
+            <StyledTitle>
+              <LinkCompoment failureType="input" inputId={inputId}>
+                Message Error at Input:
+              </LinkCompoment>
+            </StyledTitle>
+            {messageErrors.failures_inputs_codecs}
+          </StyledListGroupItem>
+          <StyledListGroupItem>
+            <StyledTitle>
+              <LinkCompoment failureType="processing" inputId={inputId}>
+                Message failed to process:
+              </LinkCompoment>
+            </StyledTitle>
+            {messageErrors.failures_processing}
+          </StyledListGroupItem>
+          <StyledListGroupItem>
+            <StyledTitle>
+              <LinkCompoment failureType="indexing" inputId={inputId}>
+                Message failed to index:
+              </LinkCompoment>
+            </StyledTitle>
+            {messageErrors.failures_indexing}
+          </StyledListGroupItem>
+        </StyledListGroup>
+      )}
     </Section>
   );
 };

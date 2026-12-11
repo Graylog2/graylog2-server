@@ -22,22 +22,24 @@ import { DocumentTitle, PageHeader, Spinner } from 'components/common';
 import { fetchInputStates } from 'hooks/useInputsStates';
 import useInputTypesDescriptions from 'hooks/useInputTypesDescriptions';
 import useClusterOverview, { fetchNodeJvm } from 'hooks/useClusterOverview';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import { NODES_REFETCH_INTERVAL, useClusterNode } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
-import { useStore } from 'stores/connect';
 import usePluginList from 'hooks/usePluginList';
 import useProductName from 'brand-customization/useProductName';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const ShowNodePage = () => {
   const productName = useProductName();
   const { nodeId } = useParams<{ nodeId: string }>();
   const { data: inputDescriptions } = useInputTypesDescriptions();
-  const { nodes } = useStore(NodesStore);
+  const { node, isNotFound } = useClusterNode(nodeId, { refetchInterval: NODES_REFETCH_INTERVAL });
+  const isKnownNode = node !== undefined;
   const { data: clusterOverview } = useClusterOverview();
-  const { pluginList, isLoading: isLoadingPlugins } = usePluginList(nodeId);
+  const { pluginList, isLoading: isLoadingPlugins } = usePluginList(isKnownNode ? nodeId : undefined);
   const { data: jvmInformation } = useQuery({
     queryKey: ['jvm', nodeId],
     queryFn: () => fetchNodeJvm(nodeId),
+    enabled: isKnownNode,
   });
   const { data: inputStates } = useQuery({
     queryKey: ['inputs', 'states', nodeId],
@@ -55,13 +57,20 @@ const ShowNodePage = () => {
 
         return filteredInputStates;
       }),
+    enabled: isKnownNode,
   });
 
   const systemOverview = clusterOverview?.[nodeId];
-  const node = nodes?.[nodeId];
-  const _isLoading = !node || !systemOverview || isLoadingPlugins;
 
-  if (_isLoading) {
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
+
+  if (!node) {
+    return <Spinner />;
+  }
+
+  if (!systemOverview || isLoadingPlugins) {
     return <Spinner />;
   }
 
@@ -91,7 +100,7 @@ const ShowNodePage = () => {
           node={node}
           systemOverview={systemOverview}
           jvmInformation={jvmInformation}
-          plugins={pluginList.plugins}
+          plugins={pluginList?.plugins}
           inputStates={inputStates}
           inputDescriptions={inputDescriptions as any}
         />

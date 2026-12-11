@@ -18,10 +18,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { StreamRules } from '@graylog/server-api';
 
-import type { StreamRule } from 'logic/streams/types';
+import type { StreamRule, StreamRuleData } from 'logic/streams/types';
 import UserNotification from 'util/UserNotification';
 
-type StreamRuleData = Pick<StreamRule, 'field' | 'type' | 'value' | 'inverted' | 'description'>;
 type StreamRuleMutationData = StreamRuleData & Partial<StreamRule>;
 
 const toStreamRuleData = ({ field, type, value, inverted, description }: StreamRuleMutationData): StreamRuleData => ({

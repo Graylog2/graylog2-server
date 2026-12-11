@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix pipeline rules made with the rule builder opening in the source code editor from some links, e.g. a stream's data routing, where saving them removed their rule builder setup."
+
+pulls = ["28406"]

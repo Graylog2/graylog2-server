@@ -120,6 +120,7 @@ public class AuditEventTypes implements PluginAuditEventTypes {
     public static final String MESSAGE_DECORATOR_CREATE = PREFIX + "message_decorator:create";
     public static final String MESSAGE_DECORATOR_DELETE = PREFIX + "message_decorator:delete";
     public static final String MESSAGE_DECORATOR_UPDATE = PREFIX + "message_decorator:update";
+    public static final String MESSAGE_DECORATOR_VALIDATE = PREFIX + "message_decorator:validate";
     public static final String MESSAGE_INPUT_CREATE = PREFIX + "message_input:create";
     public static final String MESSAGE_INPUT_DELETE = PREFIX + "message_input:delete";
     public static final String MESSAGE_INPUT_START = PREFIX + "message_input:start";
@@ -318,6 +319,7 @@ public class AuditEventTypes implements PluginAuditEventTypes {
             .add(MESSAGE_DECORATOR_CREATE)
             .add(MESSAGE_DECORATOR_DELETE)
             .add(MESSAGE_DECORATOR_UPDATE)
+            .add(MESSAGE_DECORATOR_VALIDATE)
             .add(MESSAGE_INPUT_CREATE)
             .add(MESSAGE_INPUT_DELETE)
             .add(MESSAGE_INPUT_START)

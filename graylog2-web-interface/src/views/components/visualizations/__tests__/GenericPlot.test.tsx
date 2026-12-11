@@ -169,7 +169,7 @@ describe('GenericPlot', () => {
 
   it('calls render completion callback after plotting', () => {
     asMock(AsyncPlot).mockImplementation(({ onAfterPlot }) => {
-      onAfterPlot();
+      onAfterPlot(undefined);
 
       return <span>Graph</span>;
     });

@@ -22,7 +22,7 @@ import { DEFAULT_PAGE_SIZES } from 'hooks/usePaginationQueryParameter';
 import SectionComponent from 'components/common/Section/SectionComponent';
 import { IfPermitted, DataTable, PaginatedList, NoSearchResult, Text } from 'components/common';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
-import FilterRuleEditButton from 'components/streams/StreamDetails/output-filter/FilterRuleEditButton';
+import FilterRuleCreateButton from 'components/streams/StreamDetails/output-filter/FilterRuleCreateButton';
 import { Alert } from 'components/bootstrap';
 import type { PaginatedList as PaginatedListType } from 'stores/PaginationTypes';
 
@@ -114,11 +114,7 @@ const FilterRulesList = ({
       title="Filter Rules"
       headerActions={
         <IfPermitted permissions={requiredPermissions}>
-          <FilterRuleEditButton
-            filterRule={{ stream_id: streamId }}
-            destinationType={destinationType}
-            streamId={streamId}
-          />
+          <FilterRuleCreateButton destinationType={destinationType} streamId={streamId} />
         </IfPermitted>
       }>
       <Alert bsStyle="default">

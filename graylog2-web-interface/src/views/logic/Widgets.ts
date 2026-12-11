@@ -16,6 +16,10 @@
  */
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
+import type { DefaultWidgetExport, WidgetDefinition, WidgetExports } from 'views/types';
+import Widget from 'views/logic/widgets/Widget';
+import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
+import type { WidgetType, WidgetTypes } from 'views/logic/widgets/WidgetTypes';
 import { TIMESTAMP_FIELD, DEFAULT_MESSAGE_FIELDS } from 'views/Constants';
 import generateId from 'logic/generateId';
 import BarVisualizationConfig, {
@@ -53,6 +57,45 @@ export function widgetDefinition(type: string) {
 
   throw new Error(`Neither a widget of type "${type}" nor a default widget are registered!`);
 }
+
+const findWidgetExport = <K extends WidgetType>(type: K) =>
+  PluginStore.exports(widgetsKey).find((entry): entry is WidgetExports[K] => entry.type === type);
+
+const defaultWidgetExport = () => {
+  const defaultExport = PluginStore.exports(widgetsKey).find(
+    (entry): entry is DefaultWidgetExport => entry.type === 'default',
+  );
+
+  if (!defaultExport) {
+    throw new Error('No default widget is registered!');
+  }
+
+  return defaultExport;
+};
+
+type WidgetDefinitionCallback<R> = <Config extends WidgetConfig>(
+  widget: Widget<string, Config>,
+  definition: WidgetDefinition<Config>,
+) => R;
+
+const withKnownWidgetDefinition = <K extends WidgetType, R>(
+  widget: Widget<K, WidgetTypes[K]>,
+  definition: WidgetExports[K],
+  callback: WidgetDefinitionCallback<R>,
+) => callback(widget, definition);
+
+// Passes the widget with the definition of its type, falling back to the default definition for unknown widgets.
+export const withWidgetDefinition = <R>(widget: Widget, callback: WidgetDefinitionCallback<R>): R => {
+  if (Widget.isKnown(widget)) {
+    const definition = findWidgetExport(widget.type);
+
+    if (definition) {
+      return withKnownWidgetDefinition(widget, definition, callback);
+    }
+  }
+
+  return callback(widget, defaultWidgetExport());
+};
 
 export const resultHistogram = (id: string = generateId()) =>
   AggregationWidget.builder()

@@ -18,12 +18,18 @@ import { configureStore } from '@reduxjs/toolkit';
 import type { Reducer, UnknownAction, ReducersMapObject } from 'redux';
 
 export type PluggableReducer<T> = {
-  key: keyof T;
-  reducer: Reducer<T[keyof T], UnknownAction>;
-};
+  [K in keyof T]: { key: K; reducer: Reducer<T[K], UnknownAction> };
+}[keyof T];
 
-const createStore = <T>(reducers: Array<PluggableReducer<T>>, initialState: Partial<T>, extraArgument?: unknown) => {
-  const reducer = Object.fromEntries(reducers.map((r) => [r.key, r.reducer])) as ReducersMapObject<T, UnknownAction>;
+const createStore = <T, Extra = unknown>(
+  reducers: Array<PluggableReducer<T>>,
+  initialState: Partial<T>,
+  extraArgument?: Extra,
+) => {
+  // Object.fromEntries loses the relation between key and reducer, PluggableReducer guarantees it.
+  const reducer = Object.fromEntries(
+    reducers.map(({ key, reducer: keyReducer }): [keyof T, Reducer<any, UnknownAction>] => [key, keyReducer]),
+  ) as ReducersMapObject<T, UnknownAction>;
 
   return configureStore({
     reducer,

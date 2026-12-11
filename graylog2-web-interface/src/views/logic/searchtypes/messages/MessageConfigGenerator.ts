@@ -14,10 +14,10 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type MessagesWidget from 'views/logic/widgets/MessagesWidget';
+import type MessagesWidgetConfig from 'views/logic/widgets/MessagesWidgetConfig';
 import MessageSortConfig from 'views/logic/searchtypes/messages/MessageSortConfig';
 
-const MessageConfigGenerator = (widget: MessagesWidget) => {
+const MessageConfigGenerator = (widget: { config: MessagesWidgetConfig }) => {
   const {
     config: { decorators, sort: widgetSort },
   } = widget;

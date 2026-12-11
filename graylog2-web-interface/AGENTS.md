@@ -79,12 +79,12 @@ yarn tsgo && yarn lint:changes && yarn test
 - `packages/graylog-web-plugin/` — Shared packages for core and plugins, webpack config for plugins, plugin registration interfaces
 - `packages/eslint-config-graylog/` — Custom ESLint rules
 - `packages/stylelint-config-graylog/` — Custom Stylelint rules
-- `docs/graylog-luma/stories/` — Sources of the graylog-luma design system
+- `docs/stories/` — Sources of the graylog-luma design system
 - `target/` — Build output
 
 ## Design System
 
-When a change touches UI, consult the graylog-luma design system in `docs/graylog-luma/stories/`. Read every file relevant to the change, not just `.mdx` docs.
+When a change touches UI, consult the graylog-luma design system in `docs/stories/`. Read every file relevant to the change, not just `.mdx` docs.
 
 ## Finishing work
 
