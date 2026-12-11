@@ -106,7 +106,7 @@ const ConfigurationFieldInput = ({ parameter, canEdit, canDelete, selectedUnit, 
   const setValue = (nextValue: string) =>
     setValues(
       (currentValues) => applyConfigurationValue(currentValues, initialValues, parameter, nextValue),
-      submitCount > 0,
+      submitCount > 0 || Object.keys(errors).length > 0,
     );
   const applyQuantityChange = ({ value: nextValue, selectedUnit: nextUnit }: QuantityChange) => {
     if (nextUnit !== undefined) onSelectUnit(nextUnit);
