@@ -14,27 +14,20 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { useEffect } from 'react';
-
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { ConfigurationsStore, ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
-import type { WelcomePageConfigType } from 'components/common/types';
+import useClusterConfig from 'hooks/useClusterConfig';
 import { DEFAULT_WELCOME_PAGE_CONFIG } from 'logic/welcome/welcomePageConfig';
-import { useStore } from 'stores/connect';
 
 type WelcomePageConfig = { metricsEnabled: boolean };
 
 const useWelcomePageConfig = (): WelcomePageConfig => {
-  const configuration = useStore(
-    ConfigurationsStore,
-    (state) => state?.configuration[ConfigurationType.WELCOME_PAGE_CONFIG] as WelcomePageConfigType,
-  );
+  const { data, isLoading } = useClusterConfig(ConfigurationType.WELCOME_PAGE_CONFIG);
 
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.WELCOME_PAGE_CONFIG);
-  }, []);
+  if (isLoading) {
+    return { metricsEnabled: false };
+  }
 
-  const disableMetrics = configuration?.disable_metrics ?? DEFAULT_WELCOME_PAGE_CONFIG.disable_metrics;
+  const disableMetrics = data?.disable_metrics ?? DEFAULT_WELCOME_PAGE_CONFIG.disable_metrics;
 
   return { metricsEnabled: !disableMetrics };
 };

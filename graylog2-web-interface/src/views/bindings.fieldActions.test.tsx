@@ -14,20 +14,11 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import MockStore from 'helpers/mocking/StoreMock';
-import MockAction from 'helpers/mocking/MockAction';
 import FieldType, { FieldTypes, Properties } from 'views/logic/fieldtypes/FieldType';
 import { createSearch } from 'fixtures/searches';
 import type { RootState } from 'views/types';
 
 import bindings from './bindings';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-  ConfigurationsActions: {
-    listSearchesClusterConfig: MockAction(),
-  },
-}));
 
 jest.mock('@graylog/server-api', () => ({
   SearchDecorators: {

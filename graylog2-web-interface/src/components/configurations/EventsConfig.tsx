@@ -15,16 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react'; //
+import { useState } from 'react';
 import capitalize from 'lodash/capitalize';
 import moment from 'moment';
 
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, FormGroup, HelpBlock, BootstrapModalForm } from 'components/bootstrap';
-import { IfPermitted, TimeUnitInput } from 'components/common';
+import { FetchErrorAlert, IfPermitted, TimeUnitInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import { getValueFromInput } from 'util/FormsUtils';
 import Input from 'components/bootstrap/Input';
@@ -33,7 +31,7 @@ import { extractDurationAndUnit } from 'components/common/TimeUnitInput';
 const TIME_UNITS = ['HOURS', 'MINUTES', 'SECONDS'];
 const DEFAULT_CATCH_UP_WINDOW = 3600000;
 
-type Config = {
+export type EventsConfigType = {
   events_search_timeout: number;
   events_notification_retry_period: number;
   events_notification_default_backlog: number;
@@ -41,7 +39,7 @@ type Config = {
   events_notification_tcp_keepalive: boolean;
 };
 
-const DEFAULT_CONFIG = {
+const DEFAULT_CONFIG: EventsConfigType = {
   events_search_timeout: 60000,
   events_notification_retry_period: 300000,
   events_notification_default_backlog: 50,
@@ -51,34 +49,22 @@ const DEFAULT_CONFIG = {
 
 const EventsConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [viewConfig, setViewConfig] = useState<Config>(DEFAULT_CONFIG);
-  const [formConfig, setFormConfig] = useState<Config>(DEFAULT_CONFIG);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.EVENTS_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.EVENTS_CONFIG, configuration);
-
-      setViewConfig(config);
-      setFormConfig(config);
-      setLoaded(true);
-    });
-  }, [configuration]);
+  const { data, error, isLoading } = useClusterConfig(ConfigurationType.EVENTS_CONFIG);
+  const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.EVENTS_CONFIG);
+  const viewConfig = data ?? DEFAULT_CONFIG;
+  const [formConfig, setFormConfig] = useState<EventsConfigType>(DEFAULT_CONFIG);
 
   const openModal = () => {
+    setFormConfig(viewConfig);
     setShowConfigModal(true);
   };
 
   const closeModal = () => {
     setShowConfigModal(false);
-    setFormConfig(viewConfig);
   };
 
   const saveConfig = () => {
-    ConfigurationsActions.update(ConfigurationType.EVENTS_CONFIG, formConfig).then(() => {
-      closeModal();
-    });
+    updateConfig(formConfig, { onSuccess: closeModal });
   };
 
   const propagateChanges = (key, value) => {
@@ -130,8 +116,12 @@ const EventsConfig = () => {
 
   const titleCase = (str) => capitalize(str);
 
-  if (!loaded || !viewConfig) {
+  if (isLoading) {
     return <Spinner />;
+  }
+
+  if (error && data === undefined) {
+    return <FetchErrorAlert message="Could not load the Events configuration" error={error} />;
   }
 
   const eventsSearchTimeout = (config) => extractDurationAndUnit(config.events_search_timeout, TIME_UNITS);

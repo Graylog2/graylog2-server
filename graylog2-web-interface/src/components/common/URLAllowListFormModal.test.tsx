@@ -84,9 +84,6 @@ describe('<URLAllowListFormModal>', () => {
       configuration: {
         'org.graylog2.system.urlallowlist.UrlAllowlist': undefined,
       },
-      searchesClusterConfig: undefined,
-      eventsClusterConfig: undefined,
-      indexSetsDefaultConfig: undefined,
     }));
 
     renderSUT();
@@ -102,9 +99,6 @@ describe('<URLAllowListFormModal>', () => {
           disabled: false,
         },
       },
-      searchesClusterConfig: undefined,
-      eventsClusterConfig: undefined,
-      indexSetsDefaultConfig: undefined,
     }));
 
     renderSUT();

@@ -15,21 +15,21 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Navigate, Routes, Route, useResolvedPath } from 'react-router-dom';
 import URI from 'urijs';
 
 import ConfigletContainer from 'pages/configurations/ConfigletContainer';
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import usePluginEntities from 'hooks/usePluginEntities';
-import { getConfig } from 'components/configurations/helpers';
 import { Col, NavItem } from 'components/bootstrap';
 import Spinner from 'components/common/Spinner';
-import { LinkContainer } from 'components/common';
+import { FetchErrorAlert, LinkContainer } from 'components/common';
 import useLocation from 'routing/useLocation';
 import usePermissions from 'hooks/usePermissions';
 import { SectionNav, SectionNavItem } from 'components/configurations/SectionNav';
+import type { SystemConfiguration } from 'views/types';
+import usePluginConfig, { useUpdatePluginConfig } from 'components/configurations/usePluginConfig';
+import UserNotification from 'util/UserNotification';
 
 type PluginSectionLinkProps = {
   configType: string;
@@ -54,9 +54,44 @@ const PluginSectionLink = ({ configType, displayName }: PluginSectionLinkProps) 
   );
 };
 
+type PluginConfigSectionProps = {
+  systemConfig: SystemConfiguration;
+  updateConfig: (config: unknown) => Promise<unknown>;
+};
+
+const PluginConfigSection = ({
+  systemConfig: { configType, skipClusterConfigRequest, component: SystemConfigComponent },
+  updateConfig,
+}: PluginConfigSectionProps) => {
+  const { data, error, isLoading } = usePluginConfig(configType, { enabled: !skipClusterConfigRequest });
+
+  if (isLoading) {
+    return <Spinner />;
+  }
+
+  // Plugins loading their own data stay usable, but saving defaults over a config which failed to load is refused.
+  const refuseUpdate = () => {
+    UserNotification.error(
+      'The configuration could not be loaded, so it was not saved to avoid overwriting it.',
+      `Could not update configuration: ${configType}`,
+    );
+
+    return Promise.reject(error);
+  };
+
+  return (
+    <>
+      {error && <FetchErrorAlert message="Could not load configuration" error={error} />}
+      <SystemConfigComponent
+        config={data ?? undefined}
+        updateConfig={error && data === undefined ? refuseUpdate : updateConfig}
+      />
+    </>
+  );
+};
+
 const PluginsConfig = () => {
   const { isPermitted } = usePermissions();
-  const [isLoaded, setIsLoaded] = useState(false);
   const originalPluginSystemConfigs = usePluginEntities('systemConfigurations');
   const pluginSystemConfigs = useMemo(
     () =>
@@ -65,21 +100,9 @@ const PluginsConfig = () => {
         .filter((config) => (config.readPermission ? isPermitted(config.readPermission) : true)), // defaults to true for backwards compatibility. should be removed once all plugins have a permission added
     [originalPluginSystemConfigs, isPermitted],
   );
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
+  const onUpdate = useUpdatePluginConfig();
 
-  useEffect(() => {
-    const pluginPromises = pluginSystemConfigs
-      .filter((systemConfig) => !systemConfig?.skipClusterConfigRequest)
-      .map((systemConfig) => ConfigurationsActions.list(systemConfig.configType));
-
-    Promise.allSettled(pluginPromises).then(() => {
-      setIsLoaded(true);
-    });
-  }, [configuration, pluginSystemConfigs]);
-
-  const onUpdate = (configType: string) => (config) => ConfigurationsActions.update(configType, config);
-
-  if (!isLoaded || !pluginSystemConfigs) {
+  if (!pluginSystemConfigs) {
     return <Spinner />;
   }
 
@@ -97,16 +120,16 @@ const PluginsConfig = () => {
       <Col md={8} lg={5}>
         <Routes>
           <Route path="/" element={<Navigate to={pluginSystemConfigs[0].configType} replace />} />
-          {pluginSystemConfigs.map(({ component: SystemConfigComponent, configType }) => (
+          {pluginSystemConfigs.map((systemConfig) => (
             <Route
-              path={configType}
-              key={configType}
+              path={systemConfig.configType}
+              key={systemConfig.configType}
               element={
-                <ConfigletContainer title={configType} key={`plugin-section-${configType}`}>
-                  <SystemConfigComponent
-                    key={`system-configuration-${configType}`}
-                    config={getConfig(configType, configuration) ?? undefined}
-                    updateConfig={onUpdate(configType)}
+                <ConfigletContainer title={systemConfig.configType} key={`plugin-section-${systemConfig.configType}`}>
+                  <PluginConfigSection
+                    key={`system-configuration-${systemConfig.configType}`}
+                    systemConfig={systemConfig}
+                    updateConfig={onUpdate(systemConfig.configType)}
                   />
                 </ConfigletContainer>
               }

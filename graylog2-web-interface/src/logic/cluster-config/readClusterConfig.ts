@@ -17,7 +17,12 @@
 import { SystemClusterConfig } from '@graylog/server-api';
 
 import type { SearchesConfig } from 'components/search/SearchConfig';
-import type { MarkdownConfigType } from 'components/common/types';
+import type { MarkdownConfigType, WelcomePageConfigType } from 'components/common/types';
+import type { EventsConfigType } from 'components/configurations/EventsConfig';
+import type { SidecarConfigType } from 'components/configurations/SidecarConfig';
+import type { McpConfigType } from 'components/configurations/McpConfig';
+import type { TimestampConfig } from 'components/configurations/message-processors/Types';
+import type { RenewalPolicy } from 'components/datanode/Types';
 import type {
   PasswordComplexityConfigType,
   PermissionsConfigType,
@@ -31,6 +36,12 @@ export interface ClusterConfigTypes {
   'org.graylog2.users.UserConfiguration': UserConfigType;
   'org.graylog2.users.PasswordComplexityConfig': PasswordComplexityConfigType;
   'org.graylog2.configuration.MarkdownConfiguration': MarkdownConfigType;
+  'org.graylog2.configuration.WelcomePageConfiguration': WelcomePageConfigType;
+  'org.graylog.events.configuration.EventsConfiguration': EventsConfigType;
+  'org.graylog.plugins.sidecar.system.SidecarConfiguration': SidecarConfigType;
+  'org.graylog.mcp.config.McpConfiguration': McpConfigType;
+  'org.graylog2.shared.buffers.processors.TimeStampConfig': TimestampConfig;
+  'org.graylog2.plugin.certificates.RenewalPolicy': RenewalPolicy;
 }
 
 // The endpoint returns a different type per config class, which the generated API types can't express.
