@@ -14,16 +14,16 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import * as React from 'react';
+import type { NodeInfo } from 'hooks/useClusterNodes';
 
-import { singleton } from 'logic/singleton';
-
-type NodeSummary = {
-  id: string;
-  short_node_id: string;
-  hostname: string;
-};
-type NodesMap = { [id: string]: NodeSummary };
-const NodesContext = React.createContext<NodesMap | undefined>(undefined);
-
-export default singleton('contexts.NodesContext', () => NodesContext);
+export const clusterNode = (nodeId: string, overrides: Partial<NodeInfo> = {}): NodeInfo => ({
+  node_id: nodeId,
+  short_node_id: nodeId,
+  cluster_id: 'cluster-a',
+  hostname: `${nodeId}.example.org`,
+  is_leader: false,
+  is_master: false,
+  last_seen: '2026-12-09T08:00:00.000Z',
+  transport_address: `http://${nodeId}.example.org:9000/api/`,
+  ...overrides,
+});

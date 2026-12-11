@@ -20,14 +20,13 @@ import { screen, render } from 'wrappedTestingLibrary';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 import userEvent from '@testing-library/user-event';
 
-import { StoreMock as MockStore } from 'helpers/mocking';
 import asMock from 'helpers/mocking/AsMock';
 import AppConfig from 'util/AppConfig';
 import { inputs as inputsFixture } from 'components/messageloaders/MessageLoaders.fixtures';
 
 import RawMessageLoader from './RawMessageLoader';
 
-jest.mock('stores/nodes/NodesStore', () => ({ NodesStore: MockStore() }));
+jest.mock('hooks/useClusterNodes', () => jest.fn(() => ({ nodes: undefined, clusterId: undefined, nodeCount: 0 })));
 jest.mock('./useCodecTypes', () => jest.fn(() => ({})));
 
 const mockInputsArray = inputsFixture.valueSeq().toArray();
