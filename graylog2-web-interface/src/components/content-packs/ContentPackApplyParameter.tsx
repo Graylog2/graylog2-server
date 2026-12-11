@@ -150,6 +150,7 @@ class ContentPackApplyParameter extends React.Component<
               <Input id="config_key" label="Config Key">
                 <Select
                   inputId="config_key"
+                  aria-label="Config Key"
                   name="config_key"
                   options={configOptions}
                   value={this.state.config_key}
@@ -164,6 +165,7 @@ class ContentPackApplyParameter extends React.Component<
               <Input id="parameter" label="Parameter">
                 <Select
                   inputId="parameter"
+                  aria-label="Parameter"
                   name="parameter"
                   options={parameterOptions}
                   value={this.state.parameter}

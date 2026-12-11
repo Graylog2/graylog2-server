@@ -72,6 +72,7 @@ const NodeOrGlobalSelect = ({ global = false, node = undefined, onChange }: Prop
     <Input id="node-select" label="Node" help="On which node should this input start">
       <Select
         inputId="node-select"
+        aria-label="Node"
         options={options}
         value={node}
         onChange={_onChangeNode}

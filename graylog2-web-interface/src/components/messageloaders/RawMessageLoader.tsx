@@ -134,6 +134,7 @@ const InputSelect = ({ inputs, selectedInputId, onInputSelect, show }: InputSele
         help="Select the Input type you want to load the message from.">
         <Select
           inputId="inputTypeSelect"
+          aria-label="Select an Input type (optional)"
           options={INPUT_TYPE_OPTIONS}
           value={selectedInputType}
           onChange={(newType: 'server' | 'forwarder') => setSelectedInputType(newType)}

@@ -59,6 +59,7 @@ const ValidatedSelect = ({
       bsStyle={(error && dirty && 'error') || undefined}>
       <Select
         inputId={id}
+        aria-label={label}
         name={id}
         options={options}
         value={value}
