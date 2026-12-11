@@ -1,0 +1,5 @@
+type = "f"
+message = "Show the exception type instead of \"null\" in error messages whose root cause has no message, e.g. \"Error(s): TimeoutException\" for failed report searches."
+
+issues = ["Graylog2/graylog-plugin-enterprise#15729"]
+pulls = ["28433"]
