@@ -19,6 +19,8 @@ package org.graylog2.security.encryption;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.module.jsonSchema.jakarta.types.ObjectSchema;
+import org.graylog2.shared.rest.documentation.generator.CustomSchemaFactoryWrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +64,18 @@ class EncryptedValueSerializerTest {
 
         assertThat(node.path("is_set").isBoolean()).isTrue();
         assertThat(node.path("is_set").asBoolean()).isFalse();
+    }
+
+    @Test
+    void describesSchemaAsObjectWithOptionalProperties() throws Exception {
+        final CustomSchemaFactoryWrapper visitor = new CustomSchemaFactoryWrapper();
+        objectMapper.acceptJsonFormatVisitor(EncryptedValue.class, visitor);
+        final ObjectSchema schema = visitor.finalSchema().asObjectSchema();
+
+        assertThat(schema.getProperties()).containsOnlyKeys("is_set", "set_value", "keep_value", "delete_value");
+        assertThat(schema.getProperties().get("set_value").isStringSchema()).isTrue();
+        assertThat(schema.getProperties().get("is_set").isBooleanSchema()).isTrue();
+        assertThat(schema.getProperties().values()).allSatisfy(property -> assertThat(property.getRequired()).isFalse());
     }
 
     @Test
