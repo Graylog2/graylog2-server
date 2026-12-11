@@ -15,30 +15,23 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 import { Field, useField } from 'formik';
 import { useQuery } from '@tanstack/react-query';
 import trim from 'lodash/trim';
 
-import { Col, FormControl, FormGroup, Row } from 'components/bootstrap';
+import { Col, FormGroup, Row } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 import { testNaturalDate } from 'api/tools';
 import useUserDateTime from 'hooks/useUserDateTime';
-import { InputDescription, Timestamp } from 'components/common';
+import { InputDescription, TextInput, Timestamp } from 'components/common';
 import debounceWithPromise from 'views/logic/debounceWithPromise';
 import { EMPTY_RANGE } from 'views/components/time-range-picker/TimeRangeDisplay';
 
 const Headline = styled.h3`
   margin-bottom: 5px;
 `;
-
-const KeywordInput = styled(FormControl)(
-  ({ theme }) => css`
-    min-height: 34px;
-    font-size: ${theme.fonts.size.large};
-  `,
-);
 
 const EffectiveTimeRangeTable = styled.table`
   margin-bottom: 5px;
@@ -115,9 +108,9 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
             controlId="form-inline-keyword"
             style={{ marginRight: 5, width: '100%', marginBottom: 0 }}
             validationState={error ? 'error' : null}>
-            <KeywordInput
-              type="text"
-              className="input-sm mousetrap"
+            <TextInput
+              id="form-inline-keyword"
+              size="lg"
               name={name}
               disabled={disabled}
               placeholder="Last week"

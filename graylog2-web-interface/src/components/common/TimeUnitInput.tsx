@@ -23,13 +23,13 @@ import styled from 'styled-components';
 import {
   ControlLabel,
   InputWrapper,
-  FormControl,
   DropdownButton,
   HelpBlock,
   FormGroup,
   MenuItem,
   InputGroup,
 } from 'components/bootstrap';
+import TextInput from 'components/common/TextInput';
 import { getValueFromInput } from 'util/FormsUtils';
 
 /**
@@ -63,6 +63,11 @@ export const extractDurationAndUnit = (duration, timeUnits) => {
 
 const StyledInputGroup = styled(InputGroup)`
   display: flex;
+`;
+
+const ValueInput = styled(TextInput)`
+  flex: 1;
+  min-width: 0;
 `;
 
 const InputGroupAddon = styled(InputGroup.Addon)`
@@ -191,8 +196,8 @@ const TimeUnitInput = ({
               <input type="checkbox" checked={getCheckedValue()} onChange={handleCheckedChange} title="Toggle time" />
             </InputGroupAddon>
           )}
-          <FormControl
-            type={typeof value === 'string' ? 'string' : 'number'}
+          <ValueInput
+            type={typeof value === 'string' ? 'text' : 'number'}
             name={name}
             disabled={!getCheckedValue() || disabled}
             aria-label={label || 'Time unit input'}

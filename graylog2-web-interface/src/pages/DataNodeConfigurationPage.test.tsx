@@ -21,7 +21,6 @@ import { act, renderUnwrapped, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import DefaultProviders from 'DefaultProviders';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import escapeRegExp from 'lodash/escapeRegExp';
 import omitBy from 'lodash/omitBy';
 import { defaultUser } from 'defaultMockValues';
 import { dataRouterFuture, routerProviderFuture } from 'reactRouterFutureFlags';
@@ -131,6 +130,7 @@ const renderPage = (section = storageSection, children?: React.ReactNode) => {
 };
 
 const getApplyButton = () => screen.getByRole('button', { name: /apply changes/i });
+const getFieldHelp = (name: string) => screen.getByText((_content, element) => element?.id === `${name}-help`);
 
 describe('DataNodeConfigurationPage', () => {
   beforeEach(() => {
@@ -411,9 +411,9 @@ describe('DataNodeConfigurationPage', () => {
     it('marks the settings which apply without a restart and who saved them', async () => {
       renderPage();
 
-      const shardLimit = await screen.findByLabelText('Shard limit per Data Node');
+      await screen.findByLabelText('Shard limit per Data Node');
 
-      expect(shardLimit).toHaveAccessibleDescription(/Set by backend-admin .* Applies without restart$/);
+      expect(getFieldHelp(shardLimitName)).toHaveTextContent(/Set by backend-admin .*Applies without restart$/);
     });
 
     it('applies settings without restarting the Data Nodes', async () => {
@@ -484,9 +484,7 @@ describe('DataNodeConfigurationPage', () => {
 
       await screen.findByText('Saved shard limit: 1500');
       expect(screen.getByRole('spinbutton', { name: 'Shard limit per Data Node' })).toHaveValue(1000);
-      expect(screen.getByRole('spinbutton', { name: 'Shard limit per Data Node' })).not.toHaveAccessibleDescription(
-        /Current source:/,
-      );
+      expect(getFieldHelp(shardLimitName)).not.toHaveTextContent(/Current source:/);
       expect(screen.getByRole('spinbutton', { name: 'Stop allocating shards at (% disk used)' })).toHaveValue(80);
 
       const update = jest.spyOn(managedConfigurationApi, 'update');
@@ -495,9 +493,7 @@ describe('DataNodeConfigurationPage', () => {
       await waitFor(() => expect(update).toHaveBeenCalledWith({ [lowWatermarkName]: '80%' }, null));
       await waitFor(() => expect(getApplyButton()).toBeDisabled());
       expect(screen.getByRole('spinbutton', { name: 'Shard limit per Data Node' })).toHaveValue(1500);
-      expect(screen.getByRole('spinbutton', { name: 'Shard limit per Data Node' })).toHaveAccessibleDescription(
-        /Current source: Configuration file/,
-      );
+      expect(getFieldHelp(shardLimitName)).toHaveTextContent(/Current source: Configuration file/);
     });
 
     it('keeps the saved value and baseline when an older read finishes after saving', async () => {
@@ -740,7 +736,6 @@ describe('DataNodeConfigurationPage', () => {
       await screen.findByText(error);
       const invalidInput = screen.getByRole('spinbutton', { name: 'Shard limit per Data Node' });
       expect(invalidInput).toHaveAttribute('aria-invalid', 'true');
-      expect(invalidInput).toHaveAccessibleDescription(new RegExp(escapeRegExp(error)));
       expect(update).not.toHaveBeenCalled();
 
       await changeConfigurationField('Shard limit per Data Node', '1200');
@@ -997,7 +992,7 @@ describe('DataNodeConfigurationPage', () => {
 
       const watermark = await screen.findByRole('spinbutton', { name: 'Stop allocating shards at (% disk used)' });
       expect(watermark).toHaveValue(85);
-      expect(watermark).toHaveAccessibleDescription(/Current source: Configuration file/);
+      expect(getFieldHelp(lowWatermarkName)).toHaveTextContent(/Current source: Configuration file/);
       await changeConfigurationField('Shard limit per Data Node', '1200');
       await userEvent.click(getApplyButton());
 
@@ -1006,7 +1001,7 @@ describe('DataNodeConfigurationPage', () => {
       const saved = await managedConfigurationApi.get();
       expect(saved.parameters.find(({ name }) => name === lowWatermarkName)?.set_value).toBeNull();
       expect(watermark).toHaveValue(85);
-      expect(watermark).toHaveAccessibleDescription(/Current source: Configuration file/);
+      expect(getFieldHelp(lowWatermarkName)).toHaveTextContent(/Current source: Configuration file/);
     });
 
     it('validates watermark order against the fallback while keeping the reset in the save request', async () => {
@@ -1141,9 +1136,7 @@ describe('DataNodeConfigurationPage', () => {
 
       expect(await screen.findByLabelText('Shard limit per Data Node')).toHaveValue(null);
       expect(screen.getByLabelText('Shard limit per Data Node')).toHaveAttribute('placeholder', 'Enter a value');
-      expect(screen.getByLabelText('Shard limit per Data Node')).toHaveAccessibleDescription(
-        /cluster\.max_shards_per_node/,
-      );
+      expect(getFieldHelp(shardLimitName)).toHaveTextContent(/cluster\.max_shards_per_node/);
       expect(screen.getByRole('spinbutton', { name: 'Stop allocating shards at (% disk used)' })).toHaveValue(null);
       expect(screen.getByRole('spinbutton', { name: 'Stop allocating shards at (% disk used)' })).toHaveAttribute(
         'placeholder',

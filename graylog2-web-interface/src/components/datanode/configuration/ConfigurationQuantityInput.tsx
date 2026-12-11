@@ -17,7 +17,8 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import { DropdownButton, FormControl, InputGroup, MenuItem } from 'components/bootstrap';
+import { DropdownButton, InputGroup, MenuItem } from 'components/bootstrap';
+import { TextInput } from 'components/common';
 
 import type { ConfigurationUnits } from './types';
 
@@ -25,7 +26,7 @@ const QuantityInputGroup = styled(InputGroup)`
   display: flex;
 `;
 
-const QuantityControl = styled(FormControl)`
+const QuantityControl = styled(TextInput)`
   flex: 1;
   min-width: 0;
 `;
@@ -82,7 +83,7 @@ const ConfigurationQuantityInput = ({
       min={0}
       max={maxByUnit[unit]}
       step="any"
-      aria-invalid={invalid}
+      error={invalid}
       aria-describedby={describedBy}
       disabled={disabled}
       onChange={(event) => onAmountChange((event.target as HTMLInputElement).value)}

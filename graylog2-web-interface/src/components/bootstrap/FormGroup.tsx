@@ -21,6 +21,7 @@ import styled, { css } from 'styled-components';
 import chroma from 'chroma-js';
 
 import { CONTROL_CLASS as COMMON_SELECT_CONTROL_CLASS } from 'components/common/Select/index';
+import { StyledTextInput } from 'components/common/TextInput';
 
 import FormControl from './FormControl';
 import { StyledAddon } from './InputGroup';
@@ -51,7 +52,7 @@ const StyledFormGroup = styled(BootstrapFormGroup)(({ theme, validationState }) 
         color: ${text};
       }
 
-      ${FormControl}, .${COMMON_SELECT_CONTROL_CLASS} {
+      ${FormControl}, .${COMMON_SELECT_CONTROL_CLASS}, ${StyledTextInput} > input {
         border-color: ${border};
 
         &:focus {

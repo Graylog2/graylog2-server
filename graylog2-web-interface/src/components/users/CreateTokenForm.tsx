@@ -17,20 +17,22 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 
-import { Button, ControlLabel, FormControl, FormGroup, HelpBlock } from 'components/bootstrap';
-import { Spinner, ISODurationInput } from 'components/common';
+import { Button, ControlLabel, FormGroup, HelpBlock } from 'components/bootstrap';
+import { Spinner, ISODurationInput, TextInput } from 'components/common';
 
 import useTokenTTL from './useTokenTTL';
+
+const TokenNameInput = styled(TextInput)`
+  display: inline-block;
+  width: 300px;
+  vertical-align: middle;
+`;
 
 const StyledForm = styled.form`
   margin-top: 10px;
 
   &.form-inline > .form-group {
     margin-right: 10px;
-
-    > input {
-      width: 300px;
-    }
   }
 
   .input-group {
@@ -69,8 +71,8 @@ const CreateTokenForm = ({
     <StyledForm className="form-inline" onSubmit={createToken}>
       <FormGroup controlId="create-token-input">
         <ControlLabel>Token Name</ControlLabel>
-        <FormControl
-          type="text"
+        <TokenNameInput
+          id="create-token-input"
           disabled={disableForm}
           placeholder="What is this token for?"
           value={tokenName}

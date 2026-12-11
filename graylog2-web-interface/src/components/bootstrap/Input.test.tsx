@@ -89,4 +89,13 @@ describe('Input', () => {
 
     expect(inputRef.current.getChecked()).toBe(false);
   });
+
+  it('reads text values through `getValue()`', async () => {
+    const inputRef = React.createRef<Input>();
+    render(<Input ref={inputRef} id="textInput" type="text" label="Title" />);
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Some text');
+
+    expect(inputRef.current.getValue()).toBe('Some text');
+  });
 });

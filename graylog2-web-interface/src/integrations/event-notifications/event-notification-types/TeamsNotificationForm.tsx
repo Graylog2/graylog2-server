@@ -18,8 +18,8 @@ import React, { useState } from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { Input, Button, ControlLabel, FormControl, FormGroup, HelpBlock, InputGroup } from 'components/bootstrap';
-import { ColorPickerPopover, TimezoneSelect } from 'components/common';
+import { Input, Button, ControlLabel, FormGroup, HelpBlock, InputGroup } from 'components/bootstrap';
+import { ColorPickerPopover, TextInput, TimezoneSelect } from 'components/common';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import DocsHelper from 'util/DocsHelper';
 import DocumentationLink from 'components/support/DocumentationLink';
@@ -188,7 +188,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
               onChange={toggleBacklogSize}
             />
           </InputGroup.Addon>
-          <FormControl
+          <TextInput
             type="number"
             id="backlog_size"
             name="backlog_size"

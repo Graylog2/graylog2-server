@@ -18,9 +18,9 @@ import * as React from 'react';
 import styled from 'styled-components';
 import { Field } from 'formik';
 
-import { Icon, HoverForHelp } from 'components/common';
+import { Icon, HoverForHelp, TextInput } from 'components/common';
 import { TimeUnits } from 'views/Constants';
-import { FormControl, Checkbox, MenuItem, InputGroup, Input } from 'components/bootstrap';
+import { Checkbox, MenuItem, InputGroup, Input } from 'components/bootstrap';
 import DropdownButton from 'components/bootstrap/DropdownButton';
 
 const RangeSelect = styled.div`
@@ -79,11 +79,6 @@ const toggleIntervalType = (name, currentType, onChange) => {
   }
 };
 
-const StyledFormControl = styled(FormControl)`
-  padding: 0;
-  border: 0;
-`;
-
 const Time = ({ index }: Props) => (
   <Field name={`groupBy.groupings.${index}.interval`}>
     {({ field: { name, value, onChange }, meta: { error } }) => (
@@ -102,8 +97,9 @@ const Time = ({ index }: Props) => (
         {value.type === 'auto' && (
           <RangeSelect>
             <Icon name="zoom_out" size="lg" style={{ paddingRight: '0.5rem' }} />
-            <StyledFormControl
+            <input
               type="range"
+              aria-label="Interval scaling"
               min={0.5}
               max={10}
               step={0.5}
@@ -120,7 +116,8 @@ const Time = ({ index }: Props) => (
         )}
         {value.type !== 'auto' && (
           <InputGroup>
-            <FormControl
+            <TextInput
+              id="group-by-interval"
               type="number"
               value={value.value}
               step="1"
