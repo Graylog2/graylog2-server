@@ -178,7 +178,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
   }
 
   const modalTitle = 'Configure Certificate Renewal Policy';
-  const loadError = currentConfig ? null : error;
+  const loadError = currentConfig === undefined ? error : null;
 
   const resetConfig = () => {
     setShowModal(false);

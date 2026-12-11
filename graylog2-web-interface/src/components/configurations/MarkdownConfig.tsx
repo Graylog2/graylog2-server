@@ -57,7 +57,7 @@ const MarkdownConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(configType);
   const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
-  const loadError = !data ? error : null;
+  const loadError = data === undefined ? error : null;
   const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_MARKDOWN_CONFIG);
 
   const sendTelemetry = useSendTelemetry('markdown');

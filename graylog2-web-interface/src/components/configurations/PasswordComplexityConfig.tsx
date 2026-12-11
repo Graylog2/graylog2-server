@@ -54,7 +54,7 @@ const PasswordComplexityConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(configType);
   const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
-  const loadError = !isLoading && !data ? error : null;
+  const loadError = !isLoading && data === undefined ? error : null;
   const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_PASSWORD_COMPLEXITY_CONFIG);
 
   const sendTelemetry = useSendTelemetry('password-complexity');

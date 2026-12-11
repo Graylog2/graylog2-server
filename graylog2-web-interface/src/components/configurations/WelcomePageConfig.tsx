@@ -56,7 +56,7 @@ const WelcomePageConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(configType);
   const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
-  const loadError = !data ? error : null;
+  const loadError = data === undefined ? error : null;
   const viewConfig: WelcomePageConfigType | undefined =
     isLoading || loadError ? undefined : (data ?? DEFAULT_WELCOME_PAGE_CONFIG);
 

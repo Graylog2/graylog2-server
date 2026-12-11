@@ -86,7 +86,7 @@ const SidecarConfig = () => {
     return <Spinner />;
   }
 
-  if (error && !data) {
+  if (error && data === undefined) {
     return <FetchErrorAlert message="Could not load the Sidecars configuration" error={error} />;
   }
 
