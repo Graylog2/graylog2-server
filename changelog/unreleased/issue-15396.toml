@@ -2,4 +2,4 @@ type = "f"
 message = "Show the licensed traffic limit of traffic graphs, including its value, in a legend below the graph, so its label is no longer cut off, covered by the Zoom/Reset button or drawn over the bars."
 
 issues = ["Graylog2/graylog-plugin-enterprise#15396", "Graylog2/graylog-plugin-enterprise#13473"]
-pulls = []
+pulls = ["28589"]

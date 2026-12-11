@@ -1,4 +1,4 @@
 type = "c"
 message = "Show the Zoom/Reset button of traffic graphs on Graylog Cloud as well, to zoom in on traffic that stays below the licensed traffic limit."
 
-pulls = []
+pulls = ["28589"]
