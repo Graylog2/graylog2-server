@@ -26,9 +26,12 @@ import org.graylog.testing.mongodb.MongoDBExtension;
 import org.graylog.testing.mongodb.MongoDBFixtures;
 import org.graylog2.Configuration;
 import org.graylog2.database.MongoCollections;
+import org.graylog2.database.PaginatedList;
 import org.graylog2.database.utils.MongoUtils;
 import org.graylog2.plugin.Tools;
 import org.graylog2.plugin.cluster.ClusterConfigService;
+import org.graylog2.rest.models.SortOrder;
+import org.graylog2.search.SearchQuery;
 import org.graylog2.users.UserConfiguration;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -48,6 +51,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -163,6 +167,36 @@ public class AccessTokenServiceImplTest {
     }
 
     @Test
+    public void deleteForOAuthClientOnlyDeletesTokensOfThatClient() {
+        final PeriodDuration ttl = PeriodDuration.of(Duration.ofHours(1));
+        final AccessToken clientToken = accessTokenService.create("admin", "client", ttl, "client-a");
+        final AccessToken otherClientToken = accessTokenService.create("admin", "other client", ttl, "client-b");
+        final AccessToken personalToken = accessTokenService.create("admin", "personal", ttl);
+
+        assertThat(accessTokenService.deleteForOAuthClient(otherClientToken.getToken(), "client-a")).isEmpty();
+        assertThat(accessTokenService.deleteForOAuthClient(personalToken.getToken(), "client-a")).isEmpty();
+        assertThat(accessTokenService.deleteForOAuthClient(clientToken.getToken(), "client-a"))
+                .hasValueSatisfying(deleted -> assertThat(deleted.getUserName()).isEqualTo("admin"));
+
+        assertThat(accessTokenService.load(clientToken.getToken())).isNull();
+        assertThat(accessTokenService.loadAll("admin")).extracting(AccessToken::getName).containsExactlyInAnyOrder("other client", "personal");
+    }
+
+    @Test
+    public void findPaginatedReadsTokensWithOAuthClient() {
+        final PeriodDuration ttl = PeriodDuration.of(Duration.ofHours(1));
+        accessTokenService.create("admin", "client", ttl, "client-a");
+        accessTokenService.create("admin", "personal", ttl);
+
+        final PaginatedList<AccessTokenEntity> tokens = new PaginatedAccessTokenEntityService(mongoCollections)
+                .findPaginated(new SearchQuery(""), 1, 10, AccessTokenEntity.FIELD_NAME, SortOrder.ASCENDING);
+
+        assertThat(tokens.delegate())
+                .extracting(AccessTokenEntity::name, AccessTokenEntity::oauthClientId)
+                .containsExactly(tuple("client", "client-a"), tuple("personal", null));
+    }
+
+    @Test
     public void testCreateWithOddTTL() {
         final String username = "admin";
         final String tokenname = "web";
@@ -256,6 +290,27 @@ public class AccessTokenServiceImplTest {
         final DateTime secondAccess = accessTokenService.touch(token);
         assertThat(secondAccess).isGreaterThan(firstAccess);
         verifyNoMoreInteractions(paginatedAccessTokenEntityService, configService);
+    }
+
+    @Test
+    @MongoDBFixtures("accessTokensSingleToken.json")
+    public void testTouchUpdatesLastAccess() throws Exception {
+        final AccessToken token = accessTokenService.load("foobar");
+
+        final DateTime lastAccess = accessTokenService.touch(token);
+
+        assertThat(accessTokenService.load("foobar").getLastAccess().getMillis()).isEqualTo(lastAccess.getMillis());
+    }
+
+    @Test
+    @MongoDBFixtures("accessTokensSingleToken.json")
+    public void testTouchDoesNotRestoreDeletedToken() throws Exception {
+        final AccessToken token = accessTokenService.load("foobar");
+        accessTokenService.destroy(token);
+
+        accessTokenService.touch(token);
+
+        assertThat(accessTokenService.load("foobar")).isNull();
     }
 
     @Test
