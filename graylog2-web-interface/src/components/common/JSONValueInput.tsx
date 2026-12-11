@@ -20,13 +20,13 @@ import styled from 'styled-components';
 import {
   ControlLabel,
   DropdownButton,
-  FormControl,
   FormGroup,
   HelpBlock,
   InputGroup,
   InputWrapper,
   MenuItem,
 } from 'components/bootstrap';
+import TextInput from 'components/common/TextInput';
 
 const OPTIONS = [
   { value: 'STRING', label: 'string' },
@@ -82,8 +82,7 @@ const JSONValueInput = ({
       {label && <ControlLabel className={labelClassName}>{label}</ControlLabel>}
       <InputWrapper className={wrapperClassName}>
         <InputGroup>
-          <FormControl
-            type="text"
+          <TextInput
             onChange={(e) => update((e.target as HTMLInputElement).value, valueType)}
             onBlur={onBlur}
             value={value}
