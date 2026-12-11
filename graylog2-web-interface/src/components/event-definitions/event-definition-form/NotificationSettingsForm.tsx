@@ -20,8 +20,8 @@ import cloneDeep from 'lodash/cloneDeep';
 import moment from 'moment';
 import styled, { css } from 'styled-components';
 
-import { ControlLabel, FormControl, FormGroup, InputGroup } from 'components/bootstrap';
-import { TimeUnitInput } from 'components/common';
+import { ControlLabel, FormGroup, InputGroup } from 'components/bootstrap';
+import { TextInput, TimeUnitInput } from 'components/common';
 import { extractDurationAndUnit } from 'components/common/TimeUnitInput';
 import * as FormsUtils from 'util/FormsUtils';
 
@@ -131,7 +131,7 @@ class NotificationSettingsForm extends React.Component<
                 onChange={this.toggleBacklogSize}
               />
             </InputGroup.Addon>
-            <FormControl
+            <TextInput
               type="number"
               id="backlog_size"
               name="backlog_size"

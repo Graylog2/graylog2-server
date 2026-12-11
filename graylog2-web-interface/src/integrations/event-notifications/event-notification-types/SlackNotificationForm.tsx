@@ -19,18 +19,8 @@ import cloneDeep from 'lodash/cloneDeep';
 
 import { getValueFromInput } from 'util/FormsUtils';
 import type { SlackConfigType, SlackValidationType } from 'integrations/event-notifications/types';
-import {
-  Col,
-  Input,
-  Button,
-  ControlLabel,
-  FormControl,
-  FormGroup,
-  HelpBlock,
-  InputGroup,
-  Row,
-} from 'components/bootstrap';
-import { ColorPickerPopover, TimezoneSelect } from 'components/common';
+import { Col, Input, Button, ControlLabel, FormGroup, HelpBlock, InputGroup, Row } from 'components/bootstrap';
+import { ColorPickerPopover, TextInput, TimezoneSelect } from 'components/common';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import DocumentationLink from 'components/support/DocumentationLink';
 import usePluggableLicenseCheck from 'hooks/usePluggableLicenseCheck';
@@ -243,7 +233,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
               onChange={toggleBacklogSize}
             />
           </InputGroup.Addon>
-          <FormControl
+          <TextInput
             type="number"
             id="backlog_size"
             name="backlog_size"

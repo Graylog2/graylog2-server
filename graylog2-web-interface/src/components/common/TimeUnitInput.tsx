@@ -23,13 +23,13 @@ import styled from 'styled-components';
 import {
   ControlLabel,
   InputWrapper,
-  FormControl,
   DropdownButton,
   HelpBlock,
   FormGroup,
   MenuItem,
   InputGroup,
 } from 'components/bootstrap';
+import TextInput from 'components/common/TextInput';
 import { getValueFromInput } from 'util/FormsUtils';
 
 /**
@@ -191,8 +191,8 @@ const TimeUnitInput = ({
               <input type="checkbox" checked={getCheckedValue()} onChange={handleCheckedChange} title="Toggle time" />
             </InputGroupAddon>
           )}
-          <FormControl
-            type={typeof value === 'string' ? 'string' : 'number'}
+          <TextInput
+            type={typeof value === 'string' ? 'text' : 'number'}
             name={name}
             disabled={!getCheckedValue() || disabled}
             aria-label={label || 'Time unit input'}

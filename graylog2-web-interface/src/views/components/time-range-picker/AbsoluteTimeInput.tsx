@@ -20,8 +20,8 @@ import styled, { css } from 'styled-components';
 import moment from 'moment';
 import type { Moment } from 'moment';
 
-import { Icon } from 'components/common';
-import { Button, FormGroup, InputGroup, FormControl } from 'components/bootstrap';
+import { Icon, TextInput } from 'components/common';
+import { Button, FormGroup, InputGroup } from 'components/bootstrap';
 import type { IconName } from 'components/common/Icon';
 import { DATE_TIME_FORMATS } from 'util/DateTime';
 import useUserDateTime from 'hooks/useUserDateTime';
@@ -44,9 +44,7 @@ const SetTimeOption = styled.div`
   }
 `;
 
-const StyledFormControl = styled(FormControl)`
-  padding: 0 6px 0 9px;
-
+const TimeField = styled(TextInput)`
   &:nth-of-type(1) {
     grid-area: 2 / 2 / 2 / 2;
   }
@@ -268,7 +266,7 @@ const AbsoluteTimeInput = ({
               <Icon name={hourIcon.current} />
             </StyledButton>
           </StyledInputAddon>
-          <StyledFormControl
+          <TimeField
             type="number"
             id={`${range}-time-hours`}
             title={`${range} hour`}
@@ -277,7 +275,7 @@ const AbsoluteTimeInput = ({
             onFocus={onFocusSelect}
           />
           <StyledInputAddon>:</StyledInputAddon>
-          <StyledFormControl
+          <TimeField
             type="number"
             id={`${range}-time-minutes`}
             title={`${range} minutes`}
@@ -287,7 +285,7 @@ const AbsoluteTimeInput = ({
             onFocus={onFocusSelect}
           />
           <StyledInputAddon>:</StyledInputAddon>
-          <StyledFormControl
+          <TimeField
             type="number"
             id={`${range}-time-seconds`}
             title={`${range} seconds`}

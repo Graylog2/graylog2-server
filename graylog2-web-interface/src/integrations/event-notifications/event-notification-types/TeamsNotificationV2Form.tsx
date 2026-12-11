@@ -18,8 +18,8 @@ import React, { useState } from 'react';
 import cloneDeep from 'lodash/cloneDeep';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { ControlLabel, FormControl, FormGroup, HelpBlock, InputGroup } from 'components/bootstrap';
-import { URLAllowListInput, SourceCodeEditor } from 'components/common';
+import { ControlLabel, FormGroup, HelpBlock, InputGroup } from 'components/bootstrap';
+import { URLAllowListInput, SourceCodeEditor, TextInput } from 'components/common';
 import DocsHelper from 'util/DocsHelper';
 import DocumentationLink from 'components/support/DocumentationLink';
 
@@ -220,7 +220,7 @@ const TeamsNotificationV2Form = ({ config, validation, onChange }: TeamsNotifica
               onChange={toggleBacklogSize}
             />
           </InputGroup.Addon>
-          <FormControl
+          <TextInput
             type="number"
             id="backlog_size"
             name="backlog_size"
