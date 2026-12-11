@@ -182,8 +182,9 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           },
           active: 1,
           type: 'buttons',
+          // Zooming in needs traffic below a traffic limit. Without traffic, the zoomed y-axis range would be [0, 0].
           // Plotly shows the button for any value except `false`, including `undefined` when there is no traffic limit.
-          visible: !!trafficLimit && maxDailyValue < trafficLimit,
+          visible: !!trafficLimit && maxDailyValue > 0 && maxDailyValue < trafficLimit,
           // Directly above the plot area, so Plotly reserves exactly the height of the button for it.
           xanchor: 'right',
           yanchor: 'bottom',
