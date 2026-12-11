@@ -35,7 +35,7 @@ describe('TrafficGraph', () => {
   it('configures xaxis with tickformat and hoverformat to prevent millisecond display', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    const { layout } = asMock(GenericPlot).mock.calls[0][0];
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
 
     expect(layout.xaxis).toMatchObject({
       type: 'date',
@@ -47,7 +47,7 @@ describe('TrafficGraph', () => {
   it('sets xaxis title to Date (UTC)', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    const { layout } = asMock(GenericPlot).mock.calls[0][0];
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
 
     expect(layout.xaxis.title).toEqual({ text: 'Date (UTC)' });
   });
