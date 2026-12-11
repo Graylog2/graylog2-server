@@ -38,7 +38,7 @@ import useEventAttributes from 'views/components/widgets/events/hooks/useEventAt
 
 import { SORT_DIRECTION_OPTIONS } from './Constants';
 
-const WIDGET_MODE_OPTIONS = [
+const WIDGET_MODE_OPTIONS: Array<{ label: string; value: VisualizationType }> = [
   { label: 'List', value: LIST_MODE },
   { label: 'Count', value: NUMBER_MODE },
 ];

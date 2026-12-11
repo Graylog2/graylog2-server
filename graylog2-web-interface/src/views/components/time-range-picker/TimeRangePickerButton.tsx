@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import type { SyntheticEvent } from 'react';
 import styled from 'styled-components';
 
 import { Button } from 'components/bootstrap';
@@ -28,7 +27,7 @@ const StyledButton = styled(Button)`
 type Props = {
   hasError?: boolean;
   disabled?: boolean;
-  onClick?: (e: SyntheticEvent) => void;
+  onClick?: (e: React.MouseEvent<HTMLElement>) => void;
 };
 
 const TimeRangePickerButton = ({ hasError = false, disabled = false, onClick = undefined }: Props) => (

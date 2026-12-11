@@ -118,8 +118,7 @@
         <aws-java-sdk-2.version>2.59.4</aws-java-sdk-2.version>
         <aws-kinesis-client.version>3.5.4</aws-kinesis-client.version>
         <aws-msk-iam-auth.version>2.4.0</aws-msk-iam-auth.version>
-        <bouncycastle-prov.version>1.86</bouncycastle-prov.version>
-        <bouncycastle-pkix.version>1.86</bouncycastle-pkix.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
         <byte-buddy.version>1.18.17</byte-buddy.version>
         <caffeine.version>3.3.1</caffeine.version>
         <classgraph.version>5.0.2</classgraph.version>
@@ -794,13 +793,10 @@
 
             <dependency>
                 <groupId>org.bouncycastle</groupId>
-                <artifactId>bcprov-jdk18on</artifactId>
-                <version>${bouncycastle-prov.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.bouncycastle</groupId>
-                <artifactId>bcpkix-jdk18on</artifactId>
-                <version>${bouncycastle-pkix.version}</version>
+                <artifactId>bc-jdk18on-bom</artifactId>
+                <version>${bouncycastle.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.threeten</groupId>

@@ -25,6 +25,11 @@ import com.google.common.eventbus.Subscribe;
 import com.google.common.util.concurrent.AbstractIdleService;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.graylog.collectors.events.CollectorsConfigUpdatedEvent;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.CertificateService;
@@ -33,7 +38,10 @@ import org.graylog2.security.encryption.EncryptedValueService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.security.PrivateKey;
+import java.security.Provider;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.Duration;
@@ -45,6 +53,10 @@ import static org.graylog2.shared.utilities.StringUtils.requireNonBlank;
 
 /**
  * Provides a CA cache that caches {@link CertificateEntry} instances based on their expiration date.
+ * <p>
+ * The entries hold BouncyCastle key and certificate objects: the collector ingest endpoint runs on the BouncyCastle
+ * TLS provider, which only uses its own objects for the server identity. It recognizes Ed25519 by the algorithm name
+ * {@code Ed25519}, while the JDK objects from {@link PemUtils} report {@code EdDSA}.
  */
 @Singleton
 public class CollectorCaCache extends AbstractIdleService {
@@ -53,6 +65,9 @@ public class CollectorCaCache extends AbstractIdleService {
     private static final String SERVER_KEY = "_static_:server";
     private static final String SIGNING_KEY = "_static_:signing";
     private static final String CA_KEY = "_static_:ca";
+
+    // Not registered with java.security.Security: only used to build the entries' objects
+    private static final Provider BC_PROVIDER = new BouncyCastleProvider();
 
     private final CollectorCaService caService;
     private final CertificateService certificateService;
@@ -127,14 +142,25 @@ public class CollectorCaCache extends AbstractIdleService {
             if (certEntry == null) {
                 return Optional.empty();
             }
-            final var cert = PemUtils.parseCertificate(certEntry.certificate());
-            final var privateKey = PemUtils.parsePrivateKey(encryptedValueService.decrypt(certEntry.privateKey()));
+            final var cert = toBc(PemUtils.parseCertificate(certEntry.certificate()));
+            final var privateKey = toBc(PemUtils.parsePrivateKey(
+                    encryptedValueService.decrypt(certEntry.privateKey())));
             LOG.debug("Loaded cert <{}>", certEntry.fingerprint());
             return Optional.of(new CacheEntry(privateKey, cert, certEntry.fingerprint()));
         } catch (Exception e) {
             LOG.error("Couldn't load certificate", e);
             throw new RuntimeException(e);
         }
+    }
+
+    private static PrivateKey toBc(PrivateKey key) throws IOException {
+        return new JcaPEMKeyConverter().setProvider(BC_PROVIDER)
+                .getPrivateKey(PrivateKeyInfo.getInstance(key.getEncoded()));
+    }
+
+    private static X509Certificate toBc(X509Certificate cert) throws IOException, CertificateException {
+        return new JcaX509CertificateConverter().setProvider(BC_PROVIDER)
+                .getCertificate(new X509CertificateHolder(cert.getEncoded()));
     }
 
     @Override

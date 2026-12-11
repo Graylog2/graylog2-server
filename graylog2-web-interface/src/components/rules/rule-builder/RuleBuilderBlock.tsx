@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import RuleBlockDisplay from 'components/rules/rule-builder/RuleBlockDisplay';
@@ -38,9 +38,9 @@ type Props = {
   block?: RuleBlock;
   order: number;
   outputVariableList?: OutputVariables;
-  addBlock: (type: string, block: RuleBlock, orderIndex?: number) => void;
-  updateBlock: (orderIndex: number, type: string, block: RuleBlock) => void;
-  deleteBlock: (orderIndex: number, type: string) => void;
+  addBlock: (type: BlockType, block: RuleBlock, orderIndex?: number) => void;
+  updateBlock: (orderIndex: number, type: BlockType, block: RuleBlock) => void;
+  deleteBlock: (orderIndex: number, type: BlockType) => void;
 };
 
 const appSection = 'pipeline-rule-builder';
@@ -54,18 +54,23 @@ const RuleBuilderBlock = ({
   updateBlock,
   deleteBlock,
 }: Props) => {
-  const [currentBlockDict, setCurrentBlockDict] = useState<BlockDict>(undefined);
+  const [currentBlockDict, setCurrentBlockDict] = useState<BlockDict>(() =>
+    block ? getDictForFunction(blockDict, block.function) : undefined,
+  );
+  const [prevBlockAndDict, setPrevBlockAndDict] = useState({ block, blockDict });
   const [editMode, setEditMode] = useState<boolean>(false);
   const [insertMode, setInsertMode] = useState<'above' | 'below' | undefined>(undefined);
   const [insertBlockDict, setInsertBlockDict] = useState<BlockDict>(undefined);
 
   const sendTelemetry = useSendTelemetry(appSection);
 
-  useEffect(() => {
+  if (prevBlockAndDict.block !== block || prevBlockAndDict.blockDict !== blockDict) {
+    setPrevBlockAndDict({ block, blockDict });
+
     if (block) {
       setCurrentBlockDict(getDictForFunction(blockDict, block.function));
     }
-  }, [block, blockDict]);
+  }
 
   const buildBlockData = (newData: { newFunctionName?: string; newParams?: object; toggleNegate?: boolean }) => {
     const defaultParameters = { newFunctionName: currentBlockDict.name, newParams: {}, toggleNegate: false };
@@ -81,11 +86,9 @@ const RuleBuilderBlock = ({
       newBlock = defaultBlock;
     }
 
-    if (toggleNegate) {
-      newBlock.negate = !newBlock.negate;
-    }
+    const negate = toggleNegate ? { negate: !newBlock.negate } : {};
 
-    return { ...newBlock, params: { ...newBlock.params, ...newParams } };
+    return { ...newBlock, ...negate, params: { ...newBlock.params, ...newParams } };
   };
 
   const resetBlock = () => {

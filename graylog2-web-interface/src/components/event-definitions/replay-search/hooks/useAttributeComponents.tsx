@@ -51,7 +51,13 @@ const EventDefinitionTitle = () => {
   );
 };
 
-const useAttributeComponents = () => {
+type AttributeComponent = {
+  title: string;
+  content: React.ReactNode;
+  show?: boolean;
+};
+
+const useAttributeComponents = (): Array<AttributeComponent> => {
   const { alertId, definitionId, type } = useReplaySearchContext();
   const { eventData, eventDefinition } = useAlertAndEventDefinitionData(alertId, definitionId);
 
@@ -67,11 +73,7 @@ const useAttributeComponents = () => {
     const isEDUpdatedAfterEvent =
       !isEventDefinition && moment(eventDefinition.updated_at).diff(eventData?.timestamp) > 0;
 
-    const components: Array<{
-      title: string;
-      content: React.ReactNode;
-      show?: boolean;
-    }> = [
+    const components: Array<AttributeComponent> = [
       {
         title: 'Event definition updated at',
         content: (

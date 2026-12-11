@@ -52,6 +52,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+import static org.graylog2.shared.utilities.StringUtils.f;
+
 /**
  * An HTTP transport for collector-managed agents that auto-configures Ed25519 mTLS
  * using the OpAMP CA hierarchy. Overrides the TLS handler to use certificates from
@@ -104,6 +106,11 @@ public class CollectorIngestHttpTransport extends AbstractHttpTransport {
     @Override
     protected Callable<? extends ChannelHandler> createSslHandler(MessageInput input) {
         return () -> tlsUtils.newServerSslHandler(PooledByteBufAllocator.DEFAULT);
+    }
+
+    @Override
+    protected String tlsLogDetails() {
+        return f("key-exchange-groups=\"%s\"", String.join(",", CollectorTLSUtils.KEY_EXCHANGE_GROUPS));
     }
 
     @Override

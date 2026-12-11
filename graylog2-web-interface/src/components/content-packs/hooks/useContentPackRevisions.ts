@@ -21,6 +21,7 @@ import { SystemContentPacks } from '@graylog/server-api';
 import ContentPackRevisions from 'logic/content-packs/ContentPackRevisions';
 import { onError } from 'util/conditional/onError';
 import UserNotification from 'util/UserNotification';
+import type FetchError from 'logic/errors/FetchError';
 
 const fetchContentPackRevisions = async (id: string) => {
   const response = await SystemContentPacks.listContentPackRevisions(id);
@@ -34,11 +35,12 @@ const fetchContentPackRevisions = async (id: string) => {
   };
 };
 
-const defaultErrorHandler = (error: Error) =>
+const defaultErrorHandler = (error: FetchError) =>
   UserNotification.error(`Error while fetching content pack revisions: ${error}`, 'Unable to fetch content pack');
 
-const useContentPackRevisions = (id: string, onFetchError: (e: Error) => void = defaultErrorHandler) =>
+const useContentPackRevisions = (id: string, onFetchError: (e: FetchError) => void = defaultErrorHandler) =>
   useQuery({
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- the error handler does not affect the fetched data
     queryKey: ['content-packs', 'revisions', id],
     queryFn: () => onError(fetchContentPackRevisions(id), onFetchError),
   });
