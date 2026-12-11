@@ -56,7 +56,10 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * opensearch process becomes available: an event can be missed, or arrive while the process is down. After a failed
  * attempt, every health check of the available process tries again until an attempt succeeds.
  * <p>
- * Settings are written one by one, so that a value opensearch refuses doesn't keep the others from taking effect.
+ * All changed settings are written in one request first, since opensearch checks some of them against each other:
+ * the disk watermarks have to be all percentages or all byte values, so switching their unit only works when they
+ * change together. If opensearch refuses that request, the settings are written one by one, so that a value
+ * opensearch refuses doesn't keep the others from taking effect.
  * The outcome is recorded with {@link ManagedConfigurationApplier#recordLiveSettingsResult(String)}, which is how a
  * refused value becomes visible in the web interface.
  * <p>
@@ -150,14 +153,21 @@ public class ManagedClusterSettingsApplier implements StateMachineTracer<Opensea
             return null;
         }
 
+        if (changes.size() > 1) {
+            try {
+                putSettings(client, changes, "Couldn't update the cluster settings");
+                LOG.info("Applied the cluster settings stored through the web interface: {}", describeChanges(changes));
+                return null;
+            } catch (Exception e) {
+                LOG.debug("Applying the changed cluster settings together failed, applying them one by one.", e);
+            }
+        }
+
         final Map<String, String> applied = new LinkedHashMap<>();
         final List<String> failures = new ArrayList<>();
         changes.forEach((name, value) -> {
             try {
-                final JsonData jsonValue = JsonData.of(value == null ? JsonValue.NULL : value);
-                client.sync(c -> c.cluster().putSettings(request -> request.flatSettings(true)
-                                .persistent(name, jsonValue)),
-                        "Couldn't update cluster setting " + name);
+                putSettings(client, Collections.singletonMap(name, value), "Couldn't update cluster setting " + name);
                 applied.put(name, value);
             } catch (Exception e) {
                 failures.add(f("%s = %s: %s", name, value == null ? "<reset>" : value, describe(e)));
@@ -167,6 +177,15 @@ public class ManagedClusterSettingsApplier implements StateMachineTracer<Opensea
             LOG.info("Applied the cluster settings stored through the web interface: {}", describeChanges(applied));
         }
         return failures.isEmpty() ? null : "Opensearch refused stored cluster settings: " + String.join("; ", failures);
+    }
+
+    /**
+     * Writes the given persistent settings in one request, a {@code null} value resets the setting.
+     */
+    private static void putSettings(OfficialOpensearchClient client, Map<String, String> settings, String errorMessage) {
+        final Map<String, JsonData> values = new LinkedHashMap<>();
+        settings.forEach((name, value) -> values.put(name, JsonData.of(value == null ? JsonValue.NULL : value)));
+        client.sync(c -> c.cluster().putSettings(request -> request.flatSettings(true).persistent(values)), errorMessage);
     }
 
     /**
