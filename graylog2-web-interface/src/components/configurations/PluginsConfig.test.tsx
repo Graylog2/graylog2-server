@@ -73,4 +73,14 @@ describe('PluginsConfig', () => {
     );
     await screen.findByText('Plugin enabled: true');
   });
+
+  it('shows an error only in the section whose config failed to load', async () => {
+    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
+
+    render(<PluginsConfig />);
+
+    await screen.findByText(/Could not load configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /toggle plugin/i })).not.toBeInTheDocument();
+  });
 });

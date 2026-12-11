@@ -21,7 +21,7 @@ import useClusterConfig from 'hooks/useClusterConfig';
 import useMessageProcessorsConfig from 'components/configurations/message-processors/useMessageProcessorsConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, Table } from 'components/bootstrap';
-import { IfPermitted, Spinner } from 'components/common';
+import { FetchErrorAlert, IfPermitted, Spinner } from 'components/common';
 import type { FormConfig, Processor, ProcessorConfig } from 'components/configurations/message-processors/Types';
 import GlobalProcessingView from 'components/configurations/message-processors/GlobalProcessingView';
 
@@ -29,12 +29,19 @@ import ProcessingConfigModalForm from './message-processors/ProcessingConfigModa
 
 const MessageProcessorsConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const { data: processorConfig, isLoading: isLoadingProcessorConfig } = useMessageProcessorsConfig();
-  const { data: globalConfig, isLoading: isLoadingGlobalConfig } = useClusterConfig(
-    ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG,
-  );
+  const {
+    data: processorConfig,
+    error: processorConfigError,
+    isLoading: isLoadingProcessorConfig,
+  } = useMessageProcessorsConfig();
+  const {
+    data: globalConfig,
+    error: globalConfigError,
+    isLoading: isLoadingGlobalConfig,
+  } = useClusterConfig(ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG);
+  const loadError = (!processorConfig && processorConfigError) || (!globalConfig && globalConfigError);
   const viewConfig: FormConfig | undefined =
-    isLoadingProcessorConfig || isLoadingGlobalConfig
+    isLoadingProcessorConfig || isLoadingGlobalConfig || loadError || !processorConfig
       ? undefined
       : { ...processorConfig, ...globalConfig, enableFutureTimestampNormalization: !!globalConfig?.grace_period };
 
@@ -61,6 +68,10 @@ const MessageProcessorsConfig = () => {
         </tr>
       );
     });
+
+  if (loadError) {
+    return <FetchErrorAlert message="Could not load the Message Processors configuration" error={loadError} />;
+  }
 
   if (!viewConfig) {
     return <Spinner />;

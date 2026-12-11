@@ -91,4 +91,14 @@ describe('MessageProcessorsConfig', () => {
       name: /update message processors configuration/i,
     });
   });
+
+  it('shows an error and no edit button when loading the processor config fails', async () => {
+    asMock(SystemMessageProcessors.config).mockRejectedValue(new Error('Boom'));
+
+    render(<MessageProcessorsConfig />);
+
+    await screen.findByText(/Could not load the Message Processors configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
+  });
 });

@@ -73,4 +73,23 @@ describe('SidecarConfig', () => {
       );
     });
   });
+
+  it('shows the defaults when no config was saved yet', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(null);
+
+    render(<SidecarConfig />);
+
+    await screen.findByText('PT1M');
+    await screen.findByRole('button', { name: /edit configuration/i });
+  });
+
+  it('shows an error instead of the config when loading it fails', async () => {
+    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
+
+    render(<SidecarConfig />);
+
+    await screen.findByText(/Could not load the Sidecars configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
+  });
 });

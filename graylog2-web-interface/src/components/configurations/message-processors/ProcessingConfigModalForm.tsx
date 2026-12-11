@@ -42,7 +42,9 @@ const LabelSpan = styled.span(
 );
 const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
   const { updateMessageProcessorsConfig } = useUpdateMessageProcessorsConfig();
-  const { mutateAsync: updateTimestampConfig } = useUpdateClusterConfig(ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG);
+  const { mutateAsync: updateTimestampConfig } = useUpdateClusterConfig(
+    ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG,
+  );
   const productName = useProductName();
   const futureTimestampNormalizationHelpText = `Enable normalisation of timestamps that specify a time significantly ahead of the ${productName} system time. This typically happens when a log source runs on a server with an incorrect system clock. Future timestamps will be normalised to match the time it was first received by either a ${productName} Forwarder, or ${productName}. It is important to prevent future timestamps when making use of the Warm Tier, as this can otherwise degrade performance.`;
   const hasNoActiveProcessor = () => formConfig.disabled_processors.length >= formConfig.processor_order.length;

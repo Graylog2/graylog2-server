@@ -100,9 +100,12 @@ describe('MessageProcessorsConfig', () => {
     );
 
     await waitFor(() => {
-      expect(SystemClusterConfig.update).toHaveBeenCalledWith('org.graylog2.shared.buffers.processors.TimeStampConfig', {
-        grace_period: 'P1D',
-      });
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith(
+        'org.graylog2.shared.buffers.processors.TimeStampConfig',
+        {
+          grace_period: 'P1D',
+        },
+      );
     });
   });
 
@@ -132,9 +135,12 @@ describe('MessageProcessorsConfig', () => {
     );
 
     await waitFor(() => {
-      expect(SystemClusterConfig.update).toHaveBeenCalledWith('org.graylog2.shared.buffers.processors.TimeStampConfig', {
-        grace_period: undefined,
-      });
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith(
+        'org.graylog2.shared.buffers.processors.TimeStampConfig',
+        {
+          grace_period: undefined,
+        },
+      );
     });
   });
 });

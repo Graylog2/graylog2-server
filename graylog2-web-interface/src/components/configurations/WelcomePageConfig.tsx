@@ -22,7 +22,7 @@ import { Form, Formik } from 'formik';
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
-import { ModalSubmit, IfPermitted } from 'components/common';
+import { FetchErrorAlert, ModalSubmit, IfPermitted } from 'components/common';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -54,9 +54,11 @@ type FormValues = { metrics_enabled: boolean };
 
 const WelcomePageConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const { data, isLoading } = useClusterConfig(configType);
+  const { data, error, isLoading } = useClusterConfig(configType);
   const { mutate: updateConfig } = useUpdateClusterConfig(configType);
-  const viewConfig: WelcomePageConfigType | undefined = isLoading ? undefined : (data ?? DEFAULT_WELCOME_PAGE_CONFIG);
+  const loadError = !data ? error : null;
+  const viewConfig: WelcomePageConfigType | undefined =
+    isLoading || loadError ? undefined : (data ?? DEFAULT_WELCOME_PAGE_CONFIG);
 
   const sendTelemetry = useSendTelemetry('welcome-page');
 
@@ -81,9 +83,9 @@ const WelcomePageConfig = () => {
         want to avoid that load. The widgets will be hidden and their queries will not run.
       </p>
 
-      {!viewConfig ? (
-        <Spinner />
-      ) : (
+      {loadError && <FetchErrorAlert message="Could not load the Welcome page configuration" error={loadError} />}
+      {!loadError && !viewConfig && <Spinner />}
+      {viewConfig && (
         <>
           <StyledDefList>
             <dt>Welcome page metrics:</dt>

@@ -24,24 +24,47 @@ import UserNotification from 'util/UserNotification';
 
 export const CLUSTER_CONFIG_QUERY_KEY = ['system', 'cluster_config'];
 
-const useClusterConfig = <K extends keyof ClusterConfigTypes>(configClass: K) =>
-  useQuery({
+type ClusterConfigQuery<T> = {
+  data: T | undefined;
+  error: Error | null;
+  isLoading: boolean;
+  isInitialLoading: boolean;
+  refetch: () => Promise<unknown>;
+};
+
+const useClusterConfig = <K extends keyof ClusterConfigTypes>(
+  configClass: K,
+): ClusterConfigQuery<ClusterConfigTypes[K]> => {
+  const { data, error, isLoading, isInitialLoading, refetch } = useQuery({
     queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass],
     queryFn: () => readClusterConfig(configClass),
   });
 
-export const useUpdateClusterConfig = <K extends keyof ClusterConfigTypes>(configClass: K) => {
+  return { data, error, isLoading, isInitialLoading, refetch };
+};
+
+type ClusterConfigMutation<T> = {
+  mutate: (config: T, options?: { onSuccess?: () => void }) => void;
+  mutateAsync: (config: T) => Promise<unknown>;
+};
+
+export const useUpdateClusterConfig = <K extends keyof ClusterConfigTypes>(
+  configClass: K,
+): ClusterConfigMutation<ClusterConfigTypes[K]> => {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const { mutate, mutateAsync } = useMutation({
     mutationFn: (config: ClusterConfigTypes[K]) => SystemClusterConfig.update(configClass, config),
     onSuccess: () => {
       UserNotification.success('Configuration updated successfully');
-      queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass] });
+
+      return queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass] });
     },
     onError: (error) =>
       UserNotification.error(`Configuration update failed: ${error}`, `Could not update configuration: ${configClass}`),
   });
+
+  return { mutate, mutateAsync };
 };
 
 export default useClusterConfig;

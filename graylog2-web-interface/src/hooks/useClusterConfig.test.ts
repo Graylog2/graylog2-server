@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
+import { act, renderHook, waitFor } from 'wrappedTestingLibrary/hooks';
 
 import { SystemClusterConfig } from '@graylog/server-api';
 
@@ -47,7 +47,7 @@ describe('useClusterConfig', () => {
     expect(SystemClusterConfig.read).toHaveBeenCalledWith(configClass);
   });
 
-  it('notifies and reloads the config after updating it', async () => {
+  it('notifies and finishes the update only after the config was reloaded', async () => {
     asMock(SystemClusterConfig.read).mockResolvedValueOnce({ disable_metrics: false });
     asMock(SystemClusterConfig.update).mockResolvedValue({ disable_metrics: true });
 
@@ -58,11 +58,29 @@ describe('useClusterConfig', () => {
 
     await waitFor(() => expect(result.current.config.data).toEqual({ disable_metrics: false }));
 
-    asMock(SystemClusterConfig.read).mockResolvedValueOnce({ disable_metrics: true });
-    await result.current.update.mutateAsync({ disable_metrics: true });
+    let finishReload: (config: { disable_metrics: boolean }) => void;
+    asMock(SystemClusterConfig.read).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      }),
+    );
+    let isUpdateDone = false;
+    const update = result.current.update.mutateAsync({ disable_metrics: true }).then(() => {
+      isUpdateDone = true;
+    });
+
+    await waitFor(() => expect(SystemClusterConfig.read).toHaveBeenCalledTimes(2));
 
     expect(SystemClusterConfig.update).toHaveBeenCalledWith(configClass, { disable_metrics: true });
     expect(UserNotification.success).toHaveBeenCalledWith('Configuration updated successfully');
+    expect(isUpdateDone).toBe(false);
+
+    await act(async () => {
+      finishReload({ disable_metrics: true });
+      await update;
+    });
+
+    expect(isUpdateDone).toBe(true);
     await waitFor(() => expect(result.current.config.data).toEqual({ disable_metrics: true }));
   });
 

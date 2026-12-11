@@ -68,4 +68,23 @@ describe('WelcomePageConfig', () => {
       });
     });
   });
+
+  it('shows the defaults when no config was saved yet', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(null);
+
+    render(<WelcomePageConfig />);
+
+    await screen.findByText('Enabled');
+    await screen.findByRole('button', { name: /edit configuration/i });
+  });
+
+  it('shows an error instead of the config when loading it fails', async () => {
+    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
+
+    render(<WelcomePageConfig />);
+
+    await screen.findByText(/Could not load the Welcome page configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
+  });
 });

@@ -22,7 +22,7 @@ import moment from 'moment';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, FormGroup, HelpBlock, BootstrapModalForm } from 'components/bootstrap';
-import { IfPermitted, TimeUnitInput } from 'components/common';
+import { FetchErrorAlert, IfPermitted, TimeUnitInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import { getValueFromInput } from 'util/FormsUtils';
 import Input from 'components/bootstrap/Input';
@@ -49,7 +49,7 @@ const DEFAULT_CONFIG: EventsConfigType = {
 
 const EventsConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const { data, isLoading } = useClusterConfig(ConfigurationType.EVENTS_CONFIG);
+  const { data, error, isLoading } = useClusterConfig(ConfigurationType.EVENTS_CONFIG);
   const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.EVENTS_CONFIG);
   const viewConfig = data ?? DEFAULT_CONFIG;
   const [formConfig, setFormConfig] = useState<EventsConfigType>(DEFAULT_CONFIG);
@@ -118,6 +118,10 @@ const EventsConfig = () => {
 
   if (isLoading) {
     return <Spinner />;
+  }
+
+  if (error && !data) {
+    return <FetchErrorAlert message="Could not load the Events configuration" error={error} />;
   }
 
   const eventsSearchTimeout = (config) => extractDurationAndUnit(config.events_search_timeout, TIME_UNITS);

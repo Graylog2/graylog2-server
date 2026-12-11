@@ -20,7 +20,7 @@ import { useState } from 'react';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
-import { IfPermitted, ISODurationInput } from 'components/common';
+import { FetchErrorAlert, IfPermitted, ISODurationInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import * as ISODurationUtils from 'util/ISODurationUtils';
 import { getValueFromInput } from 'util/FormsUtils';
@@ -44,7 +44,7 @@ const DEFAULT_CONFIG: SidecarConfigType = {
 
 const SidecarConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const { data, isLoading } = useClusterConfig(ConfigurationType.SIDECAR_CONFIG);
+  const { data, error, isLoading } = useClusterConfig(ConfigurationType.SIDECAR_CONFIG);
   const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.SIDECAR_CONFIG);
   const viewConfig = data ?? DEFAULT_CONFIG;
   const [formConfig, setFormConfig] = useState<SidecarConfigType>(DEFAULT_CONFIG);
@@ -84,6 +84,10 @@ const SidecarConfig = () => {
 
   if (isLoading) {
     return <Spinner />;
+  }
+
+  if (error && !data) {
+    return <FetchErrorAlert message="Could not load the Sidecars configuration" error={error} />;
   }
 
   return (

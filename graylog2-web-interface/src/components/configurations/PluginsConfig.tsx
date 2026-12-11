@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 import { useMemo } from 'react';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Routes, Route, useResolvedPath } from 'react-router-dom';
 import URI from 'urijs';
 
@@ -28,10 +28,11 @@ import { CLUSTER_CONFIG_QUERY_KEY } from 'hooks/useClusterConfig';
 import UserNotification from 'util/UserNotification';
 import { Col, NavItem } from 'components/bootstrap';
 import Spinner from 'components/common/Spinner';
-import { LinkContainer } from 'components/common';
+import { FetchErrorAlert, LinkContainer } from 'components/common';
 import useLocation from 'routing/useLocation';
 import usePermissions from 'hooks/usePermissions';
 import { SectionNav, SectionNavItem } from 'components/configurations/SectionNav';
+import type { SystemConfiguration } from 'views/types';
 
 type PluginSectionLinkProps = {
   configType: string;
@@ -56,17 +57,31 @@ const PluginSectionLink = ({ configType, displayName }: PluginSectionLinkProps) 
   );
 };
 
-const usePluginConfigs = (configTypes: Array<string>) =>
-  useQueries({
-    queries: configTypes.map((configType) => ({
-      queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType],
-      queryFn: () => SystemClusterConfig.read(configType),
-    })),
-    combine: (results) => ({
-      configs: Object.fromEntries(configTypes.map((configType, index) => [configType, results[index].data])),
-      isLoading: results.some((result) => result.isLoading),
-    }),
+type PluginConfigSectionProps = {
+  systemConfig: SystemConfiguration;
+  updateConfig: (config: unknown) => Promise<unknown>;
+};
+
+const PluginConfigSection = ({
+  systemConfig: { configType, skipClusterConfigRequest, component: SystemConfigComponent },
+  updateConfig,
+}: PluginConfigSectionProps) => {
+  const { data, error, isLoading } = useQuery({
+    queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType],
+    queryFn: () => SystemClusterConfig.read(configType),
+    enabled: !skipClusterConfigRequest,
   });
+
+  if (isLoading) {
+    return <Spinner />;
+  }
+
+  if (error && !data) {
+    return <FetchErrorAlert message="Could not load configuration" error={error} />;
+  }
+
+  return <SystemConfigComponent config={data ?? undefined} updateConfig={updateConfig} />;
+};
 
 const useUpdatePluginConfig = () => {
   const queryClient = useQueryClient();
@@ -75,7 +90,8 @@ const useUpdatePluginConfig = () => {
       SystemClusterConfig.update(configType, config),
     onSuccess: (_response, { configType }) => {
       UserNotification.success('Configuration updated successfully');
-      queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType] });
+
+      return queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType] });
     },
     onError: (error, { configType }) =>
       UserNotification.error(`Configuration update failed: ${error}`, `Could not update configuration: ${configType}`),
@@ -94,14 +110,9 @@ const PluginsConfig = () => {
         .filter((config) => (config.readPermission ? isPermitted(config.readPermission) : true)), // defaults to true for backwards compatibility. should be removed once all plugins have a permission added
     [originalPluginSystemConfigs, isPermitted],
   );
-  const { configs, isLoading } = usePluginConfigs(
-    pluginSystemConfigs
-      .filter((systemConfig) => !systemConfig?.skipClusterConfigRequest)
-      .map((systemConfig) => systemConfig.configType),
-  );
   const onUpdate = useUpdatePluginConfig();
 
-  if (isLoading || !pluginSystemConfigs) {
+  if (!pluginSystemConfigs) {
     return <Spinner />;
   }
 
@@ -119,16 +130,16 @@ const PluginsConfig = () => {
       <Col md={8} lg={5}>
         <Routes>
           <Route path="/" element={<Navigate to={pluginSystemConfigs[0].configType} replace />} />
-          {pluginSystemConfigs.map(({ component: SystemConfigComponent, configType }) => (
+          {pluginSystemConfigs.map((systemConfig) => (
             <Route
-              path={configType}
-              key={configType}
+              path={systemConfig.configType}
+              key={systemConfig.configType}
               element={
-                <ConfigletContainer title={configType} key={`plugin-section-${configType}`}>
-                  <SystemConfigComponent
-                    key={`system-configuration-${configType}`}
-                    config={configs[configType] ?? undefined}
-                    updateConfig={onUpdate(configType)}
+                <ConfigletContainer title={systemConfig.configType} key={`plugin-section-${systemConfig.configType}`}>
+                  <PluginConfigSection
+                    key={`system-configuration-${systemConfig.configType}`}
+                    systemConfig={systemConfig}
+                    updateConfig={onUpdate(systemConfig.configType)}
                   />
                 </ConfigletContainer>
               }

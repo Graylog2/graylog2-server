@@ -23,13 +23,17 @@ import type { ProcessorConfig } from 'components/configurations/message-processo
 
 const MESSAGE_PROCESSORS_CONFIG_QUERY_KEY = ['system', 'message_processors', 'config'];
 
-const useMessageProcessorsConfig = (): { data: ProcessorConfig | undefined; isLoading: boolean } => {
-  const { data, isLoading } = useQuery({
+const useMessageProcessorsConfig = (): {
+  data: ProcessorConfig | undefined;
+  error: Error | null;
+  isLoading: boolean;
+} => {
+  const { data, error, isLoading } = useQuery({
     queryKey: MESSAGE_PROCESSORS_CONFIG_QUERY_KEY,
     queryFn: () => SystemMessageProcessors.config(),
   });
 
-  return { data, isLoading };
+  return { data, error, isLoading };
 };
 
 export const useUpdateMessageProcessorsConfig = (): {
@@ -40,7 +44,8 @@ export const useUpdateMessageProcessorsConfig = (): {
     mutationFn: (config: ProcessorConfig) => SystemMessageProcessors.updateConfig(config),
     onSuccess: () => {
       UserNotification.success('Configuration updated successfully');
-      queryClient.invalidateQueries({ queryKey: MESSAGE_PROCESSORS_CONFIG_QUERY_KEY });
+
+      return queryClient.invalidateQueries({ queryKey: MESSAGE_PROCESSORS_CONFIG_QUERY_KEY });
     },
     onError: (error) =>
       UserNotification.error(

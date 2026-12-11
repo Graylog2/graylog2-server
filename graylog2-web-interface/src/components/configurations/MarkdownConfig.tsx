@@ -21,7 +21,7 @@ import { Form, Formik } from 'formik';
 
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
-import { InputDescription, ModalSubmit, IfPermitted } from 'components/common';
+import { FetchErrorAlert, InputDescription, ModalSubmit, IfPermitted } from 'components/common';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import ConfigurationType from 'components/configurations/ConfigurationTypes';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
@@ -55,9 +55,10 @@ const DEFAULT_MARKDOWN_CONFIG: MarkdownConfigType = { allow_all_image_sources: f
 
 const MarkdownConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const { data, isLoading } = useClusterConfig(configType);
+  const { data, error, isLoading } = useClusterConfig(configType);
   const { mutate: updateConfig } = useUpdateClusterConfig(configType);
-  const viewConfig = isLoading ? undefined : (data ?? DEFAULT_MARKDOWN_CONFIG);
+  const loadError = !data ? error : null;
+  const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_MARKDOWN_CONFIG);
 
   const sendTelemetry = useSendTelemetry('markdown');
 
@@ -94,9 +95,9 @@ const MarkdownConfig = () => {
         make sure they are applied.
       </p>
 
-      {!viewConfig ? (
-        <Spinner />
-      ) : (
+      {loadError && <FetchErrorAlert message="Could not load the Markdown configuration" error={loadError} />}
+      {!loadError && !viewConfig && <Spinner />}
+      {viewConfig && (
         <>
           <StyledDefList>
             <dt>Allow images from all sources:</dt>
