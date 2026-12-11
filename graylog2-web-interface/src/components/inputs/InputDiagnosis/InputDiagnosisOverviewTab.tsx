@@ -37,9 +37,12 @@ import DiagnosisMessageErrors from 'components/inputs/InputDiagnosis/DiagnosisMe
 import { DIAGNOSIS_HELP } from 'components/inputs/InputDiagnosis/Constants';
 import HelpPopoverButton from 'components/common/HelpPopoverButton';
 
-export const StyledListGroupItem = styled(ListGroupItem)`
-  display: flex;
-`;
+export const StyledListGroupItem = styled(ListGroupItem)(
+  ({ theme }) => css`
+    display: flex;
+    padding-inline: ${theme.spacings.sm};
+  `,
+);
 
 const StyledP = styled.p(
   ({ theme }) => css`
