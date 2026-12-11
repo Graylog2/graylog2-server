@@ -1,0 +1,4 @@
+type = "f"
+message = "Show the Zoom/Reset button of traffic graphs only when zooming in on the traffic moves the licensed traffic limit out of view. It also showed without a traffic limit or without traffic, where zooming did not work."
+
+pulls = ["28589"]
