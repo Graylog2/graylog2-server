@@ -121,7 +121,7 @@
         <bouncycastle.version>1.87</bouncycastle.version>
         <byte-buddy.version>1.18.17</byte-buddy.version>
         <caffeine.version>3.3.1</caffeine.version>
-        <classgraph.version>5.0.2</classgraph.version>
+        <classgraph.version>5.0.3</classgraph.version>
         <commons-codec.version>1.23.0</commons-codec.version>
         <commons-collections4.version>4.6.0</commons-collections4.version>
         <commons-csv.version>1.14.1</commons-csv.version>
