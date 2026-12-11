@@ -45,9 +45,12 @@ const StyledListGroup = styled(ListGroup)(
   `,
 );
 
-const StyledListGroupItem = styled(ListGroupItem)`
-  display: flex;
-`;
+const StyledListGroupItem = styled(ListGroupItem)(
+  ({ theme }) => css`
+    display: flex;
+    padding-inline: ${theme.spacings.sm};
+  `,
+);
 
 const StyledTitle = styled.p(
   ({ theme }) => css`
