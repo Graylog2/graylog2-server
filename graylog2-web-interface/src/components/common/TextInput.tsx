@@ -63,6 +63,14 @@ export const StyledTextInput = styled(Input)(
   `,
 );
 
+// Maps a react-bootstrap `bsSize` to the matching `size`.
+export const textInputSize = (bsSize: string) => {
+  if (['xs', 'xsmall', 'sm', 'small'].includes(bsSize)) return 'xs';
+  if (['lg', 'large'].includes(bsSize)) return 'lg';
+
+  return 'sm';
+};
+
 type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
   error?: boolean;
   size?: 'xs' | 'sm' | 'lg';

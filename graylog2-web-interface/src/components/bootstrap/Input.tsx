@@ -19,7 +19,7 @@ import React from 'react';
 import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
 import Radio from 'components/common/Radio';
-import TextInput from 'components/common/TextInput';
+import TextInput, { textInputSize } from 'components/common/TextInput';
 
 import Checkbox from './Checkbox';
 import ControlLabel from './ControlLabel';
@@ -62,13 +62,6 @@ type InputProps = Omit<
  * code is adapted to the new API.
  *
  */
-const textInputSize = (bsSize: string) => {
-  if (['xs', 'xsmall', 'sm', 'small'].includes(bsSize)) return 'xs';
-  if (['lg', 'large'].includes(bsSize)) return 'lg';
-
-  return 'sm';
-};
-
 class Input extends React.Component<
   InputProps,
   {
