@@ -135,7 +135,7 @@ const StreamActions = ({ stream, indexSets }: { stream: Stream; indexSets: Array
     });
 
   const onUpdate = useCallback(
-    (newStream: Stream) =>
+    (newStream: Partial<Stream>) =>
       updateStream({ streamId: stream.id, data: newStream }).then(() => {
         sendTelemetry(TELEMETRY_EVENT_TYPE.STREAMS.STREAM_ITEM_UPDATED, {
           app_pathname: 'streams',
@@ -147,7 +147,7 @@ const StreamActions = ({ stream, indexSets }: { stream: Stream; indexSets: Array
   );
 
   const onCloneSubmit = useCallback(
-    (newStream: Stream) => {
+    (newStream: Partial<Stream>) => {
       sendTelemetry(TELEMETRY_EVENT_TYPE.STREAMS.STREAM_ITEM_CLONED, {
         app_pathname: 'streams',
       });
