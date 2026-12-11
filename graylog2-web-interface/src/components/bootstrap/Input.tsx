@@ -16,6 +16,7 @@
  */
 import React from 'react';
 
+import FileInput from 'components/common/FileInput';
 import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
 import Radio from 'components/common/Radio';
@@ -24,7 +25,6 @@ import TextInput, { textInputSize } from 'components/common/TextInput';
 
 import Checkbox from './Checkbox';
 import ControlLabel from './ControlLabel';
-import FormControl from './FormControl';
 import FormGroup from './FormGroup';
 import InputGroup from './InputGroup';
 import InputWrapper from './InputWrapper';
@@ -115,15 +115,20 @@ class Input extends React.Component<
   // eslint-disable-next-line react/no-unused-class-component-methods
   getChecked = () => this.getInputDOMNode().checked;
 
-  _renderFormControl = (componentClass, controlProps) => (
-    <FormControl
-      inputRef={(ref) => {
-        this.input = ref;
-      }}
-      componentClass={componentClass}
-      {...controlProps}
-    />
-  );
+  _renderFileInput = ({ bsSize: _bsSize = undefined, ...fileInputProps }) => {
+    const { id, name } = this.props;
+
+    return (
+      <FileInput
+        {...fileInputProps}
+        id={id}
+        name={name ?? id}
+        ref={(ref) => {
+          this.input = ref;
+        }}
+      />
+    );
+  };
 
   _renderTextInput = (type: string, { bsSize = undefined, ...inputProps }) => {
     const { id, name, bsStyle, error } = this.props;
@@ -313,7 +318,7 @@ class Input extends React.Component<
       case 'tel':
         return this._renderFormGroup(this._renderTextInput(type, controlProps));
       case 'file':
-        return this._renderFormGroup(this._renderFormControl('input', commonProps));
+        return this._renderFormGroup(this._renderFileInput(controlProps));
       case 'textarea':
         return this._renderFormGroup(this._renderTextArea(controlProps));
       case 'checkbox':
