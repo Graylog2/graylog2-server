@@ -8,4 +8,4 @@ Start drain mode with `POST /api/system/drain` on the node, or with the "Drain n
 """
 
 issues = ["2982", "9620"]
-pulls = []
+pulls = ["28590"]
