@@ -1,0 +1,5 @@
+type = "f"
+message = "Close the \"Save search\" popover with Esc and focus its title input when it opens."
+
+issues = ["Graylog2/graylog-plugin-enterprise#13590"]
+pulls = ["28431"]
