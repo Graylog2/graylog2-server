@@ -36,14 +36,12 @@ describe('PluggableSearchBarControls', () => {
     asMock(Store.get).mockReturnValue(false);
   });
 
-  const createPluggableSearchBarControl =
-    (overrides = {}) =>
-    () => ({
-      id: 'example-component',
-      placement: 'right',
-      component: () => <div>Example Component</div>,
-      ...overrides,
-    });
+  const createPluggableSearchBarControl = (overrides = {}) => ({
+    id: 'example-component',
+    placement: 'right',
+    component: () => <div>Example Component</div>,
+    ...overrides,
+  });
 
   it('should render left search bar controls from plugins', () => {
     const example = createPluggableSearchBarControl({ placement: 'left' });

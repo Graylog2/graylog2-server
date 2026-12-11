@@ -41,7 +41,7 @@ import {
   pluggableValidationPayload,
 } from 'views/logic/searchbar/pluggableSearchBarControlsHandler';
 import type { SearchBarControl, HandlerContext } from 'views/types';
-import usePluginEntities from 'hooks/usePluginEntities';
+import usePluggableSearchBarControls from 'views/hooks/usePluggableSearchBarControls';
 import useUserDateTime from 'hooks/useUserDateTime';
 import {
   SEARCH_BAR_GAP,
@@ -101,7 +101,7 @@ const debouncedValidateQuery = debounceWithPromise(validateQuery, 350);
 
 const _validateQueryString = (
   values: DashboardFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   userTimezone: string,
   context: HandlerContext,
 ) => {
@@ -134,7 +134,7 @@ const DashboardSearchBar = ({ scrollContainer }: Props) => {
   const { config } = useSearchConfiguration();
   const results = useViewsSelector(selectCurrentQueryResults);
   const { timerange, query: { query_string: queryString = '' } = {} } = useGlobalOverride() ?? {};
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar');
+  const pluggableSearchBarControls = usePluggableSearchBarControls();
   const dispatch = useViewsDispatch();
   const handlerContext = useHandlerContext();
   const { restartAutoRefresh } = useAutoRefresh();

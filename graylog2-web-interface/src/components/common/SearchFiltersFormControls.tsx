@@ -50,8 +50,9 @@ function SearchFiltersFormControls({
   queryString = '',
   isParentMutable = true,
 }: Props) {
-  const searchFiltersPlugin = usePluginEntities('eventDefinitions.components.searchForm') ?? [];
-  const pluggableControls = searchFiltersPlugin.map((controlFn) => controlFn()).filter((control) => !!control);
+  const pluggableControls = usePluginEntities('eventDefinitions.components.searchForm').filter(
+    (control) => control.useCondition?.() ?? true,
+  );
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => hideFiltersPreview(!pluggableControls.length), []);

@@ -37,12 +37,28 @@ describe('useSaveViewFormControls', () => {
     asMock(usePluginEntities).mockImplementation(
       (entityKey) =>
         ({
-          'views.components.saveViewForm': [() => saveViewFromControl],
+          'views.components.saveViewForm': [saveViewFromControl],
         })[entityKey],
     );
 
     const { result } = renderHook(() => useSaveViewFormControls());
 
     expect(result.current).toEqual([saveViewFromControl]);
+  });
+
+  it('should leave out controls whose condition is not met', async () => {
+    const availableControl = { component: () => 'Available', id: 'available', useCondition: () => true };
+    const unavailableControl = { component: () => 'Unavailable', id: 'unavailable', useCondition: () => false };
+
+    asMock(usePluginEntities).mockImplementation(
+      (entityKey) =>
+        ({
+          'views.components.saveViewForm': [availableControl, unavailableControl],
+        })[entityKey],
+    );
+
+    const { result } = renderHook(() => useSaveViewFormControls());
+
+    expect(result.current).toEqual([availableControl]);
   });
 });
