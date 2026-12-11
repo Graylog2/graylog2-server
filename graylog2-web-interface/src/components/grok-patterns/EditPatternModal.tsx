@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { BootstrapModalForm, Input, Panel, Button } from 'components/bootstrap';
+import { Alert, BootstrapModalForm, Input, Button } from 'components/bootstrap';
 import withTelemetry from 'logic/telemetry/withTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -206,9 +206,9 @@ class EditPatternModal extends React.Component<
             />
             <GrokPatternInput onPatternChange={this._onPatternChange} pattern={pattern} patterns={patterns} />
             {testError && (
-              <Panel bsStyle="danger" header="Grok Error">
+              <Alert bsStyle="danger" title="Grok Error">
                 <code style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{testError}</code>
-              </Panel>
+              </Alert>
             )}
             <Input
               type="textarea"

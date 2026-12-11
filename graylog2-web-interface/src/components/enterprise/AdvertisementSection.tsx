@@ -21,19 +21,17 @@ import { PluginStore } from 'graylog-web-plugin/plugin';
 import { Col, Row } from 'components/bootstrap';
 import useProductName from 'brand-customization/useProductName';
 import ProductLink from 'components/enterprise/ProductLink';
-import { useStore } from 'stores/connect';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes from 'hooks/useClusterNodes';
 
 const GraylogEnterpriseHeader = styled.h2`
   margin-bottom: 10px;
 `;
 
 const AdvertisementSection = () => {
-  const nodes = useStore(NodesStore);
+  const { clusterId } = useClusterNodes();
   const productName = useProductName();
   const licensePlugin = PluginStore.exports('license');
   const ProductLinkComponent = licensePlugin[0]?.EnterpriseProductLink || ProductLink;
-  const { clusterId } = nodes;
 
   return (
     <Row className="content">

@@ -41,6 +41,7 @@ const Header = styled.div<{ $collapsible: boolean; $opened: boolean; $bsSize: Se
     align-items: center;
     border-radius: 10px;
     padding: ${$collapsible && !$opened ? theme.spacings[sizeForMantine($bsSize)] : 0};
+    margin-bottom: ${$collapsible && !$opened ? 0 : theme.spacings.xs};
     flex-wrap: wrap;
 
     &:hover {

@@ -23,6 +23,7 @@ import Routes from 'routing/Routes';
 import InputStateBadge from 'components/inputs/InputStateBadge';
 import usePermissions from 'hooks/usePermissions';
 import useInputsStates from 'hooks/useInputsStates';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 import { useCollectorInputDetails, useCollectorInputMutations } from '../hooks';
@@ -45,6 +46,9 @@ const IngestEndpointStatus = ({ isInitialSetup }: Props) => {
   const { collectorInputIds, loadedInputs, unreadableCount, isLoading } = useCollectorInputDetails();
   const { data: inputStates, isLoading: isLoadingInputStates } = useInputsStates({
     enabled: collectorInputIds.length > 0,
+  });
+  const { nodes, isError: isNodesError } = useClusterNodes({
+    refetchInterval: collectorInputIds.length > 0 ? NODES_REFETCH_INTERVAL : undefined,
   });
   const sendTelemetry = useSendCollectorsTelemetry();
 
@@ -116,7 +120,12 @@ const IngestEndpointStatus = ({ isInitialSetup }: Props) => {
                 <tr key={input.id}>
                   <td>{input.title}</td>
                   <td>
-                    <InputStateBadge input={input} inputStates={inputStates} />
+                    <InputStateBadge
+                      input={input}
+                      inputStates={inputStates}
+                      nodes={nodes}
+                      isNodesError={isNodesError}
+                    />
                   </td>
                   <td>{String(input.attributes?.bind_address ?? '')}</td>
                   <td>{String(input.attributes?.port ?? '')}</td>

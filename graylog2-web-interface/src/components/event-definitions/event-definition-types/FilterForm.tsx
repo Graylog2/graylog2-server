@@ -66,6 +66,12 @@ import commonStyles from '../common/commonStyles.css';
 
 export const PLUGGABLE_CONTROLS_HIDDEN_KEY = 'pluggableSearchBarControlsAreHidden';
 export const TIME_UNITS = ['HOURS', 'MINUTES', 'SECONDS'];
+
+const toDurationUnit = (unit: string) => {
+  const lowerCaseUnit = unit.toLowerCase();
+
+  return lowerCaseUnit === 'hours' || lowerCaseUnit === 'minutes' ? lowerCaseUnit : 'seconds';
+};
 export type LookupTableParameterJsonEmbryonic = Partial<ParameterJson> & {
   embryonic?: boolean;
 };
@@ -464,7 +470,7 @@ const FilterForm = ({ eventDefinition, onChange, streams, validation }: Props) =
   );
 
   const handleTimeRangeChange = useCallback(
-    (fieldName: EventDefinitionConfigKeys) => (nextValue: number, nextUnit: 'hours' | 'minutes' | 'seconds') => {
+    (fieldName: EventDefinitionConfigKeys) => (nextValue: number, nextUnit: string) => {
       if (fieldName === 'search_within_ms' && nextUnit !== searchWithinMsUnit) {
         sendTelemetry(TELEMETRY_EVENT_TYPE.EVENTDEFINITION_CONDITION.FILTER_SEARCH_WITHIN_THE_LAST_UNIT_CHANGED, {
           app_action_value: 'searchWithinMsUnit-select',
@@ -477,7 +483,7 @@ const FilterForm = ({ eventDefinition, onChange, streams, validation }: Props) =
         });
       }
 
-      const durationInMs = moment.duration(Math.max(nextValue, 1), nextUnit).asMilliseconds();
+      const durationInMs = moment.duration(Math.max(nextValue, 1), toDurationUnit(nextUnit)).asMilliseconds();
 
       propagateChange(getUpdatedConfig(fieldName, durationInMs));
 

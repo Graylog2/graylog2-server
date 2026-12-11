@@ -14,8 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { useQuery } from '@tanstack/react-query';
 import { PluginStore } from 'graylog-web-plugin/plugin';
-import { useState, useEffect } from 'react';
 
 export const isLocalNode = async (nodeId: string) => {
   const forwarderPlugin = PluginStore.exports('forwarder');
@@ -23,7 +23,7 @@ export const isLocalNode = async (nodeId: string) => {
 
   try {
     if (nodeId && _isLocalNode) {
-      return _isLocalNode(nodeId);
+      return await _isLocalNode(nodeId);
     }
   } catch (_error) {
     // Do nothing
@@ -32,19 +32,13 @@ export const isLocalNode = async (nodeId: string) => {
   return true;
 };
 
-const useIsLocalNode = (nodeId: string) => {
-  const [_isLocalNode, setIsLocalNode] = useState<boolean | undefined>();
+const useIsLocalNode = (nodeId: string): { isLocalNode: boolean | undefined } => {
+  const { data } = useQuery({
+    queryKey: ['nodes', 'is-local', nodeId],
+    queryFn: () => isLocalNode(nodeId),
+  });
 
-  useEffect(() => {
-    const checkIsLocalNode = async () => {
-      const result = await isLocalNode(nodeId);
-      setIsLocalNode(result);
-    };
-
-    checkIsLocalNode().catch(() => setIsLocalNode(true));
-  }, [nodeId, _isLocalNode]);
-
-  return { isLocalNode: _isLocalNode };
+  return { isLocalNode: data };
 };
 
 export default useIsLocalNode;

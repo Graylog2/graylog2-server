@@ -21,7 +21,7 @@ import type { SearchTypeList } from 'views/logic/queries/Query';
 import type { SearchType } from 'views/logic/queries/SearchType';
 import generateId from 'logic/generateId';
 
-import { widgetDefinition } from '../Widgets';
+import { withWidgetDefinition } from '../Widgets';
 import searchTypeDefinition from '../SearchType';
 import type { SearchTypeIds, WidgetMapping, WidgetId } from '../views/types';
 
@@ -41,19 +41,19 @@ export default (widgets: Array<Widget> | Immutable.List<Widget>): ResultType => 
   let widgetMapping = Immutable.Map<WidgetId, SearchTypeIds>();
   const searchTypes = Immutable.List<Widget>(widgets)
     .map((widget) =>
-      widgetDefinition(widget.type)
-        .searchTypes(widget)
-        .map((searchType) => ({
-          id: generateId(),
-          timerange: widget.timerange,
-          query: widget.query,
-          streams: widget.streams,
-          stream_categories: widget.streamCategories,
-          ...searchType,
-          widgetId: widget.id,
-          ...filterForWidget(widget),
-          filters: widget.filters,
-        })),
+      withWidgetDefinition(widget, (typedWidget, { searchTypes: generateSearchTypes }) =>
+        generateSearchTypes(typedWidget),
+      ).map((searchType) => ({
+        id: generateId(),
+        timerange: widget.timerange,
+        query: widget.query,
+        streams: widget.streams,
+        stream_categories: widget.streamCategories,
+        ...searchType,
+        widgetId: widget.id,
+        ...filterForWidget(widget),
+        filters: widget.filters,
+      })),
     )
     .reduce((acc, cur) => acc.merge(cur), Immutable.Set<SearchTypeWithWidgetId>())
     .map((searchType) => {

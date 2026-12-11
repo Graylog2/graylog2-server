@@ -15,25 +15,22 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import { Row, Col } from 'components/bootstrap';
+import { Alert, Row, Col } from 'components/bootstrap';
 import { DocumentTitle, PageHeader, Spinner, Timestamp } from 'components/common';
-import { fetchProcessBufferDump } from 'hooks/useClusterOverview';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import { useProcessBufferDump } from 'hooks/useClusterOverview';
+import { useClusterNode } from 'hooks/useClusterNodes';
 import useParams from 'routing/useParams';
-import { useStore } from 'stores/connect';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const ProcessBufferDumpPage = () => {
   const { nodeId } = useParams<{ nodeId: string }>();
-  const { nodes } = useStore(NodesStore);
-  const { data: processbufferDump } = useQuery({
-    queryKey: ['processBufferDump', nodeId],
+  const { node, isNotFound } = useClusterNode(nodeId);
+  const { dump: processbufferDump, isError } = useProcessBufferDump(node ? nodeId : undefined);
 
-    queryFn: () => fetchProcessBufferDump(nodeId),
-  });
-
-  const node = nodes?.[nodeId];
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
 
   if (!node) {
     return <Spinner />;
@@ -49,11 +46,12 @@ const ProcessBufferDumpPage = () => {
     </span>
   );
 
-  const content = processbufferDump ? (
+  const dump = processbufferDump ? (
     <pre className="processbufferdump">{JSON.stringify(processbufferDump, null, 2)}</pre>
   ) : (
     <Spinner />
   );
+  const content = isError ? <Alert bsStyle="danger">Could not get the process buffer dump.</Alert> : dump;
 
   return (
     <DocumentTitle title={`Process-buffer dump of node ${node.short_node_id} / ${node.hostname}`}>

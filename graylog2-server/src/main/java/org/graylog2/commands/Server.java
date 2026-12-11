@@ -59,7 +59,6 @@ import org.graylog.security.certutil.CaModule;
 import org.graylog.security.pki.PkiModule;
 import org.graylog.tracing.TracingModule;
 import org.graylog2.Configuration;
-import org.graylog2.alerts.AlertConditionBindings;
 import org.graylog2.audit.AuditActor;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.bindings.AlarmCallbackBindings;
@@ -86,6 +85,8 @@ import org.graylog2.configuration.HttpConfiguration;
 import org.graylog2.configuration.TLSProtocolsConfiguration;
 import org.graylog2.configuration.TelemetryConfiguration;
 import org.graylog2.configuration.VersionCheckConfiguration;
+import org.graylog2.configuration.managed.ManagedConfigurationModule;
+import org.graylog2.configuration.managed.NodeType;
 import org.graylog2.contentpacks.ContentPacksModule;
 import org.graylog2.database.MongoSequenceModule;
 import org.graylog2.database.entities.ScopedEntitiesModule;
@@ -192,6 +193,7 @@ public class Server extends ServerBootstrap implements DocumentedBeansService {
                 new VersionProbeModule(),
                 new ConfigurationModule(configuration),
                 new DbEntitiesModule(),
+                new ManagedConfigurationModule(NodeType.SERVER),
                 new ServerBindings(configuration, isMigrationCommand()),
                 new ElasticsearchModule(),
                 new PersistenceServicesBindings(),
@@ -207,7 +209,6 @@ public class Server extends ServerBootstrap implements DocumentedBeansService {
                 new RestApiBindings(configuration),
                 new PasswordAlgorithmBindings(),
                 new DecoratorBindings(),
-                new AlertConditionBindings(),
                 new IndexerBindings(),
                 new MigrationsModule(),
                 new NetFlowPluginModule(),

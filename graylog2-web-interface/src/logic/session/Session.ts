@@ -17,6 +17,7 @@
 import Store from 'logic/local-storage/Store';
 import { singleton } from 'logic/singleton';
 import createExternalStore from 'logic/createExternalStore';
+import createEventEmitter from 'logic/createEventEmitter';
 
 export type SessionState = { username: string | undefined };
 export type SessionEvent = 'logout' | 'validated';
@@ -25,17 +26,9 @@ const USERNAME_KEY = 'username';
 
 const createSession = () => {
   const store = createExternalStore<SessionState>({ username: undefined });
-  const eventListeners: Record<SessionEvent, Set<() => void>> = { logout: new Set(), validated: new Set() };
+  const events = createEventEmitter<Record<SessionEvent, void>>();
   const isLoggedIn = () => !!store.getState().username;
-  const notify = (event: SessionEvent) =>
-    eventListeners[event].forEach((listener) => {
-      try {
-        listener();
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error(`Session '${event}' listener failed:`, error);
-      }
-    });
+  const notify = (event: SessionEvent) => events.emit(event);
   const setUsername = (username: string | undefined) => {
     if (username) {
       Store.set(USERNAME_KEY, username);
@@ -80,13 +73,7 @@ const createSession = () => {
               }
             });
           }),
-    on: (event: SessionEvent, listener: () => void) => {
-      eventListeners[event].add(listener);
-
-      return () => {
-        eventListeners[event].delete(listener);
-      };
-    },
+    on: (event: SessionEvent, listener: () => void) => events.on(event, listener),
     notifyLogout: () => notify('logout'),
     notifyValidated: () => notify('validated'),
   };

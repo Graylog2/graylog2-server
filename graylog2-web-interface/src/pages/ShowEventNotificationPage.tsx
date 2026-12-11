@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import usePermissions from 'hooks/usePermissions';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import { DocumentTitle, PageHeader, Spinner } from 'components/common';
@@ -44,7 +44,7 @@ const ShowEventDefinitionPage = () => {
       (result) => setNotification(result),
       (error) => {
         if (error.status === 404) {
-          ErrorsActions.report(createFromFetchError(error));
+          ErrorReporter.report(createFromFetchError(error));
         }
       },
     );

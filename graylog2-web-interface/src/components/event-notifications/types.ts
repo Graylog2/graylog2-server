@@ -51,7 +51,7 @@ export type HttpNotificationValidationV2 = {
   errors?: ErrorType;
 };
 
-export interface EventNotificationTypes {
+export interface EventNotificationTypes<Notification extends EventNotification = EventNotification> {
   type: string;
   displayName: string;
   formComponent: React.ComponentType<{
@@ -62,11 +62,11 @@ export interface EventNotificationTypes {
   }>;
   summaryComponent: React.ComponentType<{
     type: string;
-    notification: EventNotification;
+    notification: Notification;
     definitionNotification: EventDefinition['notifications'][number];
   }>;
   detailsComponent: React.ComponentType<{
-    notification: EventNotification;
+    notification: Notification;
   }>;
   defaultConfig: Omit<EventNotification['config'], 'type'>;
   // Hides the type from the create dropdown for users missing any of these permissions.
@@ -77,6 +77,6 @@ export interface EventNotificationTypes {
 
 declare module 'graylog-web-plugin/plugin' {
   interface PluginExports {
-    'eventNotificationTypes'?: Array<EventNotificationTypes>;
+    'eventNotificationTypes'?: Array<EventNotificationTypes<any>>;
   }
 }

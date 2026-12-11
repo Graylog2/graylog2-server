@@ -21,6 +21,7 @@ import jakarta.annotation.Nullable;
 import org.graylog.security.certutil.CertConstants;
 import org.graylog.security.certutil.csr.FilesystemKeystoreInformation;
 import org.graylog.security.certutil.csr.KeystoreInformation;
+import org.graylog.security.certutil.keystore.storage.KeystoreUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,6 +37,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.CertificateExpiredException;
 import java.security.cert.CertificateNotYetValidException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -44,8 +46,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class TruststoreCreator {
 
@@ -139,7 +139,7 @@ public class TruststoreCreator {
     public TruststoreCreator addCertificates(KeyStore keystore, @Nullable String keyAlias) throws KeyStoreException {
         final List<String> aliases = Collections.list(keystore.aliases());
 
-        final Optional<String> privateKeyAlias = selectPrivateKeyAlias(keystore, aliases, keyAlias);
+        final Optional<String> privateKeyAlias = KeystoreUtils.findPrivateKeyAlias(keystore, keyAlias);
         if (privateKeyAlias.isPresent()) {
             LOG.info("Adding key certificate chain of alias {} to the truststore", privateKeyAlias.get());
             addCertificates(toX509Certs(keystore.getCertificateChain(privateKeyAlias.get())));
@@ -154,19 +154,52 @@ public class TruststoreCreator {
         return this;
     }
 
-    private static Optional<String> selectPrivateKeyAlias(KeyStore keystore, List<String> aliases, @Nullable String keyAlias) throws KeyStoreException {
-        if (keyAlias != null) {
-            if (!keystore.entryInstanceOf(keyAlias, KeyStore.PrivateKeyEntry.class)) {
-                throw new IllegalArgumentException(f("Keystore alias %s doesn't exist or is not a private key entry", keyAlias));
+    /**
+     * Adds the certificates of the given candidates that issued a certificate already present in this truststore,
+     * typically the root CA of a certificate chain that doesn't include its root. Certificates of other nodes may be
+     * issued by other intermediate CAs of the same root, so trusting only the own chain isn't enough.
+     * Issuers are added recursively, up to the root, as long as the candidates contain them.
+     * Other certificates of the candidates are not added.
+     */
+    public TruststoreCreator addIssuersFrom(KeyStore candidates) throws KeyStoreException {
+        final List<X509Certificate> remaining = x509Certificates(candidates);
+        List<X509Certificate> issuers;
+        do {
+            final List<X509Certificate> present = x509Certificates(truststore);
+            issuers = remaining.stream()
+                    .filter(candidate -> !present.contains(candidate))
+                    .filter(candidate -> present.stream().anyMatch(cert -> isIssuedBy(cert, candidate)))
+                    .toList();
+            issuers.forEach(issuer -> LOG.info("Adding issuer {} to the truststore", issuer.getSubjectX500Principal().getName()));
+            addCertificates(issuers);
+            remaining.removeAll(issuers);
+        } while (!issuers.isEmpty());
+        return this;
+    }
+
+    private static List<X509Certificate> x509Certificates(KeyStore keystore) throws KeyStoreException {
+        final List<X509Certificate> certificates = new ArrayList<>();
+        for (String alias : Collections.list(keystore.aliases())) {
+            if (keystore.getCertificate(alias) instanceof X509Certificate certificate) {
+                certificates.add(certificate);
             }
-            return Optional.of(keyAlias);
         }
-        for (String alias : aliases) {
-            if (keystore.entryInstanceOf(alias, KeyStore.PrivateKeyEntry.class)) {
-                return Optional.of(alias);
-            }
+        return certificates;
+    }
+
+    private static boolean isIssuedBy(X509Certificate certificate, X509Certificate issuer) {
+        if (certificate.getSubjectX500Principal().equals(certificate.getIssuerX500Principal())) {
+            return false; // self-signed, nothing to add
         }
-        return Optional.empty();
+        if (!certificate.getIssuerX500Principal().equals(issuer.getSubjectX500Principal())) {
+            return false;
+        }
+        try {
+            certificate.verify(issuer.getPublicKey());
+            return true;
+        } catch (GeneralSecurityException e) {
+            return false;
+        }
     }
 
     @Nonnull

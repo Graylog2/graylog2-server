@@ -18,8 +18,8 @@ import * as React from 'react';
 import { Formik } from 'formik';
 import * as Immutable from 'immutable';
 import { render } from 'wrappedTestingLibrary';
+import type { PluginRegistration } from 'graylog-web-plugin/plugin';
 
-import Widget from 'views/logic/widgets/Widget';
 import View from 'views/logic/views/View';
 import MessagesWidget from 'views/logic/widgets/MessagesWidget';
 import FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
@@ -28,6 +28,7 @@ import TestStoreProvider from 'views/test/TestStoreProvider';
 import { asMock } from 'helpers/mocking';
 import useActiveQueryId from 'views/hooks/useActiveQueryId';
 import useViewsPlugin from 'views/test/testViewsPlugin';
+import TestWidget from 'views/test/TestWidget';
 import { usePlugin } from 'views/test/testPlugins';
 import { SimpleFieldTypesContextProvider } from 'views/components/contexts/TestFieldTypesContextProvider';
 
@@ -38,7 +39,7 @@ jest.mock('views/hooks/useActiveQueryId');
 
 const CustomExportComponent = () => <>This is a custom export component</>;
 
-const pluginExports = {
+const pluginExports: PluginRegistration = {
   exports: {
     enterpriseWidgets: [
       {
@@ -51,7 +52,7 @@ const pluginExports = {
         visualizationComponent: () => <>Hey!</>,
       },
       {
-        type: 'custom',
+        type: TestWidget.type,
         displayName: 'Widget with Custom Export Settings',
         titleGenerator: () => 'Default Title',
         exportComponent: CustomExportComponent,
@@ -75,7 +76,7 @@ const SimpleExportSettings = (props: Omit<React.ComponentProps<typeof ExportSett
     </SimpleFieldTypesContextProvider>
   </TestStoreProvider>
 );
-const customWidget = Widget.builder().id('widget-id-1').type('custom').build();
+const customWidget = new TestWidget('widget-id-1');
 const view = viewWithoutWidget(View.Type.Search)
   .toBuilder()
   .state(Immutable.Map({ 'query-id-1': stateWithOneWidget(customWidget) }))

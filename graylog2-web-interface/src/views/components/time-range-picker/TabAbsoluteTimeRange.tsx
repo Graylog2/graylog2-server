@@ -57,10 +57,6 @@ const IconWrap = styled.div`
 
 const StyledAccordion = styled(Accordion)`
   width: 100%;
-
-  .panel-body {
-    display: flex;
-  }
 `;
 
 const TimestampContent = styled.div`
@@ -77,10 +73,10 @@ const TabAbsoluteTimeRange = ({ disabled = false }: Props) => {
   } = useFormikContext<TimeRangePickerFormValues>();
   const activeTabTimeRange = timeRangeTabs.absolute;
 
-  const [activeAccordion, setActiveAccordion] = useState<'Timestamp' | 'Calendar' | undefined>();
+  const [activeAccordion, setActiveAccordion] = useState<string | undefined>();
   const toStartDate = moment(activeTabTimeRange.from).toDate();
 
-  const handleSelect = (nextKey: 'Timestamp' | 'Calendar' | undefined) => {
+  const handleSelect = (nextKey: string | null) => {
     setActiveAccordion(nextKey ?? activeAccordion);
   };
 
@@ -93,17 +89,19 @@ const TabAbsoluteTimeRange = ({ disabled = false }: Props) => {
         data-testid="absolute-time-ranges"
         activeKey={activeAccordion}>
         <AccordionItem name="Calendar">
-          <RangeWrapper>
-            <AbsoluteCalendar timeRange={activeTabTimeRange} range="from" />
-          </RangeWrapper>
+          <FlexWrap>
+            <RangeWrapper>
+              <AbsoluteCalendar timeRange={activeTabTimeRange} range="from" />
+            </RangeWrapper>
 
-          <IconWrap>
-            <Icon name="arrow_right_alt" />
-          </IconWrap>
+            <IconWrap>
+              <Icon name="arrow_right_alt" />
+            </IconWrap>
 
-          <RangeWrapper>
-            <AbsoluteCalendar startDate={toStartDate} timeRange={activeTabTimeRange} range="to" />
-          </RangeWrapper>
+            <RangeWrapper>
+              <AbsoluteCalendar startDate={toStartDate} timeRange={activeTabTimeRange} range="to" />
+            </RangeWrapper>
+          </FlexWrap>
         </AccordionItem>
 
         <AccordionItem name="Timestamp">

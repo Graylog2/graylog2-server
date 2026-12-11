@@ -1,0 +1,4 @@
+type = "c"
+message = "The `POST /api/cluster/metrics/multiple` endpoint now returns `null` for server nodes that did not respond, instead of leaving them out."
+
+pulls = ["28425"]

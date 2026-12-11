@@ -57,9 +57,7 @@ const FilterEditButton = ({
     setOpen(false);
   };
 
-  const onChange = (newValue: unknown, shouldSubmit = true) => {
-    const normalizedValue = filterComponent?.valueForConfig?.(newValue) ?? (newValue as string);
-
+  const onChange = (normalizedValue: string, shouldSubmit = true) => {
     setEditValue(normalizedValue);
 
     if (shouldSubmit) {
@@ -90,13 +88,7 @@ const FilterEditButton = ({
       <Menu.Target>
         <IconButton name="edit" title={`Edit ${columnTitle(column)} filter`} onClick={() => setOpen(true)} />
       </Menu.Target>
-      <Menu.Dropdown>
-        {filterComponent.configuration(
-          selectedValues,
-          filterComponent.valueFromConfig?.(editValue) ?? editValue,
-          onChange,
-        )}
-      </Menu.Dropdown>
+      <Menu.Dropdown>{filterComponent.configuration(selectedValues, editValue, onChange)}</Menu.Dropdown>
     </Menu>
   );
 };

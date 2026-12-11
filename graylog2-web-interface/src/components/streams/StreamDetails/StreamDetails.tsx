@@ -187,7 +187,7 @@ const StreamDetails = ({ stream }: Props) => {
     });
   }, [sendTelemetry]);
   const onUpdate = useCallback(
-    (newStream: Stream) =>
+    (newStream: Partial<Stream>) =>
       updateStream({ streamId: stream.id, data: newStream }).then(() => {
         UserNotification.success(`Stream '${newStream.title}' was updated successfully.`, 'Success');
       }),

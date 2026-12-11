@@ -15,22 +15,16 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState, useCallback } from 'react';
 import styled from 'styled-components';
 
 import { Row, Col, Button } from 'components/bootstrap';
 import { DocumentTitle, Icon, PageHeader, Spinner, Timestamp } from 'components/common';
-import { fetchSystemLogs } from 'hooks/useClusterOverview';
-import type { NodesStoreState } from 'stores/nodes/NodesStore';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useSystemLogs from 'hooks/useSystemLogs';
+import { useClusterNode } from 'hooks/useClusterNodes';
 import Routes from 'routing/Routes';
-import { useStore } from 'stores/connect';
 import useParams from 'routing/useParams';
 import useHistory from 'routing/useHistory';
-
-function nodeFilter(state: NodesStoreState, nodeId: string) {
-  return state.nodes && state.nodes[nodeId];
-}
+import NotFoundPage from 'pages/NotFoundPage';
 
 const StyledButton = styled(Button)`
   margin-left: 5px;
@@ -38,35 +32,27 @@ const StyledButton = styled(Button)`
 const DEFAULT_LIMIT = 5000;
 
 const SystemLogsPage = () => {
-  const [isReloadingResults, setIsReloadingResults] = useState(false);
-  const [sysLogs, setSysLogs] = useState(undefined);
-  const [taken, setTaken] = useState<Date>(undefined);
   const { nodeId } = useParams();
   const history = useHistory();
-  const node = useStore(NodesStore, (state: NodesStoreState) => nodeFilter(state, nodeId));
+  const { node, isNotFound } = useClusterNode(nodeId);
 
-  const fetchLogs = useCallback(() => {
-    setIsReloadingResults(true);
-
-    fetchSystemLogs(nodeId, DEFAULT_LIMIT).then((logs) => {
-      setSysLogs(logs);
-      setTaken(new Date());
-    });
-
-    setIsReloadingResults(false);
-  }, [nodeId]);
-
-  useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+  const {
+    logs: sysLogs,
+    takenAt: taken,
+    isLoading: isLoadingLogs,
+    isFetching: isReloadingResults,
+    refetch,
+  } = useSystemLogs(node ? nodeId : undefined, DEFAULT_LIMIT);
 
   const onCancel = () => {
     history.push(Routes.SYSTEM.CLUSTER.NODES);
   };
 
-  const _isLoading = () => !node;
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
 
-  if (_isLoading()) {
+  if (!node) {
     return <Spinner />;
   }
 
@@ -84,7 +70,7 @@ const SystemLogsPage = () => {
   const control = (
     <Col md={12}>
       <div className="pull-left">
-        <Button onClick={fetchLogs} disabled={isReloadingResults}>
+        <Button onClick={() => refetch()} disabled={isReloadingResults}>
           <small>Reload&nbsp;</small>
           <Icon name="sync" spin={isReloadingResults} />
         </Button>
@@ -93,7 +79,7 @@ const SystemLogsPage = () => {
     </Col>
   );
 
-  const logs = sysLogs ? <pre className="threaddump">{sysLogs}</pre> : <Spinner />;
+  const logs = isLoadingLogs ? <Spinner /> : <pre className="threaddump">{sysLogs}</pre>;
 
   return (
     <DocumentTitle title={`System Logs of node ${shortNodeId} / ${hostname}`}>
