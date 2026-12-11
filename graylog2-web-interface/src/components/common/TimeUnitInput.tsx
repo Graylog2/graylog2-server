@@ -65,6 +65,11 @@ const StyledInputGroup = styled(InputGroup)`
   display: flex;
 `;
 
+const ValueInput = styled(TextInput)`
+  flex: 1;
+  min-width: 0;
+`;
+
 const InputGroupAddon = styled(InputGroup.Addon)`
   display: flex;
   justify-content: center;
@@ -191,7 +196,7 @@ const TimeUnitInput = ({
               <input type="checkbox" checked={getCheckedValue()} onChange={handleCheckedChange} title="Toggle time" />
             </InputGroupAddon>
           )}
-          <TextInput
+          <ValueInput
             type={typeof value === 'string' ? 'text' : 'number'}
             name={name}
             disabled={!getCheckedValue() || disabled}
