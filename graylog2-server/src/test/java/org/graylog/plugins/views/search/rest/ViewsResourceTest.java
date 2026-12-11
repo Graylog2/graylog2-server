@@ -651,6 +651,68 @@ public class ViewsResourceTest {
                 .build();
     }
 
+    private static ViewDTO viewWithEmptyState(final int length) {
+        final WidgetDTO widget = WidgetDTO.builder()
+                .id(WIDGET_ID)
+                .type("MESSAGES")
+                .config(UnknownWidgetConfigDTO.create(Collections.emptyMap()))
+                .emptyState("a".repeat(length))
+                .build();
+        final ViewStateDTO state = ViewStateDTO.builder()
+                .widgets(Collections.singleton(widget))
+                .widgetMapping(Collections.singletonMap(WIDGET_ID, Collections.singleton(SEARCH_TYPE_ID)))
+                .widgetPositions(Collections.singletonMap(WIDGET_ID, WidgetPositionDTO.Builder.create()
+                        .col(Position.fromInt(1))
+                        .row(Position.fromInt(1))
+                        .height(Position.fromInt(100))
+                        .width(Position.fromInt(100))
+                        .build()))
+                .build();
+        return viewWithState(state);
+    }
+
+    private ViewsResource resourceForEmptyStateTests(final ViewService viewService) {
+        return createViewsResource(
+                viewService,
+                mock(StartPageService.class),
+                mock(RecentActivityService.class),
+                mock(ClusterEventBus.class),
+                new ReferencedSearchFiltersHelper(),
+                EMPTY_SEARCH_FILTER_VISIBILITY_CHECKER,
+                EMPTY_VIEW_RESOLVERS,
+                searchWithQuery()
+        );
+    }
+
+    @Test
+    public void rejectsOverlongEmptyState() {
+        final ViewDTO view = viewWithEmptyState(WidgetDTO.MAX_EMPTY_STATE_LENGTH + 1);
+        final ViewsResource createResource = resourceForEmptyStateTests(mock(ViewService.class));
+        final ViewsResource updateResource = resourceForEmptyStateTests(mockViewService(TEST_SEARCH_VIEW));
+
+        assertThatThrownBy(() -> createResource.create(CreateEntityRequest.create(view, null), mockUserContext(), SEARCH_USER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining(WIDGET_ID);
+        assertThatThrownBy(() -> updateResource.update(VIEW_ID, CreateEntityRequest.create(view, null), SEARCH_USER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining(WIDGET_ID);
+    }
+
+    @Test
+    public void acceptsEmptyStateOfMaximumLength() throws Exception {
+        final ViewDTO view = viewWithEmptyState(WidgetDTO.MAX_EMPTY_STATE_LENGTH);
+        final ViewService createService = mock(ViewService.class);
+        when(createService.saveWithOwner(any(), any())).thenReturn(TEST_SEARCH_VIEW);
+        final ViewService updateService = mockViewService(TEST_SEARCH_VIEW);
+        when(updateService.update(any())).thenReturn(TEST_SEARCH_VIEW);
+
+        resourceForEmptyStateTests(createService).create(CreateEntityRequest.create(view, null), mockUserContext(), SEARCH_USER);
+        resourceForEmptyStateTests(updateService).update(VIEW_ID, CreateEntityRequest.create(view, null), SEARCH_USER);
+
+        verify(createService).saveWithOwner(any(), any());
+        verify(updateService).update(any());
+    }
+
     @Test
     public void stripsReferencedFiltersButKeepsNegationAndDisabledOnCreate() throws Exception {
         final ViewService viewService = mock(ViewService.class);
