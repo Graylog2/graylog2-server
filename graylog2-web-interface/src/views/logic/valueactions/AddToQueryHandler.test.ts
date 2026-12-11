@@ -61,7 +61,7 @@ describe('AddToQueryHandler', () => {
     searchExecution: { executionState: SearchExecutionState.empty() },
   };
 
-  it('formats date field for ES', async () => {
+  it('formats a Graylog-managed timestamp field in the Graylog indexer format', async () => {
     const query = createQuery('queryId');
     const view = createViewWithQuery(query);
     const state = { ...mockRootState, view: { view } } as RootState;
@@ -76,7 +76,25 @@ describe('AddToQueryHandler', () => {
       }),
     );
 
-    expect(updateQueryString).toHaveBeenCalledWith('queryId', 'timestamp:"2019-01-17T11:00:09.025Z"');
+    expect(updateQueryString).toHaveBeenCalledWith('queryId', 'timestamp:"2019-01-17 11:00:09.025"');
+  });
+
+  it('keeps the ISO 8601 format for dynamically mapped date fields', async () => {
+    const query = createQuery('queryId');
+    const view = createViewWithQuery(query);
+    const state = { ...mockRootState, view: { view } } as RootState;
+    const dispatch = mockDispatch(state);
+
+    await dispatch(
+      AddToQueryHandler({
+        queryId: 'queryId',
+        field: 'custom_date',
+        value: '2019-01-17T11:00:09.025Z',
+        type: new FieldType('date', [], []),
+      }),
+    );
+
+    expect(updateQueryString).toHaveBeenCalledWith('queryId', 'custom_date:"2019-01-17T11:00:09.025Z"');
   });
 
   it('updates query string before adding predicate', async () => {
@@ -246,7 +264,7 @@ describe('AddToQueryHandler', () => {
 
     expect(updateQueryString).toHaveBeenCalledWith(
       'anotherQueryId',
-      'foo:23 AND timestamp:"2019-01-17T11:00:09.025Z" AND took_ms:42',
+      'foo:23 AND timestamp:"2019-01-17 11:00:09.025" AND took_ms:42',
     );
   });
 

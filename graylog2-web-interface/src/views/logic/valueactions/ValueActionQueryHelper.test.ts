@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 
 import { fieldValueOrClause, orValuesClause } from './ValueActionQueryHelper';
 
@@ -41,5 +42,16 @@ describe('ValueActionQueryHelper', () => {
 
   it('escapes values', () => {
     expect(orValuesClause(['a b', 'c:d'].map((value) => ({ value })))).toEqual('("a b" OR c\\:d)');
+  });
+
+  it('formats date values in the format their field requires', () => {
+    const dates = ['2026-10-08T09:05:06.000+02:00', '2026-10-08T10:05:06.000+02:00'].map((value) => ({
+      value,
+      type: FieldTypes.DATE(),
+    }));
+
+    expect(fieldValueOrClause('timestamp', dates)).toEqual(
+      '(timestamp:("2026-10-08 07:05:06.000" OR "2026-10-08 08:05:06.000"))',
+    );
   });
 });
