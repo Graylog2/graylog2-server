@@ -175,7 +175,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           ],
           direction: 'right',
           showactive: false,
-          bordercolor: theme.colors.global.contentBackground,
+          // A border would cross the bars when zoomed in, because the button reaches slightly into the plot area.
+          borderwidth: 0,
           font: {
             color: theme.colors.global.link,
           },
@@ -193,7 +194,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
     [
       notZoomedLayout,
       maxDailyValue,
-      theme.colors.global.contentBackground,
       theme.colors.global.link,
       trafficLimit,
       zoomedLayout.range,
