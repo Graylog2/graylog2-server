@@ -19,6 +19,7 @@ import React from 'react';
 import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
 import Radio from 'components/common/Radio';
+import TextArea from 'components/common/TextArea';
 import TextInput, { textInputSize } from 'components/common/TextInput';
 
 import Checkbox from './Checkbox';
@@ -89,9 +90,10 @@ class Input extends React.Component<
     children: null,
   };
 
-  private input: HTMLInputElement;
+  private input: HTMLInputElement | HTMLTextAreaElement;
 
-  getInputDOMNode = () => this.input;
+  // Typed as an input to keep callers simple; for `type="textarea"` it's the textarea.
+  getInputDOMNode = () => this.input as HTMLInputElement;
 
   // eslint-disable-next-line react/no-unused-class-component-methods
   getValue = () => {
@@ -134,6 +136,22 @@ class Input extends React.Component<
         name={name ?? id}
         type={type}
         size={textInputSize(bsSize)}
+        error={!!error || bsStyle === 'error'}
+        ref={(ref) => {
+          this.input = ref;
+        }}
+      />
+    );
+  };
+
+  _renderTextArea = ({ bsSize: _bsSize = undefined, ...textAreaProps }) => {
+    const { id, name, bsStyle, error } = this.props;
+
+    return (
+      <TextArea
+        {...textAreaProps}
+        id={id}
+        name={name ?? id}
         error={!!error || bsStyle === 'error'}
         ref={(ref) => {
           this.input = ref;
@@ -298,7 +316,7 @@ class Input extends React.Component<
       case 'file':
         return this._renderFormGroup(this._renderFormControl('input', commonProps));
       case 'textarea':
-        return this._renderFormGroup(this._renderFormControl('textarea', commonProps));
+        return this._renderFormGroup(this._renderTextArea(controlProps));
       case 'select':
         return this._renderFormGroup(this._renderFormControl('select', commonProps, children));
       case 'checkbox':

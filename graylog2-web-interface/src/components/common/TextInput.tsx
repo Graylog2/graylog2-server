@@ -26,10 +26,11 @@ const sizeStyles = (fontSize: string, paddingY: string, paddingX: string) => css
   font-size: ${fontSize};
 `;
 
-// Exported for the validation styles of `FormGroup`.
+// Shared with `TextArea`. Exported for the validation styles of `FormGroup`.
 export const StyledTextInput = styled(Input)(
   ({ theme }) => css`
-    > input {
+    > input,
+    > textarea {
       ${sizeStyles(theme.fonts.size.body, `${theme.spacings.px.xs}px`, '12px')}
       line-height: ${theme.fonts.lineHeight.body};
       color: ${theme.colors.input.color};
@@ -51,6 +52,10 @@ export const StyledTextInput = styled(Input)(
         background-color: ${theme.colors.input.backgroundDisabled};
         color: ${theme.colors.input.colorDisabled};
       }
+    }
+
+    > textarea {
+      resize: vertical;
     }
 
     &[data-size='xs'] > input {

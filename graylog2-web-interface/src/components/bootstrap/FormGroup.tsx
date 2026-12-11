@@ -52,7 +52,7 @@ const StyledFormGroup = styled(BootstrapFormGroup)(({ theme, validationState }) 
         color: ${text};
       }
 
-      ${FormControl}, .${COMMON_SELECT_CONTROL_CLASS}, ${StyledTextInput} > input {
+      ${FormControl}, .${COMMON_SELECT_CONTROL_CLASS}, ${StyledTextInput} > input, ${StyledTextInput} > textarea {
         border-color: ${border};
 
         &:focus {
