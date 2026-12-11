@@ -22,7 +22,7 @@ import Immutable from 'immutable';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, Row, Col, BootstrapModalForm, Input } from 'components/bootstrap';
-import { IfPermitted, ISODurationInput } from 'components/common';
+import { FetchErrorAlert, IfPermitted, ISODurationInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import type { SearchesConfig as SearchConfig } from 'components/search/SearchConfig';
 import Select from 'components/common/Select/Select';
@@ -82,7 +82,7 @@ const SearchesConfig = () => {
     useMinimumRefreshInterval();
   const minimumRefreshIntervalMS = moment.duration(minimumRefreshInterval).asMilliseconds();
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const { data: viewConfig } = useClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
+  const { data: viewConfig, error, isLoading } = useClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
   const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
   const [formConfig, setFormConfig] = useState<SearchConfig | undefined>(undefined);
   const [relativeTimeRangeOptionsUpdate, setRelativeTimeRangeOptionsUpdate] = useState<Array<Option> | undefined>(
@@ -258,6 +258,10 @@ const SearchesConfig = () => {
     });
   };
 
+  const savedTimeRangePresets = useMemo(
+    () => mapQuickAccessBEData(viewConfig?.quick_access_timerange_presets ?? [], formatTime),
+    [viewConfig?.quick_access_timerange_presets, formatTime],
+  );
   const timeRangePresetsFromBE = useMemo(
     () => mapQuickAccessBEData(formConfig?.quick_access_timerange_presets ?? [], formatTime),
     [formConfig?.quick_access_timerange_presets, formatTime],
@@ -266,6 +270,10 @@ const SearchesConfig = () => {
     () => timeRangePresetsUpdated ?? timeRangePresetsFromBE,
     [timeRangePresetsFromBE, timeRangePresetsUpdated],
   );
+
+  if (!viewConfig && error && !isLoading) {
+    return <FetchErrorAlert message="Could not load the Search configuration" error={error} />;
+  }
 
   if (!viewConfig) {
     return <Spinner />;
@@ -312,7 +320,7 @@ const SearchesConfig = () => {
       <Row>
         <Col md={4}>
           <strong>Search Time Range Presets</strong>
-          <TimeRangePresetOptionsSummary options={timeRangePresetsFromBE.toArray()} />
+          <TimeRangePresetOptionsSummary options={savedTimeRangePresets.toArray()} />
           <strong>Surrounding time range options</strong>
           <TimeRangeOptionsSummary options={viewConfig.surrounding_timerange_options} />
         </Col>

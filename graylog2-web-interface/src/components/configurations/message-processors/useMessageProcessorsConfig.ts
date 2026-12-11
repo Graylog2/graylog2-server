@@ -42,11 +42,8 @@ export const useUpdateMessageProcessorsConfig = (): {
   const queryClient = useQueryClient();
   const { mutateAsync: updateMessageProcessorsConfig } = useMutation({
     mutationFn: (config: ProcessorConfig) => SystemMessageProcessors.updateConfig(config),
-    onSuccess: () => {
-      UserNotification.success('Configuration updated successfully');
-
-      return queryClient.invalidateQueries({ queryKey: MESSAGE_PROCESSORS_CONFIG_QUERY_KEY });
-    },
+    // The timestamp config is saved together with it and shows the success notification.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: MESSAGE_PROCESSORS_CONFIG_QUERY_KEY }),
     onError: (error) =>
       UserNotification.error(
         `Message processors config update failed: ${error}`,

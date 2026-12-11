@@ -58,6 +58,24 @@ describe('PasswordComplexityConfig', () => {
     );
   });
 
+  it('shows an error and no edit button when loading the configuration fails', async () => {
+    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
+
+    render(<PasswordComplexityConfig />);
+
+    await screen.findByText(/Could not load the Password Complexity configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the defaults when no configuration was saved', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(null);
+
+    render(<PasswordComplexityConfig />);
+
+    await screen.findByRole('button', { name: /edit configuration/i });
+  });
+
   it('saves updated configuration', async () => {
     render(<PasswordComplexityConfig />);
 

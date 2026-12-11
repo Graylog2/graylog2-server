@@ -21,6 +21,7 @@ import { screen, render, waitFor } from 'wrappedTestingLibrary';
 import { SystemClusterConfig, SystemMessageProcessors } from '@graylog/server-api';
 
 import asMock from 'helpers/mocking/AsMock';
+import UserNotification from 'util/UserNotification';
 import ProcessingConfigModalForm from 'components/configurations/message-processors/ProcessingConfigModalForm';
 import type { FormConfig, GlobalProcessingConfig } from 'components/configurations/message-processors/Types';
 
@@ -107,6 +108,20 @@ describe('MessageProcessorsConfig', () => {
         },
       );
     });
+  });
+
+  it('shows one success notification when saving both configs', async () => {
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: !!mockTimestampConfig?.grace_period,
+    };
+    render(<SUT formConfig={formConfig} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() => expect(SystemMessageProcessors.updateConfig).toHaveBeenCalled());
+    await waitFor(() => expect(UserNotification.success).toHaveBeenCalledTimes(1));
   });
 
   it('update configuration when timestamp is disabled', async () => {

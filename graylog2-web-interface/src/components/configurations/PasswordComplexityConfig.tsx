@@ -22,7 +22,7 @@ import { Form, Formik } from 'formik';
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
-import { ModalSubmit, IfPermitted } from 'components/common';
+import { FetchErrorAlert, ModalSubmit, IfPermitted } from 'components/common';
 import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
@@ -52,9 +52,10 @@ const configType = ConfigurationType.PASSWORD_COMPLEXITY_CONFIG;
 
 const PasswordComplexityConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const { data, isLoading } = useClusterConfig(configType);
+  const { data, error, isLoading } = useClusterConfig(configType);
   const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
-  const viewConfig = isLoading ? undefined : (data ?? DEFAULT_PASSWORD_COMPLEXITY_CONFIG);
+  const loadError = !isLoading && !data ? error : null;
+  const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_PASSWORD_COMPLEXITY_CONFIG);
 
   const sendTelemetry = useSendTelemetry('password-complexity');
 
@@ -101,9 +102,11 @@ const PasswordComplexityConfig = () => {
       <h2>Password Complexity</h2>
       <p>Configure the minimum password length and character requirements enforced for local users.</p>
 
-      {!viewConfig ? (
-        <Spinner />
-      ) : (
+      {loadError && (
+        <FetchErrorAlert message="Could not load the Password Complexity configuration" error={loadError} />
+      )}
+      {!viewConfig && !loadError && <Spinner />}
+      {viewConfig && (
         <>
           <StyledDefList>
             {renderRequirement('Minimum length:', viewConfig.min_length)}

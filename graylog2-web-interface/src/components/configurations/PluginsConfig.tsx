@@ -16,16 +16,11 @@
  */
 import * as React from 'react';
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Routes, Route, useResolvedPath } from 'react-router-dom';
 import URI from 'urijs';
 
-import { SystemClusterConfig } from '@graylog/server-api';
-
 import ConfigletContainer from 'pages/configurations/ConfigletContainer';
 import usePluginEntities from 'hooks/usePluginEntities';
-import { CLUSTER_CONFIG_QUERY_KEY } from 'hooks/useClusterConfig';
-import UserNotification from 'util/UserNotification';
 import { Col, NavItem } from 'components/bootstrap';
 import Spinner from 'components/common/Spinner';
 import { FetchErrorAlert, LinkContainer } from 'components/common';
@@ -33,6 +28,7 @@ import useLocation from 'routing/useLocation';
 import usePermissions from 'hooks/usePermissions';
 import { SectionNav, SectionNavItem } from 'components/configurations/SectionNav';
 import type { SystemConfiguration } from 'views/types';
+import usePluginConfig, { useUpdatePluginConfig } from 'components/configurations/usePluginConfig';
 
 type PluginSectionLinkProps = {
   configType: string;
@@ -66,38 +62,18 @@ const PluginConfigSection = ({
   systemConfig: { configType, skipClusterConfigRequest, component: SystemConfigComponent },
   updateConfig,
 }: PluginConfigSectionProps) => {
-  const { data, error, isLoading } = useQuery({
-    queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType],
-    queryFn: () => SystemClusterConfig.read(configType),
-    enabled: !skipClusterConfigRequest,
-  });
+  const { data, error, isLoading } = usePluginConfig(configType, { enabled: !skipClusterConfigRequest });
 
   if (isLoading) {
     return <Spinner />;
   }
 
-  if (error && !data) {
-    return <FetchErrorAlert message="Could not load configuration" error={error} />;
-  }
-
-  return <SystemConfigComponent config={data ?? undefined} updateConfig={updateConfig} />;
-};
-
-const useUpdatePluginConfig = () => {
-  const queryClient = useQueryClient();
-  const { mutateAsync } = useMutation({
-    mutationFn: ({ configType, config }: { configType: string; config: unknown }) =>
-      SystemClusterConfig.update(configType, config),
-    onSuccess: (_response, { configType }) => {
-      UserNotification.success('Configuration updated successfully');
-
-      return queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType] });
-    },
-    onError: (error, { configType }) =>
-      UserNotification.error(`Configuration update failed: ${error}`, `Could not update configuration: ${configType}`),
-  });
-
-  return (configType: string) => (config: unknown) => mutateAsync({ configType, config });
+  return (
+    <>
+      {error && <FetchErrorAlert message="Could not load configuration" error={error} />}
+      <SystemConfigComponent config={data ?? undefined} updateConfig={updateConfig} />
+    </>
+  );
 };
 
 const PluginsConfig = () => {

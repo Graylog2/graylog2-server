@@ -20,7 +20,7 @@ import { useState } from 'react';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { BootstrapModalForm, Button, Input } from 'components/bootstrap';
-import { IfPermitted } from 'components/common';
+import { FetchErrorAlert, IfPermitted } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import 'moment-duration-format';
 import { DocumentationLink } from 'components/support';
@@ -35,7 +35,7 @@ export type McpConfigType = {
 const McpConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
   const [modalConfig, setModalConfig] = useState<McpConfigType | undefined>(undefined);
-  const { data: viewConfig } = useClusterConfig(ConfigurationType.MCP_CONFIG);
+  const { data: viewConfig, error, isLoading } = useClusterConfig(ConfigurationType.MCP_CONFIG);
   const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.MCP_CONFIG);
 
   const openModal = () => {
@@ -62,6 +62,10 @@ const McpConfig = () => {
   const onModalSave = () => {
     updateConfig(modalConfig, { onSuccess: () => setShowConfigModal(false) });
   };
+
+  if (!viewConfig && error && !isLoading) {
+    return <FetchErrorAlert message="Could not load the MCP configuration" error={error} />;
+  }
 
   if (!viewConfig) {
     return <Spinner />;

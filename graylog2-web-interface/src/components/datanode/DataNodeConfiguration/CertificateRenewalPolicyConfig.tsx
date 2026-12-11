@@ -30,7 +30,7 @@ import UserNotification from 'util/UserNotification';
 import { Input, Button, Col, Modal, Row } from 'components/bootstrap';
 import readClusterConfig from 'logic/cluster-config/readClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { IfPermitted, TimeUnitInput, Spinner } from 'components/common';
+import { FetchErrorAlert, IfPermitted, TimeUnitInput, Spinner } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import Select from 'components/common/Select';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -121,7 +121,11 @@ type Props = {
 
 const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const { data: currentConfig, isLoading } = useQuery({
+  const {
+    data: currentConfig,
+    error,
+    isLoading,
+  } = useQuery({
     queryKey: queryKey,
     queryFn: fetchCurrentConfig,
   });
@@ -143,8 +147,8 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
 
     onError: (err: Error) => {
       UserNotification.error(
-        `Error Updating Detector Definition: ${err.toString()}`,
-        'Unable to update detector definition',
+        `Updating the certificate renewal policy failed: ${err.toString()}`,
+        'Could not update certificate renewal policy',
       );
     },
   });
@@ -174,6 +178,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
   }
 
   const modalTitle = 'Configure Certificate Renewal Policy';
+  const loadError = currentConfig ? null : error;
 
   const resetConfig = () => {
     setShowModal(false);
@@ -196,9 +201,9 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
     <div className={className}>
       <h2>Certificate Renewal Policy Configuration</h2>
       <p>These settings will be used when detecting expiration of certificates and/or when renewing them.</p>
-      {!currentConfig ? (
-        <NoExistingPolicy createPolicy={() => setShowModal(true)} />
-      ) : (
+      {loadError && <FetchErrorAlert message="Could not load the certificate renewal policy" error={loadError} />}
+      {!currentConfig && !loadError && <NoExistingPolicy createPolicy={() => setShowModal(true)} />}
+      {currentConfig && (
         <>
           <StyledDefList>
             <dt>Renewal Mode:</dt>

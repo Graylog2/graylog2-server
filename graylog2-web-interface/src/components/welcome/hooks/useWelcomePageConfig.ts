@@ -21,7 +21,12 @@ import { DEFAULT_WELCOME_PAGE_CONFIG } from 'logic/welcome/welcomePageConfig';
 type WelcomePageConfig = { metricsEnabled: boolean };
 
 const useWelcomePageConfig = (): WelcomePageConfig => {
-  const { data } = useClusterConfig(ConfigurationType.WELCOME_PAGE_CONFIG);
+  const { data, isLoading } = useClusterConfig(ConfigurationType.WELCOME_PAGE_CONFIG);
+
+  if (isLoading) {
+    return { metricsEnabled: false };
+  }
+
   const disableMetrics = data?.disable_metrics ?? DEFAULT_WELCOME_PAGE_CONFIG.disable_metrics;
 
   return { metricsEnabled: !disableMetrics };
