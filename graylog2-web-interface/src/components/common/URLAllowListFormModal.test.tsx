@@ -16,7 +16,7 @@
  */
 
 import React from 'react';
-import { screen, render } from 'wrappedTestingLibrary';
+import { screen, render, waitFor } from 'wrappedTestingLibrary';
 import Immutable from 'immutable';
 import { defaultUser } from 'defaultMockValues';
 import userEvent from '@testing-library/user-event';
@@ -34,11 +34,13 @@ jest.mock('hooks/useCurrentUser');
 jest.mock('@graylog/server-api', () => ({
   SystemUrlAllowlist: { get: jest.fn(), put: jest.fn() },
 }));
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
 
 describe('<URLAllowListFormModal>', () => {
   const renderSUT = () => render(<URLAllowListFormModal newUrlEntry="http://graylog.com" urlType="literal" />);
 
   beforeEach(() => {
+    jest.clearAllMocks();
     asMock(useCurrentUser).mockReturnValue(defaultUser);
     asMock(SystemUrlAllowlist.get).mockResolvedValue({ entries: [], disabled: false });
   });
@@ -46,23 +48,20 @@ describe('<URLAllowListFormModal>', () => {
   it('renders elements to add URL to allow list', async () => {
     renderSUT();
 
-    const addButton = await screen.findByRole('button', { name: /add to url allowlist/i });
+    await userEvent.click(await screen.findByRole('button', { name: /add to url allowlist/i }));
 
-    expect(addButton).toBeInTheDocument();
-
-    await userEvent.click(addButton);
-
-    expect(await screen.findByText('Allowlist URLs')).toBeInTheDocument();
+    await screen.findByText('Allowlist URLs');
     expect(screen.getByDisplayValue('http://graylog.com')).toBeInTheDocument();
     expect(screen.getByText(/exact match/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /update configuration/i })).toBeInTheDocument();
     expect(screen.getByText(/cancel/i)).toBeInTheDocument();
   });
 
-  it('does not render if user has no permissions to add to allow list', () => {
+  it('does not load or render the allow list without permissions', () => {
     asMock(useCurrentUser).mockReturnValue(adminUser.toBuilder().permissions(Immutable.List([])).build());
     renderSUT();
 
+    expect(SystemUrlAllowlist.get).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /add to url allowlist/i })).not.toBeInTheDocument();
   });
 
@@ -81,14 +80,28 @@ describe('<URLAllowListFormModal>', () => {
     });
 
     renderSUT();
-    const addButton = await screen.findByRole('button', { name: /add to url allowlist/i });
+    await userEvent.click(await screen.findByRole('button', { name: /add to url allowlist/i }));
 
-    expect(addButton).toBeInTheDocument();
-
-    await userEvent.click(addButton);
-
-    expect(await screen.findByText('Allowlist URLs')).toBeInTheDocument();
+    await screen.findByText('Allowlist URLs');
     expect(screen.getByDisplayValue('http://localhost(:\\d+)?')).toBeInTheDocument();
     expect(screen.getByDisplayValue('http://graylog.com')).toBeInTheDocument();
+  });
+
+  it('starts from the saved allow list when opened again after saving', async () => {
+    asMock(SystemUrlAllowlist.put).mockResolvedValue(undefined);
+
+    renderSUT();
+    await userEvent.click(await screen.findByRole('button', { name: /add to url allowlist/i }));
+    await screen.findByText('Allowlist URLs');
+    await userEvent.type(screen.getAllByRole('textbox')[0], 'Example');
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() => expect(SystemUrlAllowlist.put).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText('Allowlist URLs')).not.toBeInTheDocument());
+
+    await userEvent.click(await screen.findByRole('button', { name: /add to url allowlist/i }));
+
+    await screen.findByText('Allowlist URLs');
+    expect(screen.getAllByDisplayValue('http://graylog.com')).toHaveLength(2);
   });
 });

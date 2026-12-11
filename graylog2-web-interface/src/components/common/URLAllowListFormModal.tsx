@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useState } from 'react';
 
 import usePermissions from 'hooks/usePermissions';
 import useUrlAllowList, { useUpdateUrlAllowList } from 'hooks/useUrlAllowList';
@@ -35,7 +35,6 @@ type Props = {
 };
 
 const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate = () => {} }: Props) => {
-  const prevNewUrlEntry = useRef<string>();
   const [config, setConfig] = useState<AllowListConfig>({ entries: [], disabled: false });
   const [isValid, setIsValid] = useState<boolean>(false);
   const [newUrlEntryId, setNewUrlEntryId] = useState<string | undefined>();
@@ -46,46 +45,18 @@ const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate
   const { updateUrlAllowList } = useUpdateUrlAllowList();
   const sendTelemetry = useSendTelemetry('urlallowlist');
 
-  const setDefaultAllowListState = useCallback(
-    (defaultUrlAllowListConfig) => {
-      const id = generateId();
-      const defaultConfig = {
-        entries: [
-          ...defaultUrlAllowListConfig.entries,
-          {
-            id: id,
-            title: '',
-            value: newUrlEntry,
-            type: urlType ?? 'literal',
-          },
-        ],
-        disabled: defaultUrlAllowListConfig.disabled,
-      };
-      setNewUrlEntryId(id);
-      setConfig(defaultConfig);
-    },
-    [newUrlEntry, urlType],
-  );
-
-  useEffect(() => {
-    const { entries } = config;
-
-    if (urlAllowListConfig) {
-      if (entries.length === 0 || prevNewUrlEntry.current !== newUrlEntry) {
-        setDefaultAllowListState(urlAllowListConfig);
-      }
-    }
-
-    prevNewUrlEntry.current = newUrlEntry;
-  }, [setDefaultAllowListState, urlAllowListConfig, config, newUrlEntry, urlType]);
-
   const openModal = () => {
+    const id = generateId();
+    setNewUrlEntryId(id);
+    setConfig({
+      entries: [...urlAllowListConfig.entries, { id, title: '', value: newUrlEntry, type: urlType ?? 'literal' }],
+      disabled: urlAllowListConfig.disabled,
+    });
     setShowConfigModal(true);
   };
 
   const closeModal = () => {
     setShowConfigModal(false);
-    setDefaultAllowListState(urlAllowListConfig);
   };
 
   const handleUpdate = (nextConfig, nextIsValid) => {

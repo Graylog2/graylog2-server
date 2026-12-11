@@ -30,7 +30,6 @@ jest.mock('@graylog/server-api', () => ({
   },
 }));
 
-// Outdated plugins can register an older copy of these actions, which lacks `listPasswordComplexityConfig`.
 const config = {
   min_length: 12,
   require_uppercase: true,

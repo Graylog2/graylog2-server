@@ -19,4 +19,4 @@ import type { Processor, ProcessorConfig } from 'components/configurations/messa
 const isProcessorEnabled = (processor: Processor, config: ProcessorConfig) =>
   config.disabled_processors.filter((p) => p === processor.class_name).length < 1;
 
-export { isProcessorEnabled };
+export default isProcessorEnabled;

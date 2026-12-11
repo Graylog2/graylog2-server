@@ -165,6 +165,14 @@ describe('SaveTimeRangeAsPresetButton', () => {
     expect(submitButton).not.toBeInTheDocument();
   });
 
+  it('disables saving while the search configuration is not loaded', async () => {
+    asMock(useSearchConfiguration).mockReturnValue({ config: undefined, refresh: jest.fn(), isInitialLoading: true });
+
+    render(<SUT timeRange={{ type: 'relative', from: 500 }} />);
+
+    expect(await findOpenButton()).toBeDisabled();
+  });
+
   it('not runs action to update config on submitting form when description is empty', async () => {
     render(
       <SUT

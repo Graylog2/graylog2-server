@@ -31,7 +31,7 @@ const useTokenTTL = (
 } => {
   const [selectedTokenTtl, setTokenTtl] = useState<string | undefined>();
   const { data: userConfig } = useClusterConfig(ConfigurationType.USER_CONFIG, { enabled: !forceDefaultTokenTTL });
-  const defaultTokenTtl = forceDefaultTokenTTL || userConfig?.default_ttl_for_new_tokens || FallbackDefaultTokenTTL;
+  const defaultTokenTtl = forceDefaultTokenTTL ?? userConfig?.default_ttl_for_new_tokens ?? FallbackDefaultTokenTTL;
 
   return {
     tokenTtl: selectedTokenTtl ?? defaultTokenTtl,

@@ -26,25 +26,24 @@ export const URL_ALLOWLIST_QUERY_KEY = ['system', 'urlallowlist'];
 const useUrlAllowList = ({ enabled = true }: { enabled?: boolean } = {}): {
   data: AllowListConfig | undefined;
   error: Error | null;
-  isLoading: boolean;
 } => {
-  const { data, error, isLoading } = useQuery({
+  const { data, error } = useQuery({
     queryKey: URL_ALLOWLIST_QUERY_KEY,
     queryFn: () => SystemUrlAllowlist.get(),
     enabled,
   });
 
-  return { data, error, isLoading };
+  return { data, error };
 };
 
 export const useUpdateUrlAllowList = (): { updateUrlAllowList: (config: AllowListConfig) => Promise<unknown> } => {
   const queryClient = useQueryClient();
   const { mutateAsync: updateUrlAllowList } = useMutation({
     mutationFn: (config: AllowListConfig) => SystemUrlAllowlist.put(config),
-    onSuccess: () => {
+    onSuccess: (_result, config) => {
       UserNotification.success('Url allowlist Configuration updated successfully');
-
-      return queryClient.invalidateQueries({ queryKey: URL_ALLOWLIST_QUERY_KEY });
+      // Other nodes may still serve their cached allowlist, so a reload could return the old one.
+      queryClient.setQueryData(URL_ALLOWLIST_QUERY_KEY, config);
     },
     onError: (error) =>
       UserNotification.error(`Url allowlist config update failed: ${error}`, 'Could not update Url allowlist'),

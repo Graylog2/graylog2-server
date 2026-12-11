@@ -152,14 +152,17 @@ const SaveTimeRangeAsPresetButton = () => {
   const sendTelemetry = useSendTelemetry('search-bar');
 
   const isValidTimeRange = !!activeTabTimeRange && !errors.timeRangeTabs?.[activeTab];
+  const canSave = !!config && isValidTimeRange;
 
   const toggleModal = useCallback(() => {
     setShowForm((cur) => !cur);
   }, []);
 
+  const closeModal = useCallback(() => setShowForm(false), []);
+
   const addTimerange = useCallback(
     (description: string) => {
-      if (!activeTabTimeRange) {
+      if (!activeTabTimeRange || !config) {
         return;
       }
 
@@ -174,8 +177,8 @@ const SaveTimeRangeAsPresetButton = () => {
 
       updateSearchesConfig({
         ...config,
-        quick_access_timerange_presets: [...config.quick_access_timerange_presets, timeRangePreset],
-      }).then(toggleModal, () => {});
+        quick_access_timerange_presets: [...(config.quick_access_timerange_presets ?? []), timeRangePreset],
+      }).then(closeModal, () => {});
 
       sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_TIMERANGE_PRESET_ADD_QUICK_ACCESS, {
         app_pathname: 'search',
@@ -185,13 +188,13 @@ const SaveTimeRangeAsPresetButton = () => {
         },
       });
     },
-    [config, updateSearchesConfig, sendTelemetry, activeTabTimeRange, toggleModal, userTimezone],
+    [config, updateSearchesConfig, sendTelemetry, activeTabTimeRange, closeModal, userTimezone],
   );
 
   return (
     <TimeRangeAddToQuickListForm show={showForm} addTimerange={addTimerange} toggleModal={toggleModal}>
       <Button
-        disabled={!isValidTimeRange}
+        disabled={!canSave}
         title="Save current time range as preset"
         ref={formTarget}
         bsSize="small"
