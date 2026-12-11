@@ -28,6 +28,7 @@ import * as ISODurationUtils from 'util/ISODurationUtils';
 import type { FormConfig, Processor } from 'components/configurations/message-processors/Types';
 import MessageProcessorStatusFormGroup from 'components/configurations/message-processors/MessageProcessorStatusFormGroup';
 import useProductName from 'brand-customization/useProductName';
+import UserNotification from 'util/UserNotification';
 
 type Props = {
   closeModal: () => void;
@@ -40,10 +41,21 @@ const LabelSpan = styled.span(
     font-weight: bold;
   `,
 );
+const notifySavedParts = (processorsSaved: boolean, timestampSaved: boolean) => {
+  if (processorsSaved && timestampSaved) {
+    UserNotification.success('Configuration updated successfully');
+  } else if (processorsSaved) {
+    UserNotification.success('Message processors updated successfully');
+  } else if (timestampSaved) {
+    UserNotification.success('Future timestamp normalization updated successfully');
+  }
+};
+
 const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
   const { updateMessageProcessorsConfig } = useUpdateMessageProcessorsConfig();
   const { mutateAsync: updateTimestampConfig } = useUpdateClusterConfig(
     ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG,
+    { notifyOnSuccess: false },
   );
   const productName = useProductName();
   const futureTimestampNormalizationHelpText = `Enable normalisation of timestamps that specify a time significantly ahead of the ${productName} system time. This typically happens when a log source runs on a server with an incorrect system clock. Future timestamps will be normalised to match the time it was first received by either a ${productName} Forwarder, or ${productName}. It is important to prevent future timestamps when making use of the Warm Tier, as this can otherwise degrade performance.`;
@@ -54,7 +66,8 @@ const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
       Promise.allSettled([
         updateMessageProcessorsConfig({ processor_order, disabled_processors }),
         updateTimestampConfig({ grace_period }),
-      ]).then(() => {
+      ]).then(([processorsResult, timestampResult]) => {
+        notifySavedParts(processorsResult.status === 'fulfilled', timestampResult.status === 'fulfilled');
         closeModal();
       });
     }

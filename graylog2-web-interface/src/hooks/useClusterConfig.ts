@@ -50,13 +50,16 @@ type ClusterConfigMutation<T> = {
 
 export const useUpdateClusterConfig = <K extends keyof ClusterConfigTypes>(
   configClass: K,
+  { notifyOnSuccess = true }: { notifyOnSuccess?: boolean } = {},
 ): ClusterConfigMutation<ClusterConfigTypes[K]> => {
   const queryClient = useQueryClient();
 
   const { mutate, mutateAsync } = useMutation({
     mutationFn: (config: ClusterConfigTypes[K]) => SystemClusterConfig.update(configClass, config),
     onSuccess: () => {
-      UserNotification.success('Configuration updated successfully');
+      if (notifyOnSuccess) {
+        UserNotification.success('Configuration updated successfully');
+      }
 
       return queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass] });
     },

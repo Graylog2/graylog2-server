@@ -29,6 +29,7 @@ import usePermissions from 'hooks/usePermissions';
 import { SectionNav, SectionNavItem } from 'components/configurations/SectionNav';
 import type { SystemConfiguration } from 'views/types';
 import usePluginConfig, { useUpdatePluginConfig } from 'components/configurations/usePluginConfig';
+import UserNotification from 'util/UserNotification';
 
 type PluginSectionLinkProps = {
   configType: string;
@@ -68,10 +69,23 @@ const PluginConfigSection = ({
     return <Spinner />;
   }
 
+  // Plugins loading their own data stay usable, but saving defaults over a config which failed to load is refused.
+  const refuseUpdate = () => {
+    UserNotification.error(
+      'The configuration could not be loaded, so it was not saved to avoid overwriting it.',
+      `Could not update configuration: ${configType}`,
+    );
+
+    return Promise.reject(error);
+  };
+
   return (
     <>
       {error && <FetchErrorAlert message="Could not load configuration" error={error} />}
-      <SystemConfigComponent config={data ?? undefined} updateConfig={updateConfig} />
+      <SystemConfigComponent
+        config={data ?? undefined}
+        updateConfig={error && data === undefined ? refuseUpdate : updateConfig}
+      />
     </>
   );
 };

@@ -32,7 +32,6 @@ const usePluginConfig = (configType: string, { enabled = true }: { enabled?: boo
     queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configType],
     queryFn: () => SystemClusterConfig.read(configType),
     enabled,
-    retry: 1,
   });
 
   return { data, error, isLoading };

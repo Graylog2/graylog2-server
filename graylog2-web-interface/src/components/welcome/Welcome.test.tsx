@@ -16,7 +16,7 @@
  */
 
 import React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import { defaultUser } from 'defaultMockValues';
 
 import Welcome from 'components/welcome/Welcome';
@@ -26,8 +26,11 @@ import useFavoriteItems from 'components/welcome/hooks/useFavoriteItems';
 import useRecentActivity from 'components/welcome/hooks/useRecentActivity';
 import useCurrentUser from 'hooks/useCurrentUser';
 import usePluginEntities from 'hooks/usePluginEntities';
+import readClusterConfig from 'logic/cluster-config/readClusterConfig';
 
 jest.mock('components/content-stream/ContentStreamSection', () => 'content-stream-section');
+jest.mock('components/welcome/WelcomeMetricsSection', () => () => 'Welcome metrics section');
+jest.mock('logic/cluster-config/readClusterConfig', () => jest.fn());
 
 jest.mock('components/welcome/hooks/useLastOpened', () =>
   jest.fn(() => ({
@@ -102,6 +105,38 @@ describe('Welcome', () => {
   beforeEach(() => {
     asMock(useCurrentUser).mockReturnValue(defaultUser);
     asMock(usePluginEntities).mockReturnValue([]);
+    asMock(readClusterConfig).mockResolvedValue({ disable_metrics: false });
+  });
+
+  describe('metrics', () => {
+    it('shows metrics when they are enabled', async () => {
+      render(<Welcome />);
+
+      await screen.findByText('Welcome metrics section');
+    });
+
+    it('hides metrics while the welcome page config is loading', async () => {
+      asMock(readClusterConfig).mockReturnValue(new Promise(() => {}));
+
+      render(<Welcome />);
+
+      await waitFor(() =>
+        expect(readClusterConfig).toHaveBeenCalledWith('org.graylog2.configuration.WelcomePageConfiguration'),
+      );
+
+      expect(screen.queryByText('Welcome metrics section')).not.toBeInTheDocument();
+    });
+
+    it('hides metrics when they are disabled', async () => {
+      asMock(readClusterConfig).mockResolvedValue({ disable_metrics: true });
+
+      render(<Welcome />);
+
+      await waitFor(() => expect(readClusterConfig).toHaveBeenCalled());
+      await screen.findByText(/last opened/i);
+
+      expect(screen.queryByText('Welcome metrics section')).not.toBeInTheDocument();
+    });
   });
 
   it('shows sections of plugins', async () => {

@@ -56,7 +56,7 @@ const DEFAULT_MARKDOWN_CONFIG: MarkdownConfigType = { allow_all_image_sources: f
 const MarkdownConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(configType);
-  const { mutate: updateConfig } = useUpdateClusterConfig(configType);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
   const loadError = !data ? error : null;
   const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_MARKDOWN_CONFIG);
 
@@ -66,8 +66,9 @@ const MarkdownConfig = () => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.CONFIGURATIONS.USER_UPDATED, {
       app_action_value: 'configuration-save',
     });
-    updateConfig(values, {
-      onSuccess: () => {
+
+    return updateConfig(values).then(
+      () => {
         if (
           values.allow_all_image_sources !== viewConfig.allow_all_image_sources ||
           values.allowed_image_sources !== viewConfig.allowed_image_sources
@@ -77,7 +78,8 @@ const MarkdownConfig = () => {
           setShowModal(false);
         }
       },
-    });
+      () => {},
+    );
   };
 
   const resetConfig = () => {

@@ -121,7 +121,26 @@ describe('MessageProcessorsConfig', () => {
     await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
 
     await waitFor(() => expect(SystemMessageProcessors.updateConfig).toHaveBeenCalled());
-    await waitFor(() => expect(UserNotification.success).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(UserNotification.success).toHaveBeenCalledWith('Configuration updated successfully'));
+    expect(UserNotification.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the saved part when the other save fails', async () => {
+    asMock(SystemClusterConfig.update).mockRejectedValue(new Error('Forbidden'));
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: !!mockTimestampConfig?.grace_period,
+    };
+    render(<SUT formConfig={formConfig} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() =>
+      expect(UserNotification.success).toHaveBeenCalledWith('Message processors updated successfully'),
+    );
+    expect(UserNotification.success).toHaveBeenCalledTimes(1);
+    expect(UserNotification.error).toHaveBeenCalledTimes(1);
   });
 
   it('update configuration when timestamp is disabled', async () => {

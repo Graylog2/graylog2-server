@@ -22,6 +22,8 @@ import { SystemClusterConfig } from '@graylog/server-api';
 
 import asMock from 'helpers/mocking/AsMock';
 import usePluginEntities from 'hooks/usePluginEntities';
+import FetchError from 'logic/errors/FetchError';
+import UserNotification from 'util/UserNotification';
 import type { SystemConfigurationComponentProps } from 'views/types';
 
 import PluginsConfig from './PluginsConfig';
@@ -40,7 +42,7 @@ type PluginConfig = { enabled: boolean };
 const PluginConfigComponent = ({ config, updateConfig }: SystemConfigurationComponentProps<PluginConfig>) => (
   <div>
     <span>Plugin enabled: {String(config?.enabled)}</span>
-    <button type="button" onClick={() => updateConfig({ enabled: !config?.enabled })}>
+    <button type="button" onClick={() => updateConfig({ enabled: !config?.enabled }).catch(() => {})}>
       Toggle plugin
     </button>
   </div>
@@ -75,12 +77,28 @@ describe('PluginsConfig', () => {
   });
 
   it('shows an error next to the plugin section when its config failed to load', async () => {
-    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
+    asMock(SystemClusterConfig.read).mockRejectedValue(new FetchError('Not Found', 404, 'Boom'));
 
     render(<PluginsConfig />);
 
-    await screen.findByText(/Could not load configuration. Boom/, undefined, { timeout: 3000 });
+    await screen.findByText(/Could not load configuration. .*Boom/);
 
     expect(screen.getByText('Plugin enabled: undefined')).toBeInTheDocument();
+  });
+
+  it('does not save defaults over a config which failed to load', async () => {
+    asMock(SystemClusterConfig.read).mockRejectedValue(new FetchError('Not Found', 404, 'Boom'));
+
+    render(<PluginsConfig />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /toggle plugin/i }));
+
+    await waitFor(() =>
+      expect(UserNotification.error).toHaveBeenCalledWith(
+        'The configuration could not be loaded, so it was not saved to avoid overwriting it.',
+        'Could not update configuration: org.example.PluginConfig',
+      ),
+    );
+    expect(SystemClusterConfig.update).not.toHaveBeenCalled();
   });
 });

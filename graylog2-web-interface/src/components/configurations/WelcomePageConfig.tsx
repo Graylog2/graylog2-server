@@ -55,7 +55,7 @@ type FormValues = { metrics_enabled: boolean };
 const WelcomePageConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(configType);
-  const { mutate: updateConfig } = useUpdateClusterConfig(configType);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
   const loadError = !data ? error : null;
   const viewConfig: WelcomePageConfigType | undefined =
     isLoading || loadError ? undefined : (data ?? DEFAULT_WELCOME_PAGE_CONFIG);
@@ -67,7 +67,10 @@ const WelcomePageConfig = () => {
       app_action_value: 'configuration-save',
     });
 
-    updateConfig({ disable_metrics: !values.metrics_enabled }, { onSuccess: () => setShowModal(false) });
+    return updateConfig({ disable_metrics: !values.metrics_enabled }).then(
+      () => setShowModal(false),
+      () => {},
+    );
   };
 
   const resetConfig = () => {

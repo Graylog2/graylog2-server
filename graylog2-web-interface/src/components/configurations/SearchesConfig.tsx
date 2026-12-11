@@ -258,10 +258,7 @@ const SearchesConfig = () => {
     });
   };
 
-  const savedTimeRangePresets = useMemo(
-    () => mapQuickAccessBEData(viewConfig?.quick_access_timerange_presets ?? [], formatTime),
-    [viewConfig?.quick_access_timerange_presets, formatTime],
-  );
+  const savedTimeRangePresets = mapQuickAccessBEData(viewConfig?.quick_access_timerange_presets ?? [], formatTime);
   const timeRangePresetsFromBE = useMemo(
     () => mapQuickAccessBEData(formConfig?.quick_access_timerange_presets ?? [], formatTime),
     [formConfig?.quick_access_timerange_presets, formatTime],
