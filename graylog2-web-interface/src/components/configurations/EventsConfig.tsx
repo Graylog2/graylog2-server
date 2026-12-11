@@ -120,7 +120,7 @@ const EventsConfig = () => {
     return <Spinner />;
   }
 
-  if (error && !data) {
+  if (error && data === undefined) {
     return <FetchErrorAlert message="Could not load the Events configuration" error={error} />;
   }
 
