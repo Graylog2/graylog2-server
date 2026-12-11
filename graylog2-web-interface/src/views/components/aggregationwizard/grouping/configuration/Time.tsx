@@ -117,6 +117,7 @@ const Time = ({ index }: Props) => (
         {value.type !== 'auto' && (
           <InputGroup>
             <TextInput
+              id="group-by-interval"
               type="number"
               value={value.value}
               step="1"

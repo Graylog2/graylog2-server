@@ -992,7 +992,7 @@ describe('DataNodeConfigurationPage', () => {
 
       const watermark = await screen.findByRole('spinbutton', { name: 'Stop allocating shards at (% disk used)' });
       expect(watermark).toHaveValue(85);
-      expect(watermark).toHaveAccessibleDescription(/Current source: Configuration file/);
+      expect(getFieldHelp(lowWatermarkName)).toHaveTextContent(/Current source: Configuration file/);
       await changeConfigurationField('Shard limit per Data Node', '1200');
       await userEvent.click(getApplyButton());
 
@@ -1001,7 +1001,7 @@ describe('DataNodeConfigurationPage', () => {
       const saved = await managedConfigurationApi.get();
       expect(saved.parameters.find(({ name }) => name === lowWatermarkName)?.set_value).toBeNull();
       expect(watermark).toHaveValue(85);
-      expect(watermark).toHaveAccessibleDescription(/Current source: Configuration file/);
+      expect(getFieldHelp(lowWatermarkName)).toHaveTextContent(/Current source: Configuration file/);
     });
 
     it('validates watermark order against the fallback while keeping the reset in the save request', async () => {
