@@ -22,7 +22,6 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
-import one.util.streamex.EntryStream;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -39,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -71,21 +71,21 @@ public class V20230113095301_MigrateGlobalPivotLimitsToGroupingsInSearches exten
                 .flatMap(document -> {
                     final String searchId = document.get("_id", ObjectId.class).toHexString();
                     final List<Document> queries = document.get("queries", Collections.emptyList());
-                    return EntryStream.of(queries)
-                            .flatMap(entry -> {
-                                final Integer queryIndex = entry.getKey();
-                                final List<Document> searchTypes = entry.getValue().get("search_types", Collections.emptyList());
-                                return EntryStream.of(searchTypes)
-                                        .filter(searchType -> "pivot".equals(searchType.getValue().getString("type")))
-                                        .flatMap(searchTypeEntry -> {
-                                            final Document searchType = searchTypeEntry.getValue();
-                                            final Integer searchTypeIndex = searchTypeEntry.getKey();
+                    return IntStream.range(0, queries.size())
+                            .boxed()
+                            .flatMap(queryIndex -> {
+                                final List<Document> searchTypes = queries.get(queryIndex).get("search_types", Collections.emptyList());
+                                return IntStream.range(0, searchTypes.size())
+                                        .filter(searchTypeIndex -> "pivot".equals(searchTypes.get(searchTypeIndex).getString("type")))
+                                        .boxed()
+                                        .flatMap(searchTypeIndex -> {
+                                            final Document searchType = searchTypes.get(searchTypeIndex);
                                             final boolean hasRowLimit = searchType.containsKey("row_limit");
                                             final boolean hasColumnLimit = searchType.containsKey("column_limit");
                                             final Optional<Integer> rowLimit = Optional.ofNullable(searchType.getInteger("row_limit"));
                                             final Optional<Integer> columnLimit = Optional.ofNullable(searchType.getInteger("column_limit"));
 
-                                            if (searchTypeIndex != null && (hasRowLimit || hasColumnLimit)) {
+                                            if (hasRowLimit || hasColumnLimit) {
                                                 return Stream.of(new SearchPivotLimitMigration(searchId, queryIndex, searchTypeIndex, rowLimit, columnLimit));
                                             }
                                             return Stream.empty();

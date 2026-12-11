@@ -23,7 +23,6 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
-import one.util.streamex.EntryStream;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -40,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -76,18 +76,18 @@ public class V20230113095300_MigrateGlobalPivotLimitsToGroupingsInViews extends 
                             .flatMap(entry -> {
                                 final String queryId = entry.getKey();
                                 final List<Document> widgets = entry.getValue().get("widgets", Collections.emptyList());
-                                return EntryStream.of(widgets)
-                                        .filter(widget -> "aggregation".equals(widget.getValue().getString("type")))
-                                        .flatMap(widgetEntry -> {
-                                            final Document widget = widgetEntry.getValue();
-                                            final Integer widgetIndex = widgetEntry.getKey();
+                                return IntStream.range(0, widgets.size())
+                                        .filter(widgetIndex -> "aggregation".equals(widgets.get(widgetIndex).getString("type")))
+                                        .boxed()
+                                        .flatMap(widgetIndex -> {
+                                            final Document widget = widgets.get(widgetIndex);
                                             final Document config = widget.get("config", new Document());
                                             final boolean hasRowLimit = config.containsKey("row_limit");
                                             final boolean hasColumnLimit = config.containsKey("column_limit");
                                             final Optional<Integer> rowLimit = Optional.ofNullable(config.getInteger("row_limit"));
                                             final Optional<Integer> columnLimit = Optional.ofNullable(config.getInteger("column_limit"));
 
-                                            if (widgetIndex != null && (hasRowLimit || hasColumnLimit)) {
+                                            if (hasRowLimit || hasColumnLimit) {
                                                 return Stream.of(new ViewWidgetLimitMigration(viewId, queryId, widgetIndex, rowLimit, columnLimit));
                                             }
                                             return Stream.empty();
