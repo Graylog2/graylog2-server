@@ -82,7 +82,7 @@ public class SpamhausEDROPDataAdapterTest {
     @BeforeEach
     public void setUp() throws Exception {
         when(clusterConfigService.get(ThreatIntelPluginConfiguration.class))
-                .thenReturn(ThreatIntelPluginConfiguration.create(true, "", true, true, true));
+                .thenReturn(ThreatIntelPluginConfiguration.create(true, "", true, true));
         serverEventBus = new EventBus();
         clusterEventBus = new ClusterEventBus();
         final DBDataAdapterService dbDataAdapterService = mock(DBDataAdapterService.class);

@@ -29,6 +29,20 @@ following locations where they are displayed:
 - The Vulnerabilities tab in the asset details
 - The `vulnerability_count_*` fields of messages in the Asset History stream
 
+### abuse.ch Ransomware Tracker Data Adapter and Pipeline Functions Removed
+
+The abuse.ch Ransomware Tracker service shut down in 2019, and the data adapter and pipeline functions that used it
+have returned no results since. They have now been removed:
+
+- The `abusech_ransom_lookup_domain` and `abusech_ransom_lookup_ip` pipeline functions. Pipeline rules that still call
+  them can no longer be parsed and are not executed. If such a rule is part of a pipeline stage that requires all rules
+  to match, the later stages of that pipeline are not executed either. Search your pipeline rules for
+  `abusech_ransom_lookup_` and remove these calls before or right after the upgrade.
+- The "[Deprecated] Ransomware blocklists from abuse.ch" (`abuse-ch-ransom`) lookup table data adapter. Existing data adapters of this type
+  can no longer be started, so delete them together with any lookup tables and caches that use them.
+- The `abusech_ransom_enabled` setting of the Threat Intelligence Lookup plugin configuration. Stored or submitted
+  values are ignored, and the setting is no longer returned by the cluster configuration REST API.
+
 ## Configuration File Changes
 
 | Option | Action    | Description |
