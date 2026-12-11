@@ -23,6 +23,7 @@ import com.github.rholder.retry.RetryerBuilder;
 import com.github.rholder.retry.StopStrategies;
 import com.github.rholder.retry.WaitStrategies;
 import jakarta.inject.Inject;
+import org.graylog.datanode.Configuration;
 import org.graylog.datanode.bootstrap.preflight.DatanodeCertReceiver;
 import org.graylog.datanode.bootstrap.preflight.LegacyDatanodeKeystoreProvider;
 import org.graylog.datanode.configuration.DatanodeKeystore;
@@ -57,20 +58,22 @@ public class DatanodeKeystoreInitService implements DatanodeBlockingInit {
     private final DatanodeCertReceiver datanodeCertReceiver;
 
     private final ClusterConfigService clusterConfigService;
+    private final Configuration configuration;
 
     @Inject
     public DatanodeKeystoreInitService(
             DatanodeKeystore datanodeKeystore,
             LegacyDatanodeKeystoreProvider legacyDatanodeKeystoreProvider,
             CsrRequester csrRequester,
-            DatanodeCertReceiver datanodeCertReceiver, ClusterConfigService clusterConfigService
-
+            DatanodeCertReceiver datanodeCertReceiver, ClusterConfigService clusterConfigService,
+            Configuration configuration
     ) {
         this.datanodeKeystore = datanodeKeystore;
         this.legacyDatanodeKeystoreProvider = legacyDatanodeKeystoreProvider;
         this.csrRequester = csrRequester;
         this.datanodeCertReceiver = datanodeCertReceiver;
         this.clusterConfigService = clusterConfigService;
+        this.configuration = configuration;
     }
 
     @Override
@@ -96,6 +99,10 @@ public class DatanodeKeystoreInitService implements DatanodeBlockingInit {
     }
 
     private void checkCertificateRenewal() {
+        if (configuration.hasUserProvidedCertificates()) {
+            // opensearch uses the user-provided certificates, the certificate of the datanode keystore isn't used
+            return;
+        }
         try {
             if (isAutomaticRenewal() && datanodeKeystore.hasSignedCertificate()) {
                 final Date expiration = datanodeKeystore.getCertificateExpiration();

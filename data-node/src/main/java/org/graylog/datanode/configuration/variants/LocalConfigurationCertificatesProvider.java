@@ -65,7 +65,9 @@ public final class LocalConfigurationCertificatesProvider implements OpensearchC
     @Override
     public boolean isConfigured(Configuration localConfiguration) throws OpensearchConfigurationException {
 
-        if (noneOfRequiredConfigOptionsProvided()) {
+        // We require either full set of http and transport certificates and their keys or nothing. Anything in-between
+        // leads to an exception, it's a mismatched configuration and would cause problems in the future.
+        if (!localConfiguration.hasUserProvidedCertificates()) {
             return false; // none of the uploaded cert options is provided => not usable for this security config, skip this config
         }
 
@@ -103,17 +105,6 @@ public final class LocalConfigurationCertificatesProvider implements OpensearchC
                 .flatMap(fileName -> datanodeConfiguration.datanodeDirectories().resolveConfigurationSourceFile(filename))
                 .map(Files::exists)
                 .orElse(false);
-    }
-
-    /**
-     * We require either full set of http and transport certificates and their keys or nothing. Anything in-between will
-     * lead to an exception, it's a mismatched configuration and would cause problems in the future.
-     */
-    private boolean noneOfRequiredConfigOptionsProvided() {
-        return isBlank(transportCertificatePassword) &&
-                isBlank(httpCertificatePassword) &&
-                isBlank(httpCertificateFile) &&
-                isBlank(tranportCertificateFile);
     }
 
     @Override
