@@ -16,10 +16,48 @@
  */
 import * as React from 'react';
 import { Input } from '@mantine/core';
-import { useTheme } from 'styled-components';
+import styled, { css } from 'styled-components';
 
-// Heights of the Bootstrap fields, so Mantine and Bootstrap fields line up in the same form.
-const HEIGHTS = { xs: '29px', sm: '34px' };
+// Sized like the Bootstrap fields, so Mantine and Bootstrap fields line up in the same form.
+const sizeStyles = (fontSize: string, paddingY: string) => css`
+  height: auto;
+  min-height: 0;
+  padding-block: ${paddingY};
+  font-size: ${fontSize};
+`;
+
+// Exported for the validation styles of `FormGroup`.
+export const StyledTextInput = styled(Input)(
+  ({ theme }) => css`
+    > input {
+      ${sizeStyles(theme.fonts.size.body, `${theme.spacings.px.xs}px`)}
+      line-height: ${theme.fonts.lineHeight.body};
+      color: ${theme.colors.input.color};
+      background-color: ${theme.colors.input.background};
+      border-color: ${theme.colors.input.border};
+
+      &::placeholder {
+        color: ${theme.colors.input.placeholder};
+      }
+
+      &:focus {
+        border-color: ${theme.colors.input.borderFocus};
+        box-shadow: ${theme.colors.input.boxShadow};
+      }
+
+      &:disabled,
+      &[readonly] {
+        opacity: 1;
+        background-color: ${theme.colors.input.backgroundDisabled};
+        color: ${theme.colors.input.colorDisabled};
+      }
+    }
+
+    &[data-size='xs'] > input {
+      ${sizeStyles(theme.fonts.size.small, '5px')}
+    }
+  `,
+);
 
 type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
   error?: boolean;
@@ -29,41 +67,6 @@ type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
 const TextInput = (
   { error = false, size = 'sm', type = 'text', ...props }: Props,
   ref: React.ForwardedRef<HTMLInputElement>,
-) => {
-  const theme = useTheme();
-  // Only set without an error, so Mantine's error colors apply.
-  const colorVars = error
-    ? {}
-    : {
-        '--input-bd': theme.colors.input.border,
-        '--input-color': theme.colors.input.color,
-        '--input-placeholder-color': theme.colors.input.placeholder,
-      };
-
-  return (
-    <Input
-      {...props}
-      ref={ref}
-      type={type}
-      size={size}
-      error={error}
-      vars={() => ({
-        wrapper: {
-          '--input-height': HEIGHTS[size],
-          '--input-fz': size === 'xs' ? theme.fonts.size.small : theme.fonts.size.body,
-        },
-      })}
-      styles={{
-        wrapper: {
-          ...colorVars,
-          '--input-bg': theme.colors.input.background,
-          '--input-bd-focus': theme.colors.input.borderFocus,
-          '--input-disabled-bg': theme.colors.input.backgroundDisabled,
-          '--input-disabled-color': theme.colors.input.colorDisabled,
-        },
-      }}
-    />
-  );
-};
+) => <StyledTextInput {...props} ref={ref} type={type} size={size} error={error} />;
 
 export default React.forwardRef(TextInput);
