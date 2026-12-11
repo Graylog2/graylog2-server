@@ -181,7 +181,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           },
           active: 1,
           type: 'buttons',
-          visible: trafficLimit && maxDailyValue < trafficLimit && !isCloud,
+          // Plotly shows the button for any value except `false`, including `undefined` when there is no traffic limit.
+          visible: !!trafficLimit && maxDailyValue < trafficLimit && !isCloud,
           xanchor: 'right',
           yanchor: 'top',
           x: 1,

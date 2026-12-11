@@ -1,0 +1,4 @@
+type = "f"
+message = "Hide the Zoom/Reset button on traffic graphs without a licensed traffic limit, where it had no effect."
+
+pulls = []

@@ -75,4 +75,20 @@ describe('TrafficGraph', () => {
     expect(layout.showlegend).toBe(false);
     expect(layout.shapes).toBeUndefined();
   });
+
+  it('shows the Zoom/Reset button when the traffic stays below the traffic limit', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
+
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
+
+    expect(layout.updatemenus[0].visible).toBe(true);
+  });
+
+  it('hides the Zoom/Reset button without a traffic limit', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} />);
+
+    const { layout } = asMock(GenericPlot).mock.lastCall[0];
+
+    expect(layout.updatemenus[0].visible).toBe(false);
+  });
 });
