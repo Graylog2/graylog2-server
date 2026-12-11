@@ -17,19 +17,16 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 
 import usePermissions from 'hooks/usePermissions';
-import { useStore } from 'stores/connect';
+import useUrlAllowList, { useUpdateUrlAllowList } from 'hooks/useUrlAllowList';
 import { Button } from 'components/bootstrap';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import UrlAllowListForm from 'components/configurations/UrlAllowListForm';
-import type { ConfigurationsStoreState, AllowListConfig } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
+import type { AllowListConfig } from 'components/configurations/Types';
 // Explicit import to fix eslint import/no-cycle
 import IfPermitted from 'components/common/IfPermitted';
 import generateId from 'logic/generateId';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-
-const URL_ALLOWLIST_CONFIG = 'org.graylog2.system.urlallowlist.UrlAllowlist';
 
 type Props = {
   newUrlEntry?: string;
@@ -44,17 +41,10 @@ const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate
   const [newUrlEntryId, setNewUrlEntryId] = useState<string | undefined>();
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
 
-  const { configuration } = useStore<ConfigurationsStoreState>(ConfigurationsStore);
-  const urlAllowListConfig = configuration[URL_ALLOWLIST_CONFIG];
-
   const { isPermitted } = usePermissions();
+  const { data: urlAllowListConfig } = useUrlAllowList({ enabled: isPermitted(['urlallowlist:read']) });
+  const { updateUrlAllowList } = useUpdateUrlAllowList();
   const sendTelemetry = useSendTelemetry('urlallowlist');
-
-  useEffect(() => {
-    if (isPermitted(['urlallowlist:read'])) {
-      ConfigurationsActions.listAllowListConfig(URL_ALLOWLIST_CONFIG);
-    }
-  }, [isPermitted]);
 
   const setDefaultAllowListState = useCallback(
     (defaultUrlAllowListConfig) => {
@@ -114,10 +104,13 @@ const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate
     });
 
     if (isValid) {
-      ConfigurationsActions.updateAllowlist(URL_ALLOWLIST_CONFIG, config).then(() => {
-        onUpdate();
-        closeModal();
-      });
+      updateUrlAllowList(config).then(
+        () => {
+          onUpdate();
+          closeModal();
+        },
+        () => {},
+      );
     }
   };
 

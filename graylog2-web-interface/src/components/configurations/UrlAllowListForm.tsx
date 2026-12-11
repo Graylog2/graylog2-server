@@ -26,7 +26,7 @@ import Select from 'components/common/Select';
 import Icon from 'components/common/Icon';
 import { Button, Table } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
-import type { Url, AllowListConfig } from 'stores/configurations/ConfigurationsStore';
+import type { Url, AllowListConfig } from 'components/configurations/Types';
 import { testRegexValidity } from 'api/tools';
 import { isValidURL } from 'util/URLUtils';
 import generateId from 'logic/generateId';

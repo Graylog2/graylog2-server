@@ -21,32 +21,18 @@ import Immutable from 'immutable';
 import { defaultUser } from 'defaultMockValues';
 import userEvent from '@testing-library/user-event';
 
+import { SystemUrlAllowlist } from '@graylog/server-api';
+
 import { adminUser } from 'fixtures/users';
-import MockAction from 'helpers/mocking/MockAction';
-import MockStore from 'helpers/mocking/StoreMock';
 import { asMock } from 'helpers/mocking';
-import { ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import useCurrentUser from 'hooks/useCurrentUser';
 
 import URLAllowListFormModal from './URLAllowListFormModal';
 
 jest.mock('hooks/useCurrentUser');
 
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore([
-    'getInitialState',
-    jest.fn(() => ({
-      configuration: {
-        'org.graylog2.system.urlallowlist.UrlAllowlist': {
-          entries: [],
-          disabled: false,
-        },
-      },
-    })),
-  ]),
-  ConfigurationsActions: {
-    listAllowListConfig: MockAction(),
-  },
+jest.mock('@graylog/server-api', () => ({
+  SystemUrlAllowlist: { get: jest.fn(), put: jest.fn() },
 }));
 
 describe('<URLAllowListFormModal>', () => {
@@ -54,12 +40,13 @@ describe('<URLAllowListFormModal>', () => {
 
   beforeEach(() => {
     asMock(useCurrentUser).mockReturnValue(defaultUser);
+    asMock(SystemUrlAllowlist.get).mockResolvedValue({ entries: [], disabled: false });
   });
 
   it('renders elements to add URL to allow list', async () => {
     renderSUT();
 
-    const addButton = screen.getByRole('button', { name: /add to url allowlist/i });
+    const addButton = await screen.findByRole('button', { name: /add to url allowlist/i });
 
     expect(addButton).toBeInTheDocument();
 
@@ -80,11 +67,7 @@ describe('<URLAllowListFormModal>', () => {
   });
 
   it('does not render if allow list is not loaded', () => {
-    asMock(ConfigurationsStore.getInitialState).mockImplementation(() => ({
-      configuration: {
-        'org.graylog2.system.urlallowlist.UrlAllowlist': undefined,
-      },
-    }));
+    asMock(SystemUrlAllowlist.get).mockReturnValue(new Promise(() => {}));
 
     renderSUT();
 
@@ -92,17 +75,13 @@ describe('<URLAllowListFormModal>', () => {
   });
 
   it('extends existing allow list with given newUrlEntry', async () => {
-    asMock(ConfigurationsStore.getInitialState).mockImplementation(() => ({
-      configuration: {
-        'org.graylog2.system.urlallowlist.UrlAllowlist': {
-          entries: [{ id: '1234', title: 'localhost', value: 'http://localhost(:\\d+)?', type: 'regex' }],
-          disabled: false,
-        },
-      },
-    }));
+    asMock(SystemUrlAllowlist.get).mockResolvedValue({
+      entries: [{ id: '1234', title: 'localhost', value: 'http://localhost(:\\d+)?', type: 'regex' }],
+      disabled: false,
+    });
 
     renderSUT();
-    const addButton = screen.queryByRole('button', { name: /add to url allowlist/i });
+    const addButton = await screen.findByRole('button', { name: /add to url allowlist/i });
 
     expect(addButton).toBeInTheDocument();
 

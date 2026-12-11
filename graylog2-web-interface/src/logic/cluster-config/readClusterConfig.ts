@@ -27,7 +27,7 @@ import type {
   PasswordComplexityConfigType,
   PermissionsConfigType,
   UserConfigType,
-} from 'stores/configurations/ConfigurationsStore';
+} from 'components/configurations/Types';
 
 // Maps cluster config classes to their types. Plugins add their configs through declaration merging.
 export interface ClusterConfigTypes {

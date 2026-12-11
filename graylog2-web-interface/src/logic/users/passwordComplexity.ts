@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 
 export const PASSWORD_SPECIAL_CHARACTERS = '!@#$%^&*()-_=+[]{}|;:,.<>?/';
 

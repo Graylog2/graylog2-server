@@ -15,19 +15,17 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Form, Formik } from 'formik';
 
-import type { UserConfigType } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { useStore } from 'stores/connect';
-import { getConfig } from 'components/configurations/helpers';
+import type { UserConfigType } from 'components/configurations/Types';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
-import { InputDescription, ModalSubmit, IfPermitted, ISODurationInput } from 'components/common';
+import { FetchErrorAlert, InputDescription, ModalSubmit, IfPermitted, ISODurationInput } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -49,22 +47,30 @@ const LabelSpan = styled.span(
   `,
 );
 
+// Same defaults as the backend uses when no configuration was saved.
+const DEFAULT_USER_CONFIG: UserConfigType = {
+  enable_global_session_timeout: false,
+  global_session_timeout_interval: 'PT8H',
+  allow_access_token_for_external_user: false,
+  restrict_access_token_to_admins: true,
+  default_ttl_for_new_tokens: 'P30D',
+};
+
+// The form shows "allow users to create tokens", the inverse of restrict_access_token_to_admins.
+const toFormConfig = (config: UserConfigType): UserConfigType => ({
+  ...config,
+  restrict_access_token_to_admins: !config.restrict_access_token_to_admins,
+});
+
 const UserConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [viewConfig, setViewConfig] = useState<UserConfigType | undefined>(undefined);
+  const { data, error, isLoading } = useClusterConfig(ConfigurationType.USER_CONFIG);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(ConfigurationType.USER_CONFIG);
+  const loadError = !isLoading && !data ? error : null;
+  const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_USER_CONFIG);
   const [formConfig, setFormConfig] = useState<UserConfigType | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
 
   const sendTelemetry = useSendTelemetry('user');
-
-  useEffect(() => {
-    ConfigurationsActions.listUserConfig(ConfigurationType.USER_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.USER_CONFIG, configuration);
-
-      setViewConfig(config);
-      setFormConfig({ ...config, restrict_access_token_to_admins: !config?.restrict_access_token_to_admins });
-    });
-  }, [configuration]);
 
   const saveConfig = (values: UserConfigType) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.CONFIGURATIONS.USER_UPDATED, {
@@ -72,14 +78,14 @@ const UserConfig = () => {
     });
     const newConfig = { ...values, restrict_access_token_to_admins: !values?.restrict_access_token_to_admins };
 
-    ConfigurationsActions.update(ConfigurationType.USER_CONFIG, newConfig).then(() => {
-      setShowModal(false);
-    });
+    return updateConfig(newConfig).then(
+      () => setShowModal(false),
+      () => {},
+    );
   };
 
   const resetConfig = () => {
     setShowModal(false);
-    setFormConfig(viewConfig);
   };
 
   const timeoutIntervalValidator = (milliseconds: number) => milliseconds >= 1000;
@@ -92,9 +98,9 @@ const UserConfig = () => {
       <h2>Users Configuration</h2>
       <p>These settings can be used to set a global session timeout value.</p>
 
-      {!viewConfig ? (
-        <Spinner />
-      ) : (
+      {loadError && <FetchErrorAlert message="Could not load the Users configuration" error={loadError} />}
+      {!viewConfig && !loadError && <Spinner />}
+      {viewConfig && (
         <>
           <StyledDefList>
             <dt>Global session timeout:</dt>
@@ -116,6 +122,7 @@ const UserConfig = () => {
                 bsSize="xs"
                 bsStyle="info"
                 onClick={() => {
+                  setFormConfig(toFormConfig(viewConfig));
                   setShowModal(true);
                 }}>
                 Edit configuration

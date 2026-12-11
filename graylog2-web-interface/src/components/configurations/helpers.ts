@@ -16,10 +16,7 @@
  */
 import type { Processor, ProcessorConfig } from 'components/configurations/message-processors/Types';
 
-const getConfig = (configType, configuration) => configuration?.[configType] ?? null;
-
 const isProcessorEnabled = (processor: Processor, config: ProcessorConfig) =>
   config.disabled_processors.filter((p) => p === processor.class_name).length < 1;
 
-export { getConfig, isProcessorEnabled };
-export default getConfig;
+export { isProcessorEnabled };

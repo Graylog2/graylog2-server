@@ -1,0 +1,56 @@
+/*
+ * Copyright (C) 2020 Graylog, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the Server Side Public License, version 1,
+ * as published by MongoDB, Inc.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * Server Side Public License for more details.
+ *
+ * You should have received a copy of the Server Side Public License
+ * along with this program. If not, see
+ * <http://www.mongodb.com/licensing/server-side-public-license>.
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { SystemUrlAllowlist } from '@graylog/server-api';
+
+import type { AllowListConfig } from 'components/configurations/Types';
+import UserNotification from 'util/UserNotification';
+
+export const URL_ALLOWLIST_QUERY_KEY = ['system', 'urlallowlist'];
+
+const useUrlAllowList = ({ enabled = true }: { enabled?: boolean } = {}): {
+  data: AllowListConfig | undefined;
+  error: Error | null;
+  isLoading: boolean;
+} => {
+  const { data, error, isLoading } = useQuery({
+    queryKey: URL_ALLOWLIST_QUERY_KEY,
+    queryFn: () => SystemUrlAllowlist.get(),
+    enabled,
+  });
+
+  return { data, error, isLoading };
+};
+
+export const useUpdateUrlAllowList = (): { updateUrlAllowList: (config: AllowListConfig) => Promise<unknown> } => {
+  const queryClient = useQueryClient();
+  const { mutateAsync: updateUrlAllowList } = useMutation({
+    mutationFn: (config: AllowListConfig) => SystemUrlAllowlist.put(config),
+    onSuccess: () => {
+      UserNotification.success('Url allowlist Configuration updated successfully');
+
+      return queryClient.invalidateQueries({ queryKey: URL_ALLOWLIST_QUERY_KEY });
+    },
+    onError: (error) =>
+      UserNotification.error(`Url allowlist config update failed: ${error}`, 'Could not update Url allowlist'),
+  });
+
+  return { updateUrlAllowList };
+};
+
+export default useUrlAllowList;

@@ -19,7 +19,7 @@ import React from 'react';
 import { screen, render, within, waitFor } from 'wrappedTestingLibrary';
 
 import selectEvent from 'helpers/selectEvent';
-import type { Url } from 'stores/configurations/ConfigurationsStore';
+import type { AllowListConfig, Url } from 'components/configurations/Types';
 
 import UrlAllowListForm from './UrlAllowListForm';
 
@@ -29,7 +29,7 @@ jest.mock('api/tools', () => ({
   testRegexValidity: () => mockTestRegexValidity(),
 }));
 
-const config = {
+const config: AllowListConfig = {
   entries: [
     {
       id: 'f7033f1f-d50f-4323-96df-294ede41d951',

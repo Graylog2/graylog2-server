@@ -16,12 +16,16 @@
  */
 import React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
-import MockStore from 'helpers/mocking/StoreMock';
+import { SystemUrlAllowlist } from '@graylog/server-api';
+
+import { asMock } from 'helpers/mocking';
+import type { AllowListConfig } from 'components/configurations/Types';
 
 import UrlAllowListConfig from './UrlAllowListConfig';
 
-const mockConfig = {
+const mockConfig: AllowListConfig = {
   entries: [
     {
       id: 'f7033f1f-d50f-4323-96df-294ede41d951',
@@ -45,21 +49,17 @@ const mockConfig = {
   disabled: false,
 };
 
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore([
-    'getInitialState',
-    () => ({
-      configuration: {
-        'org.graylog2.system.urlallowlist.UrlAllowlist': mockConfig,
-      },
-    }),
-  ]),
-  ConfigurationsActions: {
-    list: jest.fn(() => Promise.resolve()),
-  },
+jest.mock('@graylog/server-api', () => ({
+  SystemUrlAllowlist: { get: jest.fn(), put: jest.fn() },
 }));
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
 
 describe('UrlAllowListConfig', () => {
+  beforeEach(() => {
+    asMock(SystemUrlAllowlist.get).mockResolvedValue(mockConfig);
+    asMock(SystemUrlAllowlist.put).mockResolvedValue(undefined);
+  });
+
   describe('render the UrlAllowListConfig component', () => {
     it('should display Url list table', async () => {
       render(<UrlAllowListConfig />);
@@ -67,5 +67,23 @@ describe('UrlAllowListConfig', () => {
       await screen.findByText('Test Item 2');
       await screen.findByText('Test Item 3');
     });
+  });
+
+  it('shows an error when the allowlist cannot be loaded', async () => {
+    asMock(SystemUrlAllowlist.get).mockRejectedValue(new Error('Boom'));
+
+    render(<UrlAllowListConfig />);
+
+    await screen.findByText(/Could not load the URL Allowlist configuration/, undefined, { timeout: 15000 });
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
+  }, 20000);
+
+  it('saves the allowlist', async () => {
+    render(<UrlAllowListConfig />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /edit configuration/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    expect(SystemUrlAllowlist.put).toHaveBeenCalledWith(mockConfig);
   });
 });

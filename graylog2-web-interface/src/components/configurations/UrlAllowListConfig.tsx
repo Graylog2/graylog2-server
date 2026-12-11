@@ -15,15 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { useStore } from 'stores/connect';
-import type { AllowListConfig } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
-import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
+import type { AllowListConfig } from 'components/configurations/Types';
+import useUrlAllowList, { useUpdateUrlAllowList } from 'hooks/useUrlAllowList';
 import { Button, Table } from 'components/bootstrap';
-import { IfPermitted } from 'components/common';
+import { FetchErrorAlert, IfPermitted } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
 import UrlAllowListForm from 'components/configurations/UrlAllowListForm';
@@ -34,21 +31,12 @@ import useProductName from 'brand-customization/useProductName';
 const UrlAllowListConfig = () => {
   const productName = useProductName();
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
-  const [viewConfig, setViewConfig] = useState<AllowListConfig | undefined>(undefined);
+  const { data: viewConfig, error } = useUrlAllowList();
+  const { updateUrlAllowList } = useUpdateUrlAllowList();
   const [formConfig, setFormConfig] = useState<AllowListConfig | undefined>(undefined);
   const [isValid, setIsValid] = useState(false);
 
   const sendTelemetry = useSendTelemetry('urlallowlist');
-
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.URL_ALLOWLIST_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.URL_ALLOWLIST_CONFIG, configuration);
-
-      setViewConfig(config);
-      setFormConfig(config);
-    });
-  }, [configuration]);
 
   const summary = (): React.ReactElement<'tr'>[] => {
     const literal = 'literal';
@@ -65,12 +53,12 @@ const UrlAllowListConfig = () => {
   };
 
   const openModal = () => {
+    setFormConfig(viewConfig);
     setShowConfigModal(true);
   };
 
   const closeModal = () => {
     setShowConfigModal(false);
-    setFormConfig(viewConfig);
   };
 
   const saveConfig = () => {
@@ -78,9 +66,7 @@ const UrlAllowListConfig = () => {
       app_action_value: 'configuration-save',
     });
 
-    ConfigurationsActions.updateAllowlist(ConfigurationType.URL_ALLOWLIST_CONFIG, formConfig).then(() => {
-      closeModal();
-    });
+    updateUrlAllowList(formConfig).then(closeModal, () => {});
   };
 
   const update = (newConfig: AllowListConfig, newIsValid: boolean) => {
@@ -88,11 +74,15 @@ const UrlAllowListConfig = () => {
     setIsValid(newIsValid);
   };
 
-  if (!viewConfig || !formConfig) {
+  if (!viewConfig && error) {
+    return <FetchErrorAlert message="Could not load the URL Allowlist configuration" error={error} />;
+  }
+
+  if (!viewConfig) {
     return <Spinner />;
   }
 
-  const { entries, disabled } = formConfig;
+  const { disabled } = viewConfig;
 
   return (
     <div>
@@ -120,7 +110,7 @@ const UrlAllowListConfig = () => {
           Edit configuration
         </Button>
       </IfPermitted>
-      {showConfigModal && (
+      {showConfigModal && formConfig && (
         <BootstrapModalForm
           show
           bsSize="lg"
@@ -130,7 +120,7 @@ const UrlAllowListConfig = () => {
           submitButtonDisabled={!isValid}
           submitButtonText="Update configuration">
           <h3>Allowlist URLs</h3>
-          <UrlAllowListForm urls={entries} disabled={disabled} onUpdate={update} />
+          <UrlAllowListForm urls={formConfig.entries} disabled={formConfig.disabled} onUpdate={update} />
         </BootstrapModalForm>
       )}
     </div>
