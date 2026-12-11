@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix inconsistent column alignment in tables: the event definition Priority column and the OpenSearch and MongoDB node usage columns are left-aligned, and the stream Outputs and enrollment token Usages columns are right-aligned."
+
+pulls = ["28533", "Graylog2/graylog-plugin-enterprise#16636"]
