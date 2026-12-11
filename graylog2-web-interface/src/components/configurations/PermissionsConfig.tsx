@@ -57,7 +57,7 @@ const PermissionsConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(ConfigurationType.PERMISSIONS_CONFIG);
   const { mutateAsync: updateConfig } = useUpdateClusterConfig(ConfigurationType.PERMISSIONS_CONFIG);
-  const loadError = !isLoading && !data ? error : null;
+  const loadError = !isLoading && data === undefined ? error : null;
   const config = isLoading || loadError ? undefined : (data ?? DEFAULT_PERMISSIONS_CONFIG);
 
   const sendTelemetry = useSendTelemetry('permissions');

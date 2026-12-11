@@ -45,13 +45,32 @@ const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate
   const { updateUrlAllowList } = useUpdateUrlAllowList();
   const sendTelemetry = useSendTelemetry('urlallowlist');
 
-  const openModal = () => {
+  const [suggestion, setSuggestion] = useState({ newUrlEntry, urlType });
+
+  const withNewEntry = (base: AllowListConfig, url: string, type: Props['urlType']) => {
     const id = generateId();
     setNewUrlEntryId(id);
     setConfig({
-      entries: [...urlAllowListConfig.entries, { id, title: '', value: newUrlEntry, type: urlType ?? 'literal' }],
-      disabled: urlAllowListConfig.disabled,
+      entries: [...base.entries, { id, title: '', value: url, type: type ?? 'literal' }],
+      disabled: base.disabled,
     });
+  };
+
+  // The suggested URL can still change while the modal is open, e.g. once a regex for it was generated.
+  if (suggestion.newUrlEntry !== newUrlEntry || suggestion.urlType !== urlType) {
+    setSuggestion({ newUrlEntry, urlType });
+
+    if (showConfigModal) {
+      withNewEntry(
+        { ...config, entries: config.entries.filter((entry) => entry.id !== newUrlEntryId) },
+        newUrlEntry,
+        urlType,
+      );
+    }
+  }
+
+  const openModal = () => {
+    withNewEntry(urlAllowListConfig, newUrlEntry, urlType);
     setShowConfigModal(true);
   };
 

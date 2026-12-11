@@ -19,6 +19,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SystemUrlAllowlist } from '@graylog/server-api';
 
 import type { AllowListConfig } from 'components/configurations/Types';
+import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
+import { CLUSTER_CONFIG_QUERY_KEY } from 'hooks/useClusterConfig';
 import UserNotification from 'util/UserNotification';
 
 export const URL_ALLOWLIST_QUERY_KEY = ['system', 'urlallowlist'];
@@ -44,6 +46,10 @@ export const useUpdateUrlAllowList = (): { updateUrlAllowList: (config: AllowLis
       UserNotification.success('Url allowlist Configuration updated successfully');
       // Other nodes may still serve their cached allowlist, so a reload could return the old one.
       queryClient.setQueryData(URL_ALLOWLIST_QUERY_KEY, config);
+
+      return queryClient.invalidateQueries({
+        queryKey: [...CLUSTER_CONFIG_QUERY_KEY, ConfigurationType.URL_ALLOWLIST_CONFIG],
+      });
     },
     onError: (error) =>
       UserNotification.error(`Url allowlist config update failed: ${error}`, 'Could not update Url allowlist'),

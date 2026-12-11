@@ -15,10 +15,10 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
-import { SystemUrlAllowlist } from '@graylog/server-api';
+import { SystemClusterConfig, SystemUrlAllowlist } from '@graylog/server-api';
 
 import { asMock } from 'helpers/mocking';
 import type { AllowListConfig } from 'components/configurations/Types';
@@ -50,13 +50,16 @@ const mockConfig: AllowListConfig = {
 };
 
 jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: { read: jest.fn() },
   SystemUrlAllowlist: { get: jest.fn(), put: jest.fn() },
+  ToolsRegexTester: { validateRegex: jest.fn(() => Promise.resolve({ is_valid: true })) },
 }));
 jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
 
 describe('UrlAllowListConfig', () => {
   beforeEach(() => {
-    asMock(SystemUrlAllowlist.get).mockResolvedValue(mockConfig);
+    jest.clearAllMocks();
+    asMock(SystemClusterConfig.read).mockResolvedValue(mockConfig);
     asMock(SystemUrlAllowlist.put).mockResolvedValue(undefined);
   });
 
@@ -70,7 +73,7 @@ describe('UrlAllowListConfig', () => {
   });
 
   it('shows an error when the allowlist cannot be loaded', async () => {
-    asMock(SystemUrlAllowlist.get).mockRejectedValue(new Error('Boom'));
+    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
 
     render(<UrlAllowListConfig />);
 
@@ -85,5 +88,30 @@ describe('UrlAllowListConfig', () => {
     await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
 
     expect(SystemUrlAllowlist.put).toHaveBeenCalledWith(mockConfig);
+    await waitFor(() => expect(SystemClusterConfig.read).toHaveBeenCalledTimes(2));
+    expect(SystemUrlAllowlist.get).not.toHaveBeenCalled();
+  });
+
+  it('saves the title as typed', async () => {
+    render(<UrlAllowListConfig />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /edit configuration/i }));
+    await userEvent.type(await screen.findByDisplayValue('Test Item 1'), ' renamed');
+    const submitButton = await screen.findByRole('button', { name: /update configuration/i });
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    await userEvent.click(submitButton);
+
+    expect(SystemUrlAllowlist.put).toHaveBeenCalledWith({
+      ...mockConfig,
+      entries: [{ ...mockConfig.entries[0], title: 'Test Item 1 renamed' }, ...mockConfig.entries.slice(1)],
+    });
+  });
+
+  it('shows the backend default when no allowlist was saved', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(null);
+
+    render(<UrlAllowListConfig />);
+
+    await screen.findByText('(Disabled)');
   });
 });

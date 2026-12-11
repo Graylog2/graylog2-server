@@ -24,6 +24,7 @@ import type { McpConfigType } from 'components/configurations/McpConfig';
 import type { TimestampConfig } from 'components/configurations/message-processors/Types';
 import type { RenewalPolicy } from 'components/datanode/Types';
 import type {
+  AllowListConfig,
   PasswordComplexityConfigType,
   PermissionsConfigType,
   UserConfigType,
@@ -42,6 +43,7 @@ export interface ClusterConfigTypes {
   'org.graylog.mcp.config.McpConfiguration': McpConfigType;
   'org.graylog2.shared.buffers.processors.TimeStampConfig': TimestampConfig;
   'org.graylog2.plugin.certificates.RenewalPolicy': RenewalPolicy;
+  'org.graylog2.system.urlallowlist.UrlAllowlist': AllowListConfig;
 }
 
 // The endpoint returns a different type per config class, which the generated API types can't express.

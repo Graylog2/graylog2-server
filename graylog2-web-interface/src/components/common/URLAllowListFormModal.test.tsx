@@ -87,6 +87,17 @@ describe('<URLAllowListFormModal>', () => {
     expect(screen.getByDisplayValue('http://graylog.com')).toBeInTheDocument();
   });
 
+  it('uses the latest suggested URL while the modal is open', async () => {
+    const { rerender } = renderSUT();
+    await userEvent.click(await screen.findByRole('button', { name: /add to url allowlist/i }));
+    await screen.findByDisplayValue('http://graylog.com');
+
+    rerender(<URLAllowListFormModal newUrlEntry="http://graylog.org" urlType="literal" />);
+
+    await screen.findByDisplayValue('http://graylog.org');
+    expect(screen.queryByDisplayValue('http://graylog.com')).not.toBeInTheDocument();
+  });
+
   it('starts from the saved allow list when opened again after saving', async () => {
     asMock(SystemUrlAllowlist.put).mockResolvedValue(undefined);
 
@@ -94,7 +105,9 @@ describe('<URLAllowListFormModal>', () => {
     await userEvent.click(await screen.findByRole('button', { name: /add to url allowlist/i }));
     await screen.findByText('Allowlist URLs');
     await userEvent.type(screen.getAllByRole('textbox')[0], 'Example');
-    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+    const submitButton = await screen.findByRole('button', { name: /update configuration/i });
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    await userEvent.click(submitButton);
 
     await waitFor(() => expect(SystemUrlAllowlist.put).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText('Allowlist URLs')).not.toBeInTheDocument());

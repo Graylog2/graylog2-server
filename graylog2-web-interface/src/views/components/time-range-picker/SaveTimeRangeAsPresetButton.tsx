@@ -158,8 +158,6 @@ const SaveTimeRangeAsPresetButton = () => {
     setShowForm((cur) => !cur);
   }, []);
 
-  const closeModal = useCallback(() => setShowForm(false), []);
-
   const addTimerange = useCallback(
     (description: string) => {
       if (!activeTabTimeRange || !config) {
@@ -178,7 +176,10 @@ const SaveTimeRangeAsPresetButton = () => {
       updateSearchesConfig({
         ...config,
         quick_access_timerange_presets: [...(config.quick_access_timerange_presets ?? []), timeRangePreset],
-      }).then(closeModal, () => {});
+      }).then(
+        () => setShowForm(false),
+        () => {},
+      );
 
       sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_TIMERANGE_PRESET_ADD_QUICK_ACCESS, {
         app_pathname: 'search',
@@ -188,7 +189,7 @@ const SaveTimeRangeAsPresetButton = () => {
         },
       });
     },
-    [config, updateSearchesConfig, sendTelemetry, activeTabTimeRange, closeModal, userTimezone],
+    [config, updateSearchesConfig, sendTelemetry, activeTabTimeRange, userTimezone],
   );
 
   return (

@@ -18,7 +18,9 @@ import * as React from 'react';
 import { useState } from 'react';
 
 import type { AllowListConfig } from 'components/configurations/Types';
-import useUrlAllowList, { useUpdateUrlAllowList } from 'hooks/useUrlAllowList';
+import { useUpdateUrlAllowList } from 'hooks/useUrlAllowList';
+import useClusterConfig from 'hooks/useClusterConfig';
+import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, Table } from 'components/bootstrap';
 import { FetchErrorAlert, IfPermitted } from 'components/common';
 import Spinner from 'components/common/Spinner';
@@ -28,10 +30,16 @@ import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useProductName from 'brand-customization/useProductName';
 
+// Same default as the backend uses when no allowlist was saved.
+const DEFAULT_ALLOWLIST: AllowListConfig = { entries: [], disabled: true };
+
 const UrlAllowListConfig = () => {
   const productName = useProductName();
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const { data: viewConfig, error } = useUrlAllowList();
+  // Reads the stored config, because the allowlist endpoint may return a node's outdated cached copy.
+  const { data, error, isLoading } = useClusterConfig(ConfigurationType.URL_ALLOWLIST_CONFIG);
+  const loadError = !isLoading && data === undefined ? error : null;
+  const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_ALLOWLIST);
   const { updateUrlAllowList } = useUpdateUrlAllowList();
   const [formConfig, setFormConfig] = useState<AllowListConfig | undefined>(undefined);
   const [isValid, setIsValid] = useState(false);
@@ -66,6 +74,10 @@ const UrlAllowListConfig = () => {
       app_action_value: 'configuration-save',
     });
 
+    if (!isValid) {
+      return;
+    }
+
     updateUrlAllowList(formConfig).then(closeModal, () => {});
   };
 
@@ -74,8 +86,8 @@ const UrlAllowListConfig = () => {
     setIsValid(newIsValid);
   };
 
-  if (!viewConfig && error) {
-    return <FetchErrorAlert message="Could not load the URL Allowlist configuration" error={error} />;
+  if (loadError) {
+    return <FetchErrorAlert message="Could not load the URL Allowlist configuration" error={loadError} />;
   }
 
   if (!viewConfig) {

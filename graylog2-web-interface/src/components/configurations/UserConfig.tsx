@@ -66,7 +66,7 @@ const UserConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const { data, error, isLoading } = useClusterConfig(ConfigurationType.USER_CONFIG);
   const { mutateAsync: updateConfig } = useUpdateClusterConfig(ConfigurationType.USER_CONFIG);
-  const loadError = !isLoading && !data ? error : null;
+  const loadError = !isLoading && data === undefined ? error : null;
   const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_USER_CONFIG);
   const [formConfig, setFormConfig] = useState<UserConfigType | undefined>(undefined);
 
