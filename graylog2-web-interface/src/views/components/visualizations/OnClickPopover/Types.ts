@@ -47,7 +47,7 @@ export type FieldData = {
 export type OnClickPopoverDropdownProps = {
   clickPoint: ClickPoint;
   config: AggregationWidgetConfig;
-  setFieldData: React.Dispatch<React.SetStateAction<FieldData>>;
+  setFieldData: (data: FieldData) => void;
   showBackButton?: boolean;
   setStep: React.Dispatch<React.SetStateAction<Step>>;
 };
@@ -60,5 +60,5 @@ export type ValueGroups = {
   columnPivotValues?: Array<ValueGroupItem>;
 };
 
-export type ValueGroupsProps = ValueGroups & { setFieldData: React.Dispatch<React.SetStateAction<FieldData>> };
+export type ValueGroupsProps = ValueGroups & { setFieldData: (data: FieldData) => void };
 export type Step = 'traces' | 'values' | 'actions';

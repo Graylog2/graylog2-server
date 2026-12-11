@@ -14,17 +14,16 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-package org.graylog2.alarmcallbacks;
+import type { NodeInfo } from 'hooks/useClusterNodes';
 
-import java.util.Date;
-import java.util.Map;
-
-public interface AlarmCallbackConfiguration {
-    String getId();
-    String getStreamId();
-    String getType();
-    String getTitle();
-    Map<String, Object> getConfiguration();
-    Date getCreatedAt();
-    String getCreatorUserId();
-}
+export const clusterNode = (nodeId: string, overrides: Partial<NodeInfo> = {}): NodeInfo => ({
+  node_id: nodeId,
+  short_node_id: nodeId,
+  cluster_id: 'cluster-a',
+  hostname: `${nodeId}.example.org`,
+  is_leader: false,
+  is_master: false,
+  last_seen: '2026-12-09T08:00:00.000Z',
+  transport_address: `http://${nodeId}.example.org:9000/api/`,
+  ...overrides,
+});

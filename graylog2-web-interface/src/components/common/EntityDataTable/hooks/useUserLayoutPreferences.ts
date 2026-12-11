@@ -17,13 +17,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Immutable from 'immutable';
 
+import { EntityLists } from '@graylog/server-api';
+
 import type {
   TableLayoutPreferences,
   TableLayoutPreferencesJSON,
   TableLayoutDefaultFiltersJSON,
 } from 'components/common/EntityDataTable/types';
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
 import { defaultOnError } from 'util/conditional/onError';
 import type { UrlQueryFilters } from 'components/common/EntityFilters/types';
 import { TABLE_LAYOUT_DEFAULT_FILTERS_KEY_SPLITTER } from 'components/common/EntityDataTable/Constants';
@@ -68,14 +68,8 @@ const preferencesFromJSON = (preferences: TableLayoutPreferencesJSON): TableLayo
 
   return result;
 };
-const preferencesUrl = (entityId: string, layoutVariant?: string) => {
-  const params = layoutVariant ? `?layout_variant=${encodeURIComponent(layoutVariant)}` : '';
-
-  return qualifyUrl(`/entitylists/preferences/${entityId}${params}`);
-};
-
 const fetchUserLayoutPreferences = (entityId: string, layoutVariant?: string) =>
-  fetch('GET', preferencesUrl(entityId, layoutVariant)).then((res) => preferencesFromJSON(res ?? {}));
+  EntityLists.get(entityId, layoutVariant || undefined).then((res) => preferencesFromJSON(res ?? {}));
 
 const useUserLayoutPreferences = <T>(
   entityId: string,

@@ -123,12 +123,12 @@
         <byte-buddy.version>1.18.17</byte-buddy.version>
         <caffeine.version>3.3.1</caffeine.version>
         <classgraph.version>5.0.2</classgraph.version>
-        <commons-codec.version>1.22.1</commons-codec.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
         <commons-collections4.version>4.6.0</commons-collections4.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <commons-email.version>1.6.0</commons-email.version>
         <commons-exec.version>1.6.0</commons-exec.version>
-        <commons-lang3.version>3.21.0</commons-lang3.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <commons-net.version>3.13.0</commons-net.version>
         <commons-text.version>1.15.0</commons-text.version>
         <commons-validator.version>1.11.0</commons-validator.version>
@@ -146,7 +146,7 @@
         <azure-messaging-eventhubs.version>5.22.1</azure-messaging-eventhubs.version>
         <gelfclient.version>1.5.1</gelfclient.version>
         <geoip2.version>5.2.0</geoip2.version>
-        <google-api-client.version>2.9.2</google-api-client.version>
+        <google-api-client.version>2.9.3</google-api-client.version>
         <google-api-common.version>2.74.0</google-api-common.version>
         <google-api-services-admin-reports.version>reports_v1-rev20251202-2.0.0</google-api-services-admin-reports.version>
         <google-auth-library.version>1.58.0</google-auth-library.version>
@@ -195,7 +195,7 @@
         <lucene.version>10.6.0</lucene.version>
         <lz4.version>1.15.0</lz4.version>
         <metrics.version>4.2.40</metrics.version>
-        <mongodb-driver.version>5.15.0</mongodb-driver.version>
+        <mongodb-driver.version>5.16.0</mongodb-driver.version>
         <mongojack.version>5.1.0</mongojack.version>
         <natty.version>0.13</natty.version>
         <netty.version>4.2.21.Final</netty.version>
@@ -220,7 +220,7 @@
         <siv-mode.version>1.6.1</siv-mode.version>
         <slf4j.version>2.0.20</slf4j.version>
         <streamex.version>0.9.0</streamex.version>
-        <swagger.version>2.2.55</swagger.version>
+        <swagger.version>2.2.56</swagger.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
         <syslog4j.version>0.9.63</syslog4j.version>
         <threeten-extra.version>1.11.0</threeten-extra.version>
@@ -233,7 +233,7 @@
         <asciitable.version>0.3.2</asciitable.version>
         <jjwt.version>0.13.0</jjwt.version>
         <stateless4j.version>2.6.0</stateless4j.version>
-        <poi.version>5.5.1</poi.version>
+        <poi.version>6.0.0</poi.version>
         <mcp-bom.version>2.2.0</mcp-bom.version>
         <json-schema-validator.version>2.0.8</json-schema-validator.version>
         <json-schema-generator.version>4.38.0</json-schema-generator.version>

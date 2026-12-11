@@ -103,7 +103,6 @@ describe('StreamRuleModal', () => {
 
     expect(submit).toHaveBeenCalledWith('dead-beef', {
       description: 'description',
-      id: 'dead-beef',
       inverted: false,
       field: '',
       type: 8,
