@@ -23,6 +23,8 @@ import GenericPlot from 'views/components/visualizations/GenericPlot';
 
 import TrafficGraph from './TrafficGraph';
 
+// Plotly does not render in jsdom, so these tests check the layout passed to the plot.
+// The calculations behind it are tested in trafficGraphLayout.test.ts.
 jest.mock('views/components/visualizations/GenericPlot', () => jest.fn(mockComponent('GenericPlot')));
 
 const sampleTraffic = {
@@ -31,13 +33,13 @@ const sampleTraffic = {
   '2026-04-09T00:00:00.000Z': 4096,
 };
 
+const lastLayout = () => asMock(GenericPlot).mock.lastCall[0].layout;
+
 describe('TrafficGraph', () => {
   it('configures xaxis with tickformat and hoverformat to prevent millisecond display', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.xaxis).toMatchObject({
+    expect(lastLayout().xaxis).toMatchObject({
       type: 'date',
       tickformat: '%b %d',
       hoverformat: '%b %d, %Y',
@@ -47,9 +49,7 @@ describe('TrafficGraph', () => {
   it('sets xaxis title to Date (UTC)', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.xaxis.title).toEqual({ text: 'Date (UTC)' });
+    expect(lastLayout().xaxis.title).toEqual({ text: 'Date (UTC)' });
   });
 
   it('explains the traffic limit line in a legend instead of a label next to it', () => {
@@ -67,67 +67,49 @@ describe('TrafficGraph', () => {
     expect(chartData).toEqual([expect.objectContaining({ type: 'bar', showlegend: false })]);
   });
 
-  it('leaves room above the traffic limit line, so it is not cut off at the top of the graph', () => {
-    const trafficLimit = 8192;
+  it('does not show a legend without a traffic limit', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={trafficLimit} />);
-
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.yaxis.range[1]).toBeGreaterThan(trafficLimit);
-    expect(layout.updatemenus[0].buttons[0].args2[0]['yaxis.range']).toEqual(layout.yaxis.range);
+    expect(lastLayout().showlegend).toBe(false);
+    expect(lastLayout().shapes).toBeUndefined();
   });
 
   it('makes the graph taller with a traffic limit, to make room for the legend', () => {
     const { rerender } = render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    expect(screen.getByTestId('traffic-graph')).toHaveStyleRule('height', '200px');
+    expect(screen.getByRole('figure', { name: 'Traffic graph' })).toHaveStyleRule('height', '200px');
 
     rerender(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
 
-    expect(screen.getByTestId('traffic-graph')).toHaveStyleRule('height', '230px');
-  });
-
-  it('does not show a legend without a traffic limit', () => {
-    render(<TrafficGraph traffic={sampleTraffic} width={600} />);
-
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.showlegend).toBe(false);
-    expect(layout.shapes).toBeUndefined();
+    expect(screen.getByRole('figure', { name: 'Traffic graph' })).toHaveStyleRule('height', '230px');
   });
 
   it('shows the Zoom/Reset button when the traffic stays below the traffic limit', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
 
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.updatemenus[0].visible).toBe(true);
+    expect(lastLayout().updatemenus[0].visible).toBe(true);
   });
 
   it('hides the Zoom/Reset button without a traffic limit', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} />);
 
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.updatemenus[0].visible).toBe(false);
+    expect(lastLayout().updatemenus[0].visible).toBe(false);
   });
 
-  it('hides the Zoom/Reset button without traffic', () => {
-    const noTraffic = Object.fromEntries(Object.keys(sampleTraffic).map((day) => [day, 0]));
+  it('switches between the y-axis with and without the traffic limit when zooming', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
 
-    render(<TrafficGraph traffic={noTraffic} width={600} trafficLimit={8192} />);
+    const layout = lastLayout();
+    const [zoomButton] = layout.updatemenus[0].buttons;
 
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-
-    expect(layout.updatemenus[0].visible).toBe(false);
+    expect(zoomButton.args[0]['yaxis.range']).toEqual([0, 4096]);
+    expect(zoomButton.args2[0]['yaxis.range']).toEqual(layout.yaxis.range);
   });
 
   it('hides the traffic limit legend while zoomed in on the traffic', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
 
-    const { layout } = asMock(GenericPlot).mock.lastCall[0];
-    const [zoomButton] = layout.updatemenus[0].buttons;
+    const [zoomButton] = lastLayout().updatemenus[0].buttons;
 
     expect(zoomButton.args[0]).toEqual(expect.objectContaining({ showlegend: false }));
     expect(zoomButton.args2[0]).toEqual(expect.objectContaining({ showlegend: true }));

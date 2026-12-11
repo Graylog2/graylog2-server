@@ -19,21 +19,16 @@ import styled, { css, useTheme } from 'styled-components';
 
 import type { PlotLayout } from 'views/components/visualizations/GenericPlot';
 import GenericPlot from 'views/components/visualizations/GenericPlot';
-import {
-  getHoverTemplateSettings,
-  getFormatSettingsByData,
-} from 'views/components/visualizations/utils/chartLayoutGenerators';
+import { getHoverTemplateSettings } from 'views/components/visualizations/utils/chartLayoutGenerators';
 import FieldUnit from 'views/logic/aggregationbuilder/FieldUnit';
+
+import { canZoomIn, getGraphHeight, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
 
 type Props = {
   traffic: { [key: string]: number };
   width: number;
   trafficLimit?: number;
 };
-
-const GRAPH_HEIGHT = 200;
-// The traffic limit legend below the graph takes about this much height, which is added to keep the plot area size.
-const TRAFFIC_LIMIT_LEGEND_HEIGHT = 30;
 
 const GraphWrapper = styled.div<{
   $width: number;
@@ -44,12 +39,6 @@ const GraphWrapper = styled.div<{
     width: ${$width}px;
   `,
 );
-
-type GeneratedLayout = {
-  range: [number, number];
-  tickvals: Array<number>;
-  ticktext: Array<string>;
-};
 
 // Depending on the traffic, a label next to the traffic limit line overlaps the bars or the Zoom/Reset button, or
 // gets cut off at the top of the graph. A legend below the graph explains the line instead.
@@ -66,11 +55,6 @@ const trafficLimitLegend: Partial<PlotLayout> = {
     itemdoubleclick: false,
   },
 };
-
-// The y-axis range usually ends exactly at the traffic limit, which cuts off the upper half of its line.
-const TRAFFIC_LIMIT_HEADROOM = 0.05;
-
-const getMaxDailyValue = (arr: Array<number>) => arr.reduce((a, b) => Math.max(a, b), 0);
 
 const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
   const theme = useTheme();
@@ -92,8 +76,6 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
     ],
     [traffic, yValues],
   );
-
-  const maxDailyValue = useMemo(() => getMaxDailyValue(yValues), [yValues]);
 
   const trafficLimitAnnotationShape: Partial<PlotLayout> = useMemo(
     () => ({
@@ -117,28 +99,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
     [theme.colors.variant.danger, trafficLimit],
   );
 
-  const valuesToGetFormatSettings = useMemo(
-    () => (trafficLimit ? [...yValues, trafficLimit] : yValues),
-    [trafficLimit, yValues],
-  );
-
-  const notZoomedLayout = useMemo<GeneratedLayout>(() => {
-    const formatSettings = getFormatSettingsByData('binary_size', valuesToGetFormatSettings) as GeneratedLayout;
-    const [rangeMin, rangeMax] = formatSettings.range;
-
-    return {
-      rangemode: 'tozero',
-      ...formatSettings,
-      range: trafficLimit ? [rangeMin, rangeMax * (1 + TRAFFIC_LIMIT_HEADROOM)] : formatSettings.range,
-    };
-  }, [trafficLimit, valuesToGetFormatSettings]);
-  const zoomedLayout = useMemo(
-    () => ({
-      rangemode: 'tozero',
-      ...(getFormatSettingsByData('binary_size', yValues) as GeneratedLayout),
-    }),
-    [yValues],
-  );
+  const yAxis = useMemo(() => getYAxis(yValues, trafficLimit), [trafficLimit, yValues]);
+  const zoomedYAxis = useMemo(() => getZoomedYAxis(yValues), [yValues]);
 
   const layout: Partial<PlotLayout> = useMemo(
     () => ({
@@ -158,25 +120,25 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
       hoverlabel: {
         namelength: -1,
       },
-      yaxis: notZoomedLayout,
+      yaxis: { rangemode: 'tozero', ...yAxis },
       updatemenus: [
         {
           buttons: [
             {
               args: [
                 {
-                  'yaxis.range': zoomedLayout.range,
-                  'yaxis.tickvals': zoomedLayout.tickvals,
-                  'yaxis.ticktext': zoomedLayout.ticktext,
+                  'yaxis.range': zoomedYAxis.range,
+                  'yaxis.tickvals': zoomedYAxis.tickvals,
+                  'yaxis.ticktext': zoomedYAxis.ticktext,
                   // The traffic limit line is out of view when zoomed in, so its legend entry is hidden as well.
                   showlegend: false,
                 },
               ],
               args2: [
                 {
-                  'yaxis.range': notZoomedLayout.range,
-                  'yaxis.tickvals': notZoomedLayout.tickvals,
-                  'yaxis.ticktext': notZoomedLayout.ticktext,
+                  'yaxis.range': yAxis.range,
+                  'yaxis.tickvals': yAxis.tickvals,
+                  'yaxis.ticktext': yAxis.ticktext,
                   showlegend: true,
                 },
               ],
@@ -193,9 +155,8 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           },
           active: 1,
           type: 'buttons',
-          // Zooming in needs traffic below a traffic limit. Without traffic, the zoomed y-axis range would be [0, 0].
-          // Plotly shows the button for any value except `false`, including `undefined` when there is no traffic limit.
-          visible: !!trafficLimit && maxDailyValue > 0 && maxDailyValue < trafficLimit,
+          // Plotly shows the button for any value except `false`, so this needs to be a boolean.
+          visible: canZoomIn(yValues, trafficLimit),
           // Directly above the plot area, so Plotly reserves exactly the height of the button for it.
           xanchor: 'right',
           yanchor: 'bottom',
@@ -204,15 +165,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
         },
       ],
     }),
-    [
-      notZoomedLayout,
-      maxDailyValue,
-      theme.colors.global.link,
-      trafficLimit,
-      zoomedLayout.range,
-      zoomedLayout.ticktext,
-      zoomedLayout.tickvals,
-    ],
+    [theme.colors.global.link, trafficLimit, yAxis, yValues, zoomedYAxis],
   );
 
   const trafficLayout = useMemo(() => {
@@ -222,10 +175,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
   }, [layout, trafficLimit, trafficLimitAnnotationShape]);
 
   return (
-    <GraphWrapper
-      $width={width}
-      $height={trafficLimit ? GRAPH_HEIGHT + TRAFFIC_LIMIT_LEGEND_HEIGHT : GRAPH_HEIGHT}
-      data-testid="traffic-graph">
+    <GraphWrapper $width={width} $height={getGraphHeight(trafficLimit)} role="figure" aria-label="Traffic graph">
       <GenericPlot chartData={chartData} layout={trafficLayout} />
     </GraphWrapper>
   );
