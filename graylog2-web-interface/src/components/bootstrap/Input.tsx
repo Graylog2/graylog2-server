@@ -115,15 +115,14 @@ class Input extends React.Component<
   // eslint-disable-next-line react/no-unused-class-component-methods
   getChecked = () => this.getInputDOMNode().checked;
 
-  _renderFormControl = (componentClass, controlProps, children?) => (
+  _renderFormControl = (componentClass, controlProps) => (
     <FormControl
       inputRef={(ref) => {
         this.input = ref;
       }}
       componentClass={componentClass}
-      {...controlProps}>
-      {children}
-    </FormControl>
+      {...controlProps}
+    />
   );
 
   _renderTextInput = (type: string, { bsSize = undefined, ...inputProps }) => {
@@ -317,8 +316,6 @@ class Input extends React.Component<
         return this._renderFormGroup(this._renderFormControl('input', commonProps));
       case 'textarea':
         return this._renderFormGroup(this._renderTextArea(controlProps));
-      case 'select':
-        return this._renderFormGroup(this._renderFormControl('select', commonProps, children));
       case 'checkbox':
         return this._renderCheckboxGroup(commonProps);
       case 'radio':

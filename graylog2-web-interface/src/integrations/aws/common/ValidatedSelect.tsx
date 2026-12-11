@@ -64,7 +64,7 @@ const ValidatedSelect = ({
         value={value}
         onChange={(newValue: string) => onChange({ target: { name: id, value: newValue } })}
         placeholder={placeholder}
-        clearable={false}
+        clearable={!required}
         disabled={disabled}
         required={required}
       />

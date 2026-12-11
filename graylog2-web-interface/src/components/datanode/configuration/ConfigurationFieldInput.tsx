@@ -65,6 +65,11 @@ const sourceDescriptions: Partial<Record<ConfigurationSource, { label: string; d
   },
 };
 
+const booleanOptions = [
+  { value: 'true', label: 'Enabled' },
+  { value: 'false', label: 'Disabled' },
+];
+
 const restartBadges = {
   restart: { color: 'gray', label: 'Requires restart', title: 'Takes effect once the Data Node restarts.' },
   live: {
@@ -186,17 +191,23 @@ const ConfigurationFieldInput = ({ parameter, canEdit, canDelete, selectedUnit, 
 
     if (type === 'boolean') {
       return {
-        ...nativeControlProps,
-        type: 'select',
         buttonAfter: resetButton,
         control: (
-          <>
-            <option value="" disabled>
-              {placeholder}
-            </option>
-            <option value="true">Enabled</option>
-            <option value="false">Disabled</option>
-          </>
+          <Select
+            inputId={name}
+            name={name}
+            aria-label={label}
+            aria-invalid={!!error}
+            aria-errormessage={error ? errorId : undefined}
+            inputProps={{ 'aria-describedby': helpId }}
+            options={booleanOptions}
+            placeholder={placeholder}
+            value={value}
+            onChange={setValue}
+            onBlur={onBlur}
+            disabled={disabled}
+            clearable={false}
+          />
         ),
       };
     }
