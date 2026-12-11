@@ -468,6 +468,8 @@ const ApiRoutes = {
   ConnectionsController: {
     list: () => ({ url: '/system/pipelines/connections' }),
     to_stream: () => ({ url: '/system/pipelines/connections/to_stream' }),
+    to_stream_connect: () => ({ url: '/system/pipelines/connections/to_stream/connect' }),
+    to_stream_disconnect: () => ({ url: '/system/pipelines/connections/to_stream/disconnect' }),
     to_pipeline: () => ({ url: '/system/pipelines/connections/to_pipeline' }),
   },
   SimulatorController: {
