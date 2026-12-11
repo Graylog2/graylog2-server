@@ -22,7 +22,7 @@ import userEvent from '@testing-library/user-event';
 import DefaultProviders from 'DefaultProviders';
 import DefaultQueryClientProvider from 'DefaultQueryClientProvider';
 import { defaultUser } from 'defaultMockValues';
-import { dataRouterFuture, routerProviderFuture } from 'reactRouterFutureFlags';
+import { routerTestProps } from 'routerTestProps';
 
 import { dataNodes } from 'fixtures/dataNodes';
 import selectEvent from 'helpers/selectEvent';
@@ -84,13 +84,12 @@ const renderPage = (section = nodeSettingsSection) => {
     ],
     {
       initialEntries: [section ? `${nodePath}/${section}` : nodePath],
-      future: dataRouterFuture,
     },
   );
   renderUnwrapped(
     <DefaultQueryClientProvider>
       <DefaultProviders env="test">
-        <RouterProvider router={router} future={routerProviderFuture} />
+        <RouterProvider router={router} {...routerTestProps} />
       </DefaultProviders>
     </DefaultQueryClientProvider>,
   );
