@@ -27,3 +27,6 @@ export type GlobalProcessingConfig = {
   grace_period?: string;
 };
 export type FormConfig = ProcessorConfig & GlobalProcessingConfig;
+export type TimestampConfig = {
+  grace_period?: string;
+};

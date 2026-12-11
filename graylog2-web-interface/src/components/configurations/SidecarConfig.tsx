@@ -15,11 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, BootstrapModalForm, Input } from 'components/bootstrap';
 import { IfPermitted, ISODurationInput } from 'components/common';
@@ -28,7 +26,7 @@ import * as ISODurationUtils from 'util/ISODurationUtils';
 import { getValueFromInput } from 'util/FormsUtils';
 import StringUtils from 'util/StringUtils';
 
-type Config = {
+export type SidecarConfigType = {
   sidecar_expiration_threshold: string;
   sidecar_inactive_threshold: string;
   sidecar_update_interval: string;
@@ -36,7 +34,7 @@ type Config = {
   sidecar_configuration_override: boolean;
 };
 
-const DEFAULT_CONFIG = {
+const DEFAULT_CONFIG: SidecarConfigType = {
   sidecar_expiration_threshold: 'P14D',
   sidecar_inactive_threshold: 'PT1M',
   sidecar_update_interval: 'PT30S',
@@ -46,34 +44,22 @@ const DEFAULT_CONFIG = {
 
 const SidecarConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [viewConfig, setViewConfig] = useState<Config>(DEFAULT_CONFIG);
-  const [formConfig, setFormConfig] = useState<Config>(DEFAULT_CONFIG);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.SIDECAR_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.SIDECAR_CONFIG, configuration);
-
-      setViewConfig(config);
-      setFormConfig(config);
-      setLoaded(true);
-    });
-  }, [configuration]);
+  const { data, isLoading } = useClusterConfig(ConfigurationType.SIDECAR_CONFIG);
+  const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.SIDECAR_CONFIG);
+  const viewConfig = data ?? DEFAULT_CONFIG;
+  const [formConfig, setFormConfig] = useState<SidecarConfigType>(DEFAULT_CONFIG);
 
   const openModal = () => {
+    setFormConfig(viewConfig);
     setShowConfigModal(true);
   };
 
   const closeModal = () => {
     setShowConfigModal(false);
-    setFormConfig(viewConfig);
   };
 
   const saveConfig = () => {
-    ConfigurationsActions.update(ConfigurationType.SIDECAR_CONFIG, formConfig).then(() => {
-      closeModal();
-    });
+    updateConfig(formConfig, { onSuccess: closeModal });
   };
 
   const onUpdate = (field: string) => (value: string | React.ChangeEvent<HTMLInputElement>) => {
@@ -96,7 +82,7 @@ const SidecarConfig = () => {
     return milliseconds >= 1000 && milliseconds < inactiveMilliseconds && milliseconds < expirationMilliseconds;
   };
 
-  if (!loaded || !viewConfig) {
+  if (isLoading) {
     return <Spinner />;
   }
 

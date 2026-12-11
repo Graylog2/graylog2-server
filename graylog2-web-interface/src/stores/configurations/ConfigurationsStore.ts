@@ -16,47 +16,34 @@
  */
 import Reflux from 'reflux';
 
-import { SystemClusterConfig, SystemMessageProcessors, SystemUrlAllowlist } from '@graylog/server-api';
+import { SystemClusterConfig, SystemUrlAllowlist } from '@graylog/server-api';
 
 import { qualifyUrl } from 'util/URLUtils';
 import fetch from 'logic/rest/FetchProvider';
 import ApiRoutes from 'routing/ApiRoutes';
 import UserNotification from 'util/UserNotification';
-import type { SearchesConfig } from 'components/search/SearchConfig';
 import { singletonStore, singletonActions } from 'logic/singleton';
 import readClusterConfig from 'logic/cluster-config/readClusterConfig';
 import type ConfigurationType from 'components/configurations/ConfigurationTypes';
 
 type ConfigurationsActionsType = {
   list: (configType: any) => Promise<unknown>;
-  listSearchesClusterConfig: () => Promise<unknown>;
-  listMessageProcessorsConfig: (configType: any) => Promise<unknown>;
-  listEventsClusterConfig: () => Promise<unknown>;
-  listIndexSetsDefaultsClusterConfig: () => Promise<unknown>;
   listAllowListConfig: (configType: any) => Promise<unknown>;
   listPermissionsConfig: (configType: ConfigurationType.PERMISSIONS_CONFIG) => Promise<unknown>;
   listUserConfig: (configType: ConfigurationType.USER_CONFIG) => Promise<unknown>;
   listPasswordComplexityConfig: (configType: ConfigurationType.PASSWORD_COMPLEXITY_CONFIG) => Promise<unknown>;
   update: (configType: any, config: any) => Promise<void>;
   updateAllowlist: (configType: any, config: any) => Promise<void>;
-  updateIndexSetDefaults: (configType: any, config: any) => Promise<void>;
-  updateMessageProcessorsConfig: (configType: any, config: any) => Promise<void>;
 };
 export const ConfigurationsActions = singletonActions('core.Configuration', () =>
   Reflux.createActions<ConfigurationsActionsType>({
     list: { asyncResult: true },
-    listSearchesClusterConfig: { asyncResult: true },
-    listMessageProcessorsConfig: { asyncResult: true },
-    listEventsClusterConfig: { asyncResult: true },
-    listIndexSetsDefaultsClusterConfig: { asyncResult: true },
     listAllowListConfig: { asyncResult: true },
     listPermissionsConfig: { asyncResult: true },
     listUserConfig: { asyncResult: true },
     listPasswordComplexityConfig: { asyncResult: true },
     update: { asyncResult: true },
     updateAllowlist: { asyncResult: true },
-    updateIndexSetDefaults: { asyncResult: true },
-    updateMessageProcessorsConfig: { asyncResult: true },
   }),
 );
 
@@ -92,9 +79,6 @@ export type UserConfigType = {
 };
 export type ConfigurationsStoreState = {
   configuration: Record<string, any>;
-  searchesClusterConfig: SearchesConfig;
-  eventsClusterConfig: {};
-  indexSetsDefaultConfig: {};
 };
 
 export const ConfigurationsStore = singletonStore('core.Configuration', () =>
@@ -102,9 +86,6 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
     listenables: [ConfigurationsActions],
 
     configuration: {},
-    searchesClusterConfig: {},
-    eventsClusterConfig: {},
-    indexSetsDefaultConfig: {},
     getInitialState() {
       return this.getState();
     },
@@ -112,9 +93,6 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
     getState() {
       return {
         configuration: this.configuration,
-        searchesClusterConfig: this.searchesClusterConfig,
-        eventsClusterConfig: this.eventsClusterConfig,
-        indexSetsDefaultConfig: this.indexSetsDefaultConfig,
       };
     },
 
@@ -137,28 +115,6 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
       });
 
       ConfigurationsActions.list.promise(promise);
-    },
-
-    listSearchesClusterConfig() {
-      const promise = readClusterConfig('org.graylog2.indexer.searches.SearchesClusterConfig').then((response) => {
-        this.searchesClusterConfig = response;
-        this.propagateChanges();
-
-        return response;
-      });
-
-      ConfigurationsActions.listSearchesClusterConfig.promise(promise);
-    },
-
-    listMessageProcessorsConfig(configType) {
-      const promise = SystemMessageProcessors.config().then((response) => {
-        this.configuration = { ...this.configuration, [configType]: response };
-        this.propagateChanges();
-
-        return response;
-      });
-
-      ConfigurationsActions.listMessageProcessorsConfig.promise(promise);
     },
 
     listAllowListConfig(configType) {
@@ -231,50 +187,6 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
       ConfigurationsActions.listPasswordComplexityConfig.promise(promise);
     },
 
-    listEventsClusterConfig() {
-      const promise = SystemClusterConfig.read('org.graylog.events.configuration.EventsConfiguration').then(
-        (response) => {
-          this.eventsClusterConfig = response;
-          this.propagateChanges();
-
-          return response;
-        },
-      );
-
-      ConfigurationsActions.listEventsClusterConfig.promise(promise);
-    },
-
-    listIndexSetsDefaultsClusterConfig() {
-      const promise = SystemClusterConfig.read('org.graylog2.configuration.IndexSetsDefaultConfiguration').then(
-        (response) => {
-          this.indexSetsDefaultConfig = response;
-          this.propagateChanges();
-
-          return response;
-        },
-      );
-      ConfigurationsActions.listIndexSetsDefaultsClusterConfig.promise(promise);
-    },
-
-    updateIndexSetDefaults(configType, config) {
-      const promise = fetch('PUT', qualifyUrl('/system/indices/index_set_defaults'), config);
-
-      promise.then(
-        () => {
-          this.configuration = { ...this.configuration, [configType]: config };
-          this.propagateChanges();
-          UserNotification.success('Index defaults configuration updated successfully');
-
-          return config;
-        },
-        (error) => {
-          UserNotification.error(error.additional.body.message, 'Index defaults configuration update failed');
-        },
-      );
-
-      ConfigurationsActions.updateIndexSetDefaults.promise(promise);
-    },
-
     update(configType, config) {
       const promise = fetch('PUT', this._url(`/${configType}`), config);
 
@@ -317,28 +229,6 @@ export const ConfigurationsStore = singletonStore('core.Configuration', () =>
       );
 
       ConfigurationsActions.updateAllowlist.promise(promise);
-    },
-
-    updateMessageProcessorsConfig(configType, config) {
-      const promise = fetch('PUT', qualifyUrl('/system/messageprocessors/config'), config);
-
-      promise.then(
-        (response) => {
-          this.configuration = { ...this.configuration, [configType]: response };
-          this.propagateChanges();
-          UserNotification.success('Configuration updated successfully');
-
-          return response;
-        },
-        (error) => {
-          UserNotification.error(
-            `Message processors config update failed: ${error}`,
-            `Could not update config: ${configType}`,
-          );
-        },
-      );
-
-      ConfigurationsActions.updateMessageProcessorsConfig.promise(promise);
     },
   }),
 );

@@ -15,11 +15,10 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig from 'hooks/useClusterConfig';
+import useMessageProcessorsConfig from 'components/configurations/message-processors/useMessageProcessorsConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, Table } from 'components/bootstrap';
 import { IfPermitted, Spinner } from 'components/common';
@@ -30,26 +29,14 @@ import ProcessingConfigModalForm from './message-processors/ProcessingConfigModa
 
 const MessageProcessorsConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
-  const [viewConfig, setViewConfig] = useState<FormConfig | undefined>(undefined);
-  const [formConfig, setFormConfig] = useState<FormConfig | undefined>(undefined);
-
-  useEffect(() => {
-    Promise.all([
-      ConfigurationsActions.listMessageProcessorsConfig(ConfigurationType.MESSAGE_PROCESSORS_CONFIG),
-      ConfigurationsActions.list(ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG),
-    ]).then(() => {
-      const processorConfig = getConfig(ConfigurationType.MESSAGE_PROCESSORS_CONFIG, configuration);
-      const globalConfig = getConfig(ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG, configuration);
-      const config = {
-        ...processorConfig,
-        ...globalConfig,
-        enableFutureTimestampNormalization: !!globalConfig?.grace_period,
-      };
-      setViewConfig(config);
-      setFormConfig(config);
-    });
-  }, [configuration]);
+  const { data: processorConfig, isLoading: isLoadingProcessorConfig } = useMessageProcessorsConfig();
+  const { data: globalConfig, isLoading: isLoadingGlobalConfig } = useClusterConfig(
+    ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG,
+  );
+  const viewConfig: FormConfig | undefined =
+    isLoadingProcessorConfig || isLoadingGlobalConfig
+      ? undefined
+      : { ...processorConfig, ...globalConfig, enableFutureTimestampNormalization: !!globalConfig?.grace_period };
 
   const openModal = () => {
     setShowConfigModal(true);
@@ -57,7 +44,6 @@ const MessageProcessorsConfig = () => {
 
   const closeModal = () => {
     setShowConfigModal(false);
-    setFormConfig(viewConfig);
   };
 
   const isProcessorEnabled = (processor: Processor, config: ProcessorConfig) =>
@@ -102,7 +88,7 @@ const MessageProcessorsConfig = () => {
           Edit configuration
         </Button>
       </IfPermitted>
-      {showConfigModal && <ProcessingConfigModalForm closeModal={closeModal} formConfig={formConfig} />}
+      {showConfigModal && <ProcessingConfigModalForm closeModal={closeModal} formConfig={viewConfig} />}
     </div>
   );
 };

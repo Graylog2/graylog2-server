@@ -15,18 +15,16 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Form, Formik } from 'formik';
 
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import { InputDescription, ModalSubmit, IfPermitted } from 'components/common';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import ConfigurationType from 'components/configurations/ConfigurationTypes';
-import getConfig from 'components/configurations/helpers';
-import { useStore } from 'stores/connect';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import reloadPage from 'preflight/components/reloadPage';
 import type { MarkdownConfigType } from 'components/common/types';
@@ -53,43 +51,36 @@ const LabelSpan = styled.span(
 );
 
 const configType = ConfigurationType.MARKDOWN_CONFIG;
+const DEFAULT_MARKDOWN_CONFIG: MarkdownConfigType = { allow_all_image_sources: false, allowed_image_sources: '' };
 
 const MarkdownConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [viewConfig, setViewConfig] = useState<MarkdownConfigType | undefined>(undefined);
-  const [formConfig, setFormConfig] = useState<MarkdownConfigType | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
+  const { data, isLoading } = useClusterConfig(configType);
+  const { mutate: updateConfig } = useUpdateClusterConfig(configType);
+  const viewConfig = isLoading ? undefined : (data ?? DEFAULT_MARKDOWN_CONFIG);
 
   const sendTelemetry = useSendTelemetry('markdown');
-
-  useEffect(() => {
-    ConfigurationsActions.list(configType).then(() => {
-      const config = getConfig(configType, configuration) ?? {};
-
-      setViewConfig(config);
-      setFormConfig(config);
-    });
-  }, [configuration]);
 
   const saveConfig = (values: MarkdownConfigType) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.CONFIGURATIONS.USER_UPDATED, {
       app_action_value: 'configuration-save',
     });
-    ConfigurationsActions.update(configType, values).then(() => {
-      if (
-        values.allow_all_image_sources !== viewConfig.allow_all_image_sources ||
-        values.allowed_image_sources !== viewConfig.allowed_image_sources
-      ) {
-        reloadPage();
-      } else {
-        setShowModal(false);
-      }
+    updateConfig(values, {
+      onSuccess: () => {
+        if (
+          values.allow_all_image_sources !== viewConfig.allow_all_image_sources ||
+          values.allowed_image_sources !== viewConfig.allowed_image_sources
+        ) {
+          reloadPage();
+        } else {
+          setShowModal(false);
+        }
+      },
     });
   };
 
   const resetConfig = () => {
     setShowModal(false);
-    setFormConfig(viewConfig);
   };
 
   const modalTitle = 'Update Markdown Configuration';
@@ -128,8 +119,8 @@ const MarkdownConfig = () => {
             </p>
           </IfPermitted>
 
-          <Modal show={showModal && !!formConfig} onHide={resetConfig}>
-            <Formik onSubmit={saveConfig} initialValues={formConfig}>
+          <Modal show={showModal} onHide={resetConfig}>
+            <Formik onSubmit={saveConfig} initialValues={viewConfig}>
               {({ isSubmitting, values }) => (
                 <Form>
                   <Modal.Header>

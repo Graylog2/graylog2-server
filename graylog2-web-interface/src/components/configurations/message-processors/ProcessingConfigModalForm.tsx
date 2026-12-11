@@ -19,7 +19,8 @@ import styled, { css } from 'styled-components';
 import { Form, Formik } from 'formik';
 
 import { getValueFromInput } from 'util/FormsUtils';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
+import { useUpdateClusterConfig } from 'hooks/useClusterConfig';
+import { useUpdateMessageProcessorsConfig } from 'components/configurations/message-processors/useMessageProcessorsConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Alert, Table, Modal } from 'components/bootstrap';
 import { FormikInput, ModalSubmit, SortableList } from 'components/common';
@@ -40,6 +41,8 @@ const LabelSpan = styled.span(
   `,
 );
 const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
+  const { updateMessageProcessorsConfig } = useUpdateMessageProcessorsConfig();
+  const { mutateAsync: updateTimestampConfig } = useUpdateClusterConfig(ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG);
   const productName = useProductName();
   const futureTimestampNormalizationHelpText = `Enable normalisation of timestamps that specify a time significantly ahead of the ${productName} system time. This typically happens when a log source runs on a server with an incorrect system clock. Future timestamps will be normalised to match the time it was first received by either a ${productName} Forwarder, or ${productName}. It is important to prevent future timestamps when making use of the Warm Tier, as this can otherwise degrade performance.`;
   const hasNoActiveProcessor = () => formConfig.disabled_processors.length >= formConfig.processor_order.length;
@@ -47,11 +50,8 @@ const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
     if (!hasNoActiveProcessor()) {
       const { processor_order, disabled_processors, grace_period } = values;
       Promise.allSettled([
-        ConfigurationsActions.updateMessageProcessorsConfig(ConfigurationType.MESSAGE_PROCESSORS_CONFIG, {
-          processor_order,
-          disabled_processors,
-        }),
-        ConfigurationsActions.update(ConfigurationType.GLOBAL_PROCESSING_RULE_CONFIG, { grace_period }),
+        updateMessageProcessorsConfig({ processor_order, disabled_processors }),
+        updateTimestampConfig({ grace_period }),
       ]).then(() => {
         closeModal();
       });

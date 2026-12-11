@@ -16,12 +16,13 @@
  */
 import React, { useState } from 'react';
 import omit from 'lodash/omit';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { AWSConfig } from '@graylog/server-api';
 
 import { BootstrapModalForm, Button, Input } from 'components/bootstrap';
 import { IfPermitted } from 'components/common';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
+import { CLUSTER_CONFIG_QUERY_KEY } from 'hooks/useClusterConfig';
 import { getValueFromInput } from 'util/FormsUtils';
 import useProductName from 'brand-customization/useProductName';
 
@@ -52,6 +53,7 @@ const AWSPluginConfiguration = ({
   },
 }: Props) => {
   const productName = useProductName();
+  const queryClient = useQueryClient();
   const [updateConfig, setUpdateConfig] = useState(_initialState(config));
   const [showAwsConfigModal, setShowAwsConfigModal] = useState(false);
 
@@ -87,7 +89,7 @@ const AWSPluginConfiguration = ({
   const saveConfig = () => {
     postConfigUpdate(updateConfig).then(
       () => {
-        ConfigurationsActions.list(PLUGIN_CONFIG_CLASS_NAME);
+        queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, PLUGIN_CONFIG_CLASS_NAME] });
         closeModal();
       },
       (error) => {

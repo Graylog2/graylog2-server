@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Form, Formik } from 'formik';
 
@@ -23,10 +23,8 @@ import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
 import { ModalSubmit, IfPermitted } from 'components/common';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { getConfig } from 'components/configurations/helpers';
-import { useStore } from 'stores/connect';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import type { WelcomePageConfigType } from 'components/common/types';
@@ -56,34 +54,22 @@ type FormValues = { metrics_enabled: boolean };
 
 const WelcomePageConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [viewConfig, setViewConfig] = useState<WelcomePageConfigType | undefined>(undefined);
-  const [formConfig, setFormConfig] = useState<FormValues | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
+  const { data, isLoading } = useClusterConfig(configType);
+  const { mutate: updateConfig } = useUpdateClusterConfig(configType);
+  const viewConfig: WelcomePageConfigType | undefined = isLoading ? undefined : (data ?? DEFAULT_WELCOME_PAGE_CONFIG);
 
   const sendTelemetry = useSendTelemetry('welcome-page');
-
-  useEffect(() => {
-    ConfigurationsActions.list(configType).then(() => {
-      const config = getConfig(configType, configuration) ?? DEFAULT_WELCOME_PAGE_CONFIG;
-
-      setViewConfig(config);
-      setFormConfig({ metrics_enabled: !config.disable_metrics });
-    });
-  }, [configuration]);
 
   const saveConfig = (values: FormValues) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.CONFIGURATIONS.WELCOME_PAGE_UPDATED, {
       app_action_value: 'configuration-save',
     });
 
-    ConfigurationsActions.update(configType, { disable_metrics: !values.metrics_enabled }).then(() => {
-      setShowModal(false);
-    });
+    updateConfig({ disable_metrics: !values.metrics_enabled }, { onSuccess: () => setShowModal(false) });
   };
 
   const resetConfig = () => {
     setShowModal(false);
-    setFormConfig({ metrics_enabled: !viewConfig.disable_metrics });
   };
 
   return (
@@ -118,8 +104,8 @@ const WelcomePageConfig = () => {
             </p>
           </IfPermitted>
 
-          <Modal show={showModal && !!formConfig} onHide={resetConfig}>
-            <Formik onSubmit={saveConfig} initialValues={formConfig}>
+          <Modal show={showModal} onHide={resetConfig}>
+            <Formik<FormValues> onSubmit={saveConfig} initialValues={{ metrics_enabled: !viewConfig.disable_metrics }}>
               {({ isSubmitting }) => (
                 <Form>
                   <Modal.Header>

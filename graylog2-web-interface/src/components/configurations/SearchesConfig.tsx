@@ -15,13 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import moment from 'moment';
 import Immutable from 'immutable';
 
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, Row, Col, BootstrapModalForm, Input } from 'components/bootstrap';
 import { IfPermitted, ISODurationInput } from 'components/common';
@@ -84,9 +82,9 @@ const SearchesConfig = () => {
     useMinimumRefreshInterval();
   const minimumRefreshIntervalMS = moment.duration(minimumRefreshInterval).asMilliseconds();
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const [viewConfig, setViewConfig] = useState<SearchConfig | undefined>(undefined);
+  const { data: viewConfig } = useClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
+  const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
   const [formConfig, setFormConfig] = useState<SearchConfig | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
   const [relativeTimeRangeOptionsUpdate, setRelativeTimeRangeOptionsUpdate] = useState<Array<Option> | undefined>(
     undefined,
   );
@@ -102,15 +100,6 @@ const SearchesConfig = () => {
   const [timeRangePresetsUpdated, setTimeRangePresetsUpdated] = useState<Immutable.List<TimeRangePreset>>(undefined);
   const [showCancelAfterSeconds, setShowCancelAfterSeconds] = useState(false);
   const sendTelemetry = useSendTelemetry('search');
-
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.SEARCHES_CLUSTER_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG, configuration);
-      setViewConfig(config);
-      setFormConfig(config);
-      setShowCancelAfterSeconds(!!config?.cancel_after_seconds);
-    });
-  }, [configuration]);
 
   const onUpdate = (field: keyof SearchConfig) => (newOptions) => {
     setFormConfig({ ...formConfig, [field]: newOptions });
@@ -172,6 +161,8 @@ const SearchesConfig = () => {
   };
 
   const openModal = () => {
+    setFormConfig(viewConfig);
+    setShowCancelAfterSeconds(!!viewConfig?.cancel_after_seconds);
     setShowConfigModal(true);
   };
 
@@ -187,7 +178,6 @@ const SearchesConfig = () => {
 
   const handleModalCancel = () => {
     setShowConfigModal(false);
-    setFormConfig(viewConfig);
     resetFormUpdates();
   };
 
@@ -260,9 +250,11 @@ const SearchesConfig = () => {
 
     const newFormConfig = { ...formConfig, ...update };
 
-    ConfigurationsActions.update(ConfigurationType.SEARCHES_CLUSTER_CONFIG, newFormConfig).then(() => {
-      setShowConfigModal(false);
-      resetFormUpdates();
+    updateConfig(newFormConfig, {
+      onSuccess: () => {
+        setShowConfigModal(false);
+        resetFormUpdates();
+      },
     });
   };
 

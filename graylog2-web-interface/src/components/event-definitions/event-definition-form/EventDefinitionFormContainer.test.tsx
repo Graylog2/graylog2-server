@@ -172,19 +172,17 @@ jest.mock('components/event-notifications/hooks/useEventNotifications', () => ({
   })),
 }));
 
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsActions: {
-    listEventsClusterConfig: jest.fn(() =>
-      Promise.resolve({
-        events_catchup_window: 3600000,
-        events_notification_default_backlog: 50,
-        events_notification_retry_period: 300000,
-        events_notification_tcp_keepalive: false,
-        events_search_timeout: 60000,
-      }),
-    ),
-  },
-}));
+jest.mock('logic/cluster-config/readClusterConfig', () =>
+  jest.fn(() =>
+    Promise.resolve({
+      events_catchup_window: 3600000,
+      events_notification_default_backlog: 50,
+      events_notification_retry_period: 300000,
+      events_notification_tcp_keepalive: false,
+      events_search_timeout: 60000,
+    }),
+  ),
+);
 
 jest.mock('logic/users/CurrentUser', () => ({
   __esModule: true,

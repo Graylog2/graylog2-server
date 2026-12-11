@@ -18,7 +18,8 @@ import React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
-import MockStore from 'helpers/mocking/StoreMock';
+import { SystemClusterConfig } from '@graylog/server-api';
+
 import asMock from 'helpers/mocking/AsMock';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 
@@ -26,22 +27,12 @@ import WelcomePageConfig from './WelcomePageConfig';
 
 const mockConfig = { disable_metrics: false };
 
-const mockList = jest.fn().mockResolvedValue(undefined);
-const mockUpdate = jest.fn().mockResolvedValue(undefined);
-
 jest.mock('logic/telemetry/useSendTelemetry');
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore([
-    'getInitialState',
-    () => ({
-      configuration: {
-        'org.graylog2.configuration.WelcomePageConfiguration': mockConfig,
-      },
-    }),
-  ]),
-  ConfigurationsActions: {
-    list: (...args: unknown[]) => mockList(...args),
-    update: (...args: unknown[]) => mockUpdate(...args),
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
+jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: {
+    read: jest.fn(),
+    update: jest.fn(),
   },
 }));
 
@@ -49,6 +40,8 @@ describe('WelcomePageConfig', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     asMock(useSendTelemetry).mockReturnValue(jest.fn());
+    asMock(SystemClusterConfig.read).mockResolvedValue(mockConfig);
+    asMock(SystemClusterConfig.update).mockImplementation(async (_key, config) => config);
   });
 
   it('renders current configuration', async () => {
@@ -70,7 +63,7 @@ describe('WelcomePageConfig', () => {
     await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith('org.graylog2.configuration.WelcomePageConfiguration', {
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith('org.graylog2.configuration.WelcomePageConfiguration', {
         disable_metrics: true,
       });
     });

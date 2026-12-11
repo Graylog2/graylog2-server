@@ -27,7 +27,7 @@ import { qualifyUrl } from 'util/URLUtils';
 import PaginationURL from 'util/PaginationURL';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
+import readClusterConfig from 'logic/cluster-config/readClusterConfig';
 import { defaultOnError } from 'util/conditional/onError';
 import FiltersForQueryParams from 'components/common/EntityFilters/FiltersForQueryParams';
 import CurrentUser from 'logic/users/CurrentUser';
@@ -409,7 +409,7 @@ export function useGetListEventsClusterConfig(): {
     queryKey: ['events-cluster-config'],
     queryFn: () =>
       defaultOnError(
-        ConfigurationsActions.listEventsClusterConfig(),
+        readClusterConfig('org.graylog.events.configuration.EventsConfiguration'),
         'Loading event definition list events cluster config failed with status',
         'Could not load event definition list events cluster config',
       ),

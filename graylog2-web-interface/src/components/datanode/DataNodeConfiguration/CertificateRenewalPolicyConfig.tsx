@@ -23,10 +23,12 @@ import styled, { css } from 'styled-components';
 import capitalize from 'lodash/capitalize';
 import moment from 'moment';
 
+import { SystemClusterConfig } from '@graylog/server-api';
+
 import ModalSubmit from 'components/common/ModalSubmit';
 import UserNotification from 'util/UserNotification';
 import { Input, Button, Col, Modal, Row } from 'components/bootstrap';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
+import readClusterConfig from 'logic/cluster-config/readClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { IfPermitted, TimeUnitInput, Spinner } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
@@ -65,8 +67,8 @@ const StyledDefList = styled.dl.attrs({
   `,
 );
 
-const handleSaveConfig = async (configToSave: RenewalPolicy) =>
-  ConfigurationsActions.update(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG, configToSave);
+const handleSaveConfig = (configToSave: RenewalPolicy) =>
+  SystemClusterConfig.update(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG, configToSave);
 
 const smallestUnit = (duration: string) => {
   if (duration.endsWith('H')) {
@@ -88,8 +90,7 @@ const smallestUnit = (duration: string) => {
   throw new Error(`Invalid duration specified: ${duration}`);
 };
 
-const fetchCurrentConfig = () =>
-  ConfigurationsActions.list(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG) as Promise<RenewalPolicy>;
+const fetchCurrentConfig = () => readClusterConfig(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG);
 
 const NoExistingPolicy = ({ createPolicy }: { createPolicy: () => void }) => (
   <Button onClick={createPolicy} bsSize="small" bsStyle="primary">
@@ -132,6 +133,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
     mutationFn: handleSaveConfig,
 
     onSuccess: () => {
+      UserNotification.success('Configuration updated successfully');
       queryClient.invalidateQueries({
         queryKey: queryKey,
       });

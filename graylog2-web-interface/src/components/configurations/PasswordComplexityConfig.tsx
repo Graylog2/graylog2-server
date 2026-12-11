@@ -26,7 +26,6 @@ import { ModalSubmit, IfPermitted } from 'components/common';
 import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
-import UserNotification from 'util/UserNotification';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import { DEFAULT_PASSWORD_COMPLEXITY_CONFIG, PASSWORD_SPECIAL_CHARACTERS } from 'logic/users/passwordComplexity';
@@ -67,16 +66,8 @@ const PasswordComplexityConfig = () => {
     const payload = { ...values, min_length: Number(values.min_length) };
 
     return updateConfig(payload).then(
-      () => {
-        UserNotification.success('Configuration updated successfully');
-        setShowModal(false);
-      },
-      (error) => {
-        UserNotification.error(
-          `Password complexity config update failed: ${error}`,
-          `Could not update password complexity config: ${configType}`,
-        );
-      },
+      () => setShowModal(false),
+      () => {},
     );
   };
 
