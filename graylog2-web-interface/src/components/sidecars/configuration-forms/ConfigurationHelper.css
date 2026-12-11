@@ -18,7 +18,7 @@
   max-height: 400px;
 }
 
-:local(.monoSpaceFont) {
+:local(.monoSpaceFont) textarea {
   font-family: 'Roboto Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
 }
 
