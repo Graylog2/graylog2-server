@@ -34,7 +34,7 @@ export const isEmptyAggregationResult = (data: unknown): boolean => {
     return false;
   }
 
-  const results = Object.values(data);
+  const results = 'chart' in data ? [data.chart] : Object.values(data);
 
   return results.length > 0 && results.every(isEmptyAggregationEntry);
 };
