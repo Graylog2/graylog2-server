@@ -15,15 +15,20 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { useContext , useEffect } from 'react';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import mermaid from 'mermaid';
 
 import asMock from 'helpers/mocking/AsMock';
 import Widget from 'views/logic/widgets/Widget';
 import useRenderCompletionCallback from 'views/components/widgets/useRenderCompletionCallback';
+import RenderCompletionCallback from 'views/components/widgets/RenderCompletionCallback';
+import useMarkdownConfig from 'components/common/useMarkdownConfig';
 
 import EmptyWidgetState from './EmptyWidgetState';
 
 jest.mock('views/components/widgets/useRenderCompletionCallback');
+jest.mock('components/common/useMarkdownConfig', () => jest.fn());
 jest.mock('mermaid', () => ({
   __esModule: true,
   default: { initialize: jest.fn(), render: jest.fn() },
@@ -35,6 +40,9 @@ describe('EmptyWidgetState', () => {
 
   beforeEach(() => {
     asMock(useRenderCompletionCallback).mockReturnValue(() => {});
+    asMock(useMarkdownConfig).mockReturnValue({ isInitialLoading: false, data: undefined } as ReturnType<
+      typeof useMarkdownConfig
+    >);
   });
 
   it('renders the default text when the widget has no empty state', async () => {
@@ -86,15 +94,91 @@ describe('EmptyWidgetState', () => {
     expect(screen.getByText('widget-content')).toBeInTheDocument();
   });
 
-  it('reports that it rendered, so exports do not wait for it', async () => {
+  describe('render completion', () => {
     const onRenderComplete = jest.fn();
 
-    asMock(useRenderCompletionCallback).mockReturnValue(onRenderComplete);
+    beforeEach(() => {
+      onRenderComplete.mockClear();
+      asMock(useRenderCompletionCallback).mockReturnValue(onRenderComplete);
+    });
 
-    render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
+    it('reports completion once the text is rendered', async () => {
+      render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
 
-    await screen.findByText('No data found');
+      await screen.findByText('No data found');
 
-    expect(onRenderComplete).toHaveBeenCalled();
+      expect(onRenderComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for the markdown configuration to load', async () => {
+      asMock(useMarkdownConfig).mockReturnValue({ isInitialLoading: true, data: undefined } as ReturnType<
+        typeof useMarkdownConfig
+      >);
+
+      const { rerender } = render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
+
+      await screen.findByText(/Loading/);
+
+      expect(onRenderComplete).not.toHaveBeenCalled();
+
+      asMock(useMarkdownConfig).mockReturnValue({ isInitialLoading: false, data: undefined } as ReturnType<
+        typeof useMarkdownConfig
+      >);
+
+      rerender(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
+
+      await screen.findByText('No data found');
+      await waitFor(() => expect(onRenderComplete).toHaveBeenCalledTimes(1));
+    });
+
+    it('waits for a diagram in the text', async () => {
+      let finishDiagram: (result: { svg: string; diagramType: string }) => void;
+      asMock(mermaid.render).mockReturnValue(
+        new Promise((resolve) => {
+          finishDiagram = resolve;
+        }),
+      );
+
+      render(
+        <EmptyWidgetState widget={widget.withEmptyState('```mermaid\ngraph TD\nA-->B\n```')}>{content}</EmptyWidgetState>,
+      );
+
+      await waitFor(() => expect(mermaid.render).toHaveBeenCalled());
+
+      expect(onRenderComplete).not.toHaveBeenCalled();
+
+      finishDiagram({ svg: '<svg><text>Start</text></svg>', diagramType: 'flowchart' });
+
+      await waitFor(() => expect(onRenderComplete).toHaveBeenCalledTimes(1));
+    });
+
+    it('does not let the shown widget report completion before the text is ready', async () => {
+      asMock(useMarkdownConfig).mockReturnValue({ isInitialLoading: true, data: undefined } as ReturnType<
+        typeof useMarkdownConfig
+      >);
+
+      const Reporting = () => {
+        const callback = useContext(RenderCompletionCallback);
+        useEffect(() => callback(), [callback]);
+
+        return <span>reporting-widget</span>;
+      };
+
+      render(
+        <EmptyWidgetState widget={widget}>
+          <Reporting />
+        </EmptyWidgetState>,
+      );
+
+      await screen.findByText('reporting-widget');
+
+      expect(onRenderComplete).not.toHaveBeenCalled();
+    });
+
+    it('does not wait for a shown widget that never reports completion', async () => {
+      render(<EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>);
+
+      await waitFor(() => expect(onRenderComplete).toHaveBeenCalledTimes(1));
+    });
   });
 });
