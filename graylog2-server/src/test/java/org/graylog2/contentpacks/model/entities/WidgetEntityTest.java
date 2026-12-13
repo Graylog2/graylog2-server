@@ -45,4 +45,38 @@ class WidgetEntityTest {
         final WidgetDTO restored = entity.toNativeEntity(Collections.emptyMap(), Collections.emptyMap());
         assertThat(restored.emptyState()).isEqualTo("**nothing here**");
     }
+
+    @Test
+    void installingFromContentPackCutsOffTooLongEmptyState() {
+        final String tooLong = "a".repeat(WidgetDTO.MAX_EMPTY_STATE_LENGTH + 100);
+
+        final WidgetDTO restored = entityWithEmptyState(tooLong).toNativeEntity(Collections.emptyMap(), Collections.emptyMap());
+
+        assertThat(restored.emptyState())
+                .isEqualTo("a".repeat(3936) + "… (truncated, 3936 of 4100 characters shown)")
+                .hasSizeLessThanOrEqualTo(WidgetDTO.MAX_EMPTY_STATE_LENGTH);
+    }
+
+    @Test
+    void installingFromContentPackKeepsEmptyStateOfMaximumLength() {
+        // Longer than the length kept when truncating, but still within the limit.
+        final String atLimit = "a".repeat(WidgetDTO.MAX_EMPTY_STATE_LENGTH);
+
+        final WidgetDTO restored = entityWithEmptyState(atLimit).toNativeEntity(Collections.emptyMap(), Collections.emptyMap());
+
+        assertThat(restored.emptyState()).isEqualTo(atLimit);
+    }
+
+    private static WidgetEntity entityWithEmptyState(String emptyState) {
+        return WidgetDTO.builder()
+                .id("widget-1")
+                .type(MessageListConfigDTO.NAME)
+                .config(MessageListConfigDTO.Builder.builder()
+                        .fields(ImmutableSet.of())
+                        .showMessageRow(false)
+                        .build())
+                .emptyState(emptyState)
+                .build()
+                .toContentPackEntity(EntityDescriptorIds.empty());
+    }
 }
