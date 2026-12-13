@@ -23,6 +23,8 @@ public class NodeDrainModule extends Graylog2Module {
     @Override
     protected void configure() {
         bind(NodeDrainService.class).in(Scopes.SINGLETON);
+        // Providers are asked in binding order. Bind them in pipeline order, so that messages moving from the output
+        // buffer to an output while the drain status is collected are counted by the output.
         drainProgressProviderBinder().addBinding().to(MessageProcessingDrainProgressProvider.class);
         drainProgressProviderBinder().addBinding().to(OutputDrainProgressProvider.class);
     }

@@ -22,6 +22,7 @@ import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.inputs.MessageInput;
 import org.graylog2.plugin.lifecycles.Lifecycle;
 import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
+import org.graylog2.shared.inputs.InputLauncher;
 import org.graylog2.shared.inputs.InputRegistry;
 import org.graylog2.shared.system.activities.ActivityWriter;
 import org.joda.time.DateTime;
@@ -61,6 +62,8 @@ class NodeDrainServiceTest {
     @Mock
     private ServerStatus serverStatus;
     @Mock
+    private InputLauncher inputLauncher;
+    @Mock
     private ActivityWriter activityWriter;
     @Mock
     private ScheduledExecutorService executor;
@@ -74,8 +77,8 @@ class NodeDrainServiceTest {
     @BeforeEach
     void setUp() {
         final DrainProgressProvider journalProvider = () -> List.of(PendingWork.journal("Message journal", journalEntries.get()));
-        service = new NodeDrainService(serverStatus, inputRegistry, Set.of(journalProvider), activityWriter,
-                LB_RECOGNITION_PERIOD_SECONDS, executor);
+        service = new NodeDrainService(serverStatus, inputRegistry, inputLauncher, Set.of(journalProvider),
+                activityWriter, LB_RECOGNITION_PERIOD_SECONDS, executor);
 
         when(serverStatus.getLifecycle()).thenReturn(Lifecycle.RUNNING);
         when(serverStatus.getLoadBalancerStatus()).thenReturn(LoadBalancerStatus.ALIVE);
@@ -187,6 +190,43 @@ class NodeDrainServiceTest {
         // The journal has been processed.
         journalEntries.set(0);
         assertThat(service.status().drained()).isTrue();
+    }
+
+    @Test
+    void drainingNodeIsNotDrainedWhileAnInputIsStopping() {
+        // Another stop, e.g. by a user, is still closing the input when the drain stops the inputs.
+        when(serverStatus.isDraining()).thenReturn(true);
+        final IOState<MessageInput> stopping = registerInput("stopping", IOState.Type.STOPPING);
+        service.stopInputs();
+
+        DrainStatus status = service.status();
+        assertThat(status.inputsStopped()).isTrue();
+        assertThat(status.runningInputs()).isEqualTo(1);
+        assertThat(status.drained()).isFalse();
+
+        stopping.setState(IOState.Type.STOPPED);
+        status = service.status();
+        assertThat(status.runningInputs()).isZero();
+        assertThat(status.drained()).isTrue();
+    }
+
+    @Test
+    void drainingNodeIsNotDrainedWhileAnInputIsBeingLaunched() {
+        // A queued launch, and a launch that has started the input but not yet stopped it again.
+        when(serverStatus.isDraining()).thenReturn(true);
+        registerInput("queued", IOState.Type.CREATED);
+        registerInput("launched", IOState.Type.RUNNING);
+        when(inputLauncher.launchingInputIds()).thenReturn(Set.of("queued", "launched"));
+        service.stopInputs();
+
+        DrainStatus status = service.status();
+        assertThat(status.runningInputs()).isEqualTo(2);
+        assertThat(status.drained()).isFalse();
+
+        when(inputLauncher.launchingInputIds()).thenReturn(Set.of());
+        status = service.status();
+        assertThat(status.runningInputs()).isZero();
+        assertThat(status.drained()).isTrue();
     }
 
     @Test

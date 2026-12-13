@@ -26,6 +26,7 @@ import org.graylog2.plugin.IOState;
 import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.Tools;
 import org.graylog2.plugin.inputs.MessageInput;
+import org.graylog2.shared.inputs.InputLauncher;
 import org.graylog2.shared.inputs.InputRegistry;
 import org.graylog2.shared.system.activities.Activity;
 import org.graylog2.shared.system.activities.ActivityWriter;
@@ -33,6 +34,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -64,13 +66,16 @@ public class NodeDrainService {
             IOState.Type.RUNNING,
             IOState.Type.FAILING,
             IOState.Type.FAILED);
+    /** Inputs in these states may still accept messages. */
     private static final Set<IOState.Type> RUNNING_STATES = Sets.immutableEnumSet(
             IOState.Type.STARTING,
             IOState.Type.RUNNING,
-            IOState.Type.FAILING);
+            IOState.Type.FAILING,
+            IOState.Type.STOPPING);
 
     private final ServerStatus serverStatus;
     private final InputRegistry inputRegistry;
+    private final InputLauncher inputLauncher;
     private final Set<DrainProgressProvider> progressProviders;
     private final ActivityWriter activityWriter;
     private final int loadBalancerRecognitionPeriodSeconds;
@@ -81,10 +86,12 @@ public class NodeDrainService {
     @Inject
     public NodeDrainService(ServerStatus serverStatus,
                             InputRegistry inputRegistry,
+                            InputLauncher inputLauncher,
                             Set<DrainProgressProvider> progressProviders,
                             ActivityWriter activityWriter,
                             @Named("lb_recognition_period_seconds") int loadBalancerRecognitionPeriodSeconds) {
-        this(serverStatus, inputRegistry, progressProviders, activityWriter, loadBalancerRecognitionPeriodSeconds,
+        this(serverStatus, inputRegistry, inputLauncher, progressProviders, activityWriter,
+                loadBalancerRecognitionPeriodSeconds,
                 Executors.newSingleThreadScheduledExecutor(new ThreadFactoryBuilder()
                         .setNameFormat("node-drain-%d")
                         .setDaemon(true)
@@ -95,12 +102,14 @@ public class NodeDrainService {
     @VisibleForTesting
     NodeDrainService(ServerStatus serverStatus,
                      InputRegistry inputRegistry,
+                     InputLauncher inputLauncher,
                      Set<DrainProgressProvider> progressProviders,
                      ActivityWriter activityWriter,
                      int loadBalancerRecognitionPeriodSeconds,
                      ScheduledExecutorService executor) {
         this.serverStatus = serverStatus;
         this.inputRegistry = inputRegistry;
+        this.inputLauncher = inputLauncher;
         this.progressProviders = progressProviders;
         this.activityWriter = activityWriter;
         this.loadBalancerRecognitionPeriodSeconds = loadBalancerRecognitionPeriodSeconds;
@@ -170,9 +179,16 @@ public class NodeDrainService {
         LOG.info("Stopped all inputs. The node keeps processing its journals.");
     }
 
+    /**
+     * Counts the inputs that are being launched, or that are starting, running or stopping.
+     */
     private int countRunningInputs() {
-        return (int) inputRegistry.stream()
+        // Read the launches first: a launch that finishes meanwhile leaves its input running or, on a draining node,
+        // stopped.
+        final Set<String> inputIds = new HashSet<>(inputLauncher.launchingInputIds());
+        inputRegistry.stream()
                 .filter(inputState -> RUNNING_STATES.contains(inputState.getState()))
-                .count();
+                .forEach(inputState -> inputIds.add(inputState.getStoppable().getId()));
+        return inputIds.size();
     }
 }

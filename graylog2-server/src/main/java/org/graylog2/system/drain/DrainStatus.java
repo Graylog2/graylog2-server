@@ -41,7 +41,7 @@ public record DrainStatus(
         @JsonProperty("is_processing") boolean isProcessing,
         @Schema(description = "Whether the inputs of the draining node have been stopped. Inputs are stopped after the load balancer recognition period.")
         @JsonProperty("inputs_stopped") boolean inputsStopped,
-        @Schema(description = "Number of inputs that are running or starting on this node")
+        @Schema(description = "Number of inputs that are being launched, or are starting, running or stopping on this node")
         @JsonProperty("running_inputs") int runningInputs,
         @Schema(description = "The work the node still has to finish, e.g. messages in journals")
         @JsonProperty("pending_work") List<PendingWork> pendingWork) {

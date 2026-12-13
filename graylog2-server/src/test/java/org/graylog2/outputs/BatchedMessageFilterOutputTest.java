@@ -36,6 +36,7 @@ import org.graylog2.plugin.streams.Stream;
 import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.shared.messageq.MessageQueueAcknowledger;
+import org.graylog2.system.drain.PendingWork;
 import org.graylog2.system.shutdown.GracefulShutdownService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +55,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -191,6 +194,21 @@ class BatchedMessageFilterOutputTest {
             output.forceFlush();
 
             verify(targetOutput1, times(1)).writeFiltered(messagesWithOutput(messageList));
+        }
+
+        @Test
+        public void pendingWorkIncludesTheBatchThatIsBeingWritten() throws Exception {
+            final List<PendingWork> pendingWhileWriting = new ArrayList<>();
+            doAnswer(invocation -> pendingWhileWriting.addAll(output.pendingWork()))
+                    .when(targetOutput1).writeFiltered(anyList());
+
+            sendMessages(output, MESSAGES_PER_BATCH - 1);
+            assertThat(output.pendingWork()).containsExactly(PendingWork.buffer("Output batch", MESSAGES_PER_BATCH - 1));
+
+            output.forceFlush();
+
+            assertThat(pendingWhileWriting).containsExactly(PendingWork.buffer("Output batch", MESSAGES_PER_BATCH - 1));
+            assertThat(output.pendingWork()).containsExactly(PendingWork.buffer("Output batch", 0));
         }
 
         @Test

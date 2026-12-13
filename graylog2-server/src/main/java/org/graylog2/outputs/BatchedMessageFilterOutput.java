@@ -32,6 +32,8 @@ import org.graylog2.plugin.Message;
 import org.graylog2.plugin.outputs.FilteredMessageOutput;
 import org.graylog2.plugin.outputs.MessageOutput;
 import org.graylog2.shared.messageq.MessageQueueAcknowledger;
+import org.graylog2.system.drain.DrainProgressProvider;
+import org.graylog2.system.drain.PendingWork;
 import org.graylog2.system.shutdown.GracefulShutdownHook;
 import org.graylog2.system.shutdown.GracefulShutdownService;
 import org.slf4j.Logger;
@@ -56,7 +58,7 @@ import static com.codahale.metrics.MetricRegistry.name;
  * registered {@link FilteredMessageOutput} outputs.
  */
 @Singleton
-public class BatchedMessageFilterOutput implements MessageOutput, GracefulShutdownHook {
+public class BatchedMessageFilterOutput implements MessageOutput, GracefulShutdownHook, DrainProgressProvider {
     private static final Logger LOG = LoggerFactory.getLogger(BatchedMessageFilterOutput.class);
 
     private final Map<String, FilteredMessageOutput> outputs;
@@ -181,6 +183,15 @@ public class BatchedMessageFilterOutput implements MessageOutput, GracefulShutdo
     @Override
     public boolean isRunning() {
         return true;
+    }
+
+    /**
+     * Reports the messages that wait in the current batch or are being written to the outputs. With the message
+     * journal enabled, its uncommitted entries include them as well, because they are acknowledged after the write.
+     */
+    @Override
+    public List<PendingWork> pendingWork() {
+        return List.of(PendingWork.buffer("Output batch", buffer.pendingMessages()));
     }
 
     @Override

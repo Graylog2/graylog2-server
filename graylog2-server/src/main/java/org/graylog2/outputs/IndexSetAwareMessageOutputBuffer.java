@@ -55,6 +55,8 @@ public class IndexSetAwareMessageOutputBuffer {
     private volatile int bufferLength = 0;
     private volatile long bufferSizeBytes = 0L;
     private final AtomicLong lastFlushTime = new AtomicLong();
+    // The messages in the buffer and in the batches that are being flushed.
+    private final AtomicLong pendingMessages = new AtomicLong();
 
     /**
      * Creates a new buffer with the given size.
@@ -108,6 +110,7 @@ public class IndexSetAwareMessageOutputBuffer {
         synchronized (this) {
             // See class the class documentation for the reasoning behind the bufferLength calculation.
             buffer.add(filteredMessage);
+            pendingMessages.incrementAndGet();
             bufferLength += Math.max(filteredMessage.message().getIndexSets().size(), 1);
             if (estimatedSize > 0L) {
                 bufferSizeBytes += estimatedSize;
@@ -126,7 +129,7 @@ public class IndexSetAwareMessageOutputBuffer {
         // TODO this will still be time limited by the OutputBufferProcessor and thus be called more often than it should
         if (flushBatch != null) {
             lastFlushTime.set(System.nanoTime());
-            flusher.accept(flushBatch);
+            flushBatch(flushBatch, flusher);
         }
     }
 
@@ -148,7 +151,25 @@ public class IndexSetAwareMessageOutputBuffer {
         }
         if (flushBatch != null) {
             lastFlushTime.set(System.nanoTime());
+            flushBatch(flushBatch, flusher);
+        }
+    }
+
+    /**
+     * Returns the number of messages that have been appended to the buffer and not been flushed yet, including the
+     * messages of batches that are being flushed.
+     * <p>
+     * This method is thread-safe.
+     */
+    public long pendingMessages() {
+        return pendingMessages.get();
+    }
+
+    private void flushBatch(List<FilteredMessage> flushBatch, Consumer<List<FilteredMessage>> flusher) {
+        try {
             flusher.accept(flushBatch);
+        } finally {
+            pendingMessages.addAndGet(-flushBatch.size());
         }
     }
 

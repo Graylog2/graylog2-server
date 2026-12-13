@@ -49,13 +49,16 @@ public class MessageProcessingDrainProgressProvider implements DrainProgressProv
 
     @Override
     public List<PendingWork> pendingWork() {
+        // Sample in pipeline order, upstream first: a message that moves on between two reads is then counted by the
+        // second one. The other way round, the last messages of the input buffer could move into the journal after
+        // the journal was read and before the input buffer was, and be missed by both.
         final List<PendingWork> pendingWork = new ArrayList<>(4);
+        pendingWork.add(PendingWork.buffer("Input buffer", inputBuffer.getUsage()));
         // Only the on-disk journal belongs to this node. Without one (journal disabled, or an external message
         // queue), the buffers are all there is to drain.
         if (journal instanceof LocalKafkaJournal localKafkaJournal) {
             pendingWork.add(PendingWork.journal("Message journal", localKafkaJournal.getUncommittedEntries()));
         }
-        pendingWork.add(PendingWork.buffer("Input buffer", inputBuffer.getUsage()));
         pendingWork.add(PendingWork.buffer("Process buffer", processBuffer.getUsage()));
         pendingWork.add(PendingWork.buffer("Output buffer", outputBuffer.getUsage()));
         return pendingWork;

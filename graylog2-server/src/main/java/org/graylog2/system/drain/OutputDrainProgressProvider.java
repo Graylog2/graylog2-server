@@ -23,8 +23,8 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Reports the pending work of the outputs running on this node. Outputs that keep messages in their own journal,
- * so that they can still be lost after the message journal has been processed, implement
+ * Reports the pending work of the outputs running on this node. Outputs that keep messages in their own journal or
+ * buffer, so that they can still be lost after the message journal has been processed, implement
  * {@link DrainProgressProvider} to be included.
  */
 public class OutputDrainProgressProvider implements DrainProgressProvider {

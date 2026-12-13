@@ -4,7 +4,13 @@ message = "Add drain mode, which lets a Graylog server node finish its work befo
 details.user = """
 A node in drain mode reports itself as `DEAD` to load balancers, stops its inputs after the load balancer recognition period (`lb_recognition_period_seconds`) and takes no new jobs from the job scheduler, but keeps processing the messages in its journals. Once the node is drained, it can be shut down without losing messages, e.g. when scaling down a cluster. Drain mode lasts until the node is restarted.
 
-Start drain mode with `POST /api/system/drain` on the node, or with the "Drain node" action on the Cluster Configuration page. `GET /api/system/drain` reports the drain progress: the node is drained when `drained` is `true`. Both require the new `node:drain` permission. This also works in a Kubernetes `preStop` hook, which runs before the termination grace period starts.
+To remove a node from the cluster:
+
+1. Start drain mode with `POST /api/system/drain` on the node, or with the "Drain node" action on the Cluster Configuration page.
+2. Wait until `GET /api/system/drain` on the node reports `drained: true`. The response also shows the drain progress.
+3. Shut the node down.
+
+Both endpoints require the new `node:drain` permission.
 """
 
 issues = ["2982", "9620"]
