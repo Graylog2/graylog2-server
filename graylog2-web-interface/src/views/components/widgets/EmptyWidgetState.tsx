@@ -43,16 +43,25 @@ const Overlay = styled.div(
     position: absolute;
     inset: 0;
     display: flex;
-    padding: ${theme.spacings.sm};
+    padding: ${theme.spacings.xxs} ${theme.spacings.sm};
     overflow-y: auto;
     text-align: center;
   `,
 );
 
 // `margin: auto` centers the text while it fits and lets it scroll from the top once it does not.
+// The text's own outer margins are dropped, so that they do not add to the height and cause a scroll bar.
 const Content = styled.div`
   margin: auto;
   max-width: 100%;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
 `;
 
 type Props = {

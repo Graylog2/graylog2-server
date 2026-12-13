@@ -47,7 +47,7 @@ describe('Open welcome empty state', () => {
   it('links to the inputs and collectors overview, separating the title from the text', () => {
     expect(OPEN_WELCOME_EMPTY_STATE).toContain(`[Input](${Routes.SYSTEM.INPUTS})`);
     expect(OPEN_WELCOME_EMPTY_STATE).toContain(`[Collector](${Routes.SYSTEM.COLLECTORS.OVERVIEW})`);
-    expect(OPEN_WELCOME_EMPTY_STATE).toMatch(/^\*\*No data available\*\*\n\nNo data has been found/);
+    expect(OPEN_WELCOME_EMPTY_STATE).toMatch(/^\*\*No data available\*\*\n\nNo data in the last day/);
   });
 
   it('defaults to the welcome text on number widgets, so the security welcome page gets it too', () => {

@@ -34,7 +34,7 @@ export const DEFAULT_TIME_RANGE_SECONDS = 86400;
 // The blank line after the title matters: a single newline renders as a soft break, i.e. on the same line.
 export const OPEN_WELCOME_EMPTY_STATE = `**No data available**
 
-No data has been found in the last day. If you have not done so already, please configure an [Input](${Routes.SYSTEM.INPUTS}) or [Collector](${Routes.SYSTEM.COLLECTORS.OVERVIEW}) to begin ingesting data.`;
+No data in the last day. Configure an [Input](${Routes.SYSTEM.INPUTS}) or [Collector](${Routes.SYSTEM.COLLECTORS.OVERVIEW}) to start ingesting.`;
 
 export type WelcomeWidgetEntry = {
   title: string;
