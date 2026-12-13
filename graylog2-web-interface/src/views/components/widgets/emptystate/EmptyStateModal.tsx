@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useMemo, useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { BootstrapModalWrapper, Modal } from 'components/bootstrap';
+import { Modal } from 'components/bootstrap';
 import ModalSubmit from 'components/common/ModalSubmit';
 import MDBaseEditor from 'components/common/MarkdownEditor/BaseEditor';
 import type Widget from 'views/logic/widgets/Widget';
@@ -85,7 +85,8 @@ const EmptyStateModal = ({ widget, onSave, onClose }: Props) => {
   };
 
   return (
-    <BootstrapModalWrapper showModal onHide={onClose} bsSize="large">
+    // Form modals must not close on outside click, so that unsaved text is not lost by accident. Escape still closes it.
+    <Modal show onHide={onClose} bsSize="large" rootProps={{ closeOnClickOutside: false }}>
       <Modal.Header>
         <Modal.Title>Edit Empty State</Modal.Title>
       </Modal.Header>
@@ -115,7 +116,7 @@ const EmptyStateModal = ({ widget, onSave, onClose }: Props) => {
           onCancel={onClose}
         />
       </Modal.Footer>
-    </BootstrapModalWrapper>
+    </Modal>
   );
 };
 

@@ -148,4 +148,38 @@ describe('EmptyStateModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/must not be longer than 4000 characters/i);
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
   });
+  describe('closing', () => {
+    it('does not close when clicking outside of the modal, so unsaved text is not lost', async () => {
+      const { onClose } = renderSUT({ initialText: 'Draft' });
+
+      await screen.findByRole('dialog');
+
+      // eslint-disable-next-line testing-library/no-node-access -- the backdrop has no role or text to query
+      const overlay = document.querySelector('.mantine-Modal-overlay');
+
+      expect(overlay).not.toBeNull();
+
+      await userEvent.click(overlay);
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Empty state markdown')).toHaveValue('Draft');
+    });
+
+    it('closes on escape', async () => {
+      const { onClose } = renderSUT();
+
+      await screen.findByRole('dialog');
+      await userEvent.keyboard('{Escape}');
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+    });
+
+    it('closes with the cancel button', async () => {
+      const { onClose } = renderSUT();
+
+      await userEvent.click(await screen.findByRole('button', { name: /cancel/i }));
+
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
 });
