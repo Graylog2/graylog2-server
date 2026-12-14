@@ -19,7 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SystemClusterConfig } from '@graylog/server-api';
 
 import readClusterConfig from 'logic/cluster-config/readClusterConfig';
-import type { ClusterConfigTypes } from 'logic/cluster-config/readClusterConfig';
+import type { ClusterConfigType } from 'logic/cluster-config/readClusterConfig';
 import UserNotification from 'util/UserNotification';
 
 export const CLUSTER_CONFIG_QUERY_KEY = ['system', 'cluster_config'];
@@ -32,12 +32,14 @@ type ClusterConfigQuery<T> = {
   refetch: () => Promise<unknown>;
 };
 
-const useClusterConfig = <K extends keyof ClusterConfigTypes>(
+const useClusterConfig = <K extends string>(
   configClass: K,
-): ClusterConfigQuery<ClusterConfigTypes[K]> => {
+  { enabled = true }: { enabled?: boolean } = {},
+): ClusterConfigQuery<ClusterConfigType<K>> => {
   const { data, error, isLoading, isInitialLoading, refetch } = useQuery({
     queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass],
     queryFn: () => readClusterConfig(configClass),
+    enabled,
   });
 
   return { data, error, isLoading, isInitialLoading, refetch };
@@ -48,14 +50,14 @@ type ClusterConfigMutation<T> = {
   mutateAsync: (config: T) => Promise<unknown>;
 };
 
-export const useUpdateClusterConfig = <K extends keyof ClusterConfigTypes>(
+export const useUpdateClusterConfig = <K extends string>(
   configClass: K,
   { notifyOnSuccess = true }: { notifyOnSuccess?: boolean } = {},
-): ClusterConfigMutation<ClusterConfigTypes[K]> => {
+): ClusterConfigMutation<ClusterConfigType<K>> => {
   const queryClient = useQueryClient();
 
   const { mutate, mutateAsync } = useMutation({
-    mutationFn: (config: ClusterConfigTypes[K]) => SystemClusterConfig.update(configClass, config),
+    mutationFn: (config: ClusterConfigType<K>) => SystemClusterConfig.update(configClass, config),
     onSuccess: () => {
       if (notifyOnSuccess) {
         UserNotification.success('Configuration updated successfully');

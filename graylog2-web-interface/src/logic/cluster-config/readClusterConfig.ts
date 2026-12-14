@@ -44,8 +44,11 @@ export interface ClusterConfigTypes {
   'org.graylog2.plugin.certificates.RenewalPolicy': RenewalPolicy;
 }
 
+// Config classes of plugins which don't add their type are `unknown`.
+export type ClusterConfigType<K extends string> = K extends keyof ClusterConfigTypes ? ClusterConfigTypes[K] : unknown;
+
 // The endpoint returns a different type per config class, which the generated API types can't express.
-function readClusterConfig<K extends keyof ClusterConfigTypes>(configClass: K): Promise<ClusterConfigTypes[K]>;
+function readClusterConfig<K extends string>(configClass: K): Promise<ClusterConfigType<K>>;
 function readClusterConfig(configClass: string): Promise<unknown> {
   return SystemClusterConfig.read(configClass);
 }
