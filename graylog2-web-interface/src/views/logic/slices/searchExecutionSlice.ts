@@ -14,6 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { createElement } from 'react';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 import * as Immutable from 'immutable';
@@ -62,6 +63,7 @@ import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import UserNotification from 'util/UserNotification';
 import { getView } from 'views/api/views';
 import ViewTypeLabel from 'views/components/ViewTypeLabel';
+import OutdatedViewNotice from 'views/components/OutdatedViewNotice';
 
 const initialState: SearchExecution = {
   searchTypesToSearch: undefined,
@@ -303,7 +305,7 @@ const replaceInaccessibleSearch = async (
 
   if (savedSearchId !== search.id && (error.status === 403 || !selectIsDirty(getState()))) {
     UserNotification.warning(
-      `A newer version of this ${ViewTypeLabel({ type: view.type })} was saved. Reload the page to see it.`,
+      createElement(OutdatedViewNotice, { viewTypeLabel: ViewTypeLabel({ type: view.type }) }),
       'Outdated version',
     );
   }

@@ -31,7 +31,7 @@ const UserNotification = {
       icon: <Icon name="exclamation" type="regular" />,
     });
   },
-  warning(message: string, title = 'Attention') {
+  warning(message: React.ReactNode, title = 'Attention') {
     notifications.show({
       message,
       title,

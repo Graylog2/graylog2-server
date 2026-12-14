@@ -131,7 +131,7 @@ describe('executeWithExecutionState', () => {
     expect(startJob).toHaveBeenLastCalledWith(newSearch, undefined, expect.anything(), ['query-id-1']);
     expect(dispatch).toHaveBeenCalledWith(setView(view.toBuilder().search(newSearch).build()));
     expect(UserNotification.warning).toHaveBeenCalledWith(
-      expect.stringMatching(/newer version .* was saved/),
+      expect.objectContaining({ props: { viewTypeLabel: 'dashboard' } }),
       'Outdated version',
     );
     expect(ErrorReporter.report).not.toHaveBeenCalled();
