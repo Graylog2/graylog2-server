@@ -34,7 +34,7 @@ type FiltersResult = {
     alerts: 'only' | 'exclude' | 'include';
     event_definitions: Array<string>;
     priority: Array<string>;
-    aggregation_timerange: { from?: string | number; to?: string | number; type: string; range?: number };
+    aggregation_timerange: TimeRange;
     key: Array<string>;
     id: Array<string>;
     part_of_detection_chain?: string;

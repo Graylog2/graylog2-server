@@ -15,23 +15,10 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import styled from 'styled-components';
 
 import DocsHelper from 'util/DocsHelper';
 import DocumentationLink from 'components/support/DocumentationLink';
-import Panel from 'components/bootstrap/Panel';
-
-import Icon from './Icon';
-
-const Header = styled(Panel.Title)`
-  display: flex;
-  align-items: center;
-`;
-
-const HeaderIcon = styled(Icon)`
-  margin-right: 5px;
-  margin-top: -1px;
-`;
+import Alert from 'components/bootstrap/Alert';
 
 type Props = {
   featureName: string;
@@ -39,21 +26,13 @@ type Props = {
 };
 
 const EnterprisePluginNotFound = ({ featureName, wrapperClassName = 'no-bm' }: Props) => (
-  <Panel bsStyle="info" className={wrapperClassName}>
-    <Panel.Heading>
-      <Header>
-        <HeaderIcon name="enterprise" />
-        Enterprise Feature
-      </Header>
-    </Panel.Heading>
-    <Panel.Body>
-      To use the <b>{featureName}</b> functionality you need the{' '}
-      <a href="https://www.graylog.org/products/enterprise" rel="noopener noreferrer" target="_blank">
-        Graylog Enterprise license
-      </a>{' '}
-      and the <DocumentationLink page={DocsHelper.PAGES.ENTERPRISE_SETUP} text="Graylog Enterprise plugin" />.
-    </Panel.Body>
-  </Panel>
+  <Alert bsStyle="info" title="Enterprise Feature" className={wrapperClassName}>
+    To use the <b>{featureName}</b> functionality you need the{' '}
+    <a href="https://www.graylog.org/products/enterprise" rel="noopener noreferrer" target="_blank">
+      Graylog Enterprise license
+    </a>{' '}
+    and the <DocumentationLink page={DocsHelper.PAGES.ENTERPRISE_SETUP} text="Graylog Enterprise plugin" />.
+  </Alert>
 );
 
 export default EnterprisePluginNotFound;

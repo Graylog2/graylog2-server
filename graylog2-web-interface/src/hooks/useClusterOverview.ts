@@ -79,6 +79,36 @@ export const fetchSystemLogs = (nodeId: string, limit: number) =>
     },
   );
 
+type NodeDump<T> = { dump: T | undefined; isError: boolean };
+
+export const useThreadDump = (nodeId: string | undefined): NodeDump<string> => {
+  const { data, isError } = useQuery({
+    queryKey: ['cluster', 'thread-dump', nodeId],
+    queryFn: () => fetchThreadDump(nodeId),
+    enabled: nodeId !== undefined,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
+  });
+
+  return { dump: data, isError };
+};
+
+export const useProcessBufferDump = (
+  nodeId: string | undefined,
+): NodeDump<Awaited<ReturnType<typeof fetchProcessBufferDump>>> => {
+  const { data, isError } = useQuery({
+    queryKey: ['cluster', 'process-buffer-dump', nodeId],
+    queryFn: () => fetchProcessBufferDump(nodeId),
+    enabled: nodeId !== undefined,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
+  });
+
+  return { dump: data, isError };
+};
+
 const useClusterOverview = () =>
   useQuery({
     queryKey: ['cluster', 'overview'],

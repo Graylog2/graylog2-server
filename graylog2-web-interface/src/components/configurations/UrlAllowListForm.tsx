@@ -44,9 +44,9 @@ const StyledTable = styled(Table)`
 const validateUrlEntry = async (
   idx: number,
   entry: Url,
-  callback?: (idx: number, entry: Url, validationResult: { [key: string]: { valid: boolean } }) => void,
+  callback?: (idx: number, entry: Url, validationResult: ValidationResult) => void,
 ): Promise<ValidationResult> => {
-  const validationResult = {
+  const validationResult: ValidationResult = {
     title: { valid: false },
     value: { valid: false },
   };
