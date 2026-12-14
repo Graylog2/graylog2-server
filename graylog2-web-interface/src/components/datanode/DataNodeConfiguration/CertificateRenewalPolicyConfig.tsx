@@ -16,33 +16,26 @@
  */
 import * as React from 'react';
 import { useMemo, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Field, Form, Formik } from 'formik';
 import type { DefaultTheme } from 'styled-components';
 import styled, { css } from 'styled-components';
 import capitalize from 'lodash/capitalize';
 import moment from 'moment';
 
-import { SystemClusterConfig } from '@graylog/server-api';
-
 import ModalSubmit from 'components/common/ModalSubmit';
-import UserNotification from 'util/UserNotification';
 import { Input, Button, Col, Modal, Row } from 'components/bootstrap';
-import readClusterConfig from 'logic/cluster-config/readClusterConfig';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { FetchErrorAlert, IfPermitted, TimeUnitInput, Spinner } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import Select from 'components/common/Select';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import { MIGRATION_STATE_QUERY_KEY } from 'components/datanode/hooks/useMigrationState';
+import type { RenewalPolicy } from 'components/datanode/Types';
 
 import { TIME_UNITS_UPPER } from '../Constants';
 import type { TIME_UNITS } from '../Constants';
-
-type RenewalPolicy = {
-  mode: 'AUTOMATIC' | 'MANUAL';
-  certificate_lifetime: string;
-};
 
 type FormConfig = {
   mode: RenewalPolicy['mode'];
@@ -67,9 +60,6 @@ const StyledDefList = styled.dl.attrs({
   `,
 );
 
-const handleSaveConfig = (configToSave: RenewalPolicy) =>
-  SystemClusterConfig.update(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG, configToSave);
-
 const smallestUnit = (duration: string) => {
   if (duration.endsWith('H')) {
     return 'hours';
@@ -90,8 +80,6 @@ const smallestUnit = (duration: string) => {
   throw new Error(`Invalid duration specified: ${duration}`);
 };
 
-const fetchCurrentConfig = () => readClusterConfig(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG);
-
 const NoExistingPolicy = ({ createPolicy }: { createPolicy: () => void }) => (
   <Button onClick={createPolicy} bsSize="small" bsStyle="primary">
     Configure Certificate Renewal Policy
@@ -105,8 +93,6 @@ const DEFAULT_CONFIG = {
   lifetimeUnit: 'days',
   lifetimeValue: 30,
 } as const;
-
-const queryKey = ['config', 'certificate-renewal-policy'];
 
 const renewalModeExplanation =
   'Setting the renewal policy to "Automatic" will ' +
@@ -125,33 +111,11 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
     data: currentConfig,
     error,
     isLoading,
-  } = useQuery({
-    queryKey: queryKey,
-    queryFn: fetchCurrentConfig,
-  });
+  } = useClusterConfig(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG);
 
   const sendTelemetry = useSendTelemetry('migration');
   const queryClient = useQueryClient();
-
-  const { mutateAsync: updateConfig } = useMutation({
-    mutationFn: handleSaveConfig,
-
-    onSuccess: () => {
-      UserNotification.success('Configuration updated successfully');
-      queryClient.invalidateQueries({
-        queryKey: queryKey,
-      });
-      queryClient.invalidateQueries({ queryKey: MIGRATION_STATE_QUERY_KEY });
-      setShowModal(false);
-    },
-
-    onError: (err: Error) => {
-      UserNotification.error(
-        `Updating the certificate renewal policy failed: ${err.toString()}`,
-        'Could not update certificate renewal policy',
-      );
-    },
-  });
 
   const formConfig: FormConfig | undefined = useMemo(() => {
     if (isLoading) {
@@ -194,7 +158,10 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
       certificate_lifetime: moment.duration(values.lifetimeValue, values.lifetimeUnit).toJSON(),
     };
 
-    return updateConfig(newConfig);
+    return updateConfig(newConfig).then(() => {
+      queryClient.invalidateQueries({ queryKey: MIGRATION_STATE_QUERY_KEY });
+      setShowModal(false);
+    });
   };
 
   return (
