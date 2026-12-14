@@ -36,7 +36,6 @@ import org.graylog2.plugin.streams.Stream;
 import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.shared.messageq.MessageQueueAcknowledger;
-import org.graylog2.system.drain.PendingWork;
 import org.graylog2.system.shutdown.GracefulShutdownService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -197,18 +196,18 @@ class BatchedMessageFilterOutputTest {
         }
 
         @Test
-        public void pendingWorkIncludesTheBatchThatIsBeingWritten() throws Exception {
-            final List<PendingWork> pendingWhileWriting = new ArrayList<>();
-            doAnswer(invocation -> pendingWhileWriting.addAll(output.pendingWork()))
+        public void pendingMessagesIncludeTheBatchThatIsBeingWritten() throws Exception {
+            final List<Long> pendingWhileWriting = new ArrayList<>();
+            doAnswer(invocation -> pendingWhileWriting.add(output.pendingMessages()))
                     .when(targetOutput1).writeFiltered(anyList());
 
             sendMessages(output, MESSAGES_PER_BATCH - 1);
-            assertThat(output.pendingWork()).containsExactly(PendingWork.buffer("Output batch", MESSAGES_PER_BATCH - 1));
+            assertThat(output.pendingMessages()).isEqualTo(MESSAGES_PER_BATCH - 1);
 
             output.forceFlush();
 
-            assertThat(pendingWhileWriting).containsExactly(PendingWork.buffer("Output batch", MESSAGES_PER_BATCH - 1));
-            assertThat(output.pendingWork()).containsExactly(PendingWork.buffer("Output batch", 0));
+            assertThat(pendingWhileWriting).containsExactly((long) (MESSAGES_PER_BATCH - 1));
+            assertThat(output.pendingMessages()).isZero();
         }
 
         @Test

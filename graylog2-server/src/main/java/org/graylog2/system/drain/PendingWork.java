@@ -25,7 +25,7 @@ import static java.util.Objects.requireNonNull;
  * in one of its journals.
  *
  * @param type    what kind of work it is
- * @param name    a human-readable name, e.g. {@code "Message journal"}
+ * @param name    a human-readable name, e.g. {@code "Message processing"}
  * @param pending how much is left: messages for journals and buffers, running jobs for job schedulers
  */
 public record PendingWork(@JsonProperty("type") Type type,

@@ -17,9 +17,13 @@
 package org.graylog2.system.drain;
 
 import org.graylog2.buffers.OutputBuffer;
+import org.graylog2.outputs.BatchedMessageFilterOutput;
 import org.graylog2.plugin.buffers.InputBuffer;
+import org.graylog2.plugin.outputs.MessageOutput;
 import org.graylog2.shared.buffers.ProcessBuffer;
+import org.graylog2.shared.journal.Journal;
 import org.graylog2.shared.journal.LocalKafkaJournal;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -29,30 +33,64 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class MessageProcessingDrainProgressProviderTest {
+    private final InputBuffer inputBuffer = mock(InputBuffer.class);
+    private final LocalKafkaJournal localJournal = mock(LocalKafkaJournal.class);
+    private final ProcessBuffer processBuffer = mock(ProcessBuffer.class);
+    private final OutputBuffer outputBuffer = mock(OutputBuffer.class);
+    private final BatchedMessageFilterOutput defaultOutput = mock(BatchedMessageFilterOutput.class);
+
+    @BeforeEach
+    void setUp() {
+        when(inputBuffer.getUsage()).thenReturn(1L);
+        when(processBuffer.getUsage()).thenReturn(2L);
+        when(outputBuffer.getUsage()).thenReturn(3L);
+        when(defaultOutput.pendingMessages()).thenReturn(4L);
+    }
+
+    @Test
+    void countsTheMessagesDownstreamOfTheJournalAsJournalEntries() {
+        when(localJournal.getUncommittedEntries()).thenReturn(20L);
+
+        // The messages in the process and output buffers and in the batch are uncommitted journal entries as well.
+        assertThat(provider(localJournal, defaultOutput).pendingWork())
+                .containsExactly(PendingWork.journal("Message processing", 1 + 20));
+    }
+
+    @Test
+    void countsTheMessagesDownstreamOfTheJournalThatAnOutOfOrderCommitHides() {
+        when(localJournal.getUncommittedEntries()).thenReturn(0L);
+
+        assertThat(provider(localJournal, defaultOutput).pendingWork())
+                .containsExactly(PendingWork.journal("Message processing", 1 + 2 + 3 + 4));
+    }
+
+    @Test
+    void addsUpTheBuffersWithoutALocalJournal() {
+        assertThat(provider(mock(Journal.class), defaultOutput).pendingWork())
+                .containsExactly(PendingWork.buffer("Message processing", 1 + 2 + 3 + 4));
+    }
+
+    @Test
+    void countsNoBatchForADefaultOutputThatDoesNotBatch() {
+        assertThat(provider(mock(Journal.class), mock(MessageOutput.class)).pendingWork())
+                .containsExactly(PendingWork.buffer("Message processing", 1 + 2 + 3));
+    }
+
     @Test
     void readsThePipelineUpstreamFirst() {
-        final InputBuffer inputBuffer = mock(InputBuffer.class);
-        final LocalKafkaJournal journal = mock(LocalKafkaJournal.class);
-        final ProcessBuffer processBuffer = mock(ProcessBuffer.class);
-        final OutputBuffer outputBuffer = mock(OutputBuffer.class);
-        when(inputBuffer.getUsage()).thenReturn(1L);
-        when(journal.getUncommittedEntries()).thenReturn(2L);
-        when(processBuffer.getUsage()).thenReturn(3L);
-        when(outputBuffer.getUsage()).thenReturn(4L);
-        final MessageProcessingDrainProgressProvider provider =
-                new MessageProcessingDrainProgressProvider(journal, inputBuffer, processBuffer, outputBuffer);
-
-        assertThat(provider.pendingWork()).containsExactly(
-                PendingWork.buffer("Input buffer", 1),
-                PendingWork.journal("Message journal", 2),
-                PendingWork.buffer("Process buffer", 3),
-                PendingWork.buffer("Output buffer", 4));
+        provider(localJournal, defaultOutput).pendingWork();
 
         // A message that moves on between two reads is then counted by the later one.
-        final InOrder inOrder = inOrder(inputBuffer, journal, processBuffer, outputBuffer);
+        final InOrder inOrder = inOrder(inputBuffer, localJournal, processBuffer, outputBuffer, defaultOutput);
         inOrder.verify(inputBuffer).getUsage();
-        inOrder.verify(journal).getUncommittedEntries();
+        inOrder.verify(localJournal).getUncommittedEntries();
         inOrder.verify(processBuffer).getUsage();
         inOrder.verify(outputBuffer).getUsage();
+        inOrder.verify(defaultOutput).pendingMessages();
+    }
+
+    private MessageProcessingDrainProgressProvider provider(Journal journal, MessageOutput defaultMessageOutput) {
+        return new MessageProcessingDrainProgressProvider(journal, inputBuffer, processBuffer, outputBuffer,
+                defaultMessageOutput);
     }
 }

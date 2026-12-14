@@ -59,7 +59,7 @@ describe('LifecycleCell', () => {
         drained: false,
         pendingWork: [
           { name: 'Running inputs', pending: 1 },
-          { name: 'Message journal', pending: 1234 },
+          { name: 'Message processing', pending: 1234 },
         ],
       },
     });
@@ -72,7 +72,7 @@ describe('LifecycleCell', () => {
 
     await screen.findByText('Still pending:');
     await screen.findByText('Running inputs: 1');
-    await screen.findByText('Message journal: 1,234');
+    await screen.findByText('Message processing: 1,234');
   });
 
   it('shows a drained node', async () => {

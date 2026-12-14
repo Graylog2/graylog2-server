@@ -54,8 +54,8 @@ describe('useNodeDrainStatus', () => {
       inputs_stopped: true,
       running_inputs: 2,
       pending_work: [
-        { type: 'JOURNAL', name: 'Message journal', pending: 1234 },
-        { type: 'BUFFER', name: 'Process buffer', pending: 0 },
+        { type: 'JOURNAL', name: 'Message processing', pending: 1234 },
+        { type: 'JOBS', name: 'Job scheduler', pending: 0 },
       ],
     });
   });
@@ -68,7 +68,7 @@ describe('useNodeDrainStatus', () => {
         drained: false,
         pendingWork: [
           { name: 'Running inputs', pending: 2 },
-          { name: 'Message journal', pending: 1234 },
+          { name: 'Message processing', pending: 1234 },
         ],
       }),
     );

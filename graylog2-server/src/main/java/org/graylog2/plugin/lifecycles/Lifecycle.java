@@ -45,6 +45,11 @@ public enum Lifecycle {
         this.loadBalancerStatus = loadBalancerStatus;
     }
 
+    /**
+     * Returns the load balancer status of this lifecycle on its own. A draining node whose message processing is
+     * paused stays {@link #PAUSED} but is {@link LoadBalancerStatus#DEAD} for load balancers, so use
+     * {@link org.graylog2.plugin.ServerStatus#getLoadBalancerStatus()} for the status of the local node.
+     */
     public LoadBalancerStatus getLoadbalancerStatus() {
         return loadBalancerStatus;
     }
