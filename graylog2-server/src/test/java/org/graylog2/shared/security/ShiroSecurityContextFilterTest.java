@@ -216,11 +216,10 @@ public class ShiroSecurityContextFilterTest {
         final ShiroSecurityContext securityContext = argument.getValue();
         assertThat(securityContext.getToken()).isExactlyInstanceOf(AccessTokenAuthToken.class);
         assertThat(((AccessTokenAuthToken) securityContext.getToken()).getToken()).isEqualTo("secret-token");
-        assertThat(securityContext.getFallbackToken()).isExactlyInstanceOf(PossibleTrustedHeaderToken.class);
     }
 
     @Test
-    public void filterWithBearerTokenAndSessionCookieShouldFallBackToSession() throws Exception {
+    public void filterWithBearerTokenAndSessionCookieShouldOnlyUseBearerToken() throws Exception {
         final MultivaluedHashMap<String, String> headers = new MultivaluedHashMap<>();
         headers.putSingle(HttpHeaders.AUTHORIZATION, "Bearer foreign-token");
         when(requestContext.getHeaders()).thenReturn(headers);
@@ -236,7 +235,7 @@ public class ShiroSecurityContextFilterTest {
         verify(requestContext).setSecurityContext(argument.capture());
         final ShiroSecurityContext securityContext = argument.getValue();
         assertThat(securityContext.getToken()).isExactlyInstanceOf(AccessTokenAuthToken.class);
-        assertThat(securityContext.getFallbackToken()).isExactlyInstanceOf(SessionIdToken.class);
+        assertThat(((AccessTokenAuthToken) securityContext.getToken()).getToken()).isEqualTo("foreign-token");
     }
 
     @Test

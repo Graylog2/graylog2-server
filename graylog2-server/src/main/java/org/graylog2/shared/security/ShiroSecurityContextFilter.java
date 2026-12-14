@@ -102,11 +102,8 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
                     matchedResources);
 
         } else if (authHeader != null && authHeader.startsWith(BEARER_PREFIX) && acceptsBearerAccessToken(matchedResources)) {
-            final String remoteAddr = grizzlyRequest.getRemoteAddr();
             final AuthenticationToken bearerToken = new AccessTokenAuthToken(authHeader.substring(BEARER_PREFIX.length()).trim(), host);
-            // The bearer token might not be meant for us, e.g. when an authenticating proxy forwards its own token.
-            final AuthenticationToken fallbackToken = createAuthenticationToken(null, null, host, remoteAddr, cookies, matchedResources);
-            securityContext = new ShiroSecurityContext(buildSubject(host), bearerToken, fallbackToken, secure, BEARER_AUTH, headers);
+            securityContext = new ShiroSecurityContext(buildSubject(host), bearerToken, secure, BEARER_AUTH, headers);
         } else {
             securityContext = createSecurityContext(null, null, secure, null, host,
                     grizzlyRequest.getRemoteAddr(),
