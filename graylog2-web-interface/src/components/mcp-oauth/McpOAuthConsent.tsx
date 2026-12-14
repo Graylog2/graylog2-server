@@ -101,7 +101,11 @@ const McpOAuthConsent = () => {
       <Title>Authorize {request.clientName}</Title>
       <p>
         <strong>{request.clientName}</strong> wants to connect to the {productName} MCP server as{' '}
-        <strong>{currentUser.username}</strong>. It will be able to use all MCP tools with your permissions.
+        <strong>{currentUser.username}</strong>.
+      </p>
+      <p>
+        The access it receives is not limited to MCP: it can use the whole {productName} API with all of your
+        permissions, just like you can.
       </p>
       <Details>
         <dt>Redirects to</dt>
