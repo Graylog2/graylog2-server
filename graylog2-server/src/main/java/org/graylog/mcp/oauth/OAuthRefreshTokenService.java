@@ -16,6 +16,7 @@
  */
 package org.graylog.mcp.oauth;
 
+import com.mongodb.MongoException;
 import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
@@ -24,6 +25,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.graylog2.database.MongoCollection;
 import org.graylog2.database.MongoCollections;
+import org.graylog2.database.utils.MongoUtils;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -55,22 +57,32 @@ public class OAuthRefreshTokenService {
         collection.insertOne(token);
     }
 
+    /**
+     * Creates the token unless a token with the same hash already exists.
+     */
+    public void createIfAbsent(OAuthRefreshToken token) {
+        try {
+            collection.insertOne(token);
+        } catch (MongoException e) {
+            if (!MongoUtils.isDuplicateKeyError(e)) {
+                throw e;
+            }
+        }
+    }
+
     public Optional<OAuthRefreshToken> findByHash(String tokenHash) {
         return Optional.ofNullable(collection.find(eq(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash)).first());
     }
 
     /**
-     * Atomically marks an unused token as used and records the token it was exchanged for.
+     * Atomically marks an unused token as used.
      *
      * @return the token if it was unused before, empty if it doesn't exist or was already used
      */
-    public Optional<OAuthRefreshToken> markUsed(String tokenHash, Instant usedAt, String encryptedSuccessor) {
+    public Optional<OAuthRefreshToken> markUsed(String tokenHash, Instant usedAt) {
         return Optional.ofNullable(collection.findOneAndUpdate(
                 and(eq(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash), eq(OAuthRefreshToken.FIELD_USED_AT, null)),
-                Updates.combine(
-                        Updates.set(OAuthRefreshToken.FIELD_USED_AT, Date.from(usedAt)),
-                        Updates.set(OAuthRefreshToken.FIELD_SUCCESSOR, encryptedSuccessor)
-                )
+                Updates.set(OAuthRefreshToken.FIELD_USED_AT, Date.from(usedAt))
         ));
     }
 
