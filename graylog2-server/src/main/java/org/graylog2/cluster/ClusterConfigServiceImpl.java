@@ -21,6 +21,7 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.eventbus.EventBus;
 import com.google.common.primitives.Ints;
+import com.mongodb.MongoException;
 import com.mongodb.WriteConcern;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.IndexOptions;
@@ -31,6 +32,7 @@ import org.graylog2.bindings.providers.MongoJackObjectMapperProvider;
 import org.graylog2.database.MongoCollection;
 import org.graylog2.database.MongoCollections;
 import org.graylog2.database.MongoConnection;
+import org.graylog2.database.utils.MongoUtils;
 import org.graylog2.events.ClusterEventBus;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.plugin.system.NodeId;
@@ -151,6 +153,21 @@ public class ClusterConfigServiceImpl implements ClusterConfigService {
         ClusterConfigChangedEvent event = ClusterConfigChangedEvent.create(
                 DateTime.now(DateTimeZone.UTC), nodeId.getNodeId(), key);
         clusterEventBus.post(event);
+    }
+
+    @Override
+    public <T> boolean writeIfAbsent(T payload) {
+        final String key = AutoValueUtils.getCanonicalName(payload.getClass());
+        try {
+            collection.insertOne(ClusterConfig.create(key, payload, nodeId.getNodeId()));
+        } catch (MongoException e) {
+            if (MongoUtils.isDuplicateKeyError(e)) {
+                return false;
+            }
+            throw e;
+        }
+        clusterEventBus.post(ClusterConfigChangedEvent.create(DateTime.now(DateTimeZone.UTC), nodeId.getNodeId(), key));
+        return true;
     }
 
     @Override

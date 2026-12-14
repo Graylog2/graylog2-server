@@ -49,6 +49,7 @@ public class V20261214120000_GenerateMcpOAuthSecret extends Migration {
         }
         final byte[] secret = new byte[SECRET_LENGTH];
         new SecureRandom().nextBytes(secret);
-        clusterConfigService.write(new McpOAuthSecret(encryptedValueService.encrypt(Base64.getEncoder().encodeToString(secret))));
+        // Not write(): nodes can run this concurrently and must not overwrite a secret another node already uses
+        clusterConfigService.writeIfAbsent(new McpOAuthSecret(encryptedValueService.encrypt(Base64.getEncoder().encodeToString(secret))));
     }
 }

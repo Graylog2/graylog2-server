@@ -250,6 +250,19 @@ public class ClusterConfigServiceImplTest {
     }
 
     @Test
+    public void writeIfAbsentDoesNotOverwriteExistingConfig() {
+        final CustomConfig first = new CustomConfig();
+        first.text = "first";
+        final CustomConfig second = new CustomConfig();
+        second.text = "second";
+
+        assertThat(clusterConfigService.writeIfAbsent(first)).isTrue();
+        assertThat(clusterConfigService.writeIfAbsent(second)).isFalse();
+
+        assertThat(clusterConfigService.get(CustomConfig.class).text).isEqualTo("first");
+    }
+
+    @Test
     public void writeWithCustomKeyPersistsClusterConfig() {
         CustomConfig customConfig = new CustomConfig();
         customConfig.text = "TEST";

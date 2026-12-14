@@ -40,7 +40,7 @@ class V20261214120000_GenerateMcpOAuthSecretTest {
         migration.upgrade();
 
         final ArgumentCaptor<McpOAuthSecret> written = ArgumentCaptor.forClass(McpOAuthSecret.class);
-        verify(clusterConfigService).write(written.capture());
+        verify(clusterConfigService).writeIfAbsent(written.capture());
         final byte[] secret = Base64.getDecoder().decode(encryptedValueService.decrypt(written.getValue().secret()));
         assertThat(secret).hasSize(64);
 
@@ -55,6 +55,6 @@ class V20261214120000_GenerateMcpOAuthSecretTest {
 
         migration.upgrade();
 
-        verify(clusterConfigService, never()).write(any());
+        verify(clusterConfigService, never()).writeIfAbsent(any());
     }
 }
