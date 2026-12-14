@@ -71,8 +71,8 @@ describe('MessageProcessorsConfig', () => {
     asMock(SystemMessageProcessors.updateConfig).mockImplementation(async (config) => config);
   });
 
-  const SUT = ({ formConfig }: { formConfig: FormConfig }) => (
-    <ProcessingConfigModalForm closeModal={jest.fn()} formConfig={formConfig} />
+  const SUT = ({ formConfig, closeModal = jest.fn() }: { formConfig: FormConfig; closeModal?: () => void }) => (
+    <ProcessingConfigModalForm closeModal={closeModal} formConfig={formConfig} />
   );
 
   it('update configuration timestamp configuration', async () => {
@@ -125,8 +125,29 @@ describe('MessageProcessorsConfig', () => {
     expect(UserNotification.success).toHaveBeenCalledTimes(1);
   });
 
-  it('reports the saved part when the other save fails', async () => {
+  it('reports the saved part and stays open when the other save fails', async () => {
     asMock(SystemClusterConfig.update).mockRejectedValue(new Error('Forbidden'));
+    const closeModal = jest.fn();
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: !!mockTimestampConfig?.grace_period,
+    };
+    render(<SUT formConfig={formConfig} closeModal={closeModal} />);
+
+    const submitButton = await screen.findByRole('button', { name: /update configuration/i });
+    await userEvent.click(submitButton);
+
+    await waitFor(() =>
+      expect(UserNotification.success).toHaveBeenCalledWith('Message processors updated successfully'),
+    );
+    expect(UserNotification.success).toHaveBeenCalledTimes(1);
+    expect(UserNotification.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    expect(closeModal).not.toHaveBeenCalled();
+  });
+
+  it('does not save when all processors are disabled in the form', async () => {
     const formConfig = {
       ...mockMessageProcessingConfig,
       ...mockTimestampConfig,
@@ -134,13 +155,15 @@ describe('MessageProcessorsConfig', () => {
     };
     render(<SUT formConfig={formConfig} />);
 
-    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+    await screen.findByRole('heading', { name: /update message processors configuration/i });
 
-    await waitFor(() =>
-      expect(UserNotification.success).toHaveBeenCalledWith('Message processors updated successfully'),
-    );
-    expect(UserNotification.success).toHaveBeenCalledTimes(1);
-    expect(UserNotification.error).toHaveBeenCalledTimes(1);
+    for (const { name } of mockMessageProcessingConfig.processor_order) {
+      // eslint-disable-next-line no-await-in-loop
+      await userEvent.click(screen.getByRole('checkbox', { name: `Enable ${name}` }));
+    }
+
+    await screen.findByText(/no active message processor/i);
+    expect(screen.getByRole('button', { name: /update configuration/i })).toBeDisabled();
   });
 
   it('update configuration when timestamp is disabled', async () => {

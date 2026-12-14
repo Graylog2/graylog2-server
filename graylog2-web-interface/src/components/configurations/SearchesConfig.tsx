@@ -194,8 +194,6 @@ const SearchesConfig = () => {
       relativeTimeRangeOptionsUpdate.forEach((entry) => {
         update.relative_timerange_options[entry.period] = entry.description;
       });
-
-      setRelativeTimeRangeOptionsUpdate(undefined);
     }
 
     if (timeRangePresetsUpdated) {
@@ -206,8 +204,6 @@ const SearchesConfig = () => {
           timerange: normalizeFromSearchBarForBackend(timerange, userTimezone),
           id,
         }));
-
-      setTimeRangePresetsUpdated(undefined);
     }
 
     if (surroundingTimeRangeOptionsUpdate) {
@@ -216,37 +212,27 @@ const SearchesConfig = () => {
       surroundingTimeRangeOptionsUpdate.forEach((entry) => {
         update.surrounding_timerange_options[entry.period] = entry.description;
       });
-
-      setSurroundingTimeRangeOptionsUpdate(undefined);
     }
 
     if (surroundingFilterFieldsUpdate) {
       update.surrounding_filter_fields = splitStringList(surroundingFilterFieldsUpdate);
-      setSurroundingFilterFieldsUpdate(undefined);
     }
 
     if (analysisDisabledFieldsUpdate) {
       update.analysis_disabled_fields = splitStringList(analysisDisabledFieldsUpdate);
-      setAnalysisDisabledFieldsUpdate(undefined);
     }
 
     if (autoRefreshTimeRangeOptionsUpdate) {
       update.auto_refresh_timerange_options = Object.fromEntries(
         autoRefreshTimeRangeOptionsUpdate.map((entry) => [entry.period, entry.description]),
       );
-      setAutoRefreshTimeRangeOptionsUpdate(undefined);
     }
 
-    const defaultAutoRefreshOption = defaultAutoRefreshOptionUpdate
-      ? (update.auto_refresh_timerange_options[defaultAutoRefreshOptionUpdate] ??
-        Object.keys(update.auto_refresh_timerange_options)[0])
-      : (update.auto_refresh_timerange_options[update.default_auto_refresh_option] ??
-        Object.keys(update.auto_refresh_timerange_options)[0]);
-
-    if (update.default_auto_refresh_option !== defaultAutoRefreshOption) {
-      update.default_auto_refresh_option = defaultAutoRefreshOptionUpdate;
-      setDefaultAutoRefreshOptionUpdate(undefined);
-    }
+    const selectedDefaultAutoRefreshOption = defaultAutoRefreshOptionUpdate ?? update.default_auto_refresh_option;
+    update.default_auto_refresh_option =
+      selectedDefaultAutoRefreshOption in update.auto_refresh_timerange_options
+        ? selectedDefaultAutoRefreshOption
+        : Object.keys(update.auto_refresh_timerange_options)[0];
 
     const newFormConfig = { ...formConfig, ...update };
 
@@ -286,7 +272,7 @@ const SearchesConfig = () => {
   const defaultAutoRefreshOption = (config) =>
     autoRefreshOptions(config).find((option) => option.period === formDefaultAutoRefreshOptionUpdate(config))
       ? formDefaultAutoRefreshOptionUpdate(config)
-      : autoRefreshOptions[0]?.period;
+      : autoRefreshOptions(config)[0]?.period;
 
   const cancellationTimeout = (config) =>
     config.cancel_after_seconds ? `${config.cancel_after_seconds} seconds` : 'disabled';
