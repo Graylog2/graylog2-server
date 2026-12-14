@@ -27,7 +27,6 @@ import { qualifyUrl } from 'util/URLUtils';
 import PaginationURL from 'util/PaginationURL';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { defaultOnError } from 'util/conditional/onError';
 import FiltersForQueryParams from 'components/common/EntityFilters/FiltersForQueryParams';
 import CurrentUser from 'logic/users/CurrentUser';
@@ -396,27 +395,5 @@ export function useGetEntityTypes() {
   return {
     entityTypes: isLoading ? [] : data || [],
     loadingEntityTypes: isLoading,
-  };
-}
-
-export function useGetListEventsClusterConfig(): {
-  eventsClusterConfig: { [key: string]: unknown };
-  loadingEventsClusterConfig: boolean;
-} {
-  const { data, isLoading } = useQuery<{}, Error>({
-    // Deliberately not under EVENT_DEFINITIONS_QUERY_KEY: this is cluster configuration,
-    // not event definition entity data, so it should not be refetched on event definition mutations.
-    queryKey: ['events-cluster-config'],
-    queryFn: () =>
-      defaultOnError(
-        ConfigurationsActions.listEventsClusterConfig(),
-        'Loading event definition list events cluster config failed with status',
-        'Could not load event definition list events cluster config',
-      ),
-  });
-
-  return {
-    eventsClusterConfig: isLoading ? {} : data || {},
-    loadingEventsClusterConfig: isLoading,
   };
 }
