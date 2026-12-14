@@ -113,7 +113,7 @@ const StageForm = ({
       <Button
         disabled={!isPermitted('pipeline:edit') || disableEdit}
         onClick={openModal}
-        bsStyle={create ? 'primary' : 'info'}>
+        bsStyle={create ? 'primary' : 'default'}>
         {create ? 'Add new stage' : 'Edit'}
       </Button>
       <BootstrapModalForm

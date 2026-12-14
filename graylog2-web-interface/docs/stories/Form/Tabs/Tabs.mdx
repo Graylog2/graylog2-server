@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TabsStories from './Tabs.stories';
+
+<Meta of={TabsStories} />
+
+# Tabs
+
+Tabs navigate between the subareas of a page, such as Alerts, Event definitions and Notifications. Each tab is a link with its own URL. The tab that matches the current URL is active and underlined.
+
+This is the tab component the product uses today: `NavTabs` from `components/common`. Pages usually render it through `PageNavigation`, which adds permission checks and tabs registered by plugins. It isn't aligned with the Luma design yet.
+
+<Canvas of={TabsStories.Default} />
+
+<Controls of={TabsStories.Default} />
+
+## Usage
+
+On a page, use `PageNavigation` and register the tabs through the plugin system, or pass them as `items`:
+
+```tsx
+<PageNavigation
+  items={[
+    { description: 'Alerts', path: Routes.ALERTS.LIST, exactPathMatch: true },
+    { description: 'Event definitions', path: Routes.ALERTS.DEFINITIONS.LIST },
+    { description: 'Notifications', path: Routes.ALERTS.NOTIFICATIONS.LIST },
+  ]}
+/>
+```
+
+A tab is active when the current URL starts with its `path`. Set `exactPathMatch` to only mark it active on that exact URL, e.g. for an overview tab whose path is the parent of the other tabs.
+
+### Section Tabs
+
+To switch between sections of the same view without changing the URL, e.g. in an expanded table row, use `SectionTabs` from `components/common/SectionTabs`. They look like `NavTabs`, but each tab is a button that calls `onChange`. Render the content of the active section next to them, with `role="tabpanel"`.
+
+<Canvas of={TabsStories.WithoutURL} />
+
+```tsx
+<SectionTabs
+  items={[
+    { value: 'details', title: 'Details' },
+    { value: 'rules', title: 'Rules' },
+  ]}
+  value={section}
+  onChange={setSection}
+/>
+```
+
+Both share their look through `TabBar` (`components/common/TabBar`). Use it only to build another kind of tabs.
+
+### When to Use
+
+- Switching between the subareas of a page, each with its own URL: `NavTabs`
+- Switching between sections of the same view, such as the sections of an expanded table row: `SectionTabs`
+
+### When Not to Use
+
+- **Switching between views of the same content**, such as Table and Chart: use a [SegmentedControl](?path=/docs/components-navigation-segmentedcontrol--docs).
+
+## Accessibility
+
+- Each tab of `NavTabs` is a link, so it can be opened in a new browser tab and bookmarked.
+- `SectionTabs` render a `tablist` with `tab` buttons, and mark the active one with `aria-selected`. Give the list an `aria-label` when its purpose isn't clear from the context.
+
+## Props
+
+<ArgTypes of={TabsStories} />

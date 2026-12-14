@@ -88,21 +88,26 @@ const SearchRow = styled.div<{ $compactView: boolean }>(
   `,
 );
 
+// The containers pass the height of the parent on to the table, so it fills the parent if the parent has a height.
 const Container = styled.div(
   ({ theme }) => css`
     display: flex;
     flex-direction: column;
     gap: ${theme.spacings.sm};
     width: 100%;
+    height: 100%;
+    min-height: 0;
   `,
 );
 
 const RowContainer = styled.div(
   ({ theme }) => css`
     display: flex;
+    flex: 1 1 auto;
     flex-direction: row;
     gap: ${theme.spacings.sm};
     width: 100%;
+    min-height: 0;
   `,
 );
 
@@ -112,6 +117,7 @@ const TableWrapper = styled.div<{ $compactView: boolean }>(
     flex-direction: column;
     overflow-x: auto;
     width: 100%;
+    min-height: 0;
     ${$compactView && 'min-width: 0;'}
   `,
 );
@@ -354,39 +360,43 @@ const PaginatedEntityTableInner = <T extends EntityBase, M = unknown>({
                 totalItems={total}
                 useQueryParameter={!withoutURLParams}
                 onChange={onPaginationChange}>
-                {list?.length === 0 ? (
-                  <NoSearchResult>No {humanName} have been found.</NoSearchResult>
-                ) : (
-                  <EntityDataTable<T, M>
-                    entities={list}
-                    defaultDisplayedColumns={tableLayout.defaultDisplayedAttributes}
-                    layoutPreferences={{
-                      attributes: layoutConfig.attributes,
-                      order: layoutConfig.order,
-                    }}
-                    defaultColumnOrder={tableLayout.defaultColumnOrder}
-                    onResetLayoutPreferences={onResetLayoutPreferences}
-                    onLayoutPreferencesChange={onLayoutPreferencesChange}
-                    onChangeSlicing={onSlicingLayout}
-                    expandedSectionRenderers={expandedSectionRenderers}
-                    rowOverride={rowOverride}
-                    enableSlicing={typeof fetchSlices === 'function' && !layoutConfig?.slicing?.readOnly}
-                    bulkSelection={bulkSelection}
-                    onSortChange={onSortChange}
-                    onPageSizeChange={onPageSizeChange}
-                    pageSize={layoutConfig.pageSize}
-                    activeSort={layoutConfig.sort}
-                    activeSliceCol={searchParams.sliceCol}
-                    appSection={appSection}
-                    entityActions={entityActions}
-                    columnRenderers={columnRenderers}
-                    columnSchemas={columnSchemas}
-                    entityAttributesAreCamelCase={entityAttributesAreCamelCase}
-                    meta={meta}
-                    noPageSizeSelect={noPageSizeSelect}
-                    noColumnReordering={noColumnReordering}
-                  />
-                )}
+                {/* The page navigation is in the footer of the table. */}
+                {({ pagination }) =>
+                  list?.length === 0 ? (
+                    <NoSearchResult>No {humanName} have been found.</NoSearchResult>
+                  ) : (
+                    <EntityDataTable<T, M>
+                      entities={list}
+                      defaultDisplayedColumns={tableLayout.defaultDisplayedAttributes}
+                      layoutPreferences={{
+                        attributes: layoutConfig.attributes,
+                        order: layoutConfig.order,
+                      }}
+                      defaultColumnOrder={tableLayout.defaultColumnOrder}
+                      onResetLayoutPreferences={onResetLayoutPreferences}
+                      onLayoutPreferencesChange={onLayoutPreferencesChange}
+                      onChangeSlicing={onSlicingLayout}
+                      expandedSectionRenderers={expandedSectionRenderers}
+                      rowOverride={rowOverride}
+                      enableSlicing={typeof fetchSlices === 'function' && !layoutConfig?.slicing?.readOnly}
+                      bulkSelection={bulkSelection}
+                      onSortChange={onSortChange}
+                      onPageSizeChange={onPageSizeChange}
+                      pageSize={layoutConfig.pageSize}
+                      activeSort={layoutConfig.sort}
+                      activeSliceCol={searchParams.sliceCol}
+                      appSection={appSection}
+                      entityActions={entityActions}
+                      columnRenderers={columnRenderers}
+                      columnSchemas={columnSchemas}
+                      entityAttributesAreCamelCase={entityAttributesAreCamelCase}
+                      meta={meta}
+                      noPageSizeSelect={noPageSizeSelect}
+                      noColumnReordering={noColumnReordering}
+                      footer={pagination}
+                    />
+                  )
+                }
               </PaginatedList>
             )}
           </TableWrapper>

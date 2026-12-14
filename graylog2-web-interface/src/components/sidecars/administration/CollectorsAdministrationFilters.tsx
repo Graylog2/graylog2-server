@@ -86,8 +86,8 @@ const CollectorsAdministrationFilters = (props: Props) => {
       <SelectPopover
         title="Filter by collector"
         triggerNode={
-          <Button bsSize="small" bsStyle="link">
-            Collector <span className="caret" />
+          <Button bsSize="small" bsStyle="link" rightIcon="arrow_drop_down">
+            Collector
           </Button>
         }
         items={collectorItems}
@@ -137,8 +137,8 @@ const CollectorsAdministrationFilters = (props: Props) => {
       <SelectPopover
         title="Filter by configuration"
         triggerNode={
-          <Button bsSize="small" bsStyle="link">
-            Configuration <span className="caret" />
+          <Button bsSize="small" bsStyle="link" rightIcon="arrow_drop_down">
+            Configuration
           </Button>
         }
         items={configurationItems}
@@ -165,8 +165,8 @@ const CollectorsAdministrationFilters = (props: Props) => {
       <SelectPopover
         title="Filter by OS"
         triggerNode={
-          <Button bsSize="small" bsStyle="link">
-            OS <span className="caret" />
+          <Button bsSize="small" bsStyle="link" rightIcon="arrow_drop_down">
+            OS
           </Button>
         }
         items={operatingSystems}
@@ -190,8 +190,8 @@ const CollectorsAdministrationFilters = (props: Props) => {
       <SelectPopover
         title="Filter by collector status"
         triggerNode={
-          <Button bsSize="small" bsStyle="link">
-            Collector Status <span className="caret" />
+          <Button bsSize="small" bsStyle="link" rightIcon="arrow_drop_down">
+            Collector Status
           </Button>
         }
         items={status}

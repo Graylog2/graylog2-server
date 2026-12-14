@@ -174,7 +174,7 @@ const CAUpload = () => {
 
           <FormikInput placeholder="Password" name="password" type="password" label="Password" />
           <UnsecureConnectionAlert renderIfSecure={<Space h="md" />} />
-          <Button disabled={!isValid} type="submit" bsStyle="info">
+          <Button disabled={!isValid} type="submit" bsStyle="default">
             {isSubmitting ? 'Uploading CA...' : 'Upload CA'}
           </Button>
         </Form>

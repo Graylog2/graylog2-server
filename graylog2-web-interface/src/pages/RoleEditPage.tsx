@@ -59,7 +59,7 @@ const RoleEditPage = ({ params }: Props) => {
         actions={<RoleActionLinks roleId={roleId} />}
         topActions={
           <LinkContainer to={Routes.SYSTEM.AUTHZROLES.OVERVIEW}>
-            <Button bsStyle="info">Roles Overview</Button>
+            <Button bsStyle="default">Roles Overview</Button>
           </LinkContainer>
         }
         documentationLink={{

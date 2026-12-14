@@ -289,7 +289,7 @@ class EditExtractorConverters extends React.Component<
               />
             </Col>
             <Col md={1} className="text-right">
-              <Button bsStyle="info" onClick={this._onConverterAdd} disabled={!selectedConverter}>
+              <Button bsStyle="default" onClick={this._onConverterAdd} disabled={!selectedConverter}>
                 Add
               </Button>
             </Col>

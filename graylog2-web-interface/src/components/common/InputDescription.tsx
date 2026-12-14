@@ -21,7 +21,7 @@ import { HelpBlock } from 'components/bootstrap';
 
 const ErrorMessage = styled.span(
   ({ theme }) => css`
-    color: ${theme.colors.variant.danger};
+    color: ${theme.colors.input.borderError};
   `,
 );
 

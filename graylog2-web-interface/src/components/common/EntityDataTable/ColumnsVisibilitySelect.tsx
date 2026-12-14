@@ -93,6 +93,7 @@ const ColumnsVisibilitySelect = <Entity extends EntityBase>({
     aria-label="Configure visible columns"
     id="columns-visibility-select"
     bsStyle="default"
+    variant="light"
     closeOnItemClick={false}>
     {table
       .getAllLeafColumns()

@@ -92,7 +92,7 @@ const IndexSetPage = () => {
       actions={
         <ButtonToolbar>
           <LinkContainer to={Routes.SYSTEM.INDEX_SETS.CONFIGURATION(indexSet.id, 'details')}>
-            <Button bsStyle="info">Edit Index Set</Button>
+            <Button bsStyle="default">Edit Index Set</Button>
           </LinkContainer>
           <IndicesMaintenanceDropdown indexSetId={indexSetId} indexSet={indexSet} />
           <IndicesConfigurationDropdown indexSetId={indexSetId} />

@@ -50,7 +50,7 @@ const SyncedUsersOverviewItem = ({ user: { fullName, id, roles: userRolesIds, us
       <td className="limited">
         <ActionsWrapper>
           <LinkContainer to={Routes.SYSTEM.USERS.edit(id)}>
-            <Button type="button" bsStyle="info" bsSize="xs">
+            <Button type="button" bsStyle="default" bsSize="xs">
               Edit
             </Button>
           </LinkContainer>

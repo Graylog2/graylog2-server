@@ -62,7 +62,7 @@ const ExtractorsPage = () => {
             </span>
           }
           actions={
-            <DropdownButton bsStyle="info" id="extractor-actions-dropdown" title="Actions" pullRight>
+            <DropdownButton bsStyle="default" id="extractor-actions-dropdown" title="Actions" pullRight>
               <MenuItem href={Routes.import_extractors(node.node_id, input.id)}>Import extractors</MenuItem>
               <MenuItem href={Routes.export_extractors(node.node_id, input.id)}>Export extractors</MenuItem>
             </DropdownButton>

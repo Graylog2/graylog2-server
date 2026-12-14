@@ -1,0 +1,189 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as EntityDataTableStories from './EntityDataTable.stories';
+
+<Meta of={EntityDataTableStories} />
+
+# EntityDataTable
+
+The entity table lists entities, such as streams, users or index sets, and lets users sort, choose columns, and act on one or many rows.
+
+<Canvas of={EntityDataTableStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Overview pages that list entities of one type, such as Streams or Users
+- When users need to sort, compare, or act on items from the list
+
+### When Not to Use
+
+- **Small, fixed sets of data** without sorting or row actions: use the basic `Table`.
+- **Key/value details** of a single entity: use `KeyValueTable`.
+
+### Pagination
+
+`EntityDataTable` shows the rows it gets and doesn't paginate them. Most pages use `PaginatedEntityTable`, which wraps this table and adds search, filters, pagination and data fetching from the server. Use `EntityDataTable` directly only when the data is already loaded.
+
+<Canvas of={EntityDataTableStories.WithPagination} />
+
+`PaginatedEntityTable` paginates like this:
+
+- It fetches one page of entities from the server, with the page, page size, search, filters and sort. The server returns the rows and the total number of entities.
+- `PaginatedList` around the table creates the page navigation, based on the total. The table shows it in its footer, below the rows and inside its border. The footer only appears when there is more than one page.
+- The page size select is in the table header, next to Columns. Users choose 10, 20, 50 or 100 rows. A new page size goes back to the first page and is saved in the user's layout preferences, so the table keeps it.
+- The page and page size are kept in the URL (`?page=2&pageSize=50`), so a page can be bookmarked and the browser's back button works. Tables in a modal or another small part of a page use `withoutURLParams` instead, which keeps them in local state.
+
+To paginate data you already loaded, wrap `EntityDataTable` in `PaginatedList` yourself, pass it the rows of the current page, and the page navigation as `footer`. With a function as children, `PaginatedList` doesn't render the navigation below the list:
+
+```tsx
+<PaginatedList
+  totalItems={streams.length}
+  activePage={page}
+  pageSize={pageSize}
+  showPageSizeSelect={false}
+  useQueryParameter={false}
+  onChange={(newPage, newPageSize) => {
+    setPage(newPage);
+    setPageSize(newPageSize);
+  }}>
+  {({ pagination }) => (
+    <EntityDataTable
+      entities={streams.slice((page - 1) * pageSize, page * pageSize)}
+      footer={pagination}
+      pageSize={pageSize}
+      onPageSizeChange={(newPageSize) => {
+        setPage(1);
+        setPageSize(newPageSize);
+      }}
+      // ...
+    />
+  )}
+</PaginatedList>
+```
+
+### Row Actions
+
+Row actions are light gray icon buttons: `IconButton` with `variant="light"` and `size="xs"`. Put the most common action on each row, such as Edit with the `edit` icon. Move destructive and rarely used actions into the **More actions** menu (`MoreActions`, with the `more_horiz` icon) so they aren't clicked by accident. Every icon button needs a `title`, which is also its accessible name.
+
+### Bulk Actions
+
+Turn on bulk selection when users regularly act on several entities at once. The bulk actions appear once at least one row is selected.
+
+<Canvas of={EntityDataTableStories.WithBulkSelection} />
+
+### Expandable Rows
+
+Use expandable rows to show more about an entity without leaving the list, such as its details or related items. Pass `expandedSectionRenderers` to add the expand toggle in the first column. With more than one section, the expanded row shows tabs. A section can be hidden for some entities with `isAvailable`, and a row without any available section has no toggle. The expanded row grows and shrinks vertically when it opens and closes: Mantine's `Collapse` animates its height, and its content scales with it (250ms ease), see [Animations](?path=/docs/foundation-animations--docs).
+
+<Canvas of={EntityDataTableStories.WithExpandableRows} />
+
+### Scrolling
+
+**A view has exactly one vertical scroll area.** On a page, that's the rows of the table: the section with the table fills the remaining height of the page, so the page itself doesn't scroll. The header, the Show and Columns row and the page navigation stay on screen while the rows scroll between them.
+
+A small table with its own scrollbar inside a page that scrolls as well causes these problems:
+
+- **Two scrollbars.** The mouse wheel scrolls the table until it ends, then the page, or the other way around. Users lose track of which area moves, especially on a trackpad.
+- **Less data on screen.** A page of 20 rows may only show 10 at once. Triaging logs and events depends on scanning as many rows as possible.
+- **Cut-off rows.** Rows cut off at the top or bottom of the box are confusing, e.g. when comparing timestamps.
+- **Too many ways to navigate.** Table scrolling, page scrolling and pagination are three ways to move through one list.
+- **Accessibility.** Keyboard and screen reader users have to find and focus the right scroll area first.
+
+#### Horizontal Overflow
+
+When the columns are wider than the table, the rows scroll horizontally inside the table. The row actions column stays pinned on the right, and the footer with the page navigation doesn't scroll.
+
+#### Row Height
+
+Keep rows the same height. Shorten long text, such as a message, to one or two lines, and show the full content in an [expanded row](#expandable-rows).
+
+#### When Not to Use
+
+- **Don't give the table a small fixed height on a page that scrolls**, e.g. below other content. Let the section with the table fill the remaining height instead.
+- **Don't put a table in a scrolling section** of a page.
+- In a modal, a drawer, a dashboard widget or a split view, the table fills the height of that area, see [When to Give the Parent a Height](#when-to-give-the-parent-a-height). The area itself doesn't scroll.
+
+### Height
+
+The table always fills the width of its parent. The header and the footer with the page navigation are fixed: only the rows scroll between them. The table is never taller than the browser window, so both stay on screen. **The table never changes its height when users switch pages**, so the page navigation doesn't move under the pointer. Its height depends on the parent:
+
+- **Parent without a height:** the table is as high as its rows, up to the height of the window. Taller tables scroll their rows inside the table. When users switch pages, the table keeps the tallest height it had, so a page with fewer rows, e.g. the last one, leaves empty space above the footer. Changing the page size or resizing the window lets it get shorter again.
+- **Parent with a height:** the table fills it. On a page, the section with the table always has one: it fills the remaining height of the page (see [Page Layout](?path=/docs/page-components-page-layout--docs#tables-on-a-page)). The Show and Columns row stays at the top, the header of the table below it, and the footer at the bottom. The table keeps its size when users switch pages or change the page size. A page with fewer rows leaves empty space above the footer.
+
+The example below is in a parent of 400px. Scroll the rows, and switch to the last page: the table keeps its height. Try other heights with the `parentHeight` control of the [Playground](#playground).
+
+<Canvas of={EntityDataTableStories.FillParentHeight} />
+
+#### When to Give the Parent a Height
+
+- The table is in an area with a fixed size, such as a modal, a side panel or a dashboard widget.
+
+On a page, don't set a height yourself: the page content area already gives the section with the table the remaining height of the page.
+
+#### How to Give the Parent a Height
+
+The table only fills a height that is set on its parent: a fixed height, or the remaining height of a flex layout. A percentage height only works if every parent up to the one with the height has a height as well.
+
+```tsx
+// Fixed height
+const TableArea = styled.div`
+  height: 400px;
+`;
+
+// The remaining height of a flex column, e.g. in a side panel
+const Panel = styled.div`
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+`;
+
+const TableArea = styled.div`
+  flex: 1;
+  min-height: 0; /* Without it, the area grows with the rows instead of limiting them. */
+`;
+
+<TableArea>
+  <PaginatedEntityTable /* ... */ />
+</TableArea>;
+```
+
+`PaginatedEntityTable` passes the height of its parent on to the table. Its search row, filters and middle section stay above the table, and the table fills the remaining height.
+
+### Columns
+
+Every table defines its available columns, which are shown by default, and their default order. Users can show or hide columns, drag to reorder, and resize them. Their choices are saved as layout preferences.
+
+## Playground
+
+Try all features of the table together. Use the controls to turn row actions, bulk selection, custom cell renderers, column reordering, the page size select and pagination on or off, to set the height of the parent (see [Height](#height)), and to choose how many sections (tabs) an expanded row has, up to 5. Sorting, showing, hiding, reordering and resizing columns work as in the product.
+
+<Canvas of={EntityDataTableStories.Playground} />
+
+<Controls of={EntityDataTableStories.Playground} />
+
+## Accessibility
+
+- Column headers are buttons: sorting and reordering work with the keyboard.
+- Row checkboxes need to identify the row they select.
+- Icon-only row actions need a `title`. `IconButton` uses it for the tooltip and the accessible name.
+- One vertical scroll area per view (see [Scrolling](#scrolling)), so users don't have to find the right area before scrolling with the keyboard.
+- Browser search (Cmd+F or Ctrl+F) and zooming up to 200% must keep working.
+
+## Props
+
+Key props of `EntityDataTable`:
+
+- `entities`: the rows to show.
+- `columnSchemas`: all available columns, with their id, title, type and whether they're sortable.
+- `defaultDisplayedColumns` and `defaultColumnOrder`: which columns are shown, and in what order, by default.
+- `activeSort` and `onSortChange`: the current sort and its change handler.
+- `layoutPreferences`, `onLayoutPreferencesChange` and `onResetLayoutPreferences`: the user's saved column settings.
+- `entityActions`: renders the actions for each row.
+- `bulkSelection`: enables row checkboxes and bulk actions. `isEntitySelectable` keeps some rows from being selected.
+- `expandedSectionRenderers`: makes rows expandable, with one entry per section.
+- `columnRenderers`: custom cell and header renderers, by column id or column type.
+- `noColumnReordering`: turns off reordering columns.
+- `footer`: content below the rows, inside the table border, e.g. the page navigation.
+- `pageSize` and `onPageSizeChange`: the page size select. Hide it with `noPageSizeSelect`.

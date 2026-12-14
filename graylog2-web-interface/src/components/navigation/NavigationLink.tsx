@@ -15,23 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled, { css } from 'styled-components';
 
 import { LinkContainer } from 'components/common';
 import { NavItem, MenuItem } from 'components/bootstrap';
-
-const DropdownOption = styled(MenuItem)(
-  ({ theme }) => css`
-    font-family: ${theme.fonts.family.navigation};
-    font-size: ${theme.fonts.size.navigation};
-
-    &:hover,
-    &:focus {
-      color: inherit;
-      text-decoration: none;
-    }
-  `,
-);
 
 // We render a NavItem if topLevel is set to avoid errors when the NavigationLink is place in the navigation
 // bar instead of a navigation drop-down menu.
@@ -47,7 +33,7 @@ const NavigationLink = ({ Badge = undefined, description, path, topLevel = false
 
   return (
     <LinkContainer key={path} to={path} relativeActive {...rest}>
-      {topLevel ? <NavItem>{title}</NavItem> : <DropdownOption>{title}</DropdownOption>}
+      {topLevel ? <NavItem>{title}</NavItem> : <MenuItem>{title}</MenuItem>}
     </LinkContainer>
   );
 };

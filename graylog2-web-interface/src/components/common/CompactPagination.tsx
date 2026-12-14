@@ -35,7 +35,7 @@ const Container = styled.div(
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: ${theme.spacings.xs};
+    gap: ${theme.spacings.sm};
     margin-top: 10px;
     overflow: hidden;
     padding: 2px;
@@ -44,12 +44,6 @@ const Container = styled.div(
 
 const PageSelectWrapper = styled.div`
   min-width: 80px;
-`;
-
-const StyledIconButton = styled(IconButton)`
-  border: 1px solid ${({ theme }) => theme.colors.input.border};
-  height: 29px;
-  width: 29px;
 `;
 
 /**
@@ -68,7 +62,9 @@ const CompactPagination = ({ currentPage, totalPages, disabled = false, onChange
 
   return (
     <Container data-testid="graylog-compact-pagination">
-      <StyledIconButton
+      <IconButton
+        variant="light"
+        size="xs"
         name={ICON_NAMES.PREVIOUS}
         title="Previous page"
         disabled={disabled || currentPage <= 1}
@@ -86,7 +82,9 @@ const CompactPagination = ({ currentPage, totalPages, disabled = false, onChange
         />
       </PageSelectWrapper>
       of {totalPages}
-      <StyledIconButton
+      <IconButton
+        variant="light"
+        size="xs"
         name={ICON_NAMES.NEXT}
         onClick={() => onChange(currentPage + 1)}
         title="Next page"

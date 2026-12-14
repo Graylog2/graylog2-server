@@ -177,7 +177,7 @@ class ContentPackParameterList extends React.Component<
 
     return (
       <>
-        <Button bsStyle="info" bsSize={size} title="Edit Modal" onClick={openModal}>
+        <Button bsStyle="default" bsSize={size} title="Edit Modal" onClick={openModal}>
           {triggerButtonName}
         </Button>
         {modal}

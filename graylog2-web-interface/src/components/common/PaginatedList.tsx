@@ -27,7 +27,11 @@ import PageSizeSelect from './PageSizeSelect';
 export const INITIAL_PAGE = 1;
 
 type Props = {
-  children: React.ReactNode;
+  /**
+   * The list. Pass a function to place the page navigation yourself, e.g. in the footer of an `EntityDataTable`. It
+   * receives the navigation, or `undefined` when there is only one page, and the list doesn't render it below.
+   */
+  children: React.ReactNode | ((payload: { pagination: React.ReactNode | undefined }) => React.ReactNode);
   className?: string;
   compactPagination?: boolean;
   hideFirstAndLastPageLinks?: boolean;
@@ -85,6 +89,25 @@ const ListBase = ({
     }
   }, [enforcePageBounds, currentPage, numberPages, _onChangePage]);
 
+  const pagination = (
+    <IfInteractive>
+      <div className={`text-center pagination-wrapper ${className ?? ''}`}>
+        {compactPagination ? (
+          <CompactPagination totalPages={numberPages} currentPage={currentPage} onChange={_onChangePage} />
+        ) : (
+          <Pagination
+            warnIfPageOutOfBounds={false}
+            totalPages={numberPages}
+            currentPage={currentPage}
+            hidePreviousAndNextPageLinks={hidePreviousAndNextPageLinks}
+            hideFirstAndLastPageLinks={hideFirstAndLastPageLinks}
+            onChange={_onChangePage}
+          />
+        )}
+      </div>
+    </IfInteractive>
+  );
+
   return (
     <>
       {showPageSizeSelect && (
@@ -97,24 +120,15 @@ const ListBase = ({
         />
       )}
 
-      {children}
-
-      <IfInteractive>
-        <div className={`text-center pagination-wrapper ${className ?? ''}`}>
-          {compactPagination ? (
-            <CompactPagination totalPages={numberPages} currentPage={currentPage} onChange={_onChangePage} />
-          ) : (
-            <Pagination
-              warnIfPageOutOfBounds={false}
-              totalPages={numberPages}
-              currentPage={currentPage}
-              hidePreviousAndNextPageLinks={hidePreviousAndNextPageLinks}
-              hideFirstAndLastPageLinks={hideFirstAndLastPageLinks}
-              onChange={_onChangePage}
-            />
-          )}
-        </div>
-      </IfInteractive>
+      {typeof children === 'function' ? (
+        // Both page navigations render nothing for a single page.
+        children({ pagination: numberPages > 1 ? pagination : undefined })
+      ) : (
+        <>
+          {children}
+          {pagination}
+        </>
+      )}
     </>
   );
 };

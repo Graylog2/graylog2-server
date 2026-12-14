@@ -64,7 +64,7 @@ const CACreateForm = () => {
           <Form>
             <FormikInput placeholder="Organization Name" name="organization" label="Organization Name" required />
             <Space h="md" />
-            <Button bsStyle="info" disabled={isSubmitting || !isValid} type="submit">
+            <Button bsStyle="default" disabled={isSubmitting || !isValid} type="submit">
               {isSubmitting ? 'Creating CA...' : 'Create CA'}
             </Button>
           </Form>

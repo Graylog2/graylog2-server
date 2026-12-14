@@ -218,7 +218,7 @@ class EditPatternModal extends React.Component<
               onChange={this._onSampleDataChange}
               value={sampleData}
             />
-            <Button bsStyle="info" onClick={this._testPattern}>
+            <Button bsStyle="default" onClick={this._testPattern}>
               Test with Sample Data
             </Button>
             <br />

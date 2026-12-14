@@ -196,7 +196,7 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
               />
             </Col>
             <Col md={1} className="text-right">
-              <Button bsStyle="info" onClick={this._testCondition} disabled={this._tryButtonDisabled()}>
+              <Button bsStyle="default" onClick={this._testCondition} disabled={this._tryButtonDisabled()}>
                 Try
               </Button>
             </Col>

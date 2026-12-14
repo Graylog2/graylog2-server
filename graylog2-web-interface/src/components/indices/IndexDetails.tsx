@@ -83,7 +83,7 @@ const IndexDetails = ({ index, indexName, indexRange = undefined, indexSetId = u
 
     return (
       <span>
-        <Button bsStyle="warning" bsSize="xs" onClick={_onRecalculateIndex}>
+        <Button bsStyle="danger" bsSize="xs" onClick={_onRecalculateIndex}>
           Recalculate index ranges
         </Button>{' '}
         <Button bsStyle="danger" bsSize="xs" onClick={_onDeleteIndex}>

@@ -85,7 +85,7 @@ class ContentPackInstallations extends React.Component<
                 }}>
                 Uninstall
               </Button>
-              <Button bsStyle="info" bsSize="small" onClick={openShowModal}>
+              <Button bsStyle="default" bsSize="small" onClick={openShowModal}>
                 View
               </Button>
               {installModal}

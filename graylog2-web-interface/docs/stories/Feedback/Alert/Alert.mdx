@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as AlertStories from './Alert.stories';
+import { AlertPartsSpec, AlertVariantsSpec } from './AlertSpecs';
+
+<Meta of={AlertStories} />
+
+# Alert
+
+An alert shows a message on the page that stays until the situation changes, such as a warning about a full index set or an error from a failed request. `Alert` from `components/bootstrap` is built on Mantine's Alert.
+
+For errors, `components/common` also has `ErrorAlert` for an error message and `FetchErrorAlert` for a failed request.
+
+<Canvas of={AlertStories.Default} />
+
+<Controls of={AlertStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Information users need while they are on the page, e.g. that a setting only applies to new messages.
+- A warning about something that needs attention, e.g. an index set that is almost full.
+- An error that keeps a page or a section from working, e.g. a request that failed.
+
+### When Not to Use
+
+- For a short confirmation after an action, e.g. "Stream created". Use a toast.
+- For a decision users must make before they continue. Use a confirmation [Modal](?path=/docs/components-overlays-modal--docs).
+- For an error in a form field. Show it below the field, see [Input](?path=/docs/components-inputs-input--docs).
+- For a status in a list or table. Use a [Badge](?path=/docs/components-data-display-badge--docs).
+
+## Anatomy
+
+- **Icon:** shows the status with an outlined icon from [Icons](?path=/docs/foundation-icons--docs): `info` for info and default, `check_circle` for success, `error` for warning and danger. Pass `noIcon` to hide it.
+- **Title** (optional): a short summary in bold above the message.
+- **Message:** what happened and what users can do.
+- **Close button** (optional): pass `onDismiss` to let users hide the alert. It uses the `close` icon.
+
+## Variants
+
+Pick the variant by the status of the message, not by how much it should stand out.
+
+<Unstyled>
+  <AlertVariantsSpec />
+</Unstyled>
+
+## Parts
+
+<Unstyled>
+  <AlertPartsSpec />
+</Unstyled>
+
+## Writing
+
+- Say what happened and what users can do about it, e.g. "The input couldn't be started. Check the port."
+- Keep the message short, one or two sentences. Use a title only when the message is longer.
+- Use sentence case and plain language, see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+
+## Accessibility
+
+- The icon and the colors show the status, and the text says it too, so the alert doesn't rely on color alone.
+- The close button has the accessible name "Close alert".
+- Show only one alert per section, so users notice it.
+
+## Props
+
+<ArgTypes of={AlertStories} />

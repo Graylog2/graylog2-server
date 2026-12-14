@@ -1,0 +1,42 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as StatusIconStories from './StatusIcon.stories';
+
+<Meta of={StatusIconStories} />
+
+# StatusIcon
+
+A status icon shows whether a setting is on or off: a green check for yes, and a cross in the text color for no.
+
+`StatusIcon` from `components/common` uses the `check_circle` and `cancel` icons, see [Icons](?path=/docs/foundation-icons--docs).
+
+<Canvas of={StatusIconStories.Default} />
+
+<Controls of={StatusIconStories.Default} />
+
+## Usage
+
+### When to Use
+
+- **Read-only yes/no values**, e.g. the settings of an input on its review step, or in a list of details.
+
+### When Not to Use
+
+- **Settings users can change.** Use a [Checkbox](?path=/docs/components-inputs-checkbox--docs) or a switch.
+- **States with more than two values**, e.g. running, paused and failing. Use a [Badge](?path=/docs/components-data-display-badge--docs) with a label.
+- **Errors and warnings.** Use an [Alert](?path=/docs/components-feedback-alert--docs).
+
+<Canvas of={StatusIconStories.InASummary} />
+
+## Writing
+
+- Name the setting next to the icon, e.g. "Enable throttling", so the icon answers a yes/no question.
+
+## Accessibility
+
+- Screen readers read "Yes" or "No" from visually hidden text next to the icon. The icon itself is hidden from them, and shows the same word as its tooltip on hover.
+- Color isn't the only difference: yes and no use different icons.
+
+## Props
+
+<ArgTypes of={StatusIconStories} />

@@ -61,7 +61,7 @@ const ClusterSupportBundleOverview = () => {
       <td>{bundle.file_name}</td>
       <AlignRightCell>{bundle.size}</AlignRightCell>
       <AlignRightCell>
-        <DownloadButton bsSize="xsmall" bsStyle="info" onClick={() => onDownload(bundle.file_name)}>
+        <DownloadButton bsSize="xsmall" bsStyle="default" onClick={() => onDownload(bundle.file_name)}>
           Download
         </DownloadButton>
         <Button bsSize="xsmall" bsStyle="danger" onClick={() => setBundleNameToDelete(bundle.file_name)}>

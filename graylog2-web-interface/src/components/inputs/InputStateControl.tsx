@@ -80,7 +80,7 @@ const InputStateControl = ({ input, openWizard, inputStates }: Props) => {
 
   if (inputSetupFeatureFlagIsEnabled && isInputInSetupMode(inputStates, input.id)) {
     return (
-      <StateActionButton bsStyle="warning" bsSize="xsmall" onClick={setupInput}>
+      <StateActionButton bsStyle="danger" bsSize="xsmall" onClick={setupInput}>
         Set-up Input
       </StateActionButton>
     );

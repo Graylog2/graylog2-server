@@ -1,0 +1,71 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SourceCodeEditorStories from './SourceCodeEditor.stories';
+
+<Meta of={SourceCodeEditorStories} />
+
+# SourceCodeEditor
+
+A source code editor is an input for code and templates, with line numbers and syntax highlighting. It powers the pipeline rule editor, collector configurations and notification templates. `SourceCodeEditor` comes from `components/common` and is built on the Ace editor.
+
+<Canvas of={SourceCodeEditorStories.Default} />
+
+<Controls of={SourceCodeEditorStories.Default} />
+
+## Usage
+
+### When to Use
+
+- For code users write, e.g. pipeline rules, Lua scripts or JSON.
+- For configurations, e.g. a collector configuration in YAML.
+- For templates with placeholders, e.g. the body of an email or HTTP notification.
+
+### When Not to Use
+
+- For plain text, e.g. a description. Use a textarea, see [Input](?path=/docs/components-inputs-input--docs).
+- For formatted text. Use `MarkdownEditor`, which is built on this editor and adds a preview.
+- To show code users can't change, when there's no need for line numbers. Use a code block, or a [Well](?path=/docs/page-components-well--docs) for templates.
+
+### Modes
+
+`mode` sets the syntax highlighting: `text`, `json`, `yaml`, `markdown`, `lua` or `pipeline`. Pick the mode of the language users write, so they spot mistakes while typing. `pipeline` also loads the names of the rule functions from the server, to highlight them.
+
+### Controlled Value
+
+Always control the editor: store the code in `onChange` and pass it back as `value`. If the editor keeps its own state, typing can lose characters.
+
+### Toolbar
+
+The toolbar has buttons to copy the selected code, paste, undo and redo. Copy is disabled while nothing is selected. Browsers don't let pages read the clipboard, so Paste opens a popover that explains the keyboard shortcut. Turn the toolbar off with `toolbar={false}` for read-only or short code.
+
+### Errors
+
+Show errors and warnings next to their line with `annotations`, e.g. a parse error of a pipeline rule or an unknown placeholder. Show the same error below the editor too, like the error of any other input in a form, so users see it without hovering the line.
+
+The `json`, `yaml` and `lua` modes check the syntax themselves and replace `annotations` with their own results, so only use `annotations` with the `text`, `markdown` and `pipeline` modes.
+
+<Canvas of={SourceCodeEditorStories.WithAnnotations} />
+
+### Size
+
+The editor is 200px high by default and fills the width of its container. Users can drag the bottom right corner to resize it, down to 200px. Make it taller for code users usually write a lot of, e.g. pipeline rules.
+
+### Read-only
+
+`readOnly` shows the code without letting users change it, e.g. a configuration they aren't allowed to edit. Turn the toolbar off, since its buttons don't apply.
+
+<Canvas of={SourceCodeEditorStories.ReadOnly} />
+
+## Accessibility
+
+- Give the editor a visible label, like any other input in a form.
+- Keyboard users can move through the editor without getting stuck in it:
+  - Tab reaches the line numbers first, then the code. Screen readers say "press Enter to start editing, press Escape to exit".
+  - Enter starts editing. While editing, Tab indents the code, like in any code editor.
+  - Escape stops editing, so Tab moves on to the next element of the page.
+  - Clicking into the code starts editing right away.
+- The toolbar buttons are icon-only. Their titles name the action and its shortcut, e.g. "Undo (Ctrl+Z / ⌘Z)".
+
+## Props
+
+<ArgTypes of={SourceCodeEditorStories} />

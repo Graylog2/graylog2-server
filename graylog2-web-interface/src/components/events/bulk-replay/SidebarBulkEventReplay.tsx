@@ -64,7 +64,7 @@ const ActionsBar = styled(ButtonToolbar)`
 const RemainingBulkActions = ({ completed, actions }: RemainingBulkActionsProps) => (
   <DropdownButton
     title="Bulk actions"
-    bsStyle={completed ? 'success' : 'default'}
+    bsStyle={completed ? 'primary' : 'default'}
     id="bulk-actions-dropdown"
     bsSize="xs">
     {actions}

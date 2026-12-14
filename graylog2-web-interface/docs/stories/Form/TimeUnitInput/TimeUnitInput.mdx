@@ -1,0 +1,56 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TimeUnitInputStories from './TimeUnitInput.stories';
+
+<Meta of={TimeUnitInputStories} />
+
+# TimeUnitInput
+
+A time unit input lets users enter a duration as a number and a unit, e.g. 30 seconds. `TimeUnitInput` comes from `components/common`.
+
+<Canvas of={TimeUnitInputStories.Default} />
+
+<Controls of={TimeUnitInputStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Durations in settings, e.g. a search timeout, a refresh interval or a certificate lifetime.
+
+### When Not to Use
+
+- For a point in time, e.g. a date. Use a date picker.
+- For the time range of a search. Use the time range picker of the search bar.
+- When the unit never changes. Use a number [Input](?path=/docs/components-inputs-input--docs) with the unit in the label, e.g. "Timeout (seconds)".
+
+### Units
+
+Offer only the units that make sense for the setting with `units`, e.g. seconds to hours for a timeout. The full list goes from nanoseconds to years, which is rarely useful. Units show in lowercase, e.g. "minutes".
+
+### Required and Optional
+
+- **Required:** set `required` for a setting that always has a value. The input shows the number and the unit.
+- **Optional:** without `required`, a checkbox before the number turns the setting on and off. The number and unit are disabled while it's off. Say in the help text what happens when it's off.
+
+<Canvas of={TimeUnitInputStories.Optional} />
+
+### Value
+
+The input is controlled: `update` gets the number, the unit and whether the checkbox is checked, and you pass them back as `value` and `unit`. When users empty the number, it falls back to `defaultValue` (1), unless `clearable` is set.
+
+To read a duration from the server, e.g. "PT5M" or a number of milliseconds, use `extractDurationAndUnit` from the same file. It picks the largest unit with a whole number.
+
+## Writing
+
+- The label names the setting, in sentence case, e.g. "Search timeout". Don't repeat the unit in it.
+- The help text says what the duration does, e.g. "Stops searches that take longer."
+
+## Accessibility
+
+- The number input is named by its `label`, or "Time unit input" without one, so always pass a label.
+- The checkbox of an optional input is named after the setting it turns on, e.g. "Notifications retry period". Checked means on.
+
+## Props
+
+<ArgTypes of={TimeUnitInputStories} />

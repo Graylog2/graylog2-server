@@ -40,6 +40,7 @@ import {
   displayScrollRightIndicatorVar,
 } from 'components/common/EntityDataTable/CSSVariables';
 import ScrollShadow from 'theme/box-shadows/ScrollShadow';
+import zIndices from 'theme/z-indices';
 
 import ExpandedEntitiesSectionsContext from './contexts/ExpandedSectionsContext';
 import TableHead from './TableHead';
@@ -51,8 +52,33 @@ const StyledTable = styled(BaseTable)(
     margin-bottom: 0;
     height: 100%; // required to be able to use height: 100% in td
 
+    /* Stays visible while the rows scroll, when the table is limited by the height of its parent. */
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: ${zIndices.tableHeaderCellPinned};
+    }
+
     tbody > tr.active {
       background-color: ${theme.colors.table.row.backgroundStriped} !important;
+    }
+
+    /* The scroll container draws the outer border, see EntityDataTable, so it stays visible while scrolling. */
+    && {
+      border-top: none;
+      border-left: none;
+    }
+
+    /* Only the header has column dividers. Body cells keep a transparent border, so the columns stay aligned with the
+       header. */
+    tbody > tr > td,
+    tbody > tr > td:last-child {
+      border-right-color: transparent;
+    }
+
+    /* The last row sits on the bottom border of the scroll container. */
+    tbody:last-child > tr:last-child > td {
+      border-bottom-color: transparent;
     }
   `,
 );
@@ -65,7 +91,7 @@ const Td = styled.td<{
   $pinningPosition: ColumnPinningPosition;
   $textAlign: string;
 }>(
-  ({ $colId, $hideEmptyTailBorder, $hidePadding, $isLastVisibleColumn, $pinningPosition, $textAlign, theme }) => css`
+  ({ $colId, $hideEmptyTailBorder, $hidePadding, $isLastVisibleColumn, $pinningPosition, $textAlign }) => css`
     word-break: break-word;
     ${
       $textAlign &&
@@ -117,7 +143,7 @@ const Td = styled.td<{
       $isLastVisibleColumn &&
       css`
         && {
-          border-right-color: ${theme.colors.table.row.divider};
+          border-right-color: transparent;
         }
       `
     }
@@ -148,7 +174,7 @@ const Table = <Entity extends EntityBase>({
   const lastVisibleColumnId = isTailColumnEmpty ? leafHeaders[leafHeaders.length - 2]?.column.id : undefined;
 
   return (
-    <StyledTable condensed bordered>
+    <StyledTable condensed bordered hover={false}>
       <TableHead columnWidths={columnWidths} headerGroups={headerGroups} />
       {rows.map((row) => {
         const visibleCells = row.getVisibleCells();

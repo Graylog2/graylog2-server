@@ -51,7 +51,7 @@ const ClientCertificateView = ({ clientCerts }: Props) => (
     <dd>{clientCerts.role}</dd>
     <dt>
       CA certificate{' '}
-      <Button bsStyle="info" bsSize="xs" onClick={() => copyToClipboard(clientCerts.ca_certificate)}>
+      <Button bsStyle="default" bsSize="xs" onClick={() => copyToClipboard(clientCerts.ca_certificate)}>
         Copy to clipboard
       </Button>
     </dt>
@@ -60,7 +60,7 @@ const ClientCertificateView = ({ clientCerts }: Props) => (
     </dd>
     <dt>
       Private key{' '}
-      <Button bsStyle="info" bsSize="xs" onClick={() => copyToClipboard(clientCerts.private_key)}>
+      <Button bsStyle="default" bsSize="xs" onClick={() => copyToClipboard(clientCerts.private_key)}>
         Copy to clipboard
       </Button>
     </dt>
@@ -69,7 +69,7 @@ const ClientCertificateView = ({ clientCerts }: Props) => (
     </dd>
     <dt>
       Certificate{' '}
-      <Button bsStyle="info" bsSize="xs" onClick={() => copyToClipboard(clientCerts.certificate)}>
+      <Button bsStyle="default" bsSize="xs" onClick={() => copyToClipboard(clientCerts.certificate)}>
         Copy to clipboard
       </Button>
     </dt>

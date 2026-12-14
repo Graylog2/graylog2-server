@@ -18,6 +18,7 @@ import * as React from 'react';
 import styled, { css } from 'styled-components';
 
 import { widgetActionsMenuClass, widgetActionsDropdownOpenClass } from 'views/components/widgets/Constants';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 const WidgetWrap = styled.div(
   ({ theme }) => css`
@@ -105,7 +106,7 @@ const WidgetWrap = styled.div(
     .${widgetActionsMenuClass} {
       position: absolute;
       opacity: 0;
-      transition: opacity 0.2s;
+      transition: opacity ${HOVER_TRANSITION};
       transition-delay: 0.5s;
       top: 0;
       right: 0;

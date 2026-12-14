@@ -87,7 +87,7 @@ class BulkLoadPatternModal extends React.Component<
   render() {
     return (
       <span>
-        <Button bsStyle="info" style={{ marginRight: 5 }} onClick={this._openModal}>
+        <Button bsStyle="default" style={{ marginRight: 5 }} onClick={this._openModal}>
           Import pattern file
         </Button>
 

@@ -120,7 +120,7 @@ const MigrationStepTriggerButtonToolbar = ({
       {getSortedNextSteps(nextSteps).map((step, index) => (
         <Button
           key={step}
-          bsStyle={index ? 'default' : 'success'}
+          bsStyle={index ? 'default' : 'primary'}
           bsSize="small"
           disabled={disabled}
           onClick={() => handleButtonClick(step)}>

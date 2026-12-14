@@ -103,8 +103,8 @@ const TestAgainstStreamButton = ({ index, id }: { index: string; id: string }) =
 
   return (
     <OverlayTrigger trigger="click" placement="bottom" overlay={popoverContent} title="Test against stream" rootClose>
-      <Button bsSize="small">
-        Test against stream <span className="caret" />
+      <Button bsSize="small" rightIcon="arrow_drop_down">
+        Test against stream
       </Button>
     </OverlayTrigger>
   );

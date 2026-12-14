@@ -37,6 +37,7 @@ import useClickToOpenMenu from 'components/bootstrap/useClickToOpenMenu';
 import Icon from 'components/common/Icon';
 import ActiveSliceColContext from 'components/common/EntityDataTable/contexts/ActiveSliceColContext';
 import useMergedRef from 'util/hooks/useMergedRef';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 import SortIcon from '../SortIcon';
 
@@ -48,7 +49,7 @@ export const DragIcon = styled(Icon)<{ $isDragging?: boolean }>(
     transform: translateX(-50%) rotate(90deg);
     color: ${theme.colors.text.secondary};
     opacity: ${$isDragging ? 1 : 0};
-    transition: opacity 0.15s ease-in-out;
+    transition: opacity ${HOVER_TRANSITION};
     pointer-events: none;
     font-size: 12px;
   `,

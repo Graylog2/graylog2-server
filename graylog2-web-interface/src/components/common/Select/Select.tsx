@@ -120,7 +120,7 @@ const multiValue =
     background: state.option?.[state.data?.value]?.isFixed
       ? theme.colors.input.background
       : theme.colors.variant.lightest.info,
-    color: state.option?.[state.data?.value]?.isFixed ? theme.colors.input.colorDisabled : theme.colors.text.secondary,
+    color: state.option?.[state.data?.value]?.isFixed ? theme.colors.text.disabled : theme.colors.text.secondary,
   });
 
 const multiValueLabel =

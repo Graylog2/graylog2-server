@@ -1,0 +1,58 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PopoverStories from './Popover.stories';
+
+<Meta of={PopoverStories} />
+
+# Popover
+
+A popover is a small panel that opens next to its target and shows extra content: details, help or a short form. Unlike a [Menu](?path=/docs/components-overlays-menu--docs), it isn't a list of actions.
+
+`Popover` from `components/common/Popover` wraps Mantine's Popover. Related components build on it, e.g. `HelpPopoverButton`, `ColorPickerPopover` and `SelectPopover`.
+
+<Canvas of={PopoverStories.Default} />
+
+<Controls of={PopoverStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Show details or help next to the element they belong to.
+- Ask for one or two values without leaving the page, e.g. the name of a saved search.
+
+### When Not to Use
+
+- For a list of actions. Use a [Menu](?path=/docs/components-overlays-menu--docs).
+- For a short label on hover. Use a tooltip.
+- For long forms or content that needs scrolling. Use a modal or a page.
+
+## Anatomy
+
+- **Target:** the element that opens the popover, wrapped in `Popover.Target`, usually a Button or an [IconButton](?path=/docs/components-buttons-iconbutton--docs).
+- **Dropdown:** `Popover.Dropdown` holds the content, with padding. Like the [Menu](?path=/docs/components-overlays-menu--docs), it has a border 2 outline, the `sm` corner radius (6px) and the `md` drop shadow, see [Spacing & Radius](?path=/docs/foundation-spacing-radius--docs) and [Shadows](?path=/docs/foundation-shadows--docs).
+- **Title:** optional, set with the `title` prop of `Popover.Dropdown`. It shows as a gray bar above the content. Give the dropdown an `id`, so the title becomes its accessible name.
+- **Arrow:** optional, set with `withArrow`. It points to the target and uses the same border.
+
+<Canvas of={PopoverStories.WithForm} />
+
+### Help
+
+Without a title, a popover explains a field or an action.
+
+<Canvas of={PopoverStories.Help} />
+
+## Writing
+
+- Titles use title case and name the content, e.g. "Save as Preset", see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+- Keep the content short. A few sentences, or a form with one or two fields.
+
+## Accessibility
+
+- Popovers close with Esc and, by default, with a click outside.
+- An icon-only target needs a `title`, e.g. "Help". It's the accessible name.
+- Set `trapFocus` on a popover with a form, so focus moves into it and stays there while it's open.
+
+## Props
+
+<ArgTypes of={PopoverStories} />

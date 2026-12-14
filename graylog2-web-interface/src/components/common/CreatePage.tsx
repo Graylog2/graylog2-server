@@ -56,7 +56,7 @@ const CreatePageContent = ({
           <Form>
             {children}
             {submitError && (
-              <Alert bsStyle="danger" title="Failed to save">
+              <Alert bsStyle="danger" title="Failed to Save">
                 {submitError}
               </Alert>
             )}

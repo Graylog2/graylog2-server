@@ -76,7 +76,7 @@ const ConvertToSourceCodeModal = ({ show, onHide, onNavigateAway, rule }: Props)
           </Button>
           <Button
             type="button"
-            bsStyle="info"
+            bsStyle="default"
             onClick={() => {
               sendTelemetry(TELEMETRY_EVENT_TYPE.PIPELINE_RULE_BUILDER.COPY_CODE_AND_CLOSE_CLICKED, {
                 app_action_value: 'copy-rule-code-and-close-button',

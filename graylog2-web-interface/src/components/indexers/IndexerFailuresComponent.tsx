@@ -49,7 +49,7 @@ const IndexerFailuresComponent = () => {
         {formatTextForFailureCount(total)}
 
         <LinkContainer to={Routes.SYSTEM.INDICES.FAILURES}>
-          <Button bsStyle="info" bsSize="xs" className="pull-right">
+          <Button bsStyle="default" bsSize="xs" className="pull-right">
             Show errors
           </Button>
         </LinkContainer>

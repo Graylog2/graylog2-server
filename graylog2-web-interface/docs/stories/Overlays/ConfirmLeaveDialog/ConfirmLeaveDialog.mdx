@@ -1,0 +1,50 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ConfirmLeaveDialogStories from './ConfirmLeaveDialog.stories';
+
+<Meta of={ConfirmLeaveDialogStories} />
+
+# ConfirmLeaveDialog
+
+`ConfirmLeaveDialog` asks users to confirm before they leave a form with unsaved changes, so they don't lose their work by accident. It renders nothing itself: it shows the browser's own confirmation dialog. `ConfirmLeaveDialog` comes from `components/common`.
+
+<Canvas of={ConfirmLeaveDialogStories.Default} />
+
+## Usage
+
+### When to Use
+
+- On pages with a form users spend time on, e.g. an event definition, a notification, a pipeline rule or a theme.
+- Only while the form has unsaved changes. Render it when the form is dirty, and not otherwise.
+
+### When Not to Use
+
+- In modals. Closing a modal doesn't leave the page. Ask with a [ConfirmDialog](?path=/docs/components-overlays-confirmdialog--docs) when users close a modal with changes.
+- To confirm an action, like deleting something. Use a [ConfirmDialog](?path=/docs/components-overlays-confirmdialog--docs).
+- On forms that save changes right away.
+
+### When It Asks
+
+While it's rendered, `ConfirmLeaveDialog` asks when users:
+
+- go to another page of Graylog, e.g. with a link, the navigation or the back button;
+- reload the page, close the tab, or go to another website.
+
+It doesn't ask for paths in `ignoredRoutes`, e.g. the next step of a wizard, or when the path stays the same. After saving, stop rendering it before you go to the next page, so users aren't asked about changes they saved.
+
+In development mode, it never asks.
+
+### The Question
+
+Within Graylog, the dialog shows your `question`. Say what users lose, e.g. "Do you really want to leave? Your changes will be lost.", not the default, "Are you sure?".
+
+When users reload the page or close the tab, browsers show their own message instead, and ignore the question.
+
+## Accessibility
+
+- The browser's dialog is accessible: it takes focus, and works with the keyboard and screen readers.
+- The dialog blocks the page until users answer, so only render `ConfirmLeaveDialog` when there's something to lose.
+
+## Props
+
+<ArgTypes of={ConfirmLeaveDialogStories} />

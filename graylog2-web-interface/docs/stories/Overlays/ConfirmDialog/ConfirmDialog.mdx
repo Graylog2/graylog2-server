@@ -1,0 +1,72 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ConfirmDialogStories from './ConfirmDialog.stories';
+
+<Meta of={ConfirmDialogStories} />
+
+# ConfirmDialog
+
+A confirm dialog asks users to confirm an action before it runs, e.g. deleting a stream or restarting Data Nodes. It's a small [Modal](?path=/docs/components-overlays-modal--docs) with a question, an explanation and two buttons: Cancel and the action.
+
+`ConfirmDialog` from `components/common` builds on `Modal` and `ModalSubmit`. It always opens above other modals, so it also works for confirmations opened from a modal.
+
+The examples open from a button, since the dialog opens above the whole page.
+
+<Canvas of={ConfirmDialogStories.Default} />
+
+## Usage
+
+### When to Use
+
+- **Destructive or hard-to-undo actions**, e.g. deleting an entity or resetting a migration.
+- **Actions with side effects users may not expect**, e.g. a restart that slows down searches.
+
+### When Not to Use
+
+- **Actions that are easy to undo.** Run them right away, and confirm the result with a toast notification.
+- **Tasks with input**, like editing fields. Use a [Modal](?path=/docs/components-overlays-modal--docs) with a form.
+- **Feedback after an action.** Use a toast notification.
+
+Don't ask for confirmation too often. Users who confirm every action stop reading the dialog.
+
+## Anatomy
+
+- **Title:** the question, e.g. "Delete Stream?".
+- **Body:** explains what happens, e.g. what gets deleted and what stays.
+- **Close button:** in the header. Like Esc and a click on the overlay, it cancels.
+- **Cancel:** a gray outlined button on the left.
+- **Confirm button:** on the right, named after the action. Destructive actions, like deleting or resetting, use the red danger button with `btnConfirmStyle="danger"`. Other actions use the default blue primary button, see [Button](?path=/docs/components-buttons-button--docs).
+
+### Async Submit
+
+When the action takes a moment, keep the dialog open until it's done. With `isAsyncSubmit`, the confirm button shows a spinner and `submitLoadingText` while `isSubmitting` is true, and both buttons are disabled.
+
+<Canvas of={ConfirmDialogStories.AsyncSubmit} />
+
+### Disabled Confirm
+
+For actions with severe consequences, let users check a checkbox before they can confirm, and disable the confirm button until then with `btnConfirmDisabled`.
+
+<Canvas of={ConfirmDialogStories.DisabledConfirm} />
+
+### Without Cancel
+
+With `hideCancelButton`, the dialog only has the confirm button, for a message users acknowledge. Esc, the close button and a click on the overlay call `onConfirm`. Prefer a toast notification or an [Alert](?path=/docs/components-feedback-alert--docs) where they're enough.
+
+<Canvas of={ConfirmDialogStories.WithoutCancel} />
+
+## Writing
+
+- **Title:** ask about the action in title case, e.g. "Delete Stream?" or "Restart Data Nodes?", see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+- **Body:** say what happens and what can't be undone, in one or two sentences. Name the entity, e.g. "Firewall events".
+- **Confirm button:** repeat the action, e.g. "Delete stream". Avoid "Confirm", "Yes" and "OK".
+- **Loading text:** the action in progress, e.g. "Deleting stream...".
+
+## Accessibility
+
+- The dialog traps the focus while open and returns it to the opening element when it closes.
+- Esc cancels the dialog.
+
+## Props
+
+<ArgTypes of={ConfirmDialogStories} />

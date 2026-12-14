@@ -32,7 +32,7 @@ const Container = styled.div(
     top: 60px;
     left: 50%;
     transform: translateX(-50%);
-    box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
+    box-shadow: var(--mantine-shadow-lg);
     z-index: ${zIndices.indicator};
   `,
 );

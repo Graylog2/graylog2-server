@@ -62,7 +62,9 @@ const SortableList = <ItemType extends ListItemType>({
   customContentRender = undefined,
   customListItemRender = undefined,
   disableDragging = false,
-  displayOverlayInPortal = false,
+  // A transformed ancestor, e.g. a modal or a Storybook docs canvas, would offset the fixed drag overlay
+  // and make keyboard moves jump to the end of the list. Rendering it in a portal avoids that.
+  displayOverlayInPortal = true,
   fullWidth = false,
   items = [],
   onMoveItem,

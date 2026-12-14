@@ -111,7 +111,7 @@ const EditQueryParameterModal = ({ queryParameters, onChange, queryParameter: in
 
   return (
     <>
-      <Button bsSize="small" bsStyle={embryonic ? 'primary' : 'info'} onClick={openModal}>
+      <Button bsSize="small" bsStyle={embryonic ? 'primary' : 'default'} onClick={openModal}>
         {initialParameter.name}
         {embryonic && ': undeclared'}
       </Button>

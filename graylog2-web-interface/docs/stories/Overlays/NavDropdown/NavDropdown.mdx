@@ -1,0 +1,50 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as NavDropdownStories from './NavDropdown.stories';
+
+<Meta of={NavDropdownStories} />
+
+# NavDropdown
+
+A NavDropdown is an item of the main navigation or the header that opens a menu. The menus of the main navigation, e.g. System, and the help and user menus of the header use it.
+
+`NavDropdown` styles its trigger like the other navigation items, including their hover and active line, and keeps the open menu above the navigation bar. The menu itself is a [Menu](?path=/docs/components-overlays-menu--docs) with `MenuItem`s, so it follows the same anatomy and writing rules.
+
+<Canvas of={NavDropdownStories.Default} />
+
+<Controls of={NavDropdownStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Group related pages of the main navigation under one item, e.g. the pages of System.
+- Show menus in the header, such as help and the user menu.
+
+### When Not to Use
+
+- Outside the navigation bar. Use a [Menu](?path=/docs/components-overlays-menu--docs) with a button instead.
+- For a single page. Use a navigation link.
+
+## Variants
+
+### Text
+
+Items of the main navigation show their title and a caret. While one of its pages is open, the item names that page and shows the active line.
+
+<Canvas of={NavDropdownStories.Active} />
+
+### Icon
+
+The help and user menus on the right of the header show an icon without a caret (`noCaret`). They use the `lg` icon size.
+
+<Canvas of={NavDropdownStories.HeaderMenus} />
+
+## Accessibility
+
+- An icon-only item needs a `hoverTitle`, e.g. "Help". It shows as a tooltip and is the accessible name.
+- The menu opens with Enter or Space and closes with Esc. Arrow keys move between items.
+
+## Props
+
+<ArgTypes of={NavDropdownStories} />

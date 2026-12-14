@@ -14,10 +14,13 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import * as React from 'react';
+import styled, { css } from 'styled-components';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { fn } from 'storybook/test';
 
 import { Button } from 'components/bootstrap';
+import { BUTTON_VARIANTS } from 'components/bootstrap/buttonVariantColors';
 
 const meta = {
   title: 'Components/Buttons/Button',
@@ -25,20 +28,30 @@ const meta = {
   parameters: {
     layout: 'centered',
   },
-  tags: ['autodocs'],
   argTypes: {
     active: { table: { disable: true } },
     allowClickWhenDisabled: { table: { disable: true } },
     'aria-disabled': { table: { disable: true } },
     'aria-label': { table: { disable: true } },
     bsStyle: {
-      control: { type: 'select' },
-      options: ['danger', 'default', 'info', 'primary', 'success', 'warning', 'gray'],
+      control: { type: 'inline-radio' },
+      options: ['default', 'primary', 'danger'],
+      description: 'default (gray), primary (blue) or danger (red).',
+      table: { type: { summary: "'default' | 'primary' | 'danger'" }, defaultValue: { summary: 'default' } },
+    },
+    variant: {
+      control: { type: 'inline-radio' },
+      options: BUTTON_VARIANTS,
+      description: 'filled (default), light or outlined. Outlined buttons are gray or red.',
+      table: { defaultValue: { summary: 'filled' } },
     },
     bsSize: {
-      control: { type: 'select' },
-      options: ['xs', 'sm', 'md', 'lg', 'xsmall', 'small', 'large', 'medium'],
+      control: { type: 'inline-radio' },
+      options: ['xs', 'sm', 'md'],
+      table: { type: { summary: "'xs' | 'sm' | 'md'" }, defaultValue: { summary: 'sm' } },
     },
+    leftIcon: { control: { type: 'text' } },
+    rightIcon: { control: { type: 'text' } },
     className: { table: { disable: true } },
     'data-testid': { table: { disable: true } },
     form: { table: { disable: true } },
@@ -69,7 +82,59 @@ type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
   args: {
-    children: 'Primary Button',
+    children: 'Primary button',
     bsStyle: 'primary',
   },
+};
+
+const Grid = styled.div(
+  ({ theme }) => css`
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    gap: ${theme.spacings.md} ${theme.spacings.xxl};
+    align-items: center;
+  `,
+);
+
+const ColumnTitle = styled.span(
+  ({ theme }) => css`
+    font-size: ${theme.fonts.size.small};
+    color: ${theme.colors.text.secondary};
+  `,
+);
+
+const ROWS = [
+  { bsStyle: 'primary', variants: ['filled', 'light'] },
+  { bsStyle: 'default', variants: ['filled', 'light', 'outlined'] },
+  { bsStyle: 'danger', variants: ['filled', 'light', 'outlined'] },
+  { bsStyle: 'default', disabled: true, variants: ['filled', 'light', 'outlined'] },
+] as const;
+
+/** Blue, gray and red buttons in the filled, light and outlined variants, and disabled. Outlined buttons are gray or red. */
+export const Variants: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <Grid>
+      {BUTTON_VARIANTS.map((variant) => (
+        <ColumnTitle key={variant}>{variant}</ColumnTitle>
+      ))}
+      {ROWS.map(({ bsStyle, variants, ...rest }) =>
+        BUTTON_VARIANTS.map((variant) =>
+          (variants as ReadonlyArray<string>).includes(variant) ? (
+            <Button
+              key={`${bsStyle}-${'disabled' in rest ? 'disabled' : 'enabled'}-${variant}`}
+              bsStyle={bsStyle}
+              variant={variant}
+              disabled={'disabled' in rest}
+              leftIcon="radio_button_unchecked"
+              rightIcon="radio_button_unchecked">
+              Button
+            </Button>
+          ) : (
+            <span key={`${bsStyle}-${variant}`} />
+          ),
+        ),
+      )}
+    </Grid>
+  ),
 };

@@ -1,0 +1,63 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as DrawerStories from './Drawer.stories';
+
+<Meta of={DrawerStories} />
+
+# Drawer
+
+A drawer slides in from the side of the page and shows more about something on it, e.g. the details of a list entry. The page stays visible behind it, so users keep their place.
+
+`Drawer` from `components/common` wraps Mantine's Drawer. The examples open from a button, since the drawer opens above the whole page.
+
+<Canvas of={DrawerStories.Default} />
+
+<Controls of={DrawerStories.Default} />
+
+## Usage
+
+### When to Use
+
+- **Details of a list entry**, e.g. an instance or an event, while users keep their place in the list.
+- **Supporting information** users look at and close again, e.g. the techniques of a tactic.
+
+### When Not to Use
+
+- **Tasks with a result**, like editing or creating an entity. Use a [Modal](?path=/docs/components-overlays-modal--docs) or a page, see [Creating an Entity](?path=/docs/patterns-creating-an-entity--docs).
+- **Confirmations.** Use a [ConfirmDialog](?path=/docs/components-overlays-confirmdialog--docs).
+- **Content users need to compare with the page**, which the overlay covers. Show it on the page.
+- **Content with its own URL** that users bookmark or share. Use a page.
+- **Short hints next to an element.** Use a [Popover](?path=/docs/components-overlays-popover--docs).
+
+### Behavior
+
+- The drawer opens when it mounts: render it when users open it, e.g. with `{show && <Drawer ... />}`.
+- The close button, Esc and a click on the overlay close it. It slides out first and then calls `onClose`, in which you unmount it.
+
+## Anatomy
+
+- **Overlay:** darkens the page behind the drawer. A click on it closes the drawer, unless `closeOnClickOutside` is `false`.
+- **Panel:** the drawer itself, on the content background, 15px from the edges of the window, with rounded corners.
+- **Header:** the title in the h1 font size, cut off with an ellipsis when it's too long, and the close button with the "Close" tooltip.
+- **Body:** the content, e.g. a `DefinitionList` with the details of an entity. It scrolls when it's taller than the window.
+
+### Sizes
+
+Set the width with `size`: `xs` (320px), `sm` (380px), `md` (440px, the default), `lg` (620px) or `xl` (780px). Most drawers use `md` or `lg`. `double` doubles the width, for wide content like tables.
+
+<Canvas of={DrawerStories.Double} />
+
+## Writing
+
+- **Title:** the name of the entity the drawer shows, e.g. "Firewall events", or what it shows about it, e.g. "Throughput of Firewall events".
+
+## Accessibility
+
+- The drawer traps the focus while open and returns it to the opening element when it closes.
+- The close button is named "Close" for screen readers.
+- Esc closes the drawer.
+- Put the most important information first, so screen reader users don't have to read the whole drawer.
+
+## Props
+
+<ArgTypes of={DrawerStories} />

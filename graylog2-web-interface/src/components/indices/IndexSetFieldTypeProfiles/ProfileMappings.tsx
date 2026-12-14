@@ -150,7 +150,7 @@ const ProfileMappings = ({ fields, fieldTypeOptions, isLoading }: Props) => {
               </SearchContainer>
             )}
             <Button
-              bsStyle="success"
+              bsStyle="primary"
               onClick={() => {
                 unshift({});
                 setMappingsSearch('');

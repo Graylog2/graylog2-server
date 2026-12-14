@@ -96,7 +96,7 @@ const StreamPipelinesConnectionForm = ({ streamId, pipelines, connectedPipelines
 
   return (
     <>
-      <Button disabled={!isPermitted('pipeline_connection:edit')} onClick={openModal} bsStyle="info">
+      <Button disabled={!isPermitted('pipeline_connection:edit')} onClick={openModal} bsStyle="default">
         Edit pipelines connection
       </Button>
       {showModal && (

@@ -93,7 +93,7 @@ const PipelineConnectionsForm = ({ pipeline, connections, streams, save, disable
 
   return (
     <span>
-      <Button disabled={!isPermitted('pipeline_connection:edit') || disableEdit} onClick={_openModal} bsStyle="info">
+      <Button disabled={!isPermitted('pipeline_connection:edit') || disableEdit} onClick={_openModal} bsStyle="default">
         <span>Edit connections</span>
       </Button>
       <BootstrapModalForm

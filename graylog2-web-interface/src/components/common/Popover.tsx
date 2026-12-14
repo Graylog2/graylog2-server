@@ -20,7 +20,8 @@ import styled, { css, useTheme } from 'styled-components';
 
 import { borderColor } from 'theme/utils/borderStyles';
 
-const Popover = ({ ...props }: React.ComponentProps<typeof MantinePopover>) => {
+// Same panel as the Menu: border 2 outline, `sm` corner radius and `md` drop shadow.
+const Popover = ({ radius = 'sm', shadow = 'md', ...props }: React.ComponentProps<typeof MantinePopover>) => {
   const theme = useTheme();
 
   const arrowBackground =
@@ -31,16 +32,16 @@ const Popover = ({ ...props }: React.ComponentProps<typeof MantinePopover>) => {
   const styles = () => ({
     dropdown: {
       backgroundColor: theme.colors.global.contentBackground,
-      ...borderColor(theme.colors.variant.light.default),
+      ...borderColor(theme.colors.border[2]),
       padding: 0,
     },
     arrow: {
-      ...borderColor(theme.colors.variant.light.default),
+      ...borderColor(theme.colors.border[2]),
       backgroundColor: arrowBackground,
     },
   });
 
-  return <MantinePopover styles={styles} zIndex={1060} {...props} />;
+  return <MantinePopover styles={styles} zIndex={1060} radius={radius} shadow={shadow} {...props} />;
 };
 
 type DropdownProps = Omit<React.ComponentProps<typeof MantinePopover.Dropdown>, 'title'> & {
@@ -59,6 +60,8 @@ const Title = styled.h4(
     color: ${theme.colors.variant.darkest.default};
     padding: ${theme.spacings.sm} ${theme.spacings.md};
     font-size: ${theme.fonts.size.body};
+    border-top-left-radius: inherit; /* Follows the rounded top corners of the dropdown. */
+    border-top-right-radius: inherit;
   `,
 );
 

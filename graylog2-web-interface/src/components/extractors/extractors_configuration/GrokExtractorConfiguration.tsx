@@ -173,7 +173,7 @@ class GrokExtractorConfiguration extends React.Component<
         </Row>
         <Row>
           <Col mdOffset={2} md={1}>
-            <Button bsStyle="info" onClick={this._onTryClick} disabled={this._isTryButtonDisabled()}>
+            <Button bsStyle="default" onClick={this._onTryClick} disabled={this._isTryButtonDisabled()}>
               {trying ? <Icon name="progress_activity" spin /> : 'Try against example'}
             </Button>
           </Col>

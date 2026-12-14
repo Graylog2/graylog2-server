@@ -1,0 +1,62 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as CheckboxStories from './Checkbox.stories';
+import { CheckboxStatesSpec } from './CheckboxSpecs';
+
+<Meta of={CheckboxStories} />
+
+# Checkbox
+
+A checkbox turns an option on or off. In forms, render it with [Input](?path=/docs/components-inputs-input--docs) and `type="checkbox"`, or `FormikInput` in Formik forms, which add the help and error text below it.
+
+Outside forms, e.g. to select rows in a table, use `Checkbox` from `components/bootstrap`. It renders only the box and its label, and also supports the indeterminate state.
+
+<Canvas of={CheckboxStories.Default} />
+
+<Controls of={CheckboxStories.Default} />
+
+## Usage
+
+### When to Use
+
+- A single option that is on or off, e.g. "Remove matches from default stream".
+- Several options of which users can pick any number, see [Group](#group).
+
+### When Not to Use
+
+- For one choice out of a few. Use [Radio](?path=/docs/components-inputs-radio--docs) buttons.
+- For a setting that takes effect immediately, without saving a form. Use a Switch.
+- For many options. Use the Select component with multiple values.
+
+## Group
+
+Several related checkboxes sit below one label, one per row. Wrap them in an Input without a `type`, which renders the group label and the help and error text.
+
+<Canvas of={CheckboxStories.Group} />
+
+## Anatomy
+
+- **Box:** the native checkbox, to the left of its label.
+- **Label:** to the right of the box, in the regular weight. Clicking it toggles the box, so always pass an `id`.
+- **Help text** (optional): below, explains the consequence of the option.
+- **Error** (optional): below, in `input.borderError`. The label keeps its color.
+
+## States
+
+<Unstyled>
+  <CheckboxStatesSpec />
+</Unstyled>
+
+## Writing
+
+- Phrase the label positively, so checking the box turns the option on, e.g. "Send notifications", not "Don't send notifications".
+- Use sentence case and no punctuation at the end.
+
+## Accessibility
+
+- Every checkbox has a label connected by `id`. A checkbox without visible text, e.g. in a table row, gets an `aria-label`.
+- Checkboxes work with the keyboard: Tab to focus, Space to toggle.
+
+## Props
+
+<ArgTypes of={CheckboxStories} />

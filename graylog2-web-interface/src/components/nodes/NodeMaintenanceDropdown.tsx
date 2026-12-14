@@ -27,7 +27,7 @@ type Props = {
 
 const NodeMaintenanceDropdown = ({ node }: Props) => (
   <ButtonGroup>
-    <DropdownButton bsStyle="info" bsSize="lg" title="Actions" id="node-maintenance-actions" pullRight>
+    <DropdownButton bsStyle="default" bsSize="lg" title="Actions" id="node-maintenance-actions" pullRight>
       <IfPermitted permissions="threads:dump">
         <LinkContainer to={Routes.SYSTEM.THREADDUMP(node.node_id)}>
           <MenuItem>Get thread dump</MenuItem>

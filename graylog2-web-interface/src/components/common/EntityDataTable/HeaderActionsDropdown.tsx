@@ -24,6 +24,7 @@ import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { MenuItem } from 'components/bootstrap';
 import Icon from 'components/common/Icon';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 // A plain (non-focusable) span: the header cell itself (ThInner, see AttributeHeader) is the one
 // focusable/clickable element for opening this menu, so this only renders the label -- it must
@@ -39,7 +40,7 @@ const DropdownTrigger = styled.span(
 
 export const DropdownCaret = styled(Icon)`
   opacity: 0;
-  transition: opacity 0.15s ease-in-out;
+  transition: opacity ${HOVER_TRANSITION};
 `;
 
 const MenuItemLabel = styled.span<{ $active: boolean }>(

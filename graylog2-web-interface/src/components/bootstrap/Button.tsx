@@ -19,15 +19,23 @@ import { Button as MantineButton } from '@mantine/core';
 import type { DefaultTheme } from 'styled-components';
 import styled, { useTheme, css } from 'styled-components';
 
-import type { ColorVariant } from 'theme/sawmill';
 import Link from 'components/common/Link';
+import Icon from 'components/common/Icon';
+import type { IconName } from 'components/common/Icon/types';
 import type { BsSize } from 'components/bootstrap/types';
 import sizeForMantine from 'theme/utils/sizeForMantine';
+import { HOVER_TRANSITION } from 'theme/constants';
 
-export type StyleProps = ColorVariant | 'link' | 'transparent';
+import TrimmedText from './TrimmedText';
+import buttonVariantColors from './buttonVariantColors';
+import type { ButtonVariant, VariantColors } from './buttonVariantColors';
+
+// Luma buttons come in three styles: default (gray), primary (blue) and danger (red). 'gray' is an alias of 'default'.
+export type StyleProps = 'default' | 'primary' | 'danger' | 'gray' | 'link' | 'transparent';
 
 const isLinkStyle = (style: StyleProps) => style === 'link';
 const isTransparentStyle = (style: StyleProps) => style === 'transparent';
+const hasNoBackground = (style: StyleProps) => isLinkStyle(style) || isTransparentStyle(style);
 const mapStyle = (style: StyleProps) => (style === 'default' ? 'gray' : style);
 
 const stylesProps = (style: StyleProps) => {
@@ -38,6 +46,26 @@ const stylesProps = (style: StyleProps) => {
       return {};
   }
 };
+
+// Fixed button heights per size. Other components that sit next to buttons, like the SegmentedControl, use them too.
+// xs meets the WCAG 2.2 minimum target size of 24 × 24px.
+export const BUTTON_HEIGHTS = {
+  xs: '24px',
+  sm: '29.4141px',
+  md: '33.84px',
+  lg: '43.1641px',
+} as const;
+
+// Icon sizes in px per button size, for the left and right icon.
+export const BUTTON_ICON_SIZES = {
+  xs: 14,
+  sm: 16,
+  md: 20,
+  lg: 24,
+} as const;
+
+const buttonIcon = (name: IconName | undefined, size: BsSize) =>
+  name ? <Icon name={name} style={{ fontSize: `${BUTTON_ICON_SIZES[sizeForMantine(size)]}px` }} /> : undefined;
 
 const stylesForSize = (size: BsSize, bsStyle: StyleProps) => {
   if (isLinkStyle(bsStyle)) {
@@ -51,47 +79,46 @@ const stylesForSize = (size: BsSize, bsStyle: StyleProps) => {
     case 'xs':
     case 'xsmall':
       return css`
-        height: 21.4141px;
+        height: ${BUTTON_HEIGHTS.xs};
         padding: 1px 5px;
       `;
     case 'sm':
     case 'small':
       return css`
-        height: 29.4141px;
+        height: ${BUTTON_HEIGHTS.sm};
         padding: 5px 10px;
       `;
     case 'lg':
     case 'large':
       return css`
-        height: 43.1641px;
+        height: ${BUTTON_HEIGHTS.lg};
         padding: 10px 16px;
       `;
     case 'medium':
     default:
       return css`
-        height: 33.84px;
+        height: ${BUTTON_HEIGHTS.md};
         padding: 6px 12px;
       `;
   }
 };
 
-const disabledStyles = (themeColors: DefaultTheme['colors'], style: StyleProps) => {
-  const isSpecialStyle = isLinkStyle(style) || isTransparentStyle(style);
-
-  const colors = isSpecialStyle
-    ? { color: themeColors.text.primary, background: 'transparent' }
-    : themeColors.disabled[style];
+// Disabled buttons use the disabled text color. Luma buttons use the disabled background and border of their variant.
+const disabledStyles = (themeColors: DefaultTheme['colors'], style: StyleProps, luma: VariantColors | undefined) => {
+  const background = hasNoBackground(style)
+    ? 'transparent'
+    : (luma?.disabledBackground ?? themeColors.componentBackgrounds.filled.disabled);
 
   return css`
     &:disabled,
     &[data-disabled] {
       pointer-events: all;
-      color: ${colors.color};
-      background-color: ${colors.background};
-      opacity: 0.45;
+      color: ${themeColors.text.disabled};
+      background-color: ${background};
+      ${luma && `border-color: ${luma.disabledBorder};`}
 
       &:hover {
-        color: ${colors.color};
+        color: ${themeColors.text.disabled};
         text-decoration: none;
       }
     }
@@ -101,10 +128,7 @@ const disabledStyles = (themeColors: DefaultTheme['colors'], style: StyleProps) 
 const activeStyles = (themeColors: DefaultTheme['colors'], bsStyle: StyleProps) => {
   switch (bsStyle) {
     case 'danger':
-    case 'info':
-    case 'success':
     case 'primary':
-    case 'warning':
     case 'transparent':
       return css`
         color: ${themeColors.text.primary};
@@ -146,6 +170,14 @@ const transparentStyles = css`
   }
 `;
 
+const lumaStyles = (luma: VariantColors) => css`
+  border: 1px solid ${luma.border};
+
+  &:hover:not(:disabled, [data-disabled]) {
+    background-color: ${luma.hoverBackground};
+  }
+`;
+
 const textColor = (style: StyleProps, colors: DefaultTheme['colors']) => {
   switch (style) {
     case 'link':
@@ -160,19 +192,25 @@ const textColor = (style: StyleProps, colors: DefaultTheme['colors']) => {
 const StyledButton = styled(MantineButton)<{
   $bsStyle: StyleProps;
   $bsSize: BsSize;
+  $variant: ButtonVariant;
   $active: boolean;
   $showOverflow: boolean;
-}>(({ theme, $bsStyle, $bsSize, $active, $showOverflow = false }) => {
+}>(({ theme, $bsStyle, $bsSize, $variant, $active, $showOverflow = false }) => {
   const isLink = isLinkStyle($bsStyle);
   const isTransparent = isTransparentStyle($bsStyle);
-  const color = textColor($bsStyle, theme.colors);
+  const luma = buttonVariantColors(theme.colors, $bsStyle, $variant);
+  const color = luma?.text ?? textColor($bsStyle, theme.colors);
 
   return css`
     color: ${color};
-    font-weight: 400;
+    font-weight: 600;
+    transition:
+      background-color ${HOVER_TRANSITION},
+      border-color ${HOVER_TRANSITION},
+      color ${HOVER_TRANSITION};
     ${$showOverflow ? 'overflow: visible;' : null}
 
-    ${disabledStyles(theme.colors, $bsStyle)}
+    ${disabledStyles(theme.colors, $bsStyle, luma)}
     ${stylesForSize($bsSize, $bsStyle)}
 
     &:hover {
@@ -192,6 +230,7 @@ const StyledButton = styled(MantineButton)<{
     ${$active && activeStyles(theme.colors, $bsStyle)}
     ${isLink && linkStyles}
     ${isTransparent && transparentStyles}
+    ${luma && lumaStyles(luma)}
 
     .mantine-Button-label {
       gap: 0.25em;
@@ -209,7 +248,10 @@ type Props = React.PropsWithChildren<{
   allowClickWhenDisabled?: boolean;
   'aria-label'?: string;
   'aria-disabled'?: boolean;
+  /** For buttons with `role="tab"`. */
+  'aria-selected'?: boolean;
   bsStyle?: StyleProps;
+  /** Defaults to sm. */
   bsSize?: BsSize;
   className?: string;
   'data-testid'?: string;
@@ -234,15 +276,22 @@ type Props = React.PropsWithChildren<{
   target?: '_blank';
   title?: string;
   type?: 'button' | 'reset' | 'submit';
+  /** Luma variant of primary, default (gray) and danger buttons: filled, light or outlined. */
+  variant?: ButtonVariant;
+  /** Icon before the label. Its size follows the button size: 14px (xs), 16px (sm), 20px (md), 24px (lg). */
+  leftIcon?: IconName;
+  /** Icon after the label. Its size follows the button size: 14px (xs), 16px (sm), 20px (md), 24px (lg). */
+  rightIcon?: IconName;
 }>;
 
 const Button = (
   {
     'aria-label': ariaLabel,
     'aria-disabled': ariaDisabled = undefined,
+    'aria-selected': ariaSelected = undefined,
     allowClickWhenDisabled = false,
     bsStyle = 'default',
-    bsSize = undefined,
+    bsSize = 'sm',
     className = undefined,
     'data-testid': dataTestId,
     id = undefined,
@@ -267,17 +316,22 @@ const Button = (
     children = undefined,
     active = undefined,
     showOverflow = false,
+    variant = 'filled',
+    leftIcon = undefined,
+    rightIcon = undefined,
   }: Props,
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) => {
   const theme = useTheme();
   const style = mapStyle(bsStyle);
-  const color = isLinkStyle(style) || isTransparentStyle(style) ? 'transparent' : theme.colors.button[style].background;
+  const luma = buttonVariantColors(theme.colors, style, variant);
+  const color = hasNoBackground(style) ? 'transparent' : (luma?.background ?? theme.colors.button[style].background);
 
   const sharedProps = {
     id,
     'aria-label': ariaLabel,
     'aria-disabled': ariaDisabled,
+    'aria-selected': ariaSelected,
     onFocus,
     onBlur,
     onMouseEnter,
@@ -290,6 +344,7 @@ const Button = (
     $active: active,
     $bsStyle: style,
     $bsSize: bsSize,
+    $variant: variant,
     variant: active ? 'outline' : 'filled',
     color,
     'data-testid': dataTestId,
@@ -297,11 +352,17 @@ const Button = (
     'data-disabled': (allowClickWhenDisabled && disabled) || undefined,
     role,
     size: sizeForMantine(bsSize),
+    radius: 'xxs',
+    leftSection: buttonIcon(leftIcon, bsSize),
+    rightSection: buttonIcon(rightIcon, bsSize),
     tabIndex,
     title,
     type,
     '$showOverflow': showOverflow,
   } as const;
+
+  // Link buttons sit in running text, so they keep the regular line box to align with the text around them.
+  const label = isLinkStyle(style) ? children : <TrimmedText>{children}</TrimmedText>;
 
   if (href) {
     return (
@@ -313,7 +374,7 @@ const Button = (
         rel={rel}
         onClick={onClick as (e: React.MouseEvent<HTMLAnchorElement>) => void}
         {...sharedProps}>
-        {children}
+        {label}
       </StyledButton>
     );
   }
@@ -325,7 +386,7 @@ const Button = (
       onClick={onClick as (e: React.MouseEvent<HTMLButtonElement>) => void}
       name={name}
       {...sharedProps}>
-      {children}
+      {label}
     </StyledButton>
   );
 };

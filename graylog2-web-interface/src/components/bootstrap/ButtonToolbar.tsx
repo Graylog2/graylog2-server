@@ -17,11 +17,13 @@
 import * as React from 'react';
 import styled, { css } from 'styled-components';
 
-import OriginalButtonGroup from './ButtonGroup';
-
-const StyledButtonToolbar = styled(OriginalButtonGroup)(
+// A row of separate buttons, theme.spacings.sm apart, the minimum gap between buttons.
+// Each button keeps its own rounded corners and border.
+// Use ButtonGroup instead for buttons that are joined into one block.
+const StyledButtonToolbar = styled.div(
   ({ theme }) => css`
-    gap: ${theme.spacings.xs};
+    display: flex;
+    gap: ${theme.spacings.sm};
   `,
 );
 

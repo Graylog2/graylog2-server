@@ -42,7 +42,7 @@ const CreateModalContent = ({ entityName, onCancel, submitError, children }: Con
         <div className="container-fluid">
           {children}
           {submitError && (
-            <Alert bsStyle="danger" title="Failed to save">
+            <Alert bsStyle="danger" title="Failed to Save">
               {submitError}
             </Alert>
           )}

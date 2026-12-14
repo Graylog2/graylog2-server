@@ -1,0 +1,66 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as StatCardStories from './StatCard.stories';
+import { StatCardPartsSpec, StatCardVariantsSpec } from './StatCardSpecs';
+
+<Meta of={StatCardStories} />
+
+# StatCard
+
+A stat card shows one key number, such as a count or a total, with a short label. Pages show a row of them at the top for an overview at a glance, e.g. the online and offline instances on the Collectors overview.
+
+<Canvas of={StatCardStories.Default} />
+
+<Controls of={StatCardStories.Default} />
+
+## Usage
+
+### When to Use
+
+- At the top of an overview page, for the few numbers users check first.
+- For counts that lead to a list. Make the card clickable and open the list, filtered to what is counted.
+
+### When Not to Use
+
+- For numbers from a search. Use a Single Number widget on a dashboard instead.
+- For trends or values over time. Use a chart.
+- For many numbers. Show up to five cards in a row, and a table for more.
+
+## In a Row
+
+Cards sit in a row with a `theme.spacings.md` gap and wrap on narrow screens.
+
+<Canvas of={StatCardStories.InARow} />
+
+## Anatomy
+
+- **Label:** what is counted, in small, semi-bold secondary text above the value.
+- **Value:** the number, large and bold in the primary text color.
+- **Sub-value** (optional): context below the value, in small secondary text.
+- **Help icon** (optional): in the top-right corner. Explains what is counted.
+- **Border accent** (optional): a 3px left border in the status color of the `variant`.
+
+## Variants
+
+The variant adds a status color to the card. Use it only when the number has a status, e.g. offline instances.
+
+<StatCardVariantsSpec />
+
+## Parts
+
+<StatCardPartsSpec />
+
+## Writing
+
+- Keep the label to one or two words, in sentence case, e.g. "Offline".
+- Format large values, e.g. "1.2M" instead of "1,234,567".
+- Put the unit or the time range in the sub-value, not in the label.
+
+## Accessibility
+
+- A clickable card is a button: it gets keyboard focus and opens with Enter or Space.
+- Don't rely on the border color alone. The label says what the number means.
+
+## Props
+
+<ArgTypes of={StatCardStories} />

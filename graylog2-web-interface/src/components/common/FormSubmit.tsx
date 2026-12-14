@@ -88,6 +88,7 @@ const FormSubmit = ({ ...props }: Props) => {
       {isWithCancelProps(props) && (
         <Button
           type="button"
+          variant="outlined"
           bsSize={bsSize}
           onClick={props.onCancel}
           title="Cancel"

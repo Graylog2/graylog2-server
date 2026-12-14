@@ -22,7 +22,6 @@ import { Col, Row } from 'components/bootstrap';
 import Collapsible from 'components/common/Collapsible';
 import FormikInput from 'components/common/FormikInput';
 import FormSubmit from 'components/common/FormSubmit';
-import RequiredMarker from 'components/common/RequiredMarker';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -98,18 +97,7 @@ export const FormPatternExample: StoryObj = {
             <h3 style={{ marginTop: 0 }}>Identity</h3>
             <hr />
 
-            <FormikInput
-              id="name"
-              name="name"
-              label={
-                <>
-                  Name
-                  <RequiredMarker />
-                </>
-              }
-              required
-              placeholder="e.g. production-syslog"
-            />
+            <FormikInput id="name" name="name" label="Name" required placeholder="e.g. production-syslog" />
             <FormikInput
               id="description"
               name="description"
@@ -124,72 +112,29 @@ export const FormPatternExample: StoryObj = {
             {/* Paired fields: semantically one unit, equal width */}
             <Row>
               <Col sm={6}>
-                <FormikInput
-                  id="hostname"
-                  name="hostname"
-                  label={
-                    <>
-                      Hostname
-                      <RequiredMarker />
-                    </>
-                  }
-                  required
-                  placeholder="e.g. 192.168.1.1"
-                />
+                <FormikInput id="hostname" name="hostname" label="Hostname" required placeholder="e.g. 192.168.1.1" />
               </Col>
               <Col sm={6}>
-                <FormikInput
-                  id="port"
-                  name="port"
-                  label={
-                    <>
-                      Port
-                      <RequiredMarker />
-                    </>
-                  }
-                  required
-                  placeholder="e.g. 5140"
-                />
+                <FormikInput id="port" name="port" label="Port" required placeholder="e.g. 5140" />
               </Col>
             </Row>
 
-            <FormikInput
-              id="username"
-              name="username"
-              label={
-                <>
-                  Username
-                  <RequiredMarker />
-                </>
-              }
-              required
-            />
+            <FormikInput id="username" name="username" label="Username" required />
             <FormikInput id="password" name="password" type="password" label="Password" />
 
             {/* ── Group 3: Output ───────────────────────────────── */}
             <h3>Output</h3>
             <hr />
 
-            <FormikInput
-              id="indexSet"
-              name="indexSet"
-              label={
-                <>
-                  Index set
-                  <RequiredMarker />
-                </>
-              }
-              required
-              placeholder="e.g. graylog"
-            />
+            <FormikInput id="indexSet" name="indexSet" label="Index set" required placeholder="e.g. graylog" />
 
             {/* ── Advanced options (hidden by default) ──────────── */}
-            <Collapsible label="Advanced options">
+            <Collapsible label="Advanced Options">
               <FormikInput id="timeout" name="timeout" label="Connection timeout (ms)" placeholder="e.g. 5000" />
               <FormikInput id="batchSize" name="batchSize" label="Max batch size" placeholder="e.g. 1000" />
             </Collapsible>
 
-            <FormSubmit submitButtonText="Create Input" displayCancel={false} />
+            <FormSubmit submitButtonText="Create input" displayCancel={false} />
           </Form>
         </Col>
       </Row>

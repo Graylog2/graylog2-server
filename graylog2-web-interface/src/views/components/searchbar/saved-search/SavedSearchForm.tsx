@@ -116,7 +116,7 @@ const SavedSearchForm = ({
             )}
             <Button
               disabled={disableSaveAs}
-              bsStyle="info"
+              bsStyle="default"
               className={styles.button}
               type="submit"
               bsSize="sm"

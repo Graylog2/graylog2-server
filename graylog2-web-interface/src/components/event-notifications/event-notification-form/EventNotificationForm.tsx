@@ -198,7 +198,7 @@ const EventNotificationForm = ({
                 Test Notification <small className="text-muted">(Optional)</small>
               </ControlLabel>
               <FormControl.Static>
-                <Button bsStyle="info" bsSize="small" disabled={testResult.isLoading} onClick={handleTestTrigger}>
+                <Button bsStyle="default" bsSize="small" disabled={testResult.isLoading} onClick={handleTestTrigger}>
                   {testButtonText}
                 </Button>
               </FormControl.Static>
