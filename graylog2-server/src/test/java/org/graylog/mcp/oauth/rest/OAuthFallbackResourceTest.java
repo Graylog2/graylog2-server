@@ -20,6 +20,7 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.Response;
+import org.graylog.mcp.config.McpConfiguration;
 import org.graylog.mcp.oauth.McpOAuthService;
 import org.graylog.mcp.oauth.McpOAuthUrls;
 import org.graylog2.configuration.HttpConfiguration;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -46,8 +48,8 @@ class OAuthFallbackResourceTest {
     }
 
     @Test
-    void returnsJsonErrorWhenOAuthIsDisabled() {
-        mockConfig(false);
+    void returnsJsonErrorWithReasonWhenOAuthIsUnavailable() {
+        when(oauthService.oauthUnavailableReason()).thenReturn(Optional.of(McpConfiguration.REMOTE_ACCESS_DISABLED_MESSAGE));
 
         final Response response = resource.post(headers);
 
@@ -55,22 +57,18 @@ class OAuthFallbackResourceTest {
         assertThat(response.getMediaType()).isEqualTo(MediaType.APPLICATION_JSON_TYPE);
         assertThat(response.getEntity()).isInstanceOfSatisfying(OAuthResource.ErrorResponse.class, error -> {
             assertThat(error.error()).isEqualTo("invalid_request");
-            assertThat(error.errorDescription()).startsWith("MCP OAuth is not enabled.");
+            assertThat(error.errorDescription()).isEqualTo(McpConfiguration.REMOTE_ACCESS_DISABLED_MESSAGE);
         });
     }
 
     @Test
     void pointsToMetadataWhenOAuthIsEnabled() {
-        mockConfig(true);
+        when(oauthService.oauthUnavailableReason()).thenReturn(Optional.empty());
 
         final Response response = resource.get(headers);
 
         assertThat(response.getStatus()).isEqualTo(Response.Status.NOT_FOUND.getStatusCode());
         assertThat(response.getEntity()).isInstanceOfSatisfying(OAuthResource.ErrorResponse.class, error ->
                 assertThat(error.errorDescription()).isEqualTo("OAuth endpoints are advertised at https://graylog.example.com/.well-known/oauth-authorization-server"));
-    }
-
-    private void mockConfig(boolean oauthAvailable) {
-        when(oauthService.oauthAvailable()).thenReturn(oauthAvailable);
     }
 }

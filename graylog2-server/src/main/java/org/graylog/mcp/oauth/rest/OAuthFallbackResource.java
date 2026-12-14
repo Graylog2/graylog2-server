@@ -27,7 +27,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.graylog.mcp.oauth.McpOAuthService;
 import org.graylog.mcp.oauth.McpOAuthUrls;
-import org.graylog.mcp.oauth.OAuthException;
 import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.shared.rest.NonApiResource;
 import org.graylog2.shared.rest.SkipCSRFProtection;
@@ -68,9 +67,8 @@ public class OAuthFallbackResource {
     }
 
     private Response error(HttpHeaders headers) {
-        final String description = oauthService.oauthAvailable()
-                ? f("OAuth endpoints are advertised at %s", urls.forRequest(headers.getRequestHeaders()).authorizationServerMetadata())
-                : "MCP OAuth is not enabled. Enable remote access and OAuth in the MCP configuration.";
-        return OAuthResource.error(OAuthException.of(OAuthException.INVALID_REQUEST, description, Response.Status.NOT_FOUND));
+        final String description = oauthService.oauthUnavailableReason()
+                .orElseGet(() -> f("OAuth endpoints are advertised at %s", urls.forRequest(headers.getRequestHeaders()).authorizationServerMetadata()));
+        return OAuthResource.notFound(description);
     }
 }

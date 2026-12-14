@@ -25,6 +25,7 @@ import jakarta.annotation.Nullable;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @JsonAutoDetect
 @AutoValue
@@ -44,6 +45,10 @@ public abstract class McpConfiguration {
     );
 
     public static final McpConfiguration DEFAULT_VALUES = create(false, false, false);
+    public static final String REMOTE_ACCESS_DISABLED_MESSAGE = "Remote MCP access is disabled on this Graylog server. "
+            + "An administrator can enable it under System > Configurations > MCP.";
+    public static final String OAUTH_DISABLED_MESSAGE = "OAuth client sign-in is disabled on this Graylog server. "
+            + "An administrator can enable it under System > Configurations > MCP, or the MCP client can authenticate with an access token.";
 
     @JsonProperty("enable_remote_access")
     public abstract boolean enableRemoteAccess();
@@ -75,6 +80,16 @@ public abstract class McpConfiguration {
 
     public boolean oauthAvailable() {
         return enableRemoteAccess() && enableOAuth();
+    }
+
+    /**
+     * @return a message for users explaining why OAuth is not available, empty if it is
+     */
+    public Optional<String> oauthUnavailableReason() {
+        if (!enableRemoteAccess()) {
+            return Optional.of(REMOTE_ACCESS_DISABLED_MESSAGE);
+        }
+        return enableOAuth() ? Optional.empty() : Optional.of(OAUTH_DISABLED_MESSAGE);
     }
 
     public static McpConfiguration create(boolean enableRemoteAccess, boolean enableOutputSchema, boolean enableInputValidation) {

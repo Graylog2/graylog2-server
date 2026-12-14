@@ -128,8 +128,8 @@ public class OAuthMetadataResource {
     }
 
     private void ensureAvailable() {
-        if (!oauthService.oauthAvailable()) {
-            throw new NotFoundException();
-        }
+        oauthService.oauthUnavailableReason().ifPresent(reason -> {
+            throw new NotFoundException(reason);
+        });
     }
 }

@@ -104,8 +104,9 @@ public class OAuthResource {
                               @QueryParam("state") String state,
                               @QueryParam("resource") String resource,
                               @Context HttpHeaders headers) {
-        if (!oauthService.oauthAvailable()) {
-            return plainError(Response.Status.NOT_FOUND, "MCP OAuth is not enabled.");
+        final Optional<String> unavailableReason = oauthService.oauthUnavailableReason();
+        if (unavailableReason.isPresent()) {
+            return plainError(Response.Status.NOT_FOUND, unavailableReason.get());
         }
         final McpOAuthUrls.Urls requestUrls = urls.forRequest(headers.getRequestHeaders());
         final McpOAuthService.AuthorizationRequest request;
@@ -145,8 +146,9 @@ public class OAuthResource {
     @SkipCSRFProtection("OAuth dynamic client registration is used by non-browser clients")
     @NoAuditEvent("Registration is stateless, nothing is stored")
     public Response register(@Nullable RegistrationRequest request) {
-        if (!oauthService.oauthAvailable()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+        final Optional<String> unavailableReason = oauthService.oauthUnavailableReason();
+        if (unavailableReason.isPresent()) {
+            return notFound(unavailableReason.get());
         }
         if (request == null) {
             return error(OAuthException.of(OAuthException.INVALID_CLIENT_METADATA, "Missing client metadata"));
@@ -190,8 +192,9 @@ public class OAuthResource {
                           @FormParam("code_verifier") String codeVerifier,
                           @FormParam("refresh_token") String refreshToken,
                           @FormParam("resource") String resource) {
-        if (!oauthService.oauthAvailable()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+        final Optional<String> unavailableReason = oauthService.oauthUnavailableReason();
+        if (unavailableReason.isPresent()) {
+            return notFound(unavailableReason.get());
         }
         try {
             final McpOAuthService.TokenResponse tokens = switch (grantType == null ? "" : grantType) {
@@ -217,8 +220,9 @@ public class OAuthResource {
     @SkipCSRFProtection("OAuth token revocation requests are made by non-browser clients")
     @NoAuditEvent("Has custom audit events")
     public Response revoke(@FormParam("client_id") String clientId, @FormParam("token") String token) {
-        if (!oauthService.oauthAvailable()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+        final Optional<String> unavailableReason = oauthService.oauthUnavailableReason();
+        if (unavailableReason.isPresent()) {
+            return notFound(unavailableReason.get());
         }
         try {
             oauthService.revoke(clientId, token);
@@ -226,6 +230,10 @@ public class OAuthResource {
         } catch (OAuthException e) {
             return error(e);
         }
+    }
+
+    static Response notFound(String reason) {
+        return error(OAuthException.of(OAuthException.INVALID_REQUEST, reason, Response.Status.NOT_FOUND));
     }
 
     static Response error(OAuthException e) {

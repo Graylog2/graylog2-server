@@ -17,8 +17,10 @@
 package org.graylog.mcp.oauth.rest;
 
 import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.Response;
+import org.graylog.mcp.config.McpConfiguration;
 import org.graylog.mcp.oauth.McpOAuthService;
 import org.graylog.mcp.oauth.McpOAuthUrls;
 import org.graylog.mcp.oauth.OAuthClient;
@@ -30,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,8 +53,18 @@ class OAuthResourceTest {
         final HttpConfiguration httpConfiguration = mock(HttpConfiguration.class);
         when(httpConfiguration.getHttpExternalUri()).thenReturn(URI.create("https://graylog.example.com/"));
         when(headers.getRequestHeaders()).thenReturn(new MultivaluedHashMap<>());
-        when(oauthService.oauthAvailable()).thenReturn(true);
         resource = new OAuthResource(oauthService, new McpOAuthUrls(httpConfiguration));
+    }
+
+    @Test
+    void explainsWhyAuthorizationIsUnavailable() {
+        when(oauthService.oauthUnavailableReason()).thenReturn(Optional.of(McpConfiguration.OAUTH_DISABLED_MESSAGE));
+
+        final Response response = resource.authorize(CLIENT.clientId(), REQUESTED_REDIRECT_URI, "code", "challenge", "S256", "state", null, headers);
+
+        assertThat(response.getStatus()).isEqualTo(Response.Status.NOT_FOUND.getStatusCode());
+        assertThat(response.getMediaType()).isEqualTo(MediaType.TEXT_PLAIN_TYPE);
+        assertThat(response.getEntity()).isEqualTo(McpConfiguration.OAUTH_DISABLED_MESSAGE);
     }
 
     @Test

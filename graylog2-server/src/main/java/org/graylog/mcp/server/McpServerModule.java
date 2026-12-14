@@ -83,5 +83,6 @@ public class McpServerModule extends PluginModule {
         addSystemRestResource(OAuthFallbackResource.class);
         addSystemRestResource(McpOAuthResource.class);
         jerseyContainerResponseFilterBinder().addBinding().toInstance(McpOAuthResponseFilter.class);
+        jerseyDynamicFeatureBinder().addBinding().toInstance(McpRemoteAccessFeature.class);
     }
 }

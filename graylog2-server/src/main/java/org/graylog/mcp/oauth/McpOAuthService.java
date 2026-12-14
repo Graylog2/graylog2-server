@@ -135,6 +135,10 @@ public class McpOAuthService {
         return config().oauthAvailable();
     }
 
+    public Optional<String> oauthUnavailableReason() {
+        return config().oauthUnavailableReason();
+    }
+
     public record ClientRegistrationRequest(List<String> redirectUris,
                                             @Nullable String clientName,
                                             @Nullable String clientUri,
