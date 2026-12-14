@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import type { ColorVariant, ColorScheme, Utils } from '../types';
+import type { Shadows } from '../mantine/types';
 
 export type TColorVariants = Partial<Record<ColorVariant, string>>;
 export type TColorVariantShades = 'dark' | 'darker' | 'darkest' | 'light' | 'lighter' | 'lightest';
@@ -326,6 +327,7 @@ export interface StyledComponentsTheme {
   colors: TColors;
   fonts: TFonts;
   mode: ColorScheme;
+  shadows: Shadows;
   spacings: TSpacing;
   utils: Utils;
   components: { aceEditor: string };

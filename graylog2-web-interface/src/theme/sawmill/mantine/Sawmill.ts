@@ -16,7 +16,7 @@
  */
 import type { MantineTheme } from './types';
 import colorShades from './utils/colorShades';
-import darkShadows from './utils/shadows';
+import shadows from './utils/shadows';
 import Theme from './generated/theme.json';
 import { PRIMARY_SHADES } from './Constants';
 
@@ -47,8 +47,7 @@ const Sawmill = ({
   primaryColor: PRIMARY_COLOR,
   primaryShade: PRIMARY_SHADES,
   spacing: Theme.spacing,
-  // Only dark mode overrides the shadows. Passing `shadows: undefined` would remove Mantine's default shadows.
-  ...(darkShadows(colorScheme) ? { shadows: darkShadows(colorScheme) } : {}),
+  shadows: shadows(colorScheme),
 });
 
 export type { MantineTheme } from './types';

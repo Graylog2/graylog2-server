@@ -17,15 +17,16 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
+import type { Shadows } from 'theme/sawmill/mantine/types';
+
 import { StoryContainer, Token } from './shared';
 import SpecGrid, { SpecCard, SpecPreview } from './SpecGrid';
 
 // ─── Shadows ───────────────────────────────────────────────────────────────
 // Light mode uses Mantine's default shadow scale. Dark mode uses the same shapes with a higher opacity,
 // so the shadows stay visible on dark surfaces (src/theme/sawmill/mantine/utils/shadows.ts).
-// Use the CSS variable. Mantine components with a shadow prop (e.g. <Card shadow="sm">) apply the same variable.
 
-type ShadowKey = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+type ShadowKey = keyof Shadows;
 
 const SHADOWS: Array<{ key: ShadowKey; level: number; usage: string }> = [
   {
@@ -43,8 +44,6 @@ const SHADOWS: Array<{ key: ShadowKey; level: number; usage: string }> = [
   { key: 'xl', level: 5, usage: 'Modals and other elements that sit above everything else on the page.' },
 ];
 
-const cssVariable = (key: ShadowKey) => `--mantine-shadow-${key}`;
-
 // The shadow needs room around the sample.
 const ShadowPreview = styled(SpecPreview)`
   justify-content: center;
@@ -56,7 +55,7 @@ const ShadowSample = styled.div<{ $shadow: ShadowKey }>(
     height: 72px;
     border-radius: var(--mantine-radius-md);
     background-color: ${theme.colors.surfaces[2]};
-    box-shadow: var(${cssVariable($shadow)});
+    box-shadow: ${theme.shadows[$shadow]};
   `,
 );
 
@@ -73,7 +72,7 @@ export const ShadowsDoc = () => (
             </ShadowPreview>
           }
           title={`Elevation ${level}`}
-          meta={`var(${cssVariable(key)})`}>
+          meta={`theme.shadows.${key}`}>
           {usage}
         </SpecCard>
       ))}
