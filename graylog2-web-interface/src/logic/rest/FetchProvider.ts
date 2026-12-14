@@ -16,14 +16,14 @@
  */
 import * as JSON from 'util/json';
 import FetchError from 'logic/errors/FetchError';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import CancellablePromise from 'logic/rest/CancellablePromise';
 import { reportError as reportServerError, reportSuccess as reportServerSuccess } from 'api/server-availability';
 import type { Method } from 'routing/types';
 import Session from 'logic/session/Session';
 
-const defaultOnUnauthorizedError = (error: FetchError) => ErrorsActions.report(createFromFetchError(error));
+const defaultOnUnauthorizedError = (error: FetchError) => ErrorReporter.report(createFromFetchError(error));
 
 const emptyToUndefined = (s: any) => (s && s !== '' ? s : undefined);
 
@@ -97,9 +97,9 @@ export class Builder {
 
   private accept: string;
 
-  private responseHandler: (response: unknown) => unknown;
+  private responseHandler: (response: Response) => unknown;
 
-  private errorHandler: (error: unknown) => unknown;
+  private errorHandler: (error: Response) => unknown;
 
   private signal: AbortSignal;
 
@@ -160,7 +160,7 @@ export class Builder {
     this.body = { body: maybeStringify(body), mimeType: 'application/json' };
     this.accept = mimeType;
 
-    this.responseHandler = (resp: { ok: boolean; text: () => string }) => {
+    this.responseHandler = (resp: Response) => {
       if (resp.ok) {
         reportServerSuccess();
 
@@ -179,7 +179,7 @@ export class Builder {
     this.body = { body: maybeStringify(body), mimeType: 'application/json' };
     this.accept = mimeType;
 
-    this.responseHandler = (resp: { ok: boolean; blob: () => Blob }) => {
+    this.responseHandler = (resp: Response) => {
       if (resp.ok) {
         reportServerSuccess();
 
@@ -260,7 +260,7 @@ export class Builder {
       headers.Accept = this.accept;
     }
 
-    return CancellablePromise.of<unknown>(
+    return CancellablePromise.of(
       window.fetch(this.url, {
         method: this.method,
         headers,

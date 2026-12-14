@@ -17,10 +17,9 @@
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
-import asMock from 'helpers/mocking/AsMock';
 import suppressConsole from 'helpers/suppressConsole';
+import { mockPluginEntities } from 'helpers/mocking';
 import { simpleMessage as message } from 'fixtures/messages';
-import usePluginEntities from 'hooks/usePluginEntities';
 
 import MessageDetailProviders from './MessageDetailProviders';
 
@@ -46,7 +45,7 @@ describe('MessageDetailProviders', () => {
   });
 
   it('should render children, when there is no message detail provider', () => {
-    asMock(usePluginEntities).mockReturnValue(undefined);
+    mockPluginEntities({});
 
     render(
       <MessageDetailProviders message={message}>
@@ -58,7 +57,9 @@ describe('MessageDetailProviders', () => {
   });
 
   it('should render one plugable message detail provider', () => {
-    asMock(usePluginEntities).mockReturnValue([({ children }) => renderProvider(children, 1)]);
+    mockPluginEntities({
+      'views.components.widgets.messageDetails.contextProviders': [({ children }) => renderProvider(children, 1)],
+    });
 
     render(
       <MessageDetailProviders message={message}>
@@ -71,10 +72,12 @@ describe('MessageDetailProviders', () => {
   });
 
   it('should render multiple plugable message detail provider', () => {
-    asMock(usePluginEntities).mockReturnValue([
-      ({ children }) => renderProvider(children, 1),
-      ({ children }) => renderProvider(children, 2),
-    ]);
+    mockPluginEntities({
+      'views.components.widgets.messageDetails.contextProviders': [
+        ({ children }) => renderProvider(children, 1),
+        ({ children }) => renderProvider(children, 2),
+      ],
+    });
 
     render(
       <MessageDetailProviders message={message}>
@@ -88,11 +91,13 @@ describe('MessageDetailProviders', () => {
   });
 
   it('should render children and other providers, when one provider throws an error', async () => {
-    asMock(usePluginEntities).mockReturnValue([
-      ({ children }) => renderProvider(children, 1),
-      ({ children }) => renderProvider(children, 2, true),
-      ({ children }) => renderProvider(children, 3),
-    ]);
+    mockPluginEntities({
+      'views.components.widgets.messageDetails.contextProviders': [
+        ({ children }) => renderProvider(children, 1),
+        ({ children }) => renderProvider(children, 2, true),
+        ({ children }) => renderProvider(children, 3),
+      ],
+    });
 
     await suppressConsole(() => {
       render(

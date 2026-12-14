@@ -17,9 +17,11 @@
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
 import asMock from 'helpers/mocking/AsMock';
-import { createWidget } from 'views/logic/WidgetTestHelpers';
+import { createDefaultWidget, createWidget } from 'views/logic/WidgetTestHelpers';
+import Widget from 'views/logic/widgets/Widget';
+import TestWidget from 'views/test/TestWidget';
 
-import { widgetDefinition } from './Widgets';
+import { widgetDefinition, withWidgetDefinition } from './Widgets';
 
 jest.mock('graylog-web-plugin/plugin', () => ({
   PluginStore: {
@@ -27,30 +29,60 @@ jest.mock('graylog-web-plugin/plugin', () => ({
   },
 }));
 
-const someTypeWidget = createWidget('some-type');
-const someOtherTypeWidget = createWidget('some-other-type');
-const defaultWidget = createWidget('default');
+const testWidgetDefinition = createWidget(TestWidget.type);
+const textWidgetDefinition = createWidget('text');
+const defaultWidgetDefinition = createDefaultWidget();
 
 describe('Widgets', () => {
   describe('widgetDefinition', () => {
     it('returns widget definition if present', () => {
-      asMock(PluginStore.exports).mockReturnValue([someOtherTypeWidget, someTypeWidget]);
+      asMock(PluginStore.exports).mockReturnValue([textWidgetDefinition, testWidgetDefinition]);
 
-      expect(widgetDefinition('some-type')).toEqual(someTypeWidget);
+      expect(widgetDefinition(TestWidget.type)).toEqual(testWidgetDefinition);
     });
 
     it('returns default definition if widget type is not present', () => {
-      asMock(PluginStore.exports).mockReturnValue([someOtherTypeWidget, defaultWidget]);
+      asMock(PluginStore.exports).mockReturnValue([textWidgetDefinition, defaultWidgetDefinition]);
 
-      expect(widgetDefinition('some-type')).toEqual(defaultWidget);
+      expect(widgetDefinition(TestWidget.type)).toEqual(defaultWidgetDefinition);
     });
 
     it('throws error if widget type and default type are not present', () => {
-      asMock(PluginStore.exports).mockReturnValue([someOtherTypeWidget]);
+      asMock(PluginStore.exports).mockReturnValue([textWidgetDefinition]);
 
-      expect(() => widgetDefinition('some-type')).toThrow(
-        'Neither a widget of type "some-type" nor a default widget are registered!',
+      expect(() => widgetDefinition(TestWidget.type)).toThrow(
+        'Neither a widget of type "test-widget" nor a default widget are registered!',
       );
+    });
+  });
+
+  describe('withWidgetDefinition', () => {
+    const definitionTypeOf = (widget: Widget) => withWidgetDefinition(widget, (_widget, { type }) => type);
+
+    beforeEach(() => {
+      asMock(PluginStore.exports).mockReturnValue([
+        textWidgetDefinition,
+        testWidgetDefinition,
+        defaultWidgetDefinition,
+      ]);
+    });
+
+    it('passes the definition of a known widget type', () => {
+      expect(definitionTypeOf(new TestWidget('widget-id'))).toBe(TestWidget.type);
+    });
+
+    it('passes the default definition for an unknown widget type', () => {
+      expect(definitionTypeOf(new Widget('widget-id', 'unknown-type', {}))).toBe('default');
+    });
+
+    it('passes the definition of a known widget type for a widget which is not an instance of its registered class', () => {
+      expect(definitionTypeOf(new Widget('widget-id', TestWidget.type, {}))).toBe(TestWidget.type);
+    });
+
+    it('passes the default definition when the widget type has no definition', () => {
+      asMock(PluginStore.exports).mockReturnValue([textWidgetDefinition, defaultWidgetDefinition]);
+
+      expect(definitionTypeOf(new TestWidget('widget-id'))).toBe('default');
     });
   });
 });

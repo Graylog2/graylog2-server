@@ -20,7 +20,7 @@ import useClusterConfig from 'hooks/useClusterConfig';
 import { DEFAULT_PASSWORD_COMPLEXITY_CONFIG } from 'logic/users/passwordComplexity';
 
 const usePasswordComplexityConfig = (): PasswordComplexityConfigType => {
-  const { data } = useClusterConfig<PasswordComplexityConfigType>(ConfigurationType.PASSWORD_COMPLEXITY_CONFIG);
+  const { data } = useClusterConfig(ConfigurationType.PASSWORD_COMPLEXITY_CONFIG);
 
   return data ?? DEFAULT_PASSWORD_COMPLEXITY_CONFIG;
 };

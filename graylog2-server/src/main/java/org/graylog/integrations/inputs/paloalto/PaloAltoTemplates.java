@@ -33,6 +33,7 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -161,7 +162,8 @@ public class PaloAltoTemplates {
                 }
 
                 String positionString = row.size() >= 2 ? row.get(positionIndex) : "";
-                boolean positionIsValid = StringUtils.isNumeric(positionString);
+                final OptionalInt position = parsePosition(positionString);
+                final boolean positionIsValid = position.isPresent();
                 if (!positionIsValid) {
                     template.addError(String.format(Locale.ENGLISH, "LINE %d: [%s] is not a valid positive integer value for [%s]", rowIndex, positionString, POSITION));
                 }
@@ -175,13 +177,27 @@ public class PaloAltoTemplates {
                 // All row values must be valid.
                 if (fieldIsValid && positionIsValid && typeIsValid) {
                     template.getFields().add(PaloAltoFieldTemplate.create(fieldString,
-                                                                          Integer.valueOf(positionString),
+                                                                          position.getAsInt(),
                                                                           PaloAltoFieldType.valueOf(typeString)));
                 }
             }
         }
 
         return template;
+    }
+
+    // Doesn't use StringUtils#isNumeric because it accepts supplementary code point digits like "\uD835\uDFD9" since
+    // commons-lang3 3.21.0, which Integer#parseInt can't parse.
+    private static OptionalInt parsePosition(String value) {
+        if (value.isEmpty() || !value.chars().allMatch(Character::isDigit)) {
+            return OptionalInt.empty();
+        }
+        try {
+            return OptionalInt.of(Integer.parseInt(value));
+        } catch (NumberFormatException e) {
+            // The value is too large for an int
+            return OptionalInt.empty();
+        }
     }
 
     private static void checkErrors(PaloAltoMessageType messageType, List<String> errors) throws MisfireException {

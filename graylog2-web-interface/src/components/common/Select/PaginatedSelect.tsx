@@ -15,10 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import debounce from 'lodash/debounce';
 
 import Select from 'components/common/Select';
+import type { SelectProps } from 'components/common/Select/Select';
 import { Spinner } from 'components/common';
 
 const DEFAULT_PAGINATION = { page: 1, perPage: 50, query: '' };
@@ -35,12 +36,11 @@ type PaginatedOptions = {
   list: Array<{ label: string; value: unknown }>;
 };
 
-type Props = Omit<React.ComponentProps<typeof Select>, 'options'> & {
+type Props = Omit<SelectProps, 'options'> & {
   onLoadOptions: (pagination: Pagination) => Promise<PaginatedOptions>;
 };
 
 const PaginatedSelect = ({ onLoadOptions, ...rest }: Props) => {
-  const selectRef = useRef();
   const [paginatedOptions, setPaginatedOptions] = useState<PaginatedOptions | undefined>();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -94,7 +94,6 @@ const PaginatedSelect = ({ onLoadOptions, ...rest }: Props) => {
   return (
     <Select
       {...rest}
-      ref={selectRef}
       options={paginatedOptions.list}
       onInputChange={handleSearch}
       loadOptions={handleLoadMore}

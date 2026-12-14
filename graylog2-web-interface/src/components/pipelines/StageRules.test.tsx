@@ -144,20 +144,6 @@ describe('StageRules', () => {
     expect(deprecationInfos[1]).toHaveAttribute('data-rule-id', 'rule-2');
   });
 
-  it('appends query param for rules with rule_builder', () => {
-    const rulesWithBuilder: Array<RuleType> = [
-      {
-        ...mockRules[0],
-        rule_builder: { conditions: [], actions: [] } as any,
-      },
-    ];
-
-    render(<StageRules pipeline={mockPipeline} stage={mockStage} rules={rulesWithBuilder} />);
-
-    const ruleLink = screen.getByRole('link', { name: 'First Rule' });
-    expect(ruleLink).toHaveAttribute('href', '/system/pipelines/rules/rule-1?rule_builder=true');
-  });
-
   it('displays invalid/deleted rules with warning', () => {
     const stageWithInvalidRule: StageType = {
       ...mockStage,

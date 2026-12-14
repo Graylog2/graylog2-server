@@ -44,10 +44,10 @@ const IncreaseFieldLimitDialog = ({ indexSet, onClose }: Props) => {
 
     try {
       await saveFieldLimitAndRotate(indexSet, Number(fieldLimit));
-      await queryClient.invalidateQueries({queryKey: ['indexSet']});
+      await queryClient.invalidateQueries({ queryKey: ['indexSet'] });
       onClose();
     } catch (error) {
-      await queryClient.invalidateQueries({queryKey: ['indexSet']});
+      await queryClient.invalidateQueries({ queryKey: ['indexSet'] });
       const limitError = extractFieldLimitErrors(error).field_limit;
 
       if (limitError) {

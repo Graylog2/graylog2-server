@@ -26,7 +26,7 @@ import type { FiltersType } from 'views/types';
 
 import EventsWidgetConfig from './EventsWidgetConfig';
 
-export default class EventsWidget extends Widget {
+export default class EventsWidget extends Widget<'events', EventsWidgetConfig> {
   constructor(
     id: string,
     config: EventsWidgetConfig,
@@ -54,7 +54,7 @@ export default class EventsWidget extends Widget {
     );
   }
 
-  static type = 'events';
+  static type = 'events' as const;
 
   static defaultTitle = 'Untitled Events Overview';
 

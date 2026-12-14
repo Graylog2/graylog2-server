@@ -45,7 +45,7 @@ export type ParameterJson = {
 };
 
 type ParameterSubClass = {
-  fromJSON: (json: ParameterJson) => Parameter;
+  fromJSON: (json: any) => Parameter;
 };
 
 class Parameter {

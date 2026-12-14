@@ -22,6 +22,7 @@ import org.graylog2.plugin.Message;
 import org.graylog2.plugin.Tools;
 import org.graylog2.plugin.inputs.failure.InputProcessingException;
 import org.graylog2.plugin.journal.RawMessage;
+import org.graylog2.plugin.system.SimpleNodeId;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -423,18 +424,21 @@ class FailureSubmissionServiceTest {
     void submitInputFailure() throws Exception {
         final String failureMessage = "failure-message";
         final String failureDetails = "failure-details";
+        final RawMessage rawMessage = new RawMessage(new byte[]{1, 2, 3});
+        rawMessage.addSourceNode("input-1", new SimpleNodeId("5ca1ab1e-0000-4000-a000-000000000000"));
 
         InputFailure inputFailure = new InputFailure(
                 INPUT_PARSE,
                 failureMessage,
                 failureDetails,
                 Tools.nowUTC(),
-                new RawMessage(new byte[]{1, 2, 3}),
+                rawMessage,
                 "original-payload"
         );
 
         underTest.submitInputFailure(inputFailure);
 
+        verify(inputDiagnosisMetrics).incCount("org.graylog2.inputs.input-1.failures.input");
         verify(failureSubmissionQueue, times(1)).submitBlocking(failureBatchCaptor.capture());
         assertThat(failureBatchCaptor.getValue()).satisfies(batch -> {
             assertThat(batch.containsInputFailures()).isTrue();
@@ -451,5 +455,22 @@ class FailureSubmissionServiceTest {
                         assertThat(failure.requiresAcknowledgement()).isFalse();
                     });
         });
+    }
+
+    @Test
+    void submitInputFailure_withoutSourceInputSkipsFailureCount() throws Exception {
+        final InputFailure inputFailure = new InputFailure(
+                INPUT_PARSE,
+                "failure-message",
+                "failure-details",
+                Tools.nowUTC(),
+                new RawMessage(new byte[]{1, 2, 3}),
+                "original-payload"
+        );
+
+        underTest.submitInputFailure(inputFailure);
+
+        verifyNoInteractions(inputDiagnosisMetrics);
+        verify(failureSubmissionQueue, times(1)).submitBlocking(failureBatchCaptor.capture());
     }
 }

@@ -17,10 +17,9 @@
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
-import asMock from 'helpers/mocking/AsMock';
 import suppressConsole from 'helpers/suppressConsole';
+import { mockPluginEntities } from 'helpers/mocking';
 import GlobalContextProviders from 'contexts/GlobalContextProviders';
-import usePluginEntities from 'hooks/usePluginEntities';
 
 jest.mock('hooks/usePluginEntities');
 
@@ -44,7 +43,7 @@ describe('GlobalContextProviders', () => {
   });
 
   it('should render children, when there is no global provider', () => {
-    asMock(usePluginEntities).mockReturnValue(undefined);
+    mockPluginEntities({});
 
     render(
       <GlobalContextProviders>
@@ -56,7 +55,7 @@ describe('GlobalContextProviders', () => {
   });
 
   it('should render one plugable global provider', () => {
-    asMock(usePluginEntities).mockReturnValue([({ children }) => renderProvider(children, 1)]);
+    mockPluginEntities({ globalContextProviders: [({ children }) => renderProvider(children, 1)] });
 
     render(
       <GlobalContextProviders>
@@ -69,10 +68,12 @@ describe('GlobalContextProviders', () => {
   });
 
   it('should render multiple plugable global provider', () => {
-    asMock(usePluginEntities).mockReturnValue([
-      ({ children }) => renderProvider(children, 1),
-      ({ children }) => renderProvider(children, 2),
-    ]);
+    mockPluginEntities({
+      globalContextProviders: [
+        ({ children }) => renderProvider(children, 1),
+        ({ children }) => renderProvider(children, 2),
+      ],
+    });
 
     render(
       <GlobalContextProviders>
@@ -86,11 +87,13 @@ describe('GlobalContextProviders', () => {
   });
 
   it('should render children and other providers, when one provider throws an error', async () => {
-    asMock(usePluginEntities).mockReturnValue([
-      ({ children }) => renderProvider(children, 1),
-      ({ children }) => renderProvider(children, 2, true),
-      ({ children }) => renderProvider(children, 3),
-    ]);
+    mockPluginEntities({
+      globalContextProviders: [
+        ({ children }) => renderProvider(children, 1),
+        ({ children }) => renderProvider(children, 2, true),
+        ({ children }) => renderProvider(children, 3),
+      ],
+    });
 
     await suppressConsole(() => {
       render(

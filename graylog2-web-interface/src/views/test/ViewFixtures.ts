@@ -28,7 +28,7 @@ const simpleView = (): View =>
     .summary('summary')
     .description('Foo')
     .search(Search.create().toBuilder().id('foosearch').build())
-    .properties(Immutable.List())
+    .properties([])
     .state(Immutable.Map())
     .createdAt(new Date())
     .owner('admin')

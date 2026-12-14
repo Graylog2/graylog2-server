@@ -18,8 +18,8 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useCallback } from 'react';
 import { OrderedMap } from 'immutable';
 
-import fetch from 'logic/rest/FetchProvider';
-import URLUtils from 'util/URLUtils';
+import { SystemCatalog } from '@graylog/server-api';
+
 import useUserDateTime from 'hooks/useUserDateTime';
 import type { UrlQueryFilters, Filters, Filter } from 'components/common/EntityFilters/types';
 import type { Attributes, Attribute } from 'stores/PaginationTypes';
@@ -31,6 +31,7 @@ import {
 } from 'components/common/EntityFilters/helpers/AttributeIdentification';
 import { timeRangeTitle } from 'components/common/EntityFilters/helpers/timeRange';
 import { defaultOnError } from 'util/conditional/onError';
+import type { StubResponse } from 'util/UtilityTypes';
 
 type CollectionsByAttributeId = {
   [attributeId: string]: string | undefined;
@@ -47,12 +48,8 @@ type IdentifierMetaByAttributeId = {
     | undefined;
 };
 
-type RequestedFilterTitles = Array<{
-  id: string;
-  title;
-  string;
-  type: string;
-}>;
+type FilterTitlesResponse = StubResponse<typeof SystemCatalog.getTitles>;
+type RequestedFilterTitles = FilterTitlesResponse['entities'];
 
 const _collectionsByAttributeId = (attributesMetaData: Attributes) =>
   attributesMetaData?.reduce((col, { id, related_collection }) => {
@@ -198,8 +195,7 @@ const filtersWithTitleToResponse = (filtersWithTitle: Filters, attributesMetaDat
     return [...col, ...filters.map(({ value, title }) => ({ id: value, type: relatedCollection, title }))];
   }, []);
 
-const fetchFilterTitles = (payload: { entities: Array<{ id: string; type: string }> }) =>
-  fetch('POST', URLUtils.qualifyUrl('/system/catalog/entities/titles'), payload);
+const fetchFilterTitles = (payload: Parameters<typeof SystemCatalog.getTitles>[0]) => SystemCatalog.getTitles(payload);
 
 const useFiltersWithTitle = (
   urlQueryFilters: UrlQueryFilters,
@@ -230,7 +226,7 @@ const useFiltersWithTitle = (
     enabled: enabled && !!payload.entities.length,
   });
 
-  const cachedResponse = queryClient.getQueryData(['entity_titles', payload]);
+  const cachedResponse = queryClient.getQueryData<FilterTitlesResponse>(['entity_titles', payload]);
   const requestedFilterTitles = (cachedResponse ?? data)?.entities;
   const allFiltersWithTitle = _allFiltersWithTitle(
     urlQueryFilters,

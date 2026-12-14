@@ -41,6 +41,25 @@ following locations where they are displayed:
   To keep the previous behavior, return a `204 No Content` response explicitly.
 - `org.graylog2.plugin.database.users.User#setPermissions` is deprecated and will be removed in Graylog 8.0.
   See [Deprecation of Direct User Permissions](#deprecation-of-direct-user-permissions) for details.
+- The following legacy alerting classes have been removed. Legacy alert conditions were replaced by event
+  definitions in Graylog 3.1, and nothing in Graylog used these classes anymore. Plugins that still reference
+  them must be updated.
+  - `org.graylog2.alerts.Alert`
+  - `org.graylog2.alerts.AlertImpl`
+  - `org.graylog2.alerts.AlertConditionBindings`
+  - `org.graylog2.alerts.AlertConditionFactory`
+  - `org.graylog2.alerts.types.FieldContentValueAlertCondition`
+  - `org.graylog2.alerts.types.FieldValueAlertCondition`
+  - `org.graylog2.alerts.types.MessageCountAlertCondition`
+  - `org.graylog2.alarmcallbacks.AlarmCallbackConfiguration`
+  - `org.graylog2.alarmcallbacks.AlarmCallbackConfigurationImpl`
+  - `org.graylog2.alarmcallbacks.AlarmCallbackFactory`
+  - `org.graylog2.rest.models.alarmcallbacks.requests.CreateAlarmCallbackRequest`
+  - `org.graylog2.rest.models.streams.alerts.requests.CreateConditionRequest`
+- `PluginModule#addAlertCondition` and the `Graylog2Module` methods `alertConditionBinder`,
+  `installAlertCondition`, and `installAlertConditionWithCustomName` have been removed.
+- `org.graylog2.alerts.AbstractAlertCondition` no longer exposes `Type`, `NegativeCheckResult`,
+  `getDefaultConfigurationFields()`, or the protected constants `CK_QUERY` and `CK_QUERY_DEFAULT_VALUE`.
 
 ## REST API Endpoint Changes
 
@@ -64,3 +83,24 @@ warning when a request sets direct permissions or uses one of the deprecated end
 warnings, omit the `permissions` field in `POST /users` and `PUT /users/{userId}`, and assign roles instead.
 
 Plugins that call `User#setPermissions` should assign roles instead.
+
+## AMQP Inputs: TLS Certificate Verification
+
+Until now, AMQP inputs that use TLS did not verify the broker's certificate and hostname. They accepted any
+certificate, which allows man-in-the-middle attacks. See
+[CVE-2026-63336](https://github.com/advisories/GHSA-5m9f-rphj-c435).
+
+AMQP inputs have a new "Skip TLS verification?" option. It is enabled by default, so existing inputs keep working
+without changes. Graylog 8.0 will disable the option by default.
+
+We recommend disabling the option on all AMQP inputs that use TLS. With the option disabled, an input fails to
+connect if:
+
+- the broker certificate is self-signed or issued by a CA that is not in the trust store of Graylog's JVM
+- the broker certificate has expired or is not valid yet
+- the broker certificate does not contain the configured "Broker hostname"
+
+If the broker hostname is an IP address, the certificate must list it as an IP address.
+
+The option also appears for AMQP inputs that run on a Forwarder. Forwarder versions that don't include the updated
+RabbitMQ Java client ignore the option and accept any certificate.
