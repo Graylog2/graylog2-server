@@ -136,6 +136,20 @@ describe('<TokenList />', () => {
     await waitFor(() => expect(screen.getByLabelText('Token TTL')).toHaveValue('P7D'));
   });
 
+  it('does not create a token while the TTL is invalid', async () => {
+    const createFn = jest.fn(() => Promise.resolve({ name: 'hans', token: 'beef2003', id: 'abc3', last_access: '' }));
+
+    render(<TokenList tokens={tokens} onCreate={createFn} user={alice} />);
+
+    await setupUser().type(await screen.findByPlaceholderText('What is this token for?'), 'hans');
+    const ttlInput = await screen.findByLabelText('Token TTL');
+    // eslint-disable-next-line testing-library/prefer-user-event
+    fireEvent.change(ttlInput, { target: { value: 'P7' } });
+
+    expect(await screen.findByRole('button', { name: 'Create Token' })).toBeDisabled();
+    expect(createFn).not.toHaveBeenCalled();
+  });
+
   it('should add new token for service account', async () => {
     const createFn = jest.fn(() =>
       Promise.resolve({
