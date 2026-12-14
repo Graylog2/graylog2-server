@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
- import { useContext } from 'react';
+import { useContext } from 'react';
 
 import type FieldType from 'views/logic/fieldtypes/FieldType';
 import FormattedValue from 'views/components/FormattedValue';

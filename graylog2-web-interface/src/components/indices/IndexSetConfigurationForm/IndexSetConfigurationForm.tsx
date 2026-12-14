@@ -435,7 +435,13 @@ const IndexSetConfigurationForm = ({
                                 unit={fieldTypeRefreshIntervalUnit.toUpperCase()}
                                 units={['SECONDS', 'MINUTES']}
                                 update={(intervalValue: number, unit: string) =>
-                                  onFieldTypeRefreshIntervalChange(intervalValue, toUnit(unit), name, onChange, setFieldValue)
+                                  onFieldTypeRefreshIntervalChange(
+                                    intervalValue,
+                                    toUnit(unit),
+                                    name,
+                                    onChange,
+                                    setFieldValue,
+                                  )
                                 }
                                 required
                                 disabled={

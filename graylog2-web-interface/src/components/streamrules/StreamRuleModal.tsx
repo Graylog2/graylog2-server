@@ -18,7 +18,7 @@ import * as React from 'react';
 import { Formik, Form, Field } from 'formik';
 import { useCallback, useMemo } from 'react';
 
-import type { StreamRule } from 'logic/streams/types';
+import type { StreamRule, StreamRuleData } from 'logic/streams/types';
 import {
   Icon,
   TypeAheadFieldInput,
@@ -64,7 +64,7 @@ const validate = (values: FormValues) => {
 };
 
 type Props = {
-  onSubmit: (streamRuleId: string | undefined | null, currentStreamRule: FormValues) => Promise<void>;
+  onSubmit: (streamRuleId: string | undefined | null, streamRule: StreamRuleData) => Promise<void>;
   initialValues?: Partial<StreamRule>;
   title: string;
   onClose: () => void;
@@ -91,7 +91,8 @@ const StreamRuleModal = ({
   const { data: streamRuleTypes } = useStreamRuleTypes();
 
   const _onSubmit = useCallback(
-    (values: FormValues) => onSubmit(initialValues?.id, values).then(() => onClose()),
+    ({ type, field, value, inverted, description }: FormValues) =>
+      onSubmit(initialValues?.id, { type, field, value, inverted: inverted ?? false, description }).then(() => onClose()),
     [onSubmit, initialValues?.id, onClose],
   );
 
