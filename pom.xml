@@ -153,7 +153,7 @@
         <google-cloud-bigquery.version>2.77.0</google-cloud-bigquery.version>
         <google-cloud-core.version>2.81.0</google-cloud-core.version>
         <google-cloud-logging.version>3.44.0</google-cloud-logging.version>
-        <google-conscrypt.version>2.9.0</google-conscrypt.version>
+        <google-conscrypt.version>2.10.0</google-conscrypt.version>
         <google-gax.version>2.91.0</google-gax.version>
         <google-http-client.version>2.2.0</google-http-client.version>
         <grizzly.version>4.1.0</grizzly.version> <!-- Should match the version used by Jersey -->
