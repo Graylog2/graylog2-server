@@ -18,6 +18,7 @@ package org.graylog.mcp.server;
 
 import org.graylog.mcp.config.McpConfiguration;
 import org.graylog.mcp.config.McpConfigurationValidator;
+import org.graylog.mcp.oauth.V20261214120000_GenerateMcpOAuthSecret;
 import org.graylog.mcp.oauth.rest.McpOAuthResource;
 import org.graylog.mcp.oauth.rest.McpOAuthResponseFilter;
 import org.graylog.mcp.oauth.rest.OAuthFallbackResource;
@@ -76,6 +77,7 @@ public class McpServerModule extends PluginModule {
         addMcpResource(DashboardResourceProvider.GRN_TYPE, DashboardResourceProvider.class);
         addMcpResource(EventDefinitionResourceProvider.GRN_TYPE, EventDefinitionResourceProvider.class);
 
+        addMigration(V20261214120000_GenerateMcpOAuthSecret.class);
         addSystemRestResource(OAuthMetadataResource.class);
         addSystemRestResource(OAuthResource.class);
         addSystemRestResource(OAuthFallbackResource.class);

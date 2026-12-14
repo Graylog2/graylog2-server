@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 
@@ -31,7 +32,7 @@ class OAuthClientIdsTest {
     private static final Instant NOW = Instant.parse("2026-10-28T12:00:00Z");
     private static final List<String> REDIRECT_URIS = List.of("http://127.0.0.1:33418/callback");
 
-    private final OAuthClientIds clientIds = new OAuthClientIds("password-secret", new ObjectMapperProvider().get());
+    private final OAuthClientIds clientIds = new OAuthClientIds(keys("secret"), new ObjectMapperProvider().get());
 
     @Test
     void decodesIssuedClient() {
@@ -54,7 +55,7 @@ class OAuthClientIdsTest {
     void rejectsTamperedPayload() {
         final String clientId = clientIds.issue("Claude Code", null, REDIRECT_URIS, NOW).orElseThrow().clientId();
         final String[] parts = clientId.split("\\.");
-        final OAuthClient forged = new OAuthClientIds("other-secret", new ObjectMapperProvider().get())
+        final OAuthClient forged = new OAuthClientIds(keys("other-secret"), new ObjectMapperProvider().get())
                 .issue("Claude Code", null, List.of("https://evil.example.com/cb"), NOW).orElseThrow();
         final String forgedPayload = forged.clientId().split("\\.")[1];
 
@@ -76,5 +77,9 @@ class OAuthClientIdsTest {
 
         assertThat(clientIds.issue("Claude Code", null, redirectUris, NOW)).isEmpty();
         assertThat(clientIds.decode(f("mcp1.%s", "a".repeat(OAuthClientIds.MAX_LENGTH)))).isEmpty();
+    }
+
+    private static McpOAuthKeys keys(String secret) {
+        return new McpOAuthKeys(() -> secret.getBytes(StandardCharsets.UTF_8));
     }
 }

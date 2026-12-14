@@ -19,12 +19,9 @@ package org.graylog.mcp.oauth;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.hash.HashFunction;
-import com.google.common.hash.Hashing;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.graylog2.Configuration;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +35,7 @@ import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
  * Issues self-contained client IDs for dynamic client registration, so registering a client does not store anything.
- * A client ID carries the client metadata and an HMAC over it, keyed with a secret derived from {@code password_secret}.
+ * A client ID carries the client metadata and an HMAC over it, keyed with a key derived from the {@link McpOAuthSecret}.
  */
 @Singleton
 public class OAuthClientIds {
@@ -48,19 +45,12 @@ public class OAuthClientIds {
     private static final Base64.Encoder BASE64_URL = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder BASE64_URL_DECODER = Base64.getUrlDecoder();
 
-    private final HashFunction hmac;
+    private final McpOAuthKeys keys;
     private final ObjectMapper objectMapper;
 
     @Inject
-    public OAuthClientIds(Configuration configuration, ObjectMapper objectMapper) {
-        this(configuration.getPasswordSecret(), objectMapper);
-    }
-
-    OAuthClientIds(String passwordSecret, ObjectMapper objectMapper) {
-        final byte[] key = Hashing.hmacSha256(passwordSecret.getBytes(StandardCharsets.UTF_8))
-                .hashString(KEY_LABEL, StandardCharsets.UTF_8)
-                .asBytes();
-        this.hmac = Hashing.hmacSha256(key);
+    public OAuthClientIds(McpOAuthKeys keys, ObjectMapper objectMapper) {
+        this.keys = keys;
         this.objectMapper = objectMapper;
     }
 
@@ -112,7 +102,7 @@ public class OAuthClientIds {
     }
 
     private byte[] sign(String encodedPayload) {
-        return hmac.hashString(encodedPayload, StandardCharsets.US_ASCII).asBytes();
+        return keys.hmac(KEY_LABEL).hashString(encodedPayload, StandardCharsets.US_ASCII).asBytes();
     }
 
     private static OAuthClient toClient(String clientId, Payload payload) {

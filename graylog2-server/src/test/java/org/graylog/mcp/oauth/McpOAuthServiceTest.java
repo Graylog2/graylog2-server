@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.threeten.extra.PeriodDuration;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -66,7 +67,8 @@ class McpOAuthServiceTest {
     private static final String CHALLENGE = "y369XJCBGNH-E16nEZoxIbr002YWs9OIKuuf5ExCbFg";
     private static final String RESOURCE = "https://graylog.example.com/api/mcp";
     private static final McpConfiguration CONFIG = McpConfiguration.create(true, false, false);
-    private static final OAuthClientIds CLIENT_IDS = new OAuthClientIds("password-secret", new ObjectMapperProvider().get());
+    private static final McpOAuthKeys KEYS = new McpOAuthKeys(() -> "secret".getBytes(StandardCharsets.UTF_8));
+    private static final OAuthClientIds CLIENT_IDS = new OAuthClientIds(KEYS, new ObjectMapperProvider().get());
     private static final OAuthClient CLIENT = CLIENT_IDS.issue("Claude Code", null, List.of(REDIRECT_URI), NOW.minusSeconds(60)).orElseThrow();
     private static final String WEB_REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback";
     private static final OAuthClient WEB_CLIENT = CLIENT_IDS.issue("Claude", null, List.of(WEB_REDIRECT_URI), NOW.minusSeconds(60)).orElseThrow();
@@ -175,7 +177,7 @@ class McpOAuthServiceTest {
 
     @Test
     void rejectsClientIdSignedWithOtherSecret() {
-        final OAuthClient foreign = new OAuthClientIds("other-secret", new ObjectMapperProvider().get())
+        final OAuthClient foreign = new OAuthClientIds(new McpOAuthKeys(() -> "other-secret".getBytes(StandardCharsets.UTF_8)), new ObjectMapperProvider().get())
                 .issue("Claude Code", null, List.of(REDIRECT_URI), NOW).orElseThrow();
 
         assertThatThrownBy(() -> validate(foreign.clientId(), REDIRECT_URI, CHALLENGE, "S256"))
