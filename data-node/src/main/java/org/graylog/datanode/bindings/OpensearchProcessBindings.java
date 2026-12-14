@@ -48,6 +48,7 @@ import org.graylog.datanode.opensearch.statemachine.OpensearchStateMachine;
 import org.graylog.datanode.opensearch.statemachine.OpensearchStateMachineProvider;
 import org.graylog.datanode.opensearch.statemachine.tracer.ClusterNodeStateTracer;
 import org.graylog.datanode.opensearch.statemachine.tracer.ManagedConfigurationAppliedTracer;
+import org.graylog.datanode.opensearch.statemachine.tracer.OpensearchSecurityConfigSync;
 import org.graylog.datanode.opensearch.statemachine.tracer.OpensearchStateMachineTransitionLogger;
 import org.graylog.datanode.opensearch.statemachine.tracer.OpensearchVersionTracer;
 import org.graylog.datanode.opensearch.statemachine.tracer.OpensearchWatchdog;
@@ -106,6 +107,7 @@ public class OpensearchProcessBindings extends AbstractModule {
         tracerBinder.addBinding().to(OpensearchVersionTracer.class).asEagerSingleton();
         tracerBinder.addBinding().to(ManagedConfigurationAppliedTracer.class).asEagerSingleton();
         tracerBinder.addBinding().to(ManagedClusterSettingsApplier.class).asEagerSingleton();
+        tracerBinder.addBinding().to(OpensearchSecurityConfigSync.class).asEagerSingleton();
 
         bind(ManagedConfigurationApplier.class).asEagerSingleton();
     }

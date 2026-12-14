@@ -14,13 +14,12 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { useMemo } from 'react';
-
 import type { BrandingResource, BrandingResourceKey } from 'util/AppConfig';
 import AppConfig from 'util/AppConfig';
 import Version from 'util/Version';
 
 const defaultResourcesUrls: Record<BrandingResourceKey, string> = {
+  // eslint-disable-next-line graylog/no-literal-product-name -- repository URL
   stream_rule_matcher_code: `https://github.com/Graylog2/graylog2-server/tree/${Version.getMajorAndMinorVersion()}/graylog2-server/src/main/java/org/graylog2/streams/matchers`,
   contact_support: 'https://support.graylog.org/portal',
   contact_us: 'https://www.graylog.org/community-support/',
@@ -29,19 +28,9 @@ const defaultResourcesUrls: Record<BrandingResourceKey, string> = {
 };
 
 const useResourceCustomization = (brandingKey: BrandingResourceKey): BrandingResource => {
-  const resources = useMemo(() => {
-    const customResources = AppConfig?.branding?.()?.resources ?? {};
+  const resource = AppConfig?.branding?.()?.resources?.[brandingKey];
 
-    return Object.fromEntries(
-      Object.entries(defaultResourcesUrls).map(([key, defaultUrl]: [BrandingResourceKey, string]) => {
-        const resource = customResources?.[key];
-
-        return [key, { enabled: resource?.enabled !== false, url: resource?.url ?? defaultUrl }];
-      }),
-    );
-  }, []);
-
-  return resources[brandingKey];
+  return { enabled: resource?.enabled !== false, url: resource?.url ?? defaultResourcesUrls[brandingKey] };
 };
 
 export default useResourceCustomization;
