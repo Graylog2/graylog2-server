@@ -61,7 +61,7 @@ describe('SearchFiltersFormControls', () => {
     asMock(usePluginEntities).mockImplementation(
       (entityKey) =>
         ({
-          'eventDefinitions.components.searchForm': [() => ({ id: 'search-filters', component: FormStateProbe })],
+          'eventDefinitions.components.searchForm': [{ id: 'search-filters', component: FormStateProbe }],
         })[entityKey],
     );
   });
