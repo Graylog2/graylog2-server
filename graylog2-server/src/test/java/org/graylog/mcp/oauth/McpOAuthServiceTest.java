@@ -291,7 +291,7 @@ class McpOAuthServiceTest {
         assertThat(rotated.getValue().tokenHash()).isEqualTo(OAuthTokens.hash(response.refreshToken()));
         assertThat(rotated.getValue().accessTokenId()).isEqualTo("access-token-id");
         assertThat(rotated.getValue().familyId()).isEqualTo("family");
-        verify(refreshTokenService).deleteUsedOfFamilyExcept("family", OAuthTokens.hash("refresh"));
+        verify(refreshTokenService).deleteUsedOfFamilyBefore("family", NOW.minus(McpOAuthService.USED_REFRESH_TOKEN_RETENTION));
         verify(accessTokenService).deleteById("previous-access-token-id");
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(accessTokenService, never()).destroy(any());
@@ -307,7 +307,7 @@ class McpOAuthServiceTest {
 
         service.refresh(CLIENT.clientId(), "refresh", null);
 
-        verify(refreshTokenService, never()).deleteUsedOfFamilyExcept(anyString(), anyString());
+        verify(refreshTokenService, never()).deleteUsedOfFamilyBefore(anyString(), any());
     }
 
     @Test
@@ -331,7 +331,7 @@ class McpOAuthServiceTest {
         verify(accessTokenService).create(anyString(), anyString(), any(), eq(CLIENT.clientId()));
         verify(refreshTokenService, never()).createIfAbsent(any());
         verify(refreshTokenService, never()).markUsed(anyString(), any());
-        verify(refreshTokenService, never()).deleteUsedOfFamilyExcept(anyString(), anyString());
+        verify(refreshTokenService, never()).deleteUsedOfFamilyBefore(anyString(), any());
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
     }
@@ -480,7 +480,7 @@ class McpOAuthServiceTest {
         assertThat(response.accessToken()).isEqualTo("access-token");
         assertThat(response.refreshToken()).isEqualTo(successor());
         verify(refreshTokenService).createIfAbsent(any());
-        verify(refreshTokenService, never()).deleteUsedOfFamilyExcept(anyString(), anyString());
+        verify(refreshTokenService, never()).deleteUsedOfFamilyBefore(anyString(), any());
         verify(refreshTokenService, never()).deleteByHash(anyString());
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());

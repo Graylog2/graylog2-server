@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 
 import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
-import static com.mongodb.client.model.Filters.ne;
+import static com.mongodb.client.model.Filters.lt;
 
 @Singleton
 public class OAuthRefreshTokenService {
@@ -98,13 +98,12 @@ public class OAuthRefreshTokenService {
     }
 
     /**
-     * Deletes the used tokens of a family, except the given one.
+     * Deletes the tokens of a family that were used before the given time.
      */
-    public void deleteUsedOfFamilyExcept(String familyId, String tokenHash) {
+    public void deleteUsedOfFamilyBefore(String familyId, Instant usedBefore) {
         collection.deleteMany(and(
                 eq(OAuthRefreshToken.FIELD_FAMILY_ID, familyId),
-                ne(OAuthRefreshToken.FIELD_USED_AT, null),
-                ne(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash)
+                lt(OAuthRefreshToken.FIELD_USED_AT, Date.from(usedBefore))
         ));
     }
 
