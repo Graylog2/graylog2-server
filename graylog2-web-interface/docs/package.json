@@ -16,7 +16,6 @@
     "@storybook/react-webpack5": "^11.0.2",
     "eslint-plugin-storybook": "^11.0.2",
     "storybook": "^11.0.2",
-    "storybook-dark-mode": "^5.0.0",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
