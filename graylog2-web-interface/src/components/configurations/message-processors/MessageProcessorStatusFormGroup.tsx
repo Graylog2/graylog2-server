@@ -39,10 +39,10 @@ const MessageProcessorStatusFormGroup = () => {
     return (
       <tr key={processor.name}>
         <td>{processor.name}</td>
-        {}
         <td>
           <input
             type="checkbox"
+            aria-label={`Enable ${processor.name}`}
             checked={enabled}
             onChange={() =>
               setFieldValue('disabled_processors', toggleProcessorStatus(processor.class_name, enabled, formValues))
