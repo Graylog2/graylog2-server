@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 import useLocation from 'routing/useLocation';
 import ErrorPage from 'components/errors/ErrorPage';
@@ -74,15 +74,13 @@ const ReportedErrorBoundary = ({ children }: Props) => {
   const reportedError = useExternalStore(ErrorReporter, (state) => state.reportedError);
   const location = useLocation();
   const [lastLocation, setLastLocation] = useState(location);
-  const [dismissedError, setDismissedError] = useState<ReportedError | undefined>();
+  const [dismissedError, setDismissedError] = useState(() => ErrorReporter.getState().reportedError);
 
   // Reset during render, so an error reported while rendering the new location is kept.
   if (location !== lastLocation) {
     setLastLocation(location);
     setDismissedError(reportedError);
   }
-
-  useEffect(() => () => ErrorReporter.reset(), []);
 
   const shownError = reportedError === dismissedError ? undefined : reportedError;
 

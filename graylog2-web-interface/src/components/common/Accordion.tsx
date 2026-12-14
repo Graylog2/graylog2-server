@@ -38,6 +38,7 @@ const Accordion = ({
 }: Props) => (
   <MantineAccordion
     {...restProps}
+    chevronPosition="left"
     value={toAccordionKey(activeKey)}
     defaultValue={toAccordionKey(defaultActiveKey)}
     onChange={onSelect}>

@@ -23,6 +23,7 @@ import { Events } from '@graylog/server-api';
 import type { FilterComponentProps } from 'stores/PaginationTypes';
 import SuggestionsList from 'components/common/EntityFilters/FilterConfiguration/SuggestionsList';
 import useQuery_ from 'routing/useQuery';
+import type { RelativeTimeRangeStartOnly } from 'views/logic/queries/Query';
 
 const DEFAULT_SEARCH_PARAMS = {
   query: '',
@@ -32,7 +33,7 @@ const DEFAULT_SEARCH_PARAMS = {
 
 // 30d window matches AssociatedAssetsFilter parity. Surfaces tags seen on events in the last 30d.
 // Defined-but-unfired tags won't appear here; that's an accepted limitation.
-const TIMERANGE_30D = { type: 'relative', range: 30 * 24 * 60 * 60 };
+const TIMERANGE_30D: RelativeTimeRangeStartOnly = { type: 'relative', range: 30 * 24 * 60 * 60 };
 
 // Hard cap on rendered suggestions; relies on the search box to narrow further.
 const MAX_RENDERED_SUGGESTIONS = 100;

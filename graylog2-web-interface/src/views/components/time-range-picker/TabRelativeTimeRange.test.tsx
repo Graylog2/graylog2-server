@@ -19,18 +19,8 @@ import { render, screen } from 'wrappedTestingLibrary';
 import { Formik, Form } from 'formik';
 import userEvent from '@testing-library/user-event';
 
-import MockStore from 'helpers/mocking/StoreMock';
-import MockAction from 'helpers/mocking/MockAction';
-
 import { RELATIVE_CLASSIFIED_ALL_TIME_RANGE } from './RelativeTimeRangeClassifiedHelper';
 import TabRelativeTimeRange from './TabRelativeTimeRange';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-  ConfigurationsActions: {
-    listSearchesClusterConfig: MockAction(),
-  },
-}));
 
 const defaultProps = {
   limitDuration: 0,
