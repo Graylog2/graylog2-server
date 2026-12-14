@@ -60,6 +60,7 @@ import static org.mockito.Mockito.when;
 
 class ManagedClusterSettingsApplierTest {
     private static final String LOW = "cluster.routing.allocation.disk.watermark.low";
+    private static final String HIGH = "cluster.routing.allocation.disk.watermark.high";
     private static final String SHARDS = "cluster.max_shards_per_node";
 
     private final OpensearchProcess process = mock(OpensearchProcess.class);
@@ -198,7 +199,8 @@ class ManagedClusterSettingsApplierTest {
 
         becomeAvailable();
 
-        verify(cluster, times(2)).putSettings(any(PutClusterSettingsRequest.class));
+        // Refused together first, then each one on its own
+        verify(cluster, times(3)).putSettings(any(PutClusterSettingsRequest.class));
         final ArgumentCaptor<String> error = ArgumentCaptor.forClass(String.class);
         verify(managedConfigurationApplier).recordLiveSettingsResult(error.capture());
         // The reason opensearch gives is wrapped by the client, and has to be found among the causes
@@ -206,6 +208,29 @@ class ManagedClusterSettingsApplierTest {
                 .contains(LOW)
                 .contains("low disk watermark [95%] more than high disk watermark [90%]")
                 .doesNotContain(SHARDS);
+    }
+
+    @Test
+    void appliesSettingsWhichOpensearchChecksAgainstEachOtherTogether() throws Exception {
+        when(managedConfigurationApplier.liveParameters()).thenReturn(Set.of(LOW, HIGH));
+        // Switching the disk watermarks from percentages to byte values
+        final OpenSearchClusterClient cluster = clusterWithPersistentSettings(Map.of(LOW, "85%", HIGH, "90%"));
+        when(managedConfigurationApplier.liveValues()).thenReturn(Map.of(LOW, "50gb", HIGH, "20gb"));
+        doAnswer(invocation -> {
+            final PutClusterSettingsRequest request = invocation.getArgument(0);
+            if (!request.persistent().keySet().containsAll(Set.of(LOW, HIGH))) {
+                throw new IllegalStateException("request failed", new IllegalArgumentException(
+                        "unable to consistently parse the disk watermarks as percentage or bytes"));
+            }
+            return PutClusterSettingsResponse.of(b -> b.acknowledged(true).persistent(Map.of()).transient_(Map.of()));
+        }).when(cluster).putSettings(any(PutClusterSettingsRequest.class));
+
+        becomeAvailable();
+
+        final ArgumentCaptor<PutClusterSettingsRequest> request = ArgumentCaptor.forClass(PutClusterSettingsRequest.class);
+        verify(cluster).putSettings(request.capture());
+        assertThat(request.getValue().persistent()).containsOnlyKeys(LOW, HIGH);
+        verify(managedConfigurationApplier, never()).recordLiveSettingsResult(any());
     }
 
     @Test

@@ -31,6 +31,7 @@ import {
   readableDifference,
   readableDuration,
 } from 'util/DateTime';
+import type { DateTime } from 'util/DateTime';
 
 const mockRootTimeZone = 'America/Chicago';
 
@@ -47,7 +48,7 @@ const mockedUnixTime = 1577836800000; // 2020-01-01 00:00:00.000
 jest.useFakeTimers().setSystemTime(mockedUnixTime);
 
 describe('DateTime utils', () => {
-  const exampleUTCInput = [
+  const exampleUTCInput: Array<[string, DateTime]> = [
     ['date time string', '2020-01-01T10:00:00.000Z'],
     ['JS date', new Date('2020-01-01T10:00:00.000Z')],
     ['unix timestamp', 1577872800000],
@@ -71,7 +72,7 @@ describe('DateTime utils', () => {
   });
 
   describe('toDateObject', () => {
-    it.each(exampleUTCInput)('should transform %s to moment object', (_type: any, input) => {
+    it.each(exampleUTCInput)('should transform %s to moment object', (_type, input) => {
       const result = toDateObject(input);
 
       expect(moment.isMoment(result)).toBe(true);
@@ -141,7 +142,7 @@ describe('DateTime utils', () => {
   });
 
   describe('adjustFormat', () => {
-    it.each(exampleUTCInput)('should adjust time for %s', (_type: any, input) => {
+    it.each(exampleUTCInput)('should adjust time for %s', (_type, input) => {
       expect(adjustFormat(input, 'internal')).toBe('2020-01-01T10:00:00.000+00:00');
     });
 
@@ -160,7 +161,7 @@ describe('DateTime utils', () => {
   });
 
   describe('formatAsBrowserTime', () => {
-    it.each(exampleUTCInput)('should return browser time for $type', (_type: any, input) => {
+    it.each(exampleUTCInput)('should return browser time for $type', (_type, input) => {
       expect(formatAsBrowserTime(input)).toBe('2020-01-01 04:00:00');
     });
 
@@ -175,7 +176,7 @@ describe('DateTime utils', () => {
   });
 
   describe('relativeDifference', () => {
-    it.each(exampleUTCInput)('should return relative time for $type', (_type: any, input) => {
+    it.each(exampleUTCInput)('should return relative time for $type', (_type, input) => {
       expect(relativeDifference(input)).toBe('in 10 hours');
     });
 

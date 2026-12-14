@@ -154,11 +154,11 @@ describe('GenericPlot', () => {
     expect(AsyncPlot).toHaveBeenCalledWith(
       expect.objectContaining({
         data: [
-          { 'marker': { 'color': '#783a8e' }, 'name': 'count()', 'outsidetextfont': { 'color': '#252D47' }, 'x': 23 },
+          { 'marker': { 'color': '#783a8e' }, 'name': 'count()', 'outsidetextfont': { 'color': '#12182B' }, 'x': 23 },
           {
             'marker': { 'color': '#fd9e48' },
             'name': 'sum(bytes)',
-            'outsidetextfont': { 'color': '#252D47' },
+            'outsidetextfont': { 'color': '#12182B' },
             'x': 42,
           },
         ],

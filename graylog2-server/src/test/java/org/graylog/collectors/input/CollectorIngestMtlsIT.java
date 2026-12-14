@@ -29,7 +29,6 @@ import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.http.HttpObjectAggregator;
 import io.netty.handler.codec.http.HttpServerCodec;
-import io.netty.handler.ssl.SslContext;
 import io.opentelemetry.proto.collector.logs.v1.ExportLogsServiceRequest;
 import io.opentelemetry.proto.common.v1.AnyValue;
 import io.opentelemetry.proto.logs.v1.LogRecord;
@@ -37,6 +36,8 @@ import io.opentelemetry.proto.logs.v1.ResourceLogs;
 import io.opentelemetry.proto.logs.v1.ScopeLogs;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.tls.AlertDescription;
+import org.bouncycastle.tls.TlsFatalAlertReceived;
 import org.graylog.collectors.CertBindingResolver;
 import org.graylog.collectors.CollectorCaCache;
 import org.graylog.collectors.CollectorCaKeyManager;
@@ -45,6 +46,8 @@ import org.graylog.collectors.CollectorCaTrustManager;
 import org.graylog.collectors.CollectorInstanceService;
 import org.graylog.collectors.CollectorJournal;
 import org.graylog.collectors.CollectorTLSUtils;
+import org.graylog.collectors.CollectorTlsTestClients;
+import org.graylog.collectors.CollectorTlsTestJvm;
 import org.graylog.collectors.CollectorsConfig;
 import org.graylog.collectors.CollectorsConfigService;
 import org.graylog.collectors.input.transport.AgentCertChannelHandler;
@@ -67,31 +70,23 @@ import org.graylog2.plugin.journal.RawMessage;
 import org.graylog2.security.encryption.EncryptedValueService;
 import org.graylog2.web.customization.CustomizationConfig;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.threeten.extra.MutableClock;
 
-import javax.net.ssl.KeyManager;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLEngine;
-import javax.net.ssl.SSLException;
-import javax.net.ssl.SSLHandshakeException;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509ExtendedKeyManager;
-import javax.net.ssl.X509ExtendedTrustManager;
 import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.Principal;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -118,9 +113,9 @@ import static org.mockito.Mockito.when;
  * foreign-CA certificate is rejected at the crypto gate. A trusted connection propagates the resolved
  * instance UID to the journal record.
  * <p>
- * The test client uses an {@link X509ExtendedTrustManager} that accepts any server certificate, which
- * also bypasses the JDK's hostname-verification wrapper — so the real OTLP server certificate is used
- * as-is without needing an IP SAN for {@code 127.0.0.1}.
+ * Like collectors, the test client ({@link CollectorTlsTestClients}) trusts the collector CA and checks
+ * that the server certificate names the cluster ID. It doesn't check the address it connects to, so the
+ * real OTLP server certificate is used as-is without needing an IP SAN for {@code 127.0.0.1}.
  */
 @ExtendWith(MongoDBExtension.class)
 @ExtendWith(ClusterConfigServiceExtension.class)
@@ -133,6 +128,8 @@ class CollectorIngestMtlsIT {
     private final EncryptedValueService encryptedValueService = new EncryptedValueService("1234567890abcdef");
 
     private CertificateBuilder certBuilder;
+    private String clusterId;
+    private X509Certificate caCert;
     private CertificateEntry signingCertEntry;
     private X509Certificate signingCert;
 
@@ -151,6 +148,11 @@ class CollectorIngestMtlsIT {
     private EventLoopGroup bossGroup;
     private EventLoopGroup workerGroup;
 
+    @BeforeAll
+    static void applyServerStartupSettings() {
+        CollectorTlsTestJvm.apply();
+    }
+
     @BeforeEach
     void setUp(MongoCollections mongoCollections, ClusterConfigService clusterConfigService) throws Exception {
         // The instance service and the fingerprint cache share a MutableClock so the renewal grace window
@@ -160,7 +162,8 @@ class CollectorIngestMtlsIT {
         final var certService = new CertificateService(mongoCollections, encryptedValueService, CustomizationConfig.empty(), Clock.systemUTC());
 
         final var clusterIdService = mock(ClusterIdService.class);
-        when(clusterIdService.getString()).thenReturn(UUID.randomUUID().toString());
+        clusterId = UUID.randomUUID().toString();
+        when(clusterIdService.getString()).thenReturn(clusterId);
         final var httpConfiguration = mock(HttpConfiguration.class);
         when(httpConfiguration.getHttpExternalUri()).thenReturn(URI.create("https://localhost:443/"));
 
@@ -173,6 +176,7 @@ class CollectorIngestMtlsIT {
                 .signingCertId(hierarchy.signingCert().id())
                 .otlpServerCertId(hierarchy.otlpServerCert().id())
                 .build());
+        caCert = PemUtils.parseCertificate(hierarchy.caCert().certificate());
         signingCertEntry = hierarchy.signingCert();
         signingCert = PemUtils.parseCertificate(signingCertEntry.certificate());
 
@@ -233,13 +237,10 @@ class CollectorIngestMtlsIT {
     void rejectsConnectionWithoutClientCert() throws Exception {
         final int port = startServer();
 
-        final SSLContext sslContext = SSLContext.getInstance("TLS");
-        sslContext.init(null, new TrustManager[]{new TrustAllManager()}, null);
-        final HttpClient client = HttpClient.newBuilder().sslContext(sslContext).build();
+        final HttpClient client = HttpClient.newBuilder().sslContext(CollectorTlsTestClients.sslContext(caCert, clusterId, Instant.now())).build();
 
         // The server requires client auth, so the handshake fails before any HTTP request is processed.
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLHandshakeException.class);
+        assertRejected(client, port, AlertDescription.certificate_required);
     }
 
     @Test
@@ -252,8 +253,7 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(unenrolled.key(), unenrolled.cert());
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     @Test
@@ -266,8 +266,7 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(agentKey, agentCert);
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     @Test
@@ -314,8 +313,7 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(agentKey, agentCert);
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     @Test
@@ -359,23 +357,20 @@ class CollectorIngestMtlsIT {
         final int port = startServer();
         final HttpClient client = createMtlsClient(foreign.key(), foreign.cert(), foreignCaCert);
 
-        assertThatThrownBy(() -> postLogs(client, port))
-                .hasCauseInstanceOf(SSLException.class);
+        assertRejected(client, port, AlertDescription.certificate_unknown);
     }
 
     // ----- Helpers -----
 
     private int startServer() throws Exception {
-        final SslContext sslContext = tlsUtils.newServerSslContextBuilder().build();
-
         final ServerBootstrap bootstrap = new ServerBootstrap()
                 .group(bossGroup, workerGroup)
                 .channel(NioServerSocketChannel.class)
                 .childHandler(new ChannelInitializer<SocketChannel>() {
                     @Override
-                    protected void initChannel(SocketChannel ch) {
+                    protected void initChannel(SocketChannel ch) throws Exception {
                         final ChannelPipeline pipeline = ch.pipeline();
-                        pipeline.addLast("ssl", sslContext.newHandler(ch.alloc()));
+                        pipeline.addLast("ssl", tlsUtils.newServerSslHandler(ch.alloc()));
                         pipeline.addLast("agent-cert-handler", new AgentCertChannelHandler());
                         pipeline.addLast("http-codec", new HttpServerCodec());
                         pipeline.addLast("http-aggregator", new HttpObjectAggregator(1024 * 1024));
@@ -398,6 +393,17 @@ class CollectorIngestMtlsIT {
                 HttpResponse.BodyHandlers.ofByteArray());
     }
 
+    /**
+     * Asserts that the server rejected the handshake with the given alert. How deep the client wraps the alert
+     * differs between JDK HttpClient versions, so this checks the root cause.
+     */
+    private void assertRejected(HttpClient client, int port, short alert) {
+        assertThatThrownBy(() -> postLogs(client, port))
+                .rootCause()
+                .isInstanceOfSatisfying(TlsFatalAlertReceived.class, e ->
+                        assertThat(e.getAlertDescription()).as(AlertDescription.getText(alert)).isEqualTo(alert));
+    }
+
     private CollectorJournal.Record capturedJournalRecord() throws Exception {
         final ArgumentCaptor<RawMessage> captor = ArgumentCaptor.forClass(RawMessage.class);
         verify(input).processRawMessage(captor.capture());
@@ -409,10 +415,9 @@ class CollectorIngestMtlsIT {
     }
 
     private HttpClient createMtlsClient(PrivateKey clientKey, X509Certificate clientCert, X509Certificate issuerCert) throws Exception {
-        final X509ExtendedKeyManager km = new SimpleKeyManager(clientKey, clientCert, issuerCert);
-        final SSLContext sslContext = SSLContext.getInstance("TLS");
-        sslContext.init(new KeyManager[]{km}, new TrustManager[]{new TrustAllManager()}, null);
-        return HttpClient.newBuilder().sslContext(sslContext).build();
+        return HttpClient.newBuilder()
+                .sslContext(CollectorTlsTestClients.sslContext(caCert, clusterId, Instant.now(), clientKey, clientCert, issuerCert))
+                .build();
     }
 
     private ExportLogsServiceRequest createTestRequest() {
@@ -440,91 +445,4 @@ class CollectorIngestMtlsIT {
     }
 
     private record AgentCert(PrivateKey key, X509Certificate cert, CertificateEntry entry) {}
-
-    /**
-     * A simple {@link X509ExtendedKeyManager} that returns a fixed client cert and key. This avoids the
-     * PKCS12 keystore chain validation that fails for Ed25519 certs.
-     */
-    private static class SimpleKeyManager extends X509ExtendedKeyManager {
-        private final PrivateKey privateKey;
-        private final X509Certificate[] certChain;
-
-        SimpleKeyManager(PrivateKey privateKey, X509Certificate clientCert, X509Certificate issuerCert) {
-            this.privateKey = privateKey;
-            this.certChain = new X509Certificate[]{clientCert, issuerCert};
-        }
-
-        @Override
-        public String[] getClientAliases(String keyType, Principal[] issuers) {
-            return new String[]{"agent"};
-        }
-
-        @Override
-        public String chooseClientAlias(String[] keyType, Principal[] issuers, Socket socket) {
-            return "agent";
-        }
-
-        @Override
-        public String chooseEngineClientAlias(String[] keyType, Principal[] issuers, SSLEngine engine) {
-            return "agent";
-        }
-
-        @Override
-        public String[] getServerAliases(String keyType, Principal[] issuers) {
-            return null;
-        }
-
-        @Override
-        public String chooseServerAlias(String keyType, Principal[] issuers, Socket socket) {
-            return null;
-        }
-
-        @Override
-        public X509Certificate[] getCertificateChain(String alias) {
-            return certChain;
-        }
-
-        @Override
-        public PrivateKey getPrivateKey(String alias) {
-            return privateKey;
-        }
-    }
-
-    /**
-     * Trust manager that accepts all server certificates and skips hostname verification.
-     * <p>
-     * Must extend {@link X509ExtendedTrustManager} (not just {@link javax.net.ssl.X509TrustManager})
-     * because the JDK wraps a plain X509TrustManager in AbstractTrustManagerWrapper which adds
-     * hostname/IP identity checks; X509ExtendedTrustManager is used directly, bypassing the wrapper.
-     */
-    private static class TrustAllManager extends X509ExtendedTrustManager {
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType) {
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) {
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-        }
-
-        @Override
-        public X509Certificate[] getAcceptedIssuers() {
-            return new X509Certificate[0];
-        }
-    }
 }

@@ -93,7 +93,7 @@ describe('HeatmapVisualization', () => {
         colorscale: 'Viridis',
         reversescale: false,
         originalName: 'Heatmap Chart',
-        colorbar: { tickfont: { color: '#252D47' } },
+        colorbar: { tickfont: { color: '#12182B' } },
       },
     ];
 
@@ -150,7 +150,7 @@ describe('HeatmapVisualization', () => {
         colorscale: 'Viridis',
         reversescale: false,
         originalName: 'Heatmap Chart',
-        colorbar: { tickfont: { color: '#252D47' } },
+        colorbar: { tickfont: { color: '#12182B' } },
       },
     ];
 
