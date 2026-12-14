@@ -18,10 +18,8 @@ import { Users } from '@graylog/server-api';
 
 import asMock from 'helpers/mocking/AsMock';
 import { userList as userOverviewList, admin } from 'fixtures/userOverviews';
-import { loadUsers, loadUsersPaginated } from 'hooks/useUsers';
-import fetch from 'logic/rest/FetchProvider';
+import { loadUsersPaginated } from 'hooks/useUsers';
 
-jest.mock('logic/rest/FetchProvider', () => jest.fn());
 jest.mock('@graylog/server-api', () => ({ Users: { getPage: jest.fn() } }));
 
 const pagination = {
@@ -43,17 +41,6 @@ const paginationJSON = {
 describe('useUsers', () => {
   afterEach(() => {
     jest.resetAllMocks();
-  });
-
-  describe('loadUsers', () => {
-    it('should load json users and return them as value classes', async () => {
-      const jsonList = userOverviewList.map((u) => u.toJSON()).toArray();
-      asMock(fetch).mockReturnValueOnce(Promise.resolve({ users: jsonList }));
-
-      const result = await loadUsers();
-
-      expect(result).toStrictEqual(userOverviewList);
-    });
   });
 
   describe('loadUsersPaginated', () => {

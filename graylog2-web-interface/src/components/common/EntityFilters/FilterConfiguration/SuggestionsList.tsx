@@ -75,7 +75,7 @@ type Suggestion = {
 type Props = {
   allActiveFilters: Filters | undefined;
   attribute: Attribute;
-  filterValueRenderer: (value: unknown, title: string) => React.ReactNode | undefined;
+  filterValueRenderer: (value: string, title: string) => React.ReactNode | undefined;
   isLoading: boolean;
   multiSelect: boolean;
   onSubmit: (filter: { title: string; value: string }, closeDropdown: boolean) => void;

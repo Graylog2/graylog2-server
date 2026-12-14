@@ -16,6 +16,9 @@
  */
 import type * as Immutable from 'immutable';
 
+import type { AuthorizationShares } from '@graylog/server-api';
+
+import type { StubResponse } from 'util/UtilityTypes';
 import type SharedEntity from 'logic/permissions/SharedEntity';
 
 export type GRN = string;
@@ -31,16 +34,11 @@ export type GRNType =
   | 'global'
   | 'search_filter';
 
-export type CapabilityType = {
-  id: GRN;
-  title: 'Viewer' | 'Manager' | 'Owner';
-};
+export type EntityShareResponse = StubResponse<typeof AuthorizationShares.prepareShare>;
 
-export type GranteeType = {
-  id: GRN;
-  title: string;
-  type: 'global' | 'team' | 'user' | 'error';
-};
+export type CapabilityType = EntityShareResponse['available_capabilities'][number];
+
+export type GranteeType = EntityShareResponse['available_grantees'][number];
 
 export type ActiveShareType = {
   grant: GRN;

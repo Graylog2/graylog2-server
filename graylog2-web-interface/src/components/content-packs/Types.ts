@@ -20,7 +20,7 @@ export type ContentPackParameter = {
   name: string;
   description?: string;
   type: string;
-  default_value: any;
+  default_value?: any;
 };
 
 export type ContentPackInstallation = {
@@ -49,25 +49,14 @@ export type ContentPackEntity = {
   id: string;
   type: EntityType;
   v: string;
-  data: Data;
+  data: unknown;
   constraints: Array<Constraint>;
-  toJSON: () => unknown;
 };
 
 export interface EntityType {
   name: string;
 
   version: string;
-}
-
-export interface Data {
-  [key: string]: Type | { [key: string]: Type };
-}
-
-export interface Type {
-  '@type': string;
-
-  '@value': string;
 }
 
 export interface Constraint {

@@ -17,7 +17,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import styled from 'styled-components';
 
-import { Button, Modal, Panel } from 'components/bootstrap';
+import { Alert, Button, Modal } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 import { ApiContext } from 'integrations/aws/context/Api';
@@ -81,7 +81,7 @@ const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisS
 
   useEffect(() => {
     setSidebar(
-      <Panel bsStyle="info" header={<span>Don&apos;t see the stream you need?</span>}>
+      <Alert bsStyle="info" title="Don't see the stream you need?">
         <AutoSetupContent>
           <p>
             At least one Kinesis stream must exist in the specified region in order to continue with the setup. The log
@@ -103,7 +103,7 @@ const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisS
           type="button">
           Setup Kinesis Automatically
         </Button>
-      </Panel>,
+      </Alert>,
     );
   }, [clearSidebar, productName, setSidebar, toggleSetup]);
 

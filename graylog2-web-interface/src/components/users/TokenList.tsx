@@ -26,7 +26,7 @@ import {
   NoEntitiesExist,
   RelativeTime,
 } from 'components/common';
-import { Button, Panel, Table } from 'components/bootstrap';
+import { Alert, Button, Table } from 'components/bootstrap';
 import type { Token, TokenSummary } from 'hooks/useUsers';
 import { sortByDate } from 'util/SortUtils';
 import { Headline } from 'components/common/Section/SectionComponent';
@@ -35,17 +35,6 @@ import type { BasicUser } from 'hooks/useBasicUser';
 
 import CreateTokenForm from './CreateTokenForm';
 import TokenActions from './UsersTokenManagement/TokenManagementActions';
-
-const StyledTokenPanel = styled(Panel)`
-  &.panel {
-    margin: 10px 0;
-    background-color: ${(props) => props.theme.colors.global.contentBackground};
-
-    .panel-heading {
-      color: ${(props) => props.theme.colors.gray[30]};
-    }
-  }
-`;
 
 const StyledCopyTokenButton = styled(ClipboardButton)`
   vertical-align: baseline;
@@ -94,23 +83,22 @@ const TokenList = ({ creatingToken = false, onCreate, user, onDelete = () => {},
         />
       </IfPermitted>
       {createdToken && (
-        <StyledTokenPanel bsStyle="success">
-          <Panel.Heading>
-            <Panel.Title>
+        <Alert
+          bsStyle="success"
+          title={
+            <>
               Token <em>{createdToken.name}</em> created!
-            </Panel.Title>
-          </Panel.Heading>
-          <Panel.Body>
-            <p>This is your new token. Make sure to copy it now, you will not be able to see it again.</p>
-            <pre>
-              {createdToken.token}
-              <StyledCopyTokenButton title={<Icon name="content_copy" />} text={createdToken.token} bsSize="xsmall" />
-            </pre>
-            <Button bsStyle="primary" onClick={() => setCreatedToken(undefined)}>
-              Done
-            </Button>
-          </Panel.Body>
-        </StyledTokenPanel>
+            </>
+          }>
+          <p>This is your new token. Make sure to copy it now, you will not be able to see it again.</p>
+          <pre>
+            {createdToken.token}
+            <StyledCopyTokenButton title={<Icon name="content_copy" />} text={createdToken.token} bsSize="xsmall" />
+          </pre>
+          <Button bsStyle="primary" onClick={() => setCreatedToken(undefined)}>
+            Done
+          </Button>
+        </Alert>
       )}
       <hr />
 

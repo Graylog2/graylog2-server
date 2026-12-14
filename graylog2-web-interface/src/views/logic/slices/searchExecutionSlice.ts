@@ -57,13 +57,13 @@ import { setParameters, setView } from 'views/logic/slices/viewSlice';
 import createSearch from 'views/logic/slices/createSearch';
 import type { WidgetMapping } from 'views/logic/views/types';
 import FetchError from 'logic/errors/FetchError';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import UserNotification from 'util/UserNotification';
 import { getView } from 'views/api/views';
 import ViewTypeLabel from 'views/components/ViewTypeLabel';
 
-const initialState = {
+const initialState: SearchExecution = {
   searchTypesToSearch: undefined,
   executionState: SearchExecutionState.empty(),
   isLoading: false,
@@ -313,7 +313,7 @@ const replaceInaccessibleSearch = async (
 
 const reportSearchNotAccessible = (error: FetchError) => {
   if (error.status === 403) {
-    ErrorsActions.report(createFromFetchError(error));
+    ErrorReporter.report(createFromFetchError(error));
   } else {
     notifyStartJobFailed(error);
   }

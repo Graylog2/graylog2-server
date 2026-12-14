@@ -19,12 +19,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { SidecarCollectors } from '@graylog/server-api';
 
-import * as URLUtils from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
 import UserNotification from 'util/UserNotification';
-import type { Collector } from 'components/sidecars/types';
+import type { Collector, CollectorRequest } from 'components/sidecars/types';
 
-const SOURCE_URL = '/sidecar';
 export const COLLECTORS_QUERY_KEY = ['collectors'] as const;
 
 type ListResponse = {
@@ -96,8 +93,8 @@ export const fetchCollector = (collectorId: string): Promise<Collector> => {
   return promise;
 };
 
-export const createCollector = (collector: Collector): Promise<unknown> => {
-  const promise = fetch('POST', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors`), collector);
+export const createCollector = (collector: CollectorRequest): Promise<unknown> => {
+  const promise = SidecarCollectors.createCollector(collector);
 
   promise.then(
     () => UserNotification.success('', 'Collector successfully created'),
@@ -109,8 +106,8 @@ export const createCollector = (collector: Collector): Promise<unknown> => {
   return promise;
 };
 
-export const updateCollector = (collector: Collector): Promise<unknown> => {
-  const promise = fetch('PUT', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/${collector.id}`), collector);
+export const updateCollector = (collector: CollectorRequest): Promise<unknown> => {
+  const promise = SidecarCollectors.updateCollector(collector.id, collector);
 
   promise.then(
     () => UserNotification.success('', 'Collector successfully updated'),
@@ -154,17 +151,18 @@ export const copyCollector = (collectorId: string, name: string): Promise<unknow
   return promise;
 };
 
-export const validateCollector = (collector: Collector): Promise<{ errors: { name: string[] }; failed: boolean }> => {
-  const payload: Partial<Collector> = {
-    id: ' ',
-    service_type: 'exec',
-    executable_path: ' ',
-    default_template: ' ',
-  };
+export const validateCollector = (collector: Collector) => {
+  const payload = merge(
+    {
+      id: ' ',
+      service_type: 'exec',
+      executable_path: ' ',
+      default_template: ' ',
+    },
+    collector,
+  );
 
-  merge(payload, collector);
-
-  const promise = fetch('POST', URLUtils.qualifyUrl(`${SOURCE_URL}/collectors/validate`), payload);
+  const promise = SidecarCollectors.validateCollector(payload);
 
   promise.then(
     (response) => response,

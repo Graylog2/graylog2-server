@@ -207,14 +207,13 @@ export type RuleParseError = {
 // Resolves with `[]` on a successful parse (no errors), or with the returned parse
 // errors on a 400. Other errors reject.
 export const parseRule = (ruleSource: RuleType): Promise<Array<RuleParseError>> => {
-  const url = qualifyUrl(ApiRoutes.RulesController.parse().url);
   const rule = {
     title: ruleSource.title,
     description: ruleSource.description,
     source: ruleSource.source,
   };
 
-  return fetch('POST', url, rule).then(
+  return PipelinesRules.parse(rule).then(
     (): Array<RuleParseError> => [],
     (error: { status?: number; additional?: { body?: Array<RuleParseError> } }) => {
       // a Bad Request indicates a parse error, return all the returned errors so the

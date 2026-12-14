@@ -20,7 +20,7 @@ import type { RootState, SearchExecutionResult } from 'views/types';
 import { asMock } from 'helpers/mocking';
 import { createSearch } from 'fixtures/searches';
 import FetchError from 'logic/errors/FetchError';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import UserNotification from 'util/UserNotification';
 import { getView } from 'views/api/views';
@@ -35,7 +35,7 @@ import { executeWithExecutionState } from 'views/logic/slices/searchExecutionSli
 
 jest.mock('views/api/views', () => ({ getView: jest.fn() }));
 jest.mock('views/logic/slices/createSearch', () => jest.fn());
-jest.mock('actions/errors/ErrorsActions', () => ({ report: jest.fn() }));
+jest.mock('logic/errors/ErrorReporter', () => ({ report: jest.fn() }));
 jest.mock('util/UserNotification', () => ({ warning: jest.fn(), error: jest.fn() }));
 
 describe('executeWithExecutionState', () => {
@@ -134,7 +134,7 @@ describe('executeWithExecutionState', () => {
       expect.stringMatching(/newer version .* was saved/),
       'Outdated version',
     );
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
 
   it('retries only once', async () => {
@@ -182,7 +182,7 @@ describe('executeWithExecutionState', () => {
 
     expect(startJob).toHaveBeenCalledTimes(1);
     expect(executeJobResult).not.toHaveBeenCalled();
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
 
   it('continues overlapping executions with the search of the view', async () => {
@@ -202,7 +202,7 @@ describe('executeWithExecutionState', () => {
     expect(startJob).toHaveBeenNthCalledWith(4, copies[0], undefined, expect.anything(), ['query-id-1']);
     expect(state.view.view.search).toBe(copies[0]);
     expect(UserNotification.warning).toHaveBeenCalledTimes(1);
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
 
   it('keeps a local edit made while the search is copied and leaves executing it to the edit', async () => {
@@ -233,7 +233,7 @@ describe('executeWithExecutionState', () => {
     expect(execution.state.view.view).toBe(editedView);
     expect(startJob).toHaveBeenCalledTimes(1);
     expect(executeJobResult).not.toHaveBeenCalled();
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
     expect(UserNotification.warning).not.toHaveBeenCalled();
   });
 
@@ -265,7 +265,7 @@ describe('executeWithExecutionState', () => {
     expect(createBackendSearch).not.toHaveBeenCalled();
     expect(startJob).toHaveBeenCalledTimes(1);
     expect(executeJobResult).not.toHaveBeenCalled();
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
 
   it('continues with the search another execution put into the view without copying it again', async () => {
@@ -285,7 +285,7 @@ describe('executeWithExecutionState', () => {
 
     expect(createBackendSearch).not.toHaveBeenCalled();
     expect(startJob).toHaveBeenLastCalledWith(copiedView.search, undefined, expect.anything(), ['query-id-1']);
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
 
   it('reports the original error when copying the search fails', async () => {
@@ -295,7 +295,7 @@ describe('executeWithExecutionState', () => {
 
     await expect(execute({ startJob: jest.fn(() => Promise.reject(error)) }).result).rejects.toBe(error);
 
-    expect(ErrorsActions.report).toHaveBeenCalledWith(createFromFetchError(error));
+    expect(ErrorReporter.report).toHaveBeenCalledWith(createFromFetchError(error));
   });
 
   it('reports missing stream permissions of the copy instead of the original error', async () => {
@@ -305,8 +305,8 @@ describe('executeWithExecutionState', () => {
 
     await expect(execute({ startJob: jest.fn(() => Promise.reject(forbidden())) }).result).rejects.toBe(copyError);
 
-    expect(ErrorsActions.report).toHaveBeenCalledTimes(1);
-    expect(ErrorsActions.report).toHaveBeenCalledWith(createFromFetchError(copyError));
+    expect(ErrorReporter.report).toHaveBeenCalledTimes(1);
+    expect(ErrorReporter.report).toHaveBeenCalledWith(createFromFetchError(copyError));
   });
 
   it('reports permission error when the view is no longer accessible', async () => {
@@ -316,7 +316,7 @@ describe('executeWithExecutionState', () => {
     await expect(execute({ startJob: jest.fn(() => Promise.reject(error)) }).result).rejects.toBe(error);
 
     expect(createBackendSearch).not.toHaveBeenCalled();
-    expect(ErrorsActions.report).toHaveBeenCalled();
+    expect(ErrorReporter.report).toHaveBeenCalled();
   });
 
   it('reports the error when there is no view', async () => {
@@ -326,7 +326,7 @@ describe('executeWithExecutionState', () => {
     await expect(execute({ startJob: jest.fn(() => Promise.reject(error)), sharedState }).result).rejects.toBe(error);
 
     expect(getView).not.toHaveBeenCalled();
-    expect(ErrorsActions.report).toHaveBeenCalledWith(createFromFetchError(error));
+    expect(ErrorReporter.report).toHaveBeenCalledWith(createFromFetchError(error));
   });
 
   it('reports missing stream permissions', async () => {
@@ -336,7 +336,7 @@ describe('executeWithExecutionState', () => {
     await expect(execute({ startJob: jest.fn(() => Promise.reject(error)) }).result).rejects.toBe(error);
 
     expect(getView).not.toHaveBeenCalled();
-    expect(ErrorsActions.report).toHaveBeenCalled();
+    expect(ErrorReporter.report).toHaveBeenCalled();
   });
 
   it('does not check view when polling the job fails', async () => {

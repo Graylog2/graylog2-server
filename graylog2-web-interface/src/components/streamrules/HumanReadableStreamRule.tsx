@@ -16,14 +16,18 @@
  */
 import React from 'react';
 
-import type { Input } from 'components/messageloaders/Types';
+import type { StreamRulesInputs } from '@graylog/server-api';
+
 import type { StreamRule } from 'logic/streams/types';
 import STREAM_RULE_TYPES from 'logic/streams/streamRuleTypes';
 import useStreamRuleTypes from 'components/streams/hooks/useStreamRuleTypes';
+import type { StubResponse } from 'util/UtilityTypes';
+
+type StreamRuleInputs = StubResponse<typeof StreamRulesInputs.list>['inputs'];
 
 const EMPTY_TAG = '<empty>';
 
-const formatRuleValue = (inputs: Array<Input> | undefined, streamRule: Partial<StreamRule>) => {
+const formatRuleValue = (inputs: StreamRuleInputs | undefined, streamRule: Partial<StreamRule>) => {
   if (streamRule.type === STREAM_RULE_TYPES.MATCH_INPUT) {
     const input = inputs?.find(({ id }) => id === streamRule.value);
 
@@ -59,7 +63,7 @@ const formatRuleField = (streamRule: Partial<StreamRule>) => {
 
 type Props = {
   streamRule: Partial<StreamRule>;
-  inputs: Array<Input> | undefined;
+  inputs: StreamRuleInputs | undefined;
 };
 
 const HumanReadableStreamRule = ({ streamRule, inputs }: Props) => {

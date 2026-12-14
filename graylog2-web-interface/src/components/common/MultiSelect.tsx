@@ -17,29 +17,14 @@
 import React from 'react';
 
 import Select from 'components/common/Select';
+import type { SelectProps } from 'components/common/Select/Select';
 
-type Props = React.ComponentProps<typeof Select>;
+type Props = SelectProps<string>;
 
 /**
  * Component that wraps and render a `Select` where multiple options can be selected. It passes all
  * props to the underlying `Select` component, so please look there to find more information about them.
  */
-class MultiSelect extends React.Component<Props> {
-  _select = undefined;
-
-  getValue = () => this._select.getValue();
-
-  render() {
-    return (
-      <Select
-        ref={(c) => {
-          this._select = c;
-        }}
-        multi
-        {...this.props}
-      />
-    );
-  }
-}
+const MultiSelect = (props: Props) => <Select multi {...props} />;
 
 export default MultiSelect;
