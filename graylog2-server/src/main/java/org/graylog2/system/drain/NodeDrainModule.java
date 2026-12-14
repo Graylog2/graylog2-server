@@ -27,5 +27,7 @@ public class NodeDrainModule extends Graylog2Module {
         // buffer to an output while the drain status is collected are counted by the output.
         drainProgressProviderBinder().addBinding().to(MessageProcessingDrainProgressProvider.class);
         drainProgressProviderBinder().addBinding().to(OutputDrainProgressProvider.class);
+        // Usually empty, see the implementations of DrainableInput.
+        drainableInputBinder();
     }
 }

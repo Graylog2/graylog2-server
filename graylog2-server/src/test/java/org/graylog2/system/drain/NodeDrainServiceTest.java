@@ -69,6 +69,8 @@ class NodeDrainServiceTest {
     private ScheduledExecutorService executor;
     @Mock
     private EventBus eventBus;
+    @Mock
+    private DrainableInput drainableInput;
 
     private final InputRegistry inputRegistry = new InputRegistry();
     private final AtomicLong journalEntries = new AtomicLong();
@@ -77,8 +79,8 @@ class NodeDrainServiceTest {
     @BeforeEach
     void setUp() {
         final DrainProgressProvider journalProvider = () -> List.of(PendingWork.journal("Message journal", journalEntries.get()));
-        service = new NodeDrainService(serverStatus, inputRegistry, inputLauncher, Set.of(journalProvider),
-                activityWriter, LB_RECOGNITION_PERIOD_SECONDS, executor);
+        service = new NodeDrainService(serverStatus, inputRegistry, inputLauncher, Set.of(drainableInput),
+                Set.of(journalProvider), activityWriter, LB_RECOGNITION_PERIOD_SECONDS, executor);
 
         when(serverStatus.getLifecycle()).thenReturn(Lifecycle.RUNNING);
         when(serverStatus.getLoadBalancerStatus()).thenReturn(LoadBalancerStatus.ALIVE);
@@ -101,6 +103,39 @@ class NodeDrainServiceTest {
 
         assertThat(running.getState()).isEqualTo(IOState.Type.STOPPED);
         verify(running.getStoppable()).stop();
+    }
+
+    @Test
+    void startDrainingStopsInputsEvenIfTheActivityCannotBeWritten() {
+        when(serverStatus.startDraining()).thenReturn(true);
+        doThrow(new IllegalStateException("MongoDB is unavailable")).when(activityWriter).write(any());
+
+        // Drain mode cannot be started again, so a failing activity entry must neither fail the call nor keep the
+        // inputs running.
+        assertThat(service.startDraining()).isTrue();
+
+        verify(executor).schedule(any(Runnable.class), eq((long) LB_RECOGNITION_PERIOD_SECONDS), eq(TimeUnit.SECONDS));
+    }
+
+    @Test
+    void stopInputsStopsInputsOutsideTheInputRegistry() {
+        service.stopInputs();
+
+        verify(drainableInput).stopForDrain();
+    }
+
+    @Test
+    void drainingNodeIsNotDrainedWhileAnInputOutsideTheInputRegistryAcceptsMessages() {
+        when(serverStatus.isDraining()).thenReturn(true);
+        when(drainableInput.acceptsMessages()).thenReturn(true);
+        service.stopInputs();
+
+        assertThat(service.status().runningInputs()).isEqualTo(1);
+        assertThat(service.status().drained()).isFalse();
+
+        when(drainableInput.acceptsMessages()).thenReturn(false);
+        assertThat(service.status().runningInputs()).isZero();
+        assertThat(service.status().drained()).isTrue();
     }
 
     @Test

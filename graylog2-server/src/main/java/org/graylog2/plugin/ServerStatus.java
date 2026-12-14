@@ -30,6 +30,7 @@ import org.graylog2.plugin.lifecycles.Lifecycle;
 import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
 import org.graylog2.plugin.system.NodeId;
 import org.graylog2.shared.SuppressForbidden;
+import org.graylog2.system.drain.NodeDrainStartedEvent;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.slf4j.Logger;
@@ -58,14 +59,11 @@ public class ServerStatus {
             Lifecycle.OVERRIDE_LB_DEAD,
             Lifecycle.OVERRIDE_LB_ALIVE,
             Lifecycle.OVERRIDE_LB_THROTTLED);
+    /**
+     * Lifecycles in which a node can start draining: the ones that drain mode replaces, and paused processing.
+     */
     private static final Set<Lifecycle> DRAINABLE_LIFECYCLES = Sets.immutableEnumSet(
-            Lifecycle.RUNNING,
-            Lifecycle.PAUSED,
-            Lifecycle.THROTTLED,
-            Lifecycle.DRAINING,
-            Lifecycle.OVERRIDE_LB_DEAD,
-            Lifecycle.OVERRIDE_LB_ALIVE,
-            Lifecycle.OVERRIDE_LB_THROTTLED);
+            Sets.union(REPLACED_WHILE_DRAINING, Set.of(Lifecycle.PAUSED)));
 
     public MessageDetailRecordingStrategy getDetailedMessageRecordingStrategy() {
         return messageDetailRecordingStrategy;
@@ -191,7 +189,8 @@ public class ServerStatus {
      * there is no way back other than restarting the node.
      * <p>
      * The lifecycle changes to {@link Lifecycle#DRAINING}, unless message processing is paused: then it stays
-     * {@link Lifecycle#PAUSED} and changes to {@link Lifecycle#DRAINING} when processing is resumed.
+     * {@link Lifecycle#PAUSED} and changes to {@link Lifecycle#DRAINING} when processing is resumed. A
+     * {@link NodeDrainStartedEvent} is posted in both cases.
      *
      * @return true if this call started drain mode, false if the node was already draining
      * @throws IllegalStateException if the node is not running, e.g. because it is still starting or shutting down
@@ -208,6 +207,9 @@ public class ServerStatus {
             if (lifecycle != Lifecycle.PAUSED) {
                 publishLifecycle(Lifecycle.DRAINING);
             }
+            // Subscribers that react to the load balancer status learn about the drain from this event even while
+            // processing is paused, because the lifecycle stays PAUSED then.
+            eventBus.post(new NodeDrainStartedEvent(drainingSince));
             return true;
         }
     }

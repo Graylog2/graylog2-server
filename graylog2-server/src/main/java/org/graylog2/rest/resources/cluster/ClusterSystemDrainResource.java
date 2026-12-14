@@ -17,6 +17,10 @@
 package org.graylog2.rest.resources.cluster;
 
 import com.codahale.metrics.annotation.Timed;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.annotations.VisibleForTesting;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -36,6 +40,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import okhttp3.ResponseBody;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.cluster.Node;
@@ -61,12 +66,16 @@ import static org.graylog2.shared.utilities.StringUtils.f;
 public class ClusterSystemDrainResource extends ProxiedResource {
     private static final Logger LOG = LoggerFactory.getLogger(ClusterSystemDrainResource.class);
 
+    private final ObjectMapper objectMapper;
+
     @Inject
     public ClusterSystemDrainResource(NodeService nodeService,
                                       RemoteInterfaceProvider remoteInterfaceProvider,
                                       @Context HttpHeaders httpHeaders,
-                                      @Named("proxiedRequestsExecutorService") ExecutorService executorService) {
+                                      @Named("proxiedRequestsExecutorService") ExecutorService executorService,
+                                      ObjectMapper objectMapper) {
         super(httpHeaders, nodeService, remoteInterfaceProvider, executorService);
+        this.objectMapper = objectMapper;
     }
 
     @GET
@@ -101,16 +110,40 @@ public class ClusterSystemDrainResource extends ProxiedResource {
         return remoteInterfaceProvider.get(targetNode, getAuthenticationToken(), RemoteSystemDrainResource.class);
     }
 
-    private DrainStatus unwrap(String nodeId, retrofit2.Response<DrainStatus> response) {
+    private DrainStatus unwrap(String nodeId, retrofit2.Response<DrainStatus> response) throws IOException {
+        return unwrap(objectMapper, nodeId, response);
+    }
+
+    @VisibleForTesting
+    static DrainStatus unwrap(ObjectMapper objectMapper, String nodeId, retrofit2.Response<DrainStatus> response) throws IOException {
         if (response.isSuccessful()) {
             return response.body();
         }
-        LOG.warn("Drain request to node {} failed: {} {}", nodeId, response.code(), response.message());
+        final String reason = errorMessage(objectMapper, response);
+        LOG.warn("Drain request to node {} failed: {} {}", nodeId, response.code(), reason);
+        final String message = f("Drain request to node %s failed: %s", nodeId, reason);
         // Client errors of the target node, like a missing permission or a node that cannot be drained, are passed on.
         if (response.code() >= 400 && response.code() < 500) {
-            throw new WebApplicationException(f("Drain request to node %s failed: %s", nodeId, response.message()),
-                    response.code());
+            throw new WebApplicationException(message, response.code());
         }
-        throw new WebApplicationException(response.message(), BAD_GATEWAY);
+        throw new WebApplicationException(message, BAD_GATEWAY);
+    }
+
+    /**
+     * Returns the message of the target node's error, e.g. why the node cannot be drained, or the HTTP reason phrase if
+     * the error has none.
+     */
+    private static String errorMessage(ObjectMapper objectMapper, retrofit2.Response<?> response) throws IOException {
+        try (final ResponseBody errorBody = response.errorBody()) {
+            if (errorBody != null) {
+                final JsonNode message = objectMapper.readTree(errorBody.string()).path("message");
+                if (message.isTextual() && !message.asText().isBlank()) {
+                    return message.asText();
+                }
+            }
+        } catch (JsonProcessingException e) {
+            LOG.debug("Could not read the error of the drain request", e);
+        }
+        return response.message();
     }
 }

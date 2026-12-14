@@ -7,7 +7,7 @@ A node in drain mode reports itself as `DEAD` to load balancers, stops its input
 To remove a node from the cluster:
 
 1. Start drain mode with `POST /api/system/drain` on the node, or with the "Drain node" action on the Cluster Configuration page.
-2. Wait until `GET /api/system/drain` on the node reports `drained: true`. The response also shows the drain progress.
+2. Wait until `GET /api/system/drain` on the node reports `drained: true`, or until the Cluster Configuration page shows the node as `DRAINED`. Both also show what the node still has to finish.
 3. Shut the node down.
 
 Both endpoints require the new `node:drain` permission.

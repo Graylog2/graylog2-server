@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -193,6 +194,38 @@ class CloudCollectorIngestServiceTest {
         // Exactly one attempt (default verify count) — no retry. If the retry predicate caught this, the loop would
         // never settle and awaitIdle() would time out.
         verify(input).launch(eq(inputBuffer), any(InputFailureRecorder.class));
+    }
+
+    @Test
+    void stopsInputWhenTheNodeDrains() throws Exception {
+        when(configService.get()).thenReturn(Optional.of(config()));
+
+        service.startAsync().awaitRunning();
+        awaitIdle();
+        assertThat(service.acceptsMessages()).isTrue();
+
+        service.stopForDrain();
+
+        verify(input).stop();
+        assertThat(service.acceptsMessages()).isFalse();
+    }
+
+    @Test
+    void doesNotLaunchInputOnADrainingNode() throws Exception {
+        when(configService.get()).thenReturn(Optional.empty());
+
+        service.startAsync().awaitRunning();
+        awaitIdle();
+        service.stopForDrain();
+
+        // Enabling collectors while the node drains must not launch the input. Lenient, because a draining node does
+        // not even look at the config.
+        lenient().when(configService.get()).thenReturn(Optional.of(config()));
+        eventBus.post(new CollectorsConfigUpdatedEvent());
+        awaitIdle();
+
+        verify(input, never()).launch(any(), any());
+        assertThat(service.acceptsMessages()).isFalse();
     }
 
     // Deterministic barrier replacing timeout()/after() waits: returns once every launch attempt submitted so far

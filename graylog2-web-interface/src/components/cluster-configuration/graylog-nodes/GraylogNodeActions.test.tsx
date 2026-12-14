@@ -19,6 +19,8 @@ import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import { startDraining } from 'api/system-drain';
+import asMock from 'helpers/mocking/AsMock';
+import AppConfig from 'util/AppConfig';
 
 import { LOAD_BALANCER_STATUS } from '../graylog-nodes/fetchClusterGraylogNodes';
 import type { ClusterGraylogNode as GraylogNode } from '../graylog-nodes/fetchClusterGraylogNodes';
@@ -51,6 +53,10 @@ jest.mock('api/system-drain', () => ({
 }));
 
 describe('GraylogNodeActions', () => {
+  beforeEach(() => {
+    asMock(AppConfig.isCloud).mockReturnValue(false);
+  });
+
   it('opens upon click on More button', async () => {
     render(<GraylogNodeActions node={nodeMock} />);
 
@@ -105,6 +111,16 @@ describe('GraylogNodeActions', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Drain node/i }));
 
     expect(startDraining).toHaveBeenCalledWith(nodeMock.node_id);
+  });
+
+  it('hides the drain action on Cloud', async () => {
+    asMock(AppConfig.isCloud).mockReturnValue(true);
+    render(<GraylogNodeActions node={nodeMock} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /More/i }));
+    await screen.findByRole('menuitem', { name: /Metrics/i });
+
+    expect(screen.queryByRole('menuitem', { name: /Drain node/i })).not.toBeInTheDocument();
   });
 
   it('hides drain and load balancer actions when the node is draining', async () => {

@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.awaitility.Awaitility.waitAtMost;
 import static org.graylog.testing.graylognode.NodeContainerConfig.GELF_HTTP_PORT;
+import static org.graylog2.shared.utilities.StringUtils.f;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 
@@ -62,7 +63,7 @@ class NodeDrainIT {
         final String gelfInputId = api.inputs().createGlobalInput("GELF HTTP", GELFHttpInput.class.getName(),
                 Map.of("bind_address", "0.0.0.0", "port", GELF_HTTP_PORT));
         final PortBoundGelfInputApi gelf = api.gelf().createGelfHttpInput();
-        gelf.postMessage("{\"short_message\": \"" + MESSAGE + "\", \"host\": \"example.org\"}");
+        gelf.postMessage(f("{\"short_message\": \"%s\", \"host\": \"example.org\"}", MESSAGE));
 
         api.get("/system/drain", 200)
                 .body("draining", equalTo(false))
@@ -70,7 +71,7 @@ class NodeDrainIT {
                 .body("lifecycle", equalTo("RUNNING"));
 
         // Start drain mode through the cluster proxy, like the UI does.
-        final String drainingSince = api.post("/cluster/" + nodeId + "/drain", 202)
+        final String drainingSince = api.post(f("/cluster/%s/drain", nodeId), 202)
                 .body("draining", equalTo(true))
                 .body("lifecycle", equalTo("DRAINING"))
                 .body("load_balancer_status", equalTo("DEAD"))
@@ -109,11 +110,11 @@ class NodeDrainIT {
                 .body("running_inputs", equalTo(0))
                 .body("pending_work.pending", everyItem(equalTo(0))));
         api.search().waitForMessage(MESSAGE);
-        api.get("/cluster/" + nodeId + "/drain", 200).body("drained", equalTo(true));
+        api.get(f("/cluster/%s/drain", nodeId), 200).body("drained", equalTo(true));
 
         // The node list, which the UI shows, marks the node as draining once the node pinged.
         waitAtMost(TIMEOUT).untilAsserted(() -> api.get("/system/cluster/nodes/paginated", 200)
-                .rootPath("elements.find { it.node_id == '" + nodeId + "' }")
+                .rootPath(f("elements.find { it.node_id == '%s' }", nodeId))
                 .body("is_draining", equalTo(true))
                 .body("lifecycle", equalTo("DRAINING"))
                 .body("lb_status", equalTo("DEAD")));

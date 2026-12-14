@@ -38,6 +38,7 @@ import org.graylog2.plugin.InputFailureRecorder;
 import org.graylog2.plugin.buffers.InputBuffer;
 import org.graylog2.plugin.configuration.Configuration;
 import org.graylog2.plugin.inputs.MisfireException;
+import org.graylog2.system.drain.DrainableInput;
 import org.slf4j.Logger;
 
 import java.util.concurrent.ExecutorService;
@@ -48,7 +49,7 @@ import java.util.concurrent.TimeUnit;
 import static org.graylog.collectors.CollectorIngestInputService.getHttpIngestInputConfig;
 import static org.slf4j.LoggerFactory.getLogger;
 
-public class CloudCollectorIngestService extends AbstractIdleService {
+public class CloudCollectorIngestService extends AbstractIdleService implements DrainableInput {
     private static final Logger LOG = getLogger(CloudCollectorIngestService.class);
 
     private final InputBuffer inputBuffer;
@@ -57,8 +58,12 @@ public class CloudCollectorIngestService extends AbstractIdleService {
     private final CollectorIngestHttpInput.Factory httpInputFactory;
     private final int shutdownTimeoutMs;
     private final ExecutorService executorService;
+    // Launching and stopping the input for a drain are mutually exclusive, so that a drain cannot miss an input that
+    // is being launched.
+    private final Object inputLock = new Object();
 
     private volatile boolean shuttingDown = false;
+    private volatile boolean draining = false;
     private volatile CollectorIngestHttpInput input;
 
     @Inject
@@ -79,6 +84,24 @@ public class CloudCollectorIngestService extends AbstractIdleService {
                 new ThreadFactoryBuilder().setNameFormat("collector-ingest-launcher-%d").build());
         threadPoolExecutor.allowCoreThreadTimeOut(true);
         this.executorService = threadPoolExecutor;
+    }
+
+    /**
+     * Stops the input when the node drains, like the inputs in the input registry, and keeps it from being launched
+     * again. The input is not in the input registry, so the drain cannot stop it otherwise.
+     */
+    @Override
+    public void stopForDrain() {
+        synchronized (inputLock) {
+            draining = true;
+            stopInput();
+        }
+        LOG.info("Stopped Collector Ingest, because the node is draining.");
+    }
+
+    @Override
+    public boolean acceptsMessages() {
+        return input != null;
     }
 
     @Subscribe
@@ -103,7 +126,7 @@ public class CloudCollectorIngestService extends AbstractIdleService {
     }
 
     private void reconcileIngestState() {
-        if (shuttingDown) {
+        if (shuttingDown || draining) {
             return;
         }
 
@@ -136,12 +159,17 @@ public class CloudCollectorIngestService extends AbstractIdleService {
 
         try {
             retryer.call(() -> {
-                stopInput();
-                final var collectorsConfig = config.get();
-                input = createInput(collectorsConfig);
-                launchInput(input);
-                LOG.info("Collector Ingest on [{}:{}] launched successfully.", collectorsConfig.http().hostname(),
-                        collectorsConfig.http().port());
+                synchronized (inputLock) {
+                    if (draining) {
+                        return null;
+                    }
+                    stopInput();
+                    final var collectorsConfig = config.get();
+                    input = createInput(collectorsConfig);
+                    launchInput(input);
+                    LOG.info("Collector Ingest on [{}:{}] launched successfully.", collectorsConfig.http().hostname(),
+                            collectorsConfig.http().port());
+                }
                 return null;
             });
         } catch (Exception e) {

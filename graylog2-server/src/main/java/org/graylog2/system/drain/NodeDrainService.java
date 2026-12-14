@@ -76,6 +76,7 @@ public class NodeDrainService {
     private final ServerStatus serverStatus;
     private final InputRegistry inputRegistry;
     private final InputLauncher inputLauncher;
+    private final Set<DrainableInput> drainableInputs;
     private final Set<DrainProgressProvider> progressProviders;
     private final ActivityWriter activityWriter;
     private final int loadBalancerRecognitionPeriodSeconds;
@@ -87,10 +88,11 @@ public class NodeDrainService {
     public NodeDrainService(ServerStatus serverStatus,
                             InputRegistry inputRegistry,
                             InputLauncher inputLauncher,
+                            Set<DrainableInput> drainableInputs,
                             Set<DrainProgressProvider> progressProviders,
                             ActivityWriter activityWriter,
                             @Named("lb_recognition_period_seconds") int loadBalancerRecognitionPeriodSeconds) {
-        this(serverStatus, inputRegistry, inputLauncher, progressProviders, activityWriter,
+        this(serverStatus, inputRegistry, inputLauncher, drainableInputs, progressProviders, activityWriter,
                 loadBalancerRecognitionPeriodSeconds,
                 Executors.newSingleThreadScheduledExecutor(new ThreadFactoryBuilder()
                         .setNameFormat("node-drain-%d")
@@ -103,6 +105,7 @@ public class NodeDrainService {
     NodeDrainService(ServerStatus serverStatus,
                      InputRegistry inputRegistry,
                      InputLauncher inputLauncher,
+                     Set<DrainableInput> drainableInputs,
                      Set<DrainProgressProvider> progressProviders,
                      ActivityWriter activityWriter,
                      int loadBalancerRecognitionPeriodSeconds,
@@ -110,6 +113,7 @@ public class NodeDrainService {
         this.serverStatus = serverStatus;
         this.inputRegistry = inputRegistry;
         this.inputLauncher = inputLauncher;
+        this.drainableInputs = drainableInputs;
         this.progressProviders = progressProviders;
         this.activityWriter = activityWriter;
         this.loadBalancerRecognitionPeriodSeconds = loadBalancerRecognitionPeriodSeconds;
@@ -129,11 +133,16 @@ public class NodeDrainService {
 
         LOG.info("Node is draining. Its load balancer status is now DEAD. Waiting <{}sec> for possible load balancers " +
                 "to recognize the change before stopping all inputs.", loadBalancerRecognitionPeriodSeconds);
-        activityWriter.write(new Activity("Drain mode started. Inputs will be stopped, journals will be processed.",
-                NodeDrainService.class));
-
         // Like a graceful shutdown, give load balancers time to stop sending messages before closing the inputs.
+        // Schedule this first: drain mode cannot be started again, so nothing may keep the inputs from being stopped.
         executor.schedule(this::stopInputs, loadBalancerRecognitionPeriodSeconds, TimeUnit.SECONDS);
+
+        try {
+            activityWriter.write(new Activity("Drain mode started. Inputs will be stopped, journals will be processed.",
+                    NodeDrainService.class));
+        } catch (Exception e) {
+            LOG.warn("Could not write the activity entry for the start of drain mode.", e);
+        }
         return true;
     }
 
@@ -175,12 +184,20 @@ public class NodeDrainService {
                 LOG.error("Failed to stop input {} of draining node", input.toIdentifier(), e);
             }
         }
+        for (final DrainableInput drainableInput : drainableInputs) {
+            try {
+                drainableInput.stopForDrain();
+            } catch (Exception e) {
+                LOG.error("Failed to stop input {} of draining node", drainableInput.getClass().getSimpleName(), e);
+            }
+        }
         inputsStopped = true;
         LOG.info("Stopped all inputs. The node keeps processing its journals.");
     }
 
     /**
-     * Counts the inputs that are being launched, or that are starting, running or stopping.
+     * Counts the inputs that are being launched, or that are starting, running or stopping, and the inputs outside
+     * the input registry that accept messages.
      */
     private int countRunningInputs() {
         // Read the launches first: a launch that finishes meanwhile leaves its input running or, on a draining node,
@@ -189,6 +206,7 @@ public class NodeDrainService {
         inputRegistry.stream()
                 .filter(inputState -> RUNNING_STATES.contains(inputState.getState()))
                 .forEach(inputState -> inputIds.add(inputState.getStoppable().getId()));
-        return inputIds.size();
+        final long acceptingDrainableInputs = drainableInputs.stream().filter(DrainableInput::acceptsMessages).count();
+        return inputIds.size() + (int) acceptingDrainableInputs;
     }
 }

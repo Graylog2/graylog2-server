@@ -17,46 +17,94 @@
 import React from 'react';
 
 import { Label } from 'components/bootstrap';
+import { Tooltip } from 'components/common';
+import { formatNumber } from 'util/NumberFormatting';
 
 import type { ClusterGraylogNode } from '../fetchClusterGraylogNodes';
+import useNodeDrainStatus from '../useNodeDrainStatus';
+import type { NodeDrainStatus } from '../useNodeDrainStatus';
 import { MetricsColumn, MetricsRow } from '../../shared-components/NodeMetricsLayout';
 
 const DRAINING = 'DRAINING';
+const DRAINED = 'DRAINED';
 
-const labelStyle = (lifecycleStatus: string) => {
-  if (lifecycleStatus === 'RUNNING') {
-    return 'success';
+const drainTooltip = ({ drained, pendingWork }: NodeDrainStatus) => {
+  if (drained) {
+    return 'The node is drained and can be shut down.';
   }
 
-  // Draining is an intended state on the way to removing a node, not a problem.
-  return lifecycleStatus === DRAINING ? 'info' : 'warning';
+  if (pendingWork.length === 0) {
+    return undefined;
+  }
+
+  return (
+    <>
+      <div>Still pending:</div>
+      {pendingWork.map(({ name, pending }) => (
+        <div key={name}>
+          {name}: {formatNumber(pending)}
+        </div>
+      ))}
+    </>
+  );
+};
+
+type DrainLabelProps = {
+  drainStatus: NodeDrainStatus | undefined;
+};
+
+const DrainLabel = ({ drainStatus }: DrainLabelProps) => {
+  const drained = drainStatus?.drained ?? false;
+  const text = drained ? DRAINED : DRAINING;
+  const tooltip = drainStatus ? drainTooltip(drainStatus) : undefined;
+  // Draining is an intended state on the way to removing a node, not a problem. A drained node waits to be shut down.
+  const label = (
+    <Label bsStyle={drained ? 'warning' : 'info'} bsSize="xs" title={tooltip ? undefined : text} aria-label={text}>
+      {text}
+    </Label>
+  );
+
+  if (!tooltip) {
+    return label;
+  }
+
+  return (
+    <Tooltip label={tooltip} withArrow position="bottom">
+      <span>{label}</span>
+    </Tooltip>
+  );
 };
 
 type Props = {
   node: ClusterGraylogNode;
+  refetchInterval?: number;
 };
 
-const LifecycleCell = ({ node }: Props) => {
+const LifecycleCell = ({ node, refetchInterval = undefined }: Props) => {
   const lifecycleStatus = node.lifecycle?.toUpperCase();
+  const isDraining = node.is_draining === true || lifecycleStatus === DRAINING;
+  const { drainStatus } = useNodeDrainStatus(node.node_id, { enabled: isDraining, refetchInterval });
 
   if (!lifecycleStatus) {
     return null;
   }
 
-  // A draining node stays PAUSED while its message processing is paused, so drain mode is shown separately then.
-  const showDrainingLabel = node.is_draining && lifecycleStatus !== DRAINING;
+  // A draining node stays PAUSED while its message processing is paused, so drain mode is shown next to it then.
+  const showLifecycleLabel = lifecycleStatus !== DRAINING;
 
   return (
     <MetricsColumn>
       <MetricsRow>
-        <Label bsStyle={labelStyle(lifecycleStatus)} bsSize="xs" title={lifecycleStatus} aria-label={lifecycleStatus}>
-          {lifecycleStatus}
-        </Label>
-        {showDrainingLabel && (
-          <Label bsStyle="info" bsSize="xs" title={DRAINING} aria-label={DRAINING}>
-            {DRAINING}
+        {showLifecycleLabel && (
+          <Label
+            bsStyle={lifecycleStatus === 'RUNNING' ? 'success' : 'warning'}
+            bsSize="xs"
+            title={lifecycleStatus}
+            aria-label={lifecycleStatus}>
+            {lifecycleStatus}
           </Label>
         )}
+        {isDraining && <DrainLabel drainStatus={drainStatus} />}
       </MetricsRow>
     </MetricsColumn>
   );

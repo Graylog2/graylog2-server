@@ -23,6 +23,7 @@ import org.graylog2.plugin.lifecycles.Lifecycle;
 import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
 import org.graylog2.plugin.system.FilePersistedNodeIdProvider;
 import org.graylog2.shared.SuppressForbidden;
+import org.graylog2.system.drain.NodeDrainStartedEvent;
 import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -261,6 +263,7 @@ public class ServerStatusTest {
         assertEquals(LoadBalancerStatus.DEAD, status.getLoadBalancerStatus());
         assertTrue(status.isProcessing());
         verify(eventBus).post(Lifecycle.DRAINING);
+        verify(eventBus).post(new NodeDrainStartedEvent(status.getDrainingSince().orElseThrow()));
     }
 
     @Test
@@ -273,6 +276,7 @@ public class ServerStatusTest {
 
         assertEquals(drainingSince, status.getDrainingSince());
         verify(eventBus, times(1)).post(Lifecycle.DRAINING);
+        verify(eventBus, times(1)).post(isA(NodeDrainStartedEvent.class));
     }
 
     @Test
@@ -335,6 +339,8 @@ public class ServerStatusTest {
         assertFalse(status.isProcessing());
         assertEquals(LoadBalancerStatus.DEAD, status.getLoadBalancerStatus());
         verify(eventBus, never()).post(Lifecycle.DRAINING);
+        // Subscribers learn about the drain although the lifecycle stays PAUSED.
+        verify(eventBus).post(isA(NodeDrainStartedEvent.class));
 
         status.resumeMessageProcessing();
         assertEquals(Lifecycle.DRAINING, status.getLifecycle());
