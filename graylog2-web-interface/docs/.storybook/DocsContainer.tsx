@@ -17,14 +17,14 @@
 import React from 'react';
 import { DocsContainer as BaseDocsContainer } from '@storybook/addon-docs/blocks';
 import type { DocsContainerProps } from '@storybook/addon-docs/blocks';
-import { useDarkMode } from 'storybook-dark-mode';
 import { createGlobalStyle, css } from 'styled-components';
 
-import { COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT } from 'theme/sawmill';
+import { COLOR_SCHEME_DARK } from 'theme/sawmill';
 import GraylogThemeProvider from 'theme/GraylogThemeProvider';
 import GlobalThemeStyles from 'theme/GlobalThemeStyles';
 
 import { darkTheme, lightTheme } from './storybook-theme';
+import { colorSchemeFromChannel } from './colorScheme';
 
 import { dataTableColors, dividerBorder, dividerColor } from '../stories/Foundation/lumaTokens';
 
@@ -112,14 +112,13 @@ const DocsOverride = createGlobalStyle(
 );
 
 export const DocsContainer = (props: DocsContainerProps) => {
-  const isDark = useDarkMode();
-  const colorScheme = isDark ? COLOR_SCHEME_DARK : COLOR_SCHEME_LIGHT;
+  const colorScheme = colorSchemeFromChannel(props.context.channel);
 
   return (
     <GraylogThemeProvider initialThemeModeOverride={colorScheme} key={colorScheme} userIsLoggedIn>
       <GlobalThemeStyles />
       <DocsOverride />
-      <BaseDocsContainer {...props} theme={isDark ? darkTheme : lightTheme} />
+      <BaseDocsContainer {...props} theme={colorScheme === COLOR_SCHEME_DARK ? darkTheme : lightTheme} />
     </GraylogThemeProvider>
   );
 };

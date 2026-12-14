@@ -15,13 +15,30 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import type { Preview } from '@storybook/react-webpack5';
+import { addons } from 'storybook/preview-api';
+import { GLOBALS_UPDATED, SET_GLOBALS } from 'storybook/internal/core-events';
+import type { Globals } from 'storybook/internal/types';
+
+import { COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT } from 'theme/sawmill';
 
 import { withGraylogTheme } from './withGraylogTheme';
 import { lightTheme, darkTheme } from './storybook-theme';
 import { DocsContainer } from './DocsContainer';
 import { applyStorybookUiStyles } from './storybookUi';
+import { COLOR_SCHEME_GLOBAL, colorSchemeFromGlobals } from './colorScheme';
+import STORYBOOK_UI_THEME_EVENT from './storybookUiTheme';
 
 applyStorybookUiStyles();
+
+const channel = addons.getChannel();
+const sendStorybookUiTheme = ({ globals }: { globals: Globals }) =>
+  channel.emit(
+    STORYBOOK_UI_THEME_EVENT,
+    colorSchemeFromGlobals(globals) === COLOR_SCHEME_DARK ? darkTheme : lightTheme,
+  );
+
+channel.on(SET_GLOBALS, sendStorybookUiTheme);
+channel.on(GLOBALS_UPDATED, sendStorybookUiTheme);
 
 export const decorators = [withGraylogTheme];
 
@@ -81,15 +98,26 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    darkMode: {
-      dark: darkTheme,
-      light: lightTheme,
-      current: 'dark',
-      stylePreview: true,
-    },
     docs: {
       container: DocsContainer,
     },
+  },
+  globalTypes: {
+    [COLOR_SCHEME_GLOBAL]: {
+      description: 'Color scheme',
+      toolbar: {
+        title: 'Color scheme',
+        icon: 'mirror',
+        items: [
+          { value: COLOR_SCHEME_LIGHT, icon: 'sun', title: 'Light' },
+          { value: COLOR_SCHEME_DARK, icon: 'moon', title: 'Dark' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: {
+    [COLOR_SCHEME_GLOBAL]: COLOR_SCHEME_DARK,
   },
 };
 
