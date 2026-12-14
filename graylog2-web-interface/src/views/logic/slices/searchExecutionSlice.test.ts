@@ -133,6 +133,7 @@ describe('executeWithExecutionState', () => {
     expect(UserNotification.warning).toHaveBeenCalledWith(
       expect.objectContaining({ props: { viewTypeLabel: 'dashboard' } }),
       'Outdated version',
+      { autoClose: false },
     );
     expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
@@ -164,7 +165,7 @@ describe('executeWithExecutionState', () => {
 
     await execute({ startJob, isDirty: true }).result;
 
-    expect(UserNotification.warning).toHaveBeenCalledWith(expect.anything(), 'Outdated version');
+    expect(UserNotification.warning).toHaveBeenCalledWith(expect.anything(), 'Outdated version', { autoClose: false });
   });
 
   it('does not continue when another query became active while the search was copied', async () => {

@@ -307,6 +307,7 @@ const replaceInaccessibleSearch = async (
     UserNotification.warning(
       createElement(OutdatedViewNotice, { viewTypeLabel: ViewTypeLabel({ type: view.type }) }),
       'Outdated version',
+      { autoClose: false },
     );
   }
 
