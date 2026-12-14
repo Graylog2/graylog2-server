@@ -21,7 +21,6 @@ import com.codahale.metrics.MetricRegistry;
 import jakarta.annotation.Nonnull;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-
 import org.graylog2.Configuration;
 import org.graylog2.plugin.periodical.Periodical;
 import org.slf4j.Logger;
@@ -34,18 +33,13 @@ public class NodeMetricPeriodical extends Periodical {
 
     private final CpuLoadGauge cpuLoadGauge;
     private final MetricRegistry metricRegistry;
-    private final boolean nativeSystemStatsCollectorDisabled;
+    private final Configuration configuration;
 
     @Inject
-    public NodeMetricPeriodical(MetricRegistry metricRegistry,
-                                Configuration configuration) {
+    public NodeMetricPeriodical(MetricRegistry metricRegistry, Configuration configuration) {
         this.metricRegistry = metricRegistry;
-        
-        this.nativeSystemStatsCollectorDisabled = configuration.isDisableNativeSystemStatsCollector();
-        
-        this.cpuLoadGauge = nativeSystemStatsCollectorDisabled
-                                ? null
-                                : new CpuLoadGauge();
+        this.configuration = configuration;
+        this.cpuLoadGauge = new CpuLoadGauge();
     }
 
     @Override
@@ -60,7 +54,7 @@ public class NodeMetricPeriodical extends Periodical {
 
     @Override
     public boolean startOnThisNode() {
-        return true;
+        return !configuration.isDisableNativeSystemStatsCollector();
     }
 
     @Override
@@ -89,25 +83,13 @@ public class NodeMetricPeriodical extends Periodical {
         return false;
     }
 
-
     @Override
     public void initialize() {
-    	if(nativeSystemStatsCollectorDisabled) {
-            LOG.debug("Native system stats collector disabled. CPU load gauge will not be registered.");
-            return;
-        }
-
-        metricRegistry.registerGauge(
-                "org.graylog2.system.cpu.percent",
-                cpuLoadGauge);
+        metricRegistry.registerGauge("org.graylog2.system.cpu.percent", cpuLoadGauge);
     }
 
     @Override
     public void doRun() {
-        if(nativeSystemStatsCollectorDisabled) {
-            return;
-        }
-
         cpuLoadGauge.update();
     }
 }
