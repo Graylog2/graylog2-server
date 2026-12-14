@@ -9,12 +9,9 @@ Shadows show elevation: how far an element sits above the page. The higher an el
 
 ## Elevation
 
-Use the shadows from the theme, never your own shadow values:
+Use the shadows from the theme, e.g. `box-shadow: ${theme.shadows.md}`, never your own shadow values.
 
-- In your own styles, use the theme token, e.g. `box-shadow: ${theme.shadows.md}`.
-- On Mantine components, set the `shadow` prop, e.g. `<Card shadow="sm">`. Mantine reads the same shadows from our theme. Always set it, even when the component has a default shadow, so the design decision stays in our code.
-
-Dark mode uses the same shadows with a higher opacity, so they stay visible on dark surfaces. Click a token to copy it.
+Dark mode uses the same shadows as light mode with a higher opacity, so they stay visible on dark surfaces.
 
 <Unstyled>
   <ShadowsDoc />

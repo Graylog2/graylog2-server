@@ -65,14 +65,13 @@ export const ShadowsDoc = () => (
       {SHADOWS.map(({ key, level, usage }) => (
         <SpecCard
           key={key}
-          label={<Token>{`shadow="${key}"`}</Token>}
           preview={
             <ShadowPreview $centered $height={136}>
               <ShadowSample $shadow={key} />
             </ShadowPreview>
           }
           title={`Elevation ${level}`}
-          meta={`theme.shadows.${key}`}>
+          meta={<Token>{`theme.shadows.${key}`}</Token>}>
           {usage}
         </SpecCard>
       ))}
