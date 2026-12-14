@@ -59,18 +59,27 @@ const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
   );
   const productName = useProductName();
   const futureTimestampNormalizationHelpText = `Enable normalisation of timestamps that specify a time significantly ahead of the ${productName} system time. This typically happens when a log source runs on a server with an incorrect system clock. Future timestamps will be normalised to match the time it was first received by either a ${productName} Forwarder, or ${productName}. It is important to prevent future timestamps when making use of the Warm Tier, as this can otherwise degrade performance.`;
-  const hasNoActiveProcessor = () => formConfig.disabled_processors.length >= formConfig.processor_order.length;
+  const hasNoActiveProcessor = (values: FormConfig) =>
+    values.processor_order.every(({ class_name }) => values.disabled_processors.includes(class_name));
   const saveConfig = (values: FormConfig) => {
-    if (!hasNoActiveProcessor()) {
-      const { processor_order, disabled_processors, grace_period } = values;
-      Promise.allSettled([
-        updateMessageProcessorsConfig({ processor_order, disabled_processors }),
-        updateTimestampConfig({ grace_period }),
-      ]).then(([processorsResult, timestampResult]) => {
-        notifySavedParts(processorsResult.status === 'fulfilled', timestampResult.status === 'fulfilled');
-        closeModal();
-      });
+    if (hasNoActiveProcessor(values)) {
+      return Promise.resolve();
     }
+
+    const { processor_order, disabled_processors, grace_period } = values;
+
+    return Promise.allSettled([
+      updateMessageProcessorsConfig({ processor_order, disabled_processors }),
+      updateTimestampConfig({ grace_period }),
+    ]).then(([processorsResult, timestampResult]) => {
+      const processorsSaved = processorsResult.status === 'fulfilled';
+      const timestampSaved = timestampResult.status === 'fulfilled';
+      notifySavedParts(processorsSaved, timestampSaved);
+
+      if (processorsSaved && timestampSaved) {
+        closeModal();
+      }
+    });
   };
   const updateSorting = (
     newSorting: Array<{ id: string; title: string }>,
@@ -161,7 +170,7 @@ const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
                     <MessageProcessorStatusFormGroup />
                   </tbody>
                 </Table>
-                {hasNoActiveProcessor() && (
+                {hasNoActiveProcessor(values) && (
                   <Alert bsStyle="danger" title="Error">
                     No active message processor!
                   </Alert>
@@ -172,7 +181,7 @@ const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
               <ModalSubmit
                 onCancel={closeModal}
                 isSubmitting={isSubmitting}
-                disabledSubmit={!isValid}
+                disabledSubmit={!isValid || hasNoActiveProcessor(values)}
                 isAsyncSubmit
                 submitLoadingText="Update configuration"
                 submitButtonText="Update configuration"

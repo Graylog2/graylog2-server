@@ -500,11 +500,12 @@ export interface HandlerContext {
 export interface SearchBarControl {
   component: React.ComponentType;
   id: string;
-  onSearchSubmit?: <T extends Query | undefined>(
+  useCondition?: () => boolean;
+  onSearchSubmit?: (
     values: CombinedSearchBarFormValues,
     dispatch: ViewsDispatch,
-    currentQuery?: T,
-  ) => Promise<T>;
+    currentQuery?: Query,
+  ) => Promise<Query | void>;
   onDashboardWidgetSubmit: (
     values: CombinedSearchBarFormValues,
     dispatch: ViewsDispatch,
@@ -532,6 +533,7 @@ export type FiltersType = Immutable.List<SearchFilter>;
 export type SaveViewControls = {
   component: React.ComponentType<{ disabledViewCreation?: boolean }>;
   id: string;
+  useCondition?: () => boolean;
   onSearchDuplication?: (view: View, isPermitted: IsPermitted) => Promise<View>;
   onDashboardDuplication?: (view: View, isPermitted: IsPermitted) => Promise<View>;
 };
@@ -724,8 +726,8 @@ declare module 'graylog-web-plugin/plugin' {
     }>;
     'views.components.widgets.events.actions'?: Array<EventWidgetAction<unknown>>;
     'views.components.searchActions'?: Array<SearchAction>;
-    'views.components.searchBar'?: Array<() => SearchBarControl | null>;
-    'views.components.saveViewForm'?: Array<() => SaveViewControls | null>;
+    'views.components.searchBar'?: Array<SearchBarControl>;
+    'views.components.saveViewForm'?: Array<SaveViewControls>;
     'views.elements.header'?: Array<React.ComponentType>;
     'views.elements.aside'?: Array<React.ComponentType>;
     'views.elements.queryBar'?: Array<React.ComponentType>;
