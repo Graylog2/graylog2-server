@@ -73,11 +73,17 @@ const SavedSearchForm = ({
   const pluggableSaveViewControls = useSaveViewFormControls();
   const _saveSearch = useCallback(() => saveSearch(title, sharePayload), [saveSearch, title, sharePayload]);
   const _saveAsSearch = useCallback(() => saveAsSearch(title, sharePayload), [saveAsSearch, title, sharePayload]);
+  // Mantine's own Escape handling also closes the popover when Escape only closes an open select menu inside it.
+  const closeOnEscape = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      toggleModal();
+    }
+  };
 
   return (
-    <Popover position="left" width={500} opened={show} withArrow withinPortal>
+    <Popover position="left" width={500} opened={show} closeOnEscape={false} withArrow withinPortal>
       <Popover.Target>{children}</Popover.Target>
-      <StyledPopoverDropdown title="Name of search" id="saved-search-popover">
+      <StyledPopoverDropdown title="Name of search" id="saved-search-popover" onKeyDown={closeOnEscape}>
         <form onSubmit={stopEvent}>
           {formDirty && (
             <Alert compact noIcon bsStyle="warning">
@@ -87,7 +93,14 @@ const SavedSearchForm = ({
           )}
           <FormGroup>
             <ControlLabel htmlFor="title">Title</ControlLabel>
-            <FormControl type="text" value={title} id="title" placeholder="Enter title" onChange={onChangeTitle} />
+            <FormControl
+              type="text"
+              value={title}
+              id="title"
+              placeholder="Enter title"
+              onChange={onChangeTitle}
+              autoFocus
+            />
           </FormGroup>
           {pluggableSaveViewControls?.map(
             ({ component: Component, id }) => Component && <Component key={id} disabledViewCreation={disableSaveAs} />,
