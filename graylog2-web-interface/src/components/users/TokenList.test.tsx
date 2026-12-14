@@ -19,12 +19,17 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from 'wrappedTestingLibrary';
 import type { Optional } from 'utility-types';
 
+import { SystemClusterConfig } from '@graylog/server-api';
+
 import OriginalTokenList from 'components/users/TokenList';
 import { alice, serviceUser } from 'fixtures/users';
 import useDeleteTokenMutation from 'components/users/UsersTokenManagement/hooks/useDeleteTokenMutation';
 import asMock from 'helpers/mocking/AsMock';
 
 jest.mock('components/common/ClipboardButton', () => 'clipboard-button');
+jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: { read: jest.fn() },
+}));
 
 const tokens = [
   {
@@ -64,7 +69,9 @@ describe('<TokenList />', () => {
   });
 
   beforeEach(() => {
+    jest.clearAllMocks();
     asMock(useDeleteTokenMutation).mockImplementation(() => ({ deleteToken }));
+    asMock(SystemClusterConfig.read).mockResolvedValue({ default_ttl_for_new_tokens: 'P7D' });
   });
 
   afterAll(() => {
@@ -112,6 +119,23 @@ describe('<TokenList />', () => {
     });
   });
 
+  it('uses the configured default TTL and resets to it after creating a token', async () => {
+    const createFn = jest.fn(() => Promise.resolve({ name: 'hans', token: 'beef2003', id: 'abc3', last_access: '' }));
+
+    render(<TokenList tokens={tokens} onCreate={createFn} user={alice} />);
+
+    const ttlInput = await screen.findByLabelText('Token TTL');
+    await waitFor(() => expect(ttlInput).toHaveValue('P7D'));
+
+    await setupUser().type(await screen.findByPlaceholderText('What is this token for?'), 'hans');
+    // eslint-disable-next-line testing-library/prefer-user-event
+    fireEvent.change(ttlInput, { target: { value: 'PT72H' } });
+    await setupUser().click(await screen.findByRole('button', { name: 'Create Token' }));
+
+    await waitFor(() => expect(createFn).toHaveBeenCalledWith({ tokenName: 'hans', tokenTtl: 'PT72H' }));
+    await waitFor(() => expect(screen.getByLabelText('Token TTL')).toHaveValue('P7D'));
+  });
+
   it('should add new token for service account', async () => {
     const createFn = jest.fn(() =>
       Promise.resolve({
@@ -135,6 +159,8 @@ describe('<TokenList />', () => {
     await waitFor(() => {
       expect(createFn).toHaveBeenCalledWith({ 'tokenName': 'hans', 'tokenTtl': 'P100Y' });
     });
+
+    expect(SystemClusterConfig.read).not.toHaveBeenCalled();
   });
 
   it('should delete a token', async () => {
