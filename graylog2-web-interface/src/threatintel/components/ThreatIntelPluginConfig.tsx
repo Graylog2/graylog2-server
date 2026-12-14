@@ -91,7 +91,7 @@ const ThreatIntelPluginConfig = ({ config: initialConfig = defaultConfig, update
       </dl>
 
       <IfPermitted permissions="clusterconfigentry:edit">
-        <Button bsStyle="info" bsSize="xs" onClick={_openModal}>
+        <Button bsStyle="default" bsSize="xs" onClick={_openModal}>
           Edit configuration
         </Button>
       </IfPermitted>

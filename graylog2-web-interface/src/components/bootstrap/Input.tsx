@@ -19,6 +19,7 @@ import React from 'react';
 import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
 import Radio from 'components/common/Radio';
+import { RequiredLabel } from 'components/common/RequiredMarker';
 
 import Checkbox from './Checkbox';
 import ControlLabel from './ControlLabel';
@@ -112,6 +113,17 @@ class Input extends React.Component<
   // eslint-disable-next-line react/no-unused-class-component-methods
   getChecked = () => this.getInputDOMNode().checked;
 
+  // Required fields get the RequiredMarker after their label, so forms don't have to add it.
+  _label = () => {
+    const { label, required } = this.props;
+
+    if (!required || !label) {
+      return label;
+    }
+
+    return <RequiredLabel>{label}</RequiredLabel>;
+  };
+
   _renderFormControl = (componentClass, controlProps, children?) => (
     <FormControl
       inputRef={(ref) => {
@@ -131,7 +143,6 @@ class Input extends React.Component<
       wrapperClassName,
       wrapperAttributes,
       inputDescClassName,
-      label,
       labelClassName,
       error,
       help,
@@ -153,6 +164,8 @@ class Input extends React.Component<
       input = children;
     }
 
+    const label = this._label();
+
     return (
       <FormGroup controlId={id} validationState={error ? 'error' : bsStyle} bsClass={formGroupClassName}>
         {label && <ControlLabel className={labelClassName}>{label}</ControlLabel>}
@@ -173,10 +186,10 @@ class Input extends React.Component<
       inputDescClassName,
       wrapperClassName,
       wrapperAttributes,
-      label,
       error,
       help,
     } = this.props;
+    const label = this._label();
 
     return (
       <FormGroup controlId={id} validationState={error ? 'error' : bsStyle} bsClass={formGroupClassName}>
@@ -208,17 +221,9 @@ class Input extends React.Component<
   };
 
   _renderRadioGroup = (controlProps) => {
-    const {
-      id,
-      bsStyle,
-      formGroupClassName,
-      inputDescClassName,
-      wrapperClassName,
-      wrapperAttributes,
-      label,
-      error,
-      help,
-    } = this.props;
+    const { id, bsStyle, formGroupClassName, inputDescClassName, wrapperClassName, wrapperAttributes, error, help } =
+      this.props;
+    const label = this._label();
 
     return (
       <FormGroup controlId={id} validationState={error ? 'error' : bsStyle} bsClass={formGroupClassName}>
@@ -258,7 +263,10 @@ class Input extends React.Component<
       ...controlProps
     } = this.props;
 
+    // The field gets the id itself, so the label's htmlFor points at it. FormGroup's controlId doesn't reach
+    // react-bootstrap's FormControl anymore, since React 19 removed the legacy context it relies on.
     const commonProps = {
+      id,
       type,
       label,
       name: name ?? id,

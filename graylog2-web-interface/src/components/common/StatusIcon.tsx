@@ -17,20 +17,29 @@
 import * as React from 'react';
 
 import Icon from 'components/common/Icon';
+import VisuallyHidden from 'components/common/VisuallyHidden';
 
 type Props = {
   active: boolean;
   className?: string;
 };
 
-const StatusIcon = ({ active, className = undefined }: Props, ref: React.ForwardedRef<HTMLSpanElement>) => (
-  <Icon
-    ref={ref}
-    name={active ? 'check_circle' : 'cancel'}
-    bsStyle={active ? 'success' : undefined}
-    className={className}
-    title={active ? 'Yes' : 'No'}
-  />
-);
+// The icon is hidden from screen readers, like every Icon. The visually hidden text gives them the value instead.
+const StatusIcon = ({ active, className = undefined }: Props, ref: React.ForwardedRef<HTMLSpanElement>) => {
+  const label = active ? 'Yes' : 'No';
+
+  return (
+    <>
+      <Icon
+        ref={ref}
+        name={active ? 'check_circle' : 'cancel'}
+        bsStyle={active ? 'success' : undefined}
+        className={className}
+        title={label}
+      />
+      <VisuallyHidden>{label}</VisuallyHidden>
+    </>
+  );
+};
 
 export default React.forwardRef(StatusIcon);

@@ -1,0 +1,96 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as ChipStories from './Chip.stories';
+import { ChipColorsSpec, ChipIconPaddingSpec, ChipSizesSpec, ChipVariantsSpec } from './ChipSpecs';
+
+<Meta of={ChipStories} />
+
+# Chip
+
+A chip is a compact, interactive element that shows a value the user can act on. Chips show which filters are applied to a view and let users clear them, and they let users change the status of an item directly where it's shown.
+
+<Canvas of={ChipStories.Default} />
+
+<Controls of={ChipStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Show the filters applied to a table, list or search results, so users can see what's active and remove filters one by one.
+- Let users change the status of an item in place, e.g. changing a stream from Running to Paused.
+
+### When Not to Use
+
+- To select or add filters. Use a Select, MultiSelect or filter menu instead; the applied filters then appear as chips.
+- To show a status the user can't change. Use a [Badge](?path=/docs/components-data-display-badge--docs) instead.
+- To trigger an action such as saving, creating or deleting. Use a Button instead.
+- To switch between views. Use a [SegmentedControl](?path=/docs/components-navigation-segmentedcontrol--docs) instead.
+
+### Variants
+
+There are two kinds of chips: filter chips and status chips.
+
+<Unstyled>
+  <ChipVariantsSpec />
+</Unstyled>
+
+<Canvas of={ChipStories.FilterChips} />
+
+### Sizes
+
+Chips come in three sizes with a fixed height: `sm` (19px), `md` (22px, default) and `lg` (28px).
+
+- All sizes: padding 0 at the top and bottom, with the content centered vertically.
+- Text size: the same as the Badge, `fonts.size.tiny` (about 13px) for `sm` and `md`, `fonts.size.small` (about 14px) for `lg`.
+- Labels use font weight 600, the same as badges and buttons, and the corners use the `lg` radius.
+- Icons sit before and after the label: 12 × 12px for `sm` and `md`, 16 × 16px for `lg`.
+
+<Unstyled>
+  <ChipSizesSpec />
+</Unstyled>
+
+### Icon Padding
+
+The left and right padding depends on whether that side has an icon:
+
+- **Side with an icon:** 4px. The status dot and the remove button of a filter chip count as icons.
+- **Side without an icon:** 8px.
+
+<Unstyled>
+  <ChipIconPaddingSpec />
+</Unstyled>
+
+### Colors
+
+Chips come in a `light` (tinted background) and a `filled` variant, in five colors: blue (`primary`), red (`danger`), green (`success`), yellow (`warning`) and gray (`gray`). A status chip uses the color of its current status.
+
+<Unstyled>
+  <ChipColorsSpec />
+</Unstyled>
+
+### Changing a Status
+
+- Only show a status chip when the user has permission to change the status. Otherwise, show a Badge.
+- Use status chips for items that switch between two statuses, such as Running and Paused.
+- If a status change has a significant effect, e.g. pausing a stream stops message processing, ask the user to confirm before applying it.
+- Show a loading state while the change is saved, and an error message if it fails.
+
+### Writing Labels
+
+- Keep labels short; a word or a short phrase.
+- Use sentence case (e.g. "Last 24 hours").
+- For filter chips, include the field and value where helpful (e.g. "Source: nginx").
+- For status chips, use the same status names as the Badge.
+
+## Accessibility
+
+- Chips must be reachable with the keyboard and show a visible focus state.
+- The remove button on a filter chip needs an accessible name that includes the value, e.g. "Remove filter Source: nginx".
+- A status chip is a button. Its accessible name includes the current status and what a click does, e.g. "Status: Running, pause stream". It's activated with Enter or Space.
+- Don't rely on color alone. The text of the chip must carry the meaning on its own.
+- Click targets should be at least 24 × 24px.
+
+## Props
+
+<ArgTypes of={ChipStories} />

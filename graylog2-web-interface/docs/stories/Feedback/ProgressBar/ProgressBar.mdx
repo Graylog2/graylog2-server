@@ -1,0 +1,62 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ProgressBarStories from './ProgressBar.stories';
+
+<Meta of={ProgressBarStories} />
+
+# ProgressBar
+
+A progress bar shows how far a task or a measurement has come, e.g. a running system job, an upload, or how full a buffer is.
+
+`ProgressBar` from `components/common` draws one or more bars in a track. Each bar has a value in percent, an optional label and a color.
+
+<Canvas of={ProgressBarStories.Default} />
+
+<Controls of={ProgressBarStories.Default} />
+
+## Usage
+
+### When to Use
+
+- **Tasks with a known progress**, e.g. a system job, an upload or archiving an index.
+- **Usage of a limited resource**, e.g. the heap of a node, its buffers or its journal.
+
+### When Not to Use
+
+- **Tasks without a known progress.** Use a `Spinner`.
+- **Short tasks** that finish in a second or two. Show the result instead.
+- **A single number in a small space**, e.g. a percentage in a card. Use a `RingProgress` or the number itself.
+
+## Anatomy
+
+- **Track:** `componentBackgrounds.secondary.gray`, 20px high with the `xxs` corner radius (4px). It stands for 100%.
+- **Bar:** fills the track up to its `value`. It grows with a 500ms transition when the value changes.
+- **Label:** optional text inside the bar in the small font size, usually the percentage, e.g. "60%". It uses the light or the dark text color, whichever contrasts more with the bar. Leave it out when the bar is too short for the text or the value is shown next to the bar.
+
+### Colors
+
+Set the color with `bsStyle`. Use `info`, the default, for progress, and `warning` or `danger` for a resource that's running full. `primary`, `danger`, `default` and `gray` use the filled component backgrounds of [Buttons](?path=/docs/components-buttons-button--docs), so their bars match buttons of the same color. The other colors use their variant color.
+
+<Canvas of={ProgressBarStories.Variants} />
+
+### Animated
+
+`striped` adds diagonal stripes, and `animated` moves them. Use moving stripes while a task is still running, and remove them when it's done.
+
+<Canvas of={ProgressBarStories.Animated} />
+
+### Stacked
+
+Pass several entries to `bars` to show the parts of a total next to each other, e.g. the used and the committed heap of a node. Their values add up to at most 100. Explain the colors next to the bar.
+
+<Canvas of={ProgressBarStories.Stacked} />
+
+## Writing
+
+- **Label:** the percentage, e.g. "60%". When a task finishes, say what happens next, e.g. "Upload complete, parsing content packs".
+
+## Accessibility
+
+- Each bar has the `progressbar` role with its value from 0 to 100. The label is its `aria-valuetext`.
+- Color alone doesn't explain a stacked bar. Name its parts in text next to it.
+- Moving stripes are decoration. Show the progress as text too, in the label or next to the bar.

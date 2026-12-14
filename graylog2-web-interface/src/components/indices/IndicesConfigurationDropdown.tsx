@@ -32,7 +32,7 @@ const IndicesConfigurationDropdown = ({ indexSetId }: { indexSetId: string }) =>
 
   return (
     <ButtonGroup>
-      <DropdownButton bsStyle="info" title="Configuration" id="indices-configuration-actions" pullRight>
+      <DropdownButton bsStyle="default" title="Configuration" id="indices-configuration-actions" pullRight>
         {hasMappingPermission && <MenuItem onClick={onShowFieldTypes}>Configure index field types</MenuItem>}
       </DropdownButton>
     </ButtonGroup>

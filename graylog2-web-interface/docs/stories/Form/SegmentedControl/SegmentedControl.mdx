@@ -1,0 +1,63 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as SegmentedControlStories from './SegmentedControl.stories';
+import { SegmentedControlSizesSpec, SegmentedControlStatesSpec } from './SegmentedControlSpecs';
+
+<Meta of={SegmentedControlStories} />
+
+# SegmentedControl
+
+A segmented control lets users pick one option from a small set of related, mutually exclusive choices. Selecting a segment takes effect immediately, such as switching a view or changing a time range, without a separate submit step.
+
+<Canvas of={SegmentedControlStories.Default} />
+
+<Controls of={SegmentedControlStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Switching between views of the same content, such as Table and Chart
+- Choosing a mode or filter that applies right away, such as Day, Week, or Month
+- Two to five options with short labels that all fit on one line
+
+### When Not to Use
+
+- **More than five options, or long labels:** use a select.
+- **Choices inside a form that are only applied on submit:** use radio buttons.
+- **Switching between separate sections of content:** use [Tabs](?path=/docs/components-navigation-tabs--docs).
+- **A single on/off setting:** use a switch or checkbox.
+- **Triggering an action:** use buttons.
+
+### Writing Labels
+
+- Keep labels to one or two words
+- Use sentence case, matching button labels
+- Keep labels similar in length so segments stay balanced
+- Always have one segment selected, and choose a sensible default
+
+### Sizes
+
+The segmented control comes in the same three sizes as buttons: `sm`, `md` (default) and `lg`. The track has the height and font size of a button of the same size, so both line up when they sit next to each other. Use the size of the buttons around it.
+
+<Unstyled>
+  <SegmentedControlSizesSpec />
+</Unstyled>
+
+### States
+
+Disable the whole control when its choices don't apply in the current context, and explain why nearby.
+
+<Unstyled>
+  <SegmentedControlStatesSpec />
+</Unstyled>
+
+## Accessibility
+
+- Each segment is a radio input, so screen readers announce the options as a group and the selected one
+- Arrow keys move between segments; Tab moves focus into and out of the control
+- Don't rely on color alone to show the selected segment; it also stands out from the track with its own background
+
+## Props
+
+<ArgTypes of={SegmentedControlStories} />

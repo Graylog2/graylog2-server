@@ -134,7 +134,7 @@ const GeoIpResolverConfig = ({ config = defaultConfig, updateConfig }: Props) =>
 
       <IfPermitted permissions="clusterconfigentry:edit">
         <Button
-          bsStyle="info"
+          bsStyle="default"
           bsSize="xs"
           onClick={() => {
             setShowModal(true);

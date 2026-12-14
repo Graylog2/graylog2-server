@@ -45,7 +45,8 @@ const Direction = ({ groupingIndex }: Props) => (
           <Input
             checked={value === 'row'}
             formGroupClassName=""
-            id={name}
+            id={`${name}-row`}
+            name={name}
             label="Row"
             onBlur={onBlur}
             onChange={onChange}
@@ -55,7 +56,8 @@ const Direction = ({ groupingIndex }: Props) => (
           <Input
             checked={value === 'column'}
             formGroupClassName=""
-            id={name}
+            id={`${name}-column`}
+            name={name}
             label="Column"
             onBlur={onBlur}
             onChange={onChange}

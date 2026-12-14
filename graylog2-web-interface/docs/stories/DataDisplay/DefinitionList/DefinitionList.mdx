@@ -1,0 +1,58 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as DefinitionListStories from './DefinitionList.stories';
+
+<Meta of={DefinitionListStories} />
+
+# DefinitionList
+
+A definition list shows label and value pairs, e.g. the details of an event or an asset. `DefinitionList` comes from `components/common` and renders a `dl` with your `dt` and `dd` elements.
+
+<Canvas of={DefinitionListStories.Default} />
+
+<Controls of={DefinitionListStories.Default} />
+
+## Usage
+
+### When to Use
+
+- The details of one entity, e.g. an event's fields, or an asset's machine data in a drawer.
+- Any read-only list of labels with one value each.
+
+### When Not to Use
+
+- Many entities with the same fields. Use [EntityDataTable](?path=/docs/components-data-display-entitydatatable--docs).
+- Values users edit. Use a form, see the [Forms pattern](?path=/docs/patterns-forms--docs).
+- A list without labels. Use a [ListGroup](?path=/docs/components-data-display-listgroup--docs).
+
+### Layout
+
+The layout follows the width of the list, not the screen:
+
+- **500px and wider:** labels and values sit side by side, in two columns.
+- **Narrower:** each label sits above its value, e.g. in a drawer or a table cell.
+
+<Canvas of={DefinitionListStories.Narrow} />
+
+Labels use the secondary text color, values the primary one. A divider separates entries, and by default the entries are striped. Turn `striped` off where the list sits in an already striped container, like a table cell.
+
+### Nesting
+
+A value can hold another `DefinitionList`, e.g. the fields of an event. The nested list takes the full width, with a line on its left. Turn `striped` off for nested lists.
+
+<Canvas of={DefinitionListStories.Nested} />
+
+### Writing
+
+- Use sentence case for labels, e.g. "IP address", except for field names, which keep their exact spelling, e.g. `source_ip`.
+- Don't end labels with a colon.
+- For an empty value, show "None" or "Not set" instead of leaving the entry out or blank.
+
+## Accessibility
+
+- Always pair each `dt` with its `dd`, so screen readers announce the label with its value.
+- Don't use a `DefinitionList` just for its layout. Its elements tell screen readers that the content is label and value pairs.
+
+## Props
+
+<ArgTypes of={DefinitionListStories} />

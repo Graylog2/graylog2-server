@@ -202,7 +202,7 @@ const RuleSimulation = ({ rule: currentRule = undefined, onSaveMessage = () => {
           rows={4}
         />
         <Button
-          bsStyle="info"
+          bsStyle="default"
           bsSize="xsmall"
           disabled={!rawMessageToSimulate || Boolean(ruleErrorMessage)}
           onClick={handleRunRuleSimulation}>

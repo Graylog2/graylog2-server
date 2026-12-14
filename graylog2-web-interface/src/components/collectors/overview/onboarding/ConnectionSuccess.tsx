@@ -173,7 +173,7 @@ const ConnectionSuccess = ({ instance, fleetName }: Props) => {
         </div>
         {online ? (
           <LinkContainer to={sourceLogsUrl}>
-            <Button bsStyle="success" onClick={() => reportNextStep('onboarding-open-in-search', 'search')}>
+            <Button bsStyle="primary" onClick={() => reportNextStep('onboarding-open-in-search', 'search')}>
               Open in search
             </Button>
           </LinkContainer>
@@ -183,7 +183,7 @@ const ConnectionSuccess = ({ instance, fleetName }: Props) => {
               <Button onClick={() => reportNextStep('onboarding-view-instances', 'instances')}>View instances</Button>
             </LinkContainer>
             <Button
-              bsStyle="info"
+              bsStyle="default"
               onClick={() => {
                 sendTelemetry(TELEMETRY_EVENT_TYPE.COLLECTORS.ONBOARDING.CHECK_AGAIN_CLICKED, {
                   app_action_value: 'onboarding-check-again',

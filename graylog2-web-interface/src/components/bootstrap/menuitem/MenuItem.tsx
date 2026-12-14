@@ -22,26 +22,15 @@ import { Menu as MantineMenu } from '@mantine/core';
 import Link from 'components/common/Link';
 import Icon from 'components/common/Icon';
 
+import menuItemStyles, { MENU_ITEM_ICON_SIZE } from './menuItemStyles';
+
 import Menu from '../Menu';
 
-const StyledMenuItem = styled(MantineMenu.Item)(
-  ({ theme }) => css`
-    color: ${theme.colors.text.primary};
-    font-size: ${theme.fonts.size.body};
-    white-space: nowrap;
-
-    &:hover,
-    &:focus {
-      text-decoration: none;
-      color: inherit;
-      background-color: ${theme.utils.colorLevel(theme.colors.global.contentBackground, 10)};
-    }
-  `,
-);
+const StyledMenuItem = styled(MantineMenu.Item)(({ theme }) => menuItemStyles(theme));
 
 const StyledMenuDivider = styled(MantineMenu.Divider)(
   ({ theme }) => css`
-    border-color: ${theme.colors.variant.lighter.default};
+    border-color: ${theme.colors.border[2]};
   `,
 );
 
@@ -105,7 +94,7 @@ const CustomMenuItem = <T,>({
     className,
     'data-tab-id': dataTabId,
     disabled,
-    leftSection: icon ? <Icon name={icon} /> : null,
+    leftSection: icon ? <Icon name={icon} style={{ fontSize: `${MENU_ITEM_ICON_SIZE}px` }} /> : null,
     id,
     onClick: _onClick,
     title,

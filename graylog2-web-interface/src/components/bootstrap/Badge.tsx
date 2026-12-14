@@ -26,6 +26,8 @@ import type { IconName } from 'components/common/Icon';
 import sizeForMantine from 'theme/utils/sizeForMantine';
 import type { SupportedMantineSize } from 'theme/types';
 
+import { TEXT_BOX_TRIM } from './TrimmedText';
+
 export const BADGE_COLORS = [
   'primary',
   'danger',
@@ -42,13 +44,13 @@ export const BADGE_SIZES = ['sm', 'md', 'lg'] as const;
 export type BadgeSize = (typeof BADGE_SIZES)[number];
 
 const mapStyle = (style: ColorVariant, theme: DefaultTheme) =>
-  style === 'default' ? theme.colors.button.gray.background : theme.colors.variant[style];
+  style === 'default' ? theme.colors.componentBackgrounds.filled.gray : theme.colors.variant[style];
 
-const mapFontSize: Record<SupportedMantineSize, 'tiny' | 'small' | 'body'> = {
+const mapFontSize: Record<SupportedMantineSize, 'tiny' | 'small'> = {
   xs: 'tiny',
-  sm: 'small',
-  md: 'small',
-  lg: 'body',
+  sm: 'tiny',
+  md: 'tiny',
+  lg: 'small',
 };
 
 const dotSize: Record<SupportedMantineSize, string> = {
@@ -85,9 +87,10 @@ const StyledBadge = styled(MantineBadge)<{ $background: string; $color: string; 
       gap: ${theme.spacings.xxs};
       font-size: ${theme.fonts.size[mapFontSize[size]]};
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
       white-space: nowrap;
+
+      /* The text truncates itself (see BadgeText). The label is only as tall as the trimmed text, so it must not clip. */
+      overflow: visible;
     }
 
     &.uppercase {
@@ -95,6 +98,19 @@ const StyledBadge = styled(MantineBadge)<{ $background: string; $color: string; 
     }
   `,
 );
+
+// The text truncates with an ellipsis. Its box is trimmed to the cap height and the baseline (see TrimmedText),
+// so the padding keeps accents and descenders from being clipped, and the negative margin keeps the size.
+// One block holds all of the content, so text and inline elements (e.g. a formatted value) stay together.
+const BadgeText = styled.span`
+  display: block;
+  text-box: ${TEXT_BOX_TRIM};
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: 0.35em;
+  margin-block: -0.35em;
+`;
 
 const Dot = styled.span<{ $color: string; $size: SupportedMantineSize }>(
   ({ $color, $size }) => css`
@@ -151,7 +167,7 @@ const Badge = (
     style = undefined,
     title = undefined,
     uppercase = false,
-    variant = 'light',
+    variant = 'filled',
   }: BadgeProps,
   ref: React.ForwardedRef<HTMLElement>,
 ) => {
@@ -199,14 +215,14 @@ const Badge = (
         type="button"
         ref={ref as React.Ref<HTMLButtonElement>}
         onClick={onClick}>
-        {children}
+        <BadgeText>{children}</BadgeText>
       </StyledBadge>
     );
   }
 
   return (
     <StyledBadge {...sharedProps} component="span" ref={ref as React.Ref<HTMLSpanElement>}>
-      {children}
+      <BadgeText>{children}</BadgeText>
     </StyledBadge>
   );
 };

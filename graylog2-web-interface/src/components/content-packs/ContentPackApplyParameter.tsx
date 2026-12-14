@@ -64,7 +64,7 @@ class ContentPackApplyParameter extends React.Component<
     const lastCol = enableClear ? (
       <td>
         <Button
-          bsStyle="info"
+          bsStyle="default"
           bsSize="small"
           onClick={() => {
             this._parameterClear(paramMap.configKey);

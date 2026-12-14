@@ -74,7 +74,7 @@ const CertificateProvisioning = ({ onSkipProvisioning }: Props) => {
         <Space h="sm" />
       )}
       <Group>
-        <Button bsStyle="info" onClick={() => onSubmit()} disabled={!dataNodes.length || isProvisioning}>
+        <Button bsStyle="default" onClick={() => onSubmit()} disabled={!dataNodes.length || isProvisioning}>
           {isProvisioning ? 'Provisioning certificate...' : 'Provision certificate and continue'}
         </Button>
         <Button onClick={() => onSkipProvisioning()} disabled={isProvisioning}>

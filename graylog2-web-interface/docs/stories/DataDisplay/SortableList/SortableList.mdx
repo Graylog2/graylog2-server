@@ -1,0 +1,51 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SortableListStories from './SortableList.stories';
+
+<Meta of={SortableListStories} />
+
+# SortableList
+
+A sortable list lets users put items in order, by dragging an item's handle or with the keyboard. It's a [ListGroup](?path=/docs/components-data-display-listgroup--docs) with a drag handle on each item. `SortableList` comes from `components/common`.
+
+<Canvas of={SortableListStories.Default} />
+
+<Controls of={SortableListStories.Default} />
+
+## Usage
+
+### When to Use
+
+- When the order of the items changes what users get, e.g. the columns of a message table, the groupings and sorts of an aggregation, highlighting rules or message decorators.
+- For short lists, up to about 20 items, that users see at once.
+
+### When Not to Use
+
+- To sort a list by a value, such as a name or a date. Use the sortable columns of [EntityDataTable](?path=/docs/components-data-display-entitydatatable--docs).
+- When the order doesn't matter. Use a [ListGroup](?path=/docs/components-data-display-listgroup--docs).
+- For long lists, where dragging an item to the end means scrolling while dragging.
+
+### Keeping the Order
+
+`SortableList` keeps no state. It calls `onMoveItem` with the reordered list, and shows the `items` it gets, so store the new list and pass it back. That way, the page can also add and remove items.
+
+### Item Content
+
+By default, an item shows its `title`. Use `customContentRender` to add more next to the handle, e.g. a button to remove the item. Use `customListItemRender` only when the item needs a different layout, and place the `dragHandle` it gets yourself.
+
+<Canvas of={SortableListStories.WithActions} />
+
+### Inside Modals and Popovers
+
+The dragged item renders in a portal by default (`displayOverlayInPortal`), so modals, popovers and other containers with a `transform` or `overflow: hidden` can't cut it off or offset it. Keep the default.
+
+## Accessibility
+
+- Each handle is a button named "Drag or press space to reorder", followed by the item's title, e.g. "Drag or press space to reorder source".
+- With the keyboard, users focus a handle, press Space to pick the item up, the arrow keys to move it, and Space again to drop it. Escape cancels.
+- Keep `title` a string when you can. With an element as the title, the handle's name doesn't say which item it moves.
+- Give icon-only buttons in an item a name, e.g. `title="Remove source"`.
+
+## Props
+
+<ArgTypes of={SortableListStories} />

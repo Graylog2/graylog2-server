@@ -48,6 +48,7 @@ import useView from 'views/hooks/useView';
 import useIsNew from 'views/hooks/useIsNew';
 import { updateView, getView } from 'views/api/views';
 import { MoreActionsMenu } from 'components/common/MoreActions';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 import type { QueryTabsProps } from './QueryTabs';
 
@@ -112,11 +113,11 @@ const StyledQueryNav = styled(Nav)(
         > a {
           color: ${theme.colors.text.primary};
           border: none;
+          transition: color ${HOVER_TRANSITION};
 
           &:hover,
           &:active,
           &:focus {
-            transition: color 150ms ease-in-out;
             background: transparent;
             color: ${theme.colors.variant.dark.primary};
           }

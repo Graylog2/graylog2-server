@@ -1,0 +1,77 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as IconButtonStories from './IconButton.stories';
+import { Alert } from 'components/bootstrap';
+
+import { TokenColors } from '../../Foundation/Tokens';
+
+import IconButtonSizes from './IconButtonSizes';
+import IconButtonVariants from './IconButtonVariants';
+
+<Meta of={IconButtonStories} />
+
+# IconButton
+
+An icon button is a button that shows only an icon, such as the back button of the page header. Use it for actions users recognize by their icon alone, where a text label would take too much room. When the icon isn't obvious, use a [Button](?path=/docs/components-buttons-button--docs) with a label instead.
+
+The icon button follows the Button: it has the same styles, variants, sizes and icon sizes, and the same hierarchy and placement rules. It adds one variant, subtle.
+
+## Variants
+
+Icon buttons come in three styles: `default` (gray), `primary` (blue) and `danger` (red), and four variants: filled, light, outlined and subtle. Blue icon buttons are only filled or light.
+
+- **Filled** icon buttons use the filled component backgrounds.
+- **Light** icon buttons use the secondary component backgrounds.
+- **Outlined** icon buttons have a border and no background: `buttons.gray.outlined.border` (<TokenColors token="buttons.gray.outlined.border" />) or `buttons.red.outlined.border` (<TokenColors token="buttons.red.outlined.border" />), and border 1 when disabled.
+- **Subtle** icon buttons show only the icon, without a background or border. On hover they get a 10% tint of the icon color. Subtle is only for icon buttons, buttons with a label don't have it.
+
+Icons use the text accents. Disabled icon buttons use the disabled text color and the disabled background of their variant. All variants use the `xxs` corner radius (4px).
+
+Pass a `variant` to get the Luma icon button. Without a variant, `IconButton` renders the former transparent style, which existing pages still use.
+
+<Canvas of={IconButtonStories.Variants} />
+
+### When to Use Each Variant
+
+Icon buttons follow the [Button variants](?path=/docs/components-buttons-button--docs#when-to-use-each-variant): the more important the action, the more the button stands out. Most icon buttons are light or subtle.
+
+<Unstyled>
+  <IconButtonVariants />
+</Unstyled>
+
+- Next to buttons with a label, use the variant of those buttons, so the group looks the same.
+- In a list of icon buttons, such as the actions of a table row, use the same variant for all of them.
+
+## Sizes
+
+Icon buttons are square and come in the three Button sizes. The icon takes the Button icon size: 14px for `xs`, 16px for `sm` and 20px for `md`. Use the size of the buttons next to it, e.g. `sm` in page headers.
+
+<Unstyled>
+  <IconButtonSizes />
+</Unstyled>
+
+<Unstyled>
+  <Alert bsStyle="info">
+    {
+      <>
+        <strong>Target size:</strong> Every size meets the WCAG 2.2 minimum target of 24 × 24px. Keep at least 12px
+        between adjacent <code>xs</code> icon buttons.
+      </>
+    }
+  </Alert>
+</Unstyled>
+
+## Accessibility
+
+- Every icon button needs a `title`. It describes the action, e.g. "Back" or "Delete stream", shows as a tooltip and is the accessible name.
+- Use `ariaLabel` only when the accessible name has to differ from the tooltip.
+
+## Playground
+
+<Canvas of={IconButtonStories.Default} />
+
+<Controls of={IconButtonStories.Default} />
+
+## Props
+
+<ArgTypes of={IconButtonStories} />

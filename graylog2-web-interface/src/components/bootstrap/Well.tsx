@@ -37,7 +37,8 @@ const StyledAlert = styled(Alert)<{ $padding: Padding }>(
 type Props = Pick<React.ComponentProps<typeof StyledAlert>, 'children' | 'className' | 'style'> & {
   bsSize?: Padding;
 };
-const Well = ({ ...props }: Props) => <StyledAlert noIcon $padding={props.bsSize} {...props} />;
+// A well holds static content, so screen readers shouldn't announce it like an alert.
+const Well = ({ ...props }: Props) => <StyledAlert noIcon role="note" $padding={props.bsSize} {...props} />;
 
 /** @component */
 export default Well;

@@ -1,0 +1,63 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TooltipStories from './Tooltip.stories';
+
+<Meta of={TooltipStories} />
+
+# Tooltip
+
+A tooltip is a short label that shows on hover or keyboard focus. It names an icon-only control or adds a short hint to an element, e.g. why an action is restricted.
+
+`Tooltip` from `components/common` wraps Mantine's Tooltip. `IconButton` shows its `title` as a tooltip, and `RestrictedAccessTooltip` explains missing permissions.
+
+<Canvas of={TooltipStories.Default} />
+
+<Controls of={TooltipStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Name an icon-only control. For an [IconButton](?path=/docs/components-buttons-iconbutton--docs), set its `title` instead of wrapping it.
+- Add a short hint to a status icon or a truncated value.
+
+### When Not to Use
+
+- For content users need to complete a task. Show it on the page, so it's visible without hovering.
+- For links, buttons or forms. Use a [Popover](?path=/docs/components-overlays-popover--docs).
+- On touch devices, as the only way to show information. Tooltips don't open on touch.
+
+## Anatomy
+
+- **Target:** the element the tooltip belongs to, the only child of `Tooltip`. It needs to accept a ref and be focusable, e.g. a button.
+- **Label:** the content, set with `label`. It uses the small font size and regular weight, in white on a dark background: Gray 5 in light mode, Gray 9 in dark mode.
+- **Panel:** `xs`/`sm` padding, no border, the `sm` corner radius (6px) and the `lg` drop shadow, set with `shadow`, see [Shadows](?path=/docs/foundation-shadows--docs).
+- **Arrow:** optional, set with `withArrow`. Use it for small targets, like icons. It has the same background.
+
+<Canvas of={TooltipStories.WithArrow} />
+
+### Multiline
+
+Long text wraps with `multiline` and a fixed width (`w`). Keep it to one or two sentences.
+
+<Canvas of={TooltipStories.Multiline} />
+
+### IconButton Title
+
+<Canvas of={TooltipStories.IconButtonTitle} />
+
+## Writing
+
+- Keep labels short. For icon buttons, name the action, e.g. "Edit stream".
+- Use sentence case, without a period for labels and with periods for full sentences, see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+- Don't repeat the visible text of the target.
+
+## Accessibility
+
+- Tooltips open on hover and on keyboard focus.
+- A tooltip doesn't make an element accessible on its own. Icon-only targets also need an accessible name, e.g. `aria-label`. `IconButton` sets it from `title`.
+- Don't put interactive content in a tooltip. Users can't reach it.
+
+## Props
+
+<ArgTypes of={TooltipStories} />

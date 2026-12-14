@@ -1,0 +1,170 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SearchQueryStories from './SearchQuery.stories';
+
+<Meta of={SearchQueryStories} />
+
+# SearchQuery
+
+The search query bar sits at the top of the Search page and of dashboards. Users set the time range and the streams, write a query in the Graylog search language, and run the search. It's `SearchBar` in `views/components`, built from the parts below.
+
+<Canvas of={SearchQueryStories.Default} />
+
+## Anatomy
+
+<table>
+  <thead>
+    <tr>
+      <th>Part</th>
+      <th>Component</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Time range</td>
+      <td>
+        <code>TimeRangeFilter</code>
+      </td>
+      <td>
+        The clock button opens the time range picker, with relative, absolute and keyword ranges. The arrow next to it
+        opens the presets. "From" and "Until" show the current range.
+      </td>
+    </tr>
+    <tr>
+      <td>Streams</td>
+      <td>
+        <code>StreamsFilter</code>
+      </td>
+      <td>Limits the search to streams and stream categories. Empty searches all streams.</td>
+    </tr>
+    <tr>
+      <td>Refresh</td>
+      <td>
+        <code>ViewsRefreshControls</code>
+      </td>
+      <td>Runs the search again at an interval, e.g. every 5 seconds. "Not updating" while it's off.</td>
+    </tr>
+    <tr>
+      <td>Search button</td>
+      <td>
+        <code>SearchButton</code>
+      </td>
+      <td>Runs the search. A yellow dot shows that something changed since the last search.</td>
+    </tr>
+    <tr>
+      <td>Query</td>
+      <td>
+        <code>ViewsQueryInput</code>
+      </td>
+      <td>
+        The query in the search language, with highlighting and autocompletion of fields and values. Enter runs the
+        search.
+      </td>
+    </tr>
+    <tr>
+      <td>Validation</td>
+      <td>
+        <code>ViewsQueryValidation</code>
+      </td>
+      <td>
+        Links to the query language docs while the query is valid. Shows a red or yellow icon for errors and warnings,
+        which opens the explanation.
+      </td>
+    </tr>
+    <tr>
+      <td>History</td>
+      <td>
+        <code>QueryHistoryButton</code>
+      </td>
+      <td>Lists the user's recent queries.</td>
+    </tr>
+    <tr>
+      <td>Saved search</td>
+      <td>
+        <code>SearchActionsMenu</code>
+      </td>
+      <td>Save, load and share the search. The menu holds more actions, e.g. export or turning it into a dashboard.</td>
+    </tr>
+    <tr>
+      <td>Filters</td>
+      <td>
+        <code>SearchFilterBar</code> (Enterprise)
+      </td>
+      <td>
+        Adds saved or new filters to the search. Each filter has its own query, added to the main query with AND. "+"
+        creates a filter, the folder loads a saved one.
+      </td>
+    </tr>
+    <tr>
+      <td>Sidebar actions</td>
+      <td>
+        <code>sidebarSections</code>, <code>UndoNavItem</code>, <code>RedoNavItem</code>
+      </td>
+      <td>
+        Optional, next to the filters: Description, Create, Highlighting and Fields open their sidebar section, then
+        Undo and Redo. Turn it on or off with the "Sidebar actions" control.
+      </td>
+    </tr>
+    <tr>
+      <td>Parameters</td>
+      <td>
+        <code>Parameters</code> (Enterprise)
+      </td>
+      <td>
+        Placeholders like <code>$source_ip$</code> in the query, with a value field each. "+" declares a parameter, its
+        menu edits, deletes or copies it.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+The filters and parameters row is `PluggableSearchBarControls`. Enterprise registers the filters on the left and the parameters on the right through the `views.components.searchBar` plugin slot.
+
+### Without Enterprise
+
+Without Enterprise, the row shows a disabled preview of the filters, `SearchFilterBanner`. Its help explains filters and lets users hide the row, and there are no parameters.
+
+<Canvas of={SearchQueryStories.WithoutEnterprise} />
+
+## Usage
+
+### Where It's Used
+
+- **Search page:** `SearchBar`, with all the parts above.
+- **Dashboards:** `DashboardSearchBar`, without the streams, and with the dashboard's actions menu instead of the saved search buttons. Its time range and query apply to all widgets.
+- **Widgets:** `WidgetQueryControls`, while a widget is edited. Its query and time range add to the dashboard's.
+- **Event definitions:** the filter of an event definition uses the query input, `ViewsQueryInput`, without the rest of the bar.
+
+### Building With It
+
+- Use `SearchBar` or `DashboardSearchBar` as they are. Don't rebuild the bar from its parts, since they rely on the search page's state.
+- Where users write a query outside of a search, e.g. a filter, use `ViewsQueryInput` with `ViewsQueryValidation`, so the query has the same highlighting, autocompletion and validation everywhere.
+- To filter a list on a page, use a [SearchForm](?path=/docs/components-inputs-searchform--docs), not the query input.
+
+### Errors
+
+The query is validated while users type. Errors mark the query, turn the validation icon red and disable the search button until the query is fixed. Warnings turn the icon yellow and still let users search. Users open the explanation with the icon.
+
+<Canvas of={SearchQueryStories.WithError} />
+
+## Writing
+
+- The placeholder shows an example query: `Type your search query here and press enter. E.g.: ("not found" AND http) OR http_response_code:[400 TO 404]`.
+- The streams placeholder explains what empty means: "Select streams the search should include. Searches in all streams if empty."
+- Validation messages name the problem and where it is, e.g. "Cannot parse query, cause: unbalanced quotes".
+
+## Accessibility
+
+- The bar is reachable with the keyboard, in reading order: time range, streams, refresh, search, query, validation, history, saved search.
+- Enter in the query runs the search. Keyboard shortcuts are listed in the keyboard shortcuts overview.
+- The icon-only buttons are named by their titles, e.g. "Open query history" and "Toggle validation error explanation".
+
+## About the Story
+
+The story builds the bar from its real parts, like `SearchBar`. Since Storybook has no server and no search page, a few things differ:
+
+- The search configuration, with the time range presets, is preloaded.
+- Validation, autocompletion and the query history don't call the server. The error story passes a fixed validation error.
+- The saved search buttons are a stand-in with the same buttons, without their modals.
+- The Enterprise filters and parameters are stand-ins with the same markup, since Storybook can't load Enterprise code. The story without Enterprise uses the real row.

@@ -37,7 +37,7 @@ describe('LinkContainer', () => {
           path="/"
           element={
             <LinkContainer to="/alerts">
-              <Button bsStyle="info">All Alerts</Button>
+              <Button bsStyle="default">All Alerts</Button>
             </LinkContainer>
           }
         />
@@ -59,7 +59,7 @@ describe('LinkContainer', () => {
 
     render(
       <LinkContainer to="/" onClick={onClick}>
-        <Button bsStyle="info">All Alerts</Button>
+        <Button bsStyle="default">All Alerts</Button>
       </LinkContainer>,
     );
 
@@ -72,7 +72,7 @@ describe('LinkContainer', () => {
     const onClick = jest.fn();
     const { findByText } = render(
       <LinkContainer to="/">
-        <Button bsStyle="info" onClick={onClick}>
+        <Button bsStyle="default" onClick={onClick}>
           All Alerts
         </Button>
       </LinkContainer>,
@@ -88,7 +88,7 @@ describe('LinkContainer', () => {
 
     render(
       <LinkContainer to="/">
-        <Button bsStyle="info" onClick={onClick}>
+        <Button bsStyle="default" onClick={onClick}>
           All Alerts
         </Button>
       </LinkContainer>,
@@ -105,7 +105,7 @@ describe('LinkContainer', () => {
   it('should add target URL as href to children', async () => {
     render(
       <LinkContainer to="/alerts">
-        <Button bsStyle="info" onClick={jest.fn()}>
+        <Button bsStyle="default" onClick={jest.fn()}>
           Alerts
         </Button>
       </LinkContainer>,
@@ -124,7 +124,7 @@ describe('LinkContainer', () => {
       // eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions
       <div onClick={onClick}>
         <LinkContainer to="/">
-          <Button bsStyle="info" onClick={childOnClick}>
+          <Button bsStyle="default" onClick={childOnClick}>
             All Alerts
           </Button>
         </LinkContainer>
@@ -145,7 +145,7 @@ describe('LinkContainer', () => {
           path="/"
           element={
             <LinkContainer to="/">
-              <Button bsStyle="info" disabled>
+              <Button bsStyle="default" disabled>
                 All Alerts
               </Button>
             </LinkContainer>
@@ -163,7 +163,7 @@ describe('LinkContainer', () => {
   it('should add target URL as href to children, when children is disabled', async () => {
     render(
       <LinkContainer to="/alerts">
-        <Button bsStyle="info" onClick={jest.fn()} disabled>
+        <Button bsStyle="default" onClick={jest.fn()} disabled>
           Alerts
         </Button>
       </LinkContainer>,

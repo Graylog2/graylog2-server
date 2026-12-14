@@ -81,6 +81,8 @@ type Props = {
   onSubmit?: (event?: SyntheticEvent) => void;
   submitButtonText: React.ReactNode;
   submitButtonType?: 'submit' | 'button';
+  /** Use `danger` for destructive actions, e.g. deleting an entity. */
+  submitButtonStyle?: 'primary' | 'danger';
   submitIcon?: IconName;
 } & (WithCancelProps | WithoutCancelProps) &
   (WithAsyncSubmit | WithSyncSubmit);
@@ -102,6 +104,7 @@ const ModalSubmit = ({ ...props }: Props) => {
     onSubmit,
     submitButtonText,
     submitButtonType = 'submit',
+    submitButtonStyle = 'primary',
     submitIcon,
   } = props;
 
@@ -127,6 +130,7 @@ const ModalSubmit = ({ ...props }: Props) => {
         {isWithCancelProps(props) && (
           <Button
             type="button"
+            variant="outlined"
             bsSize={bsSize}
             onClick={props.onCancel}
             title="Cancel"
@@ -137,7 +141,7 @@ const ModalSubmit = ({ ...props }: Props) => {
         )}
         <Button
           ref={confirmRef}
-          bsStyle="primary"
+          bsStyle={submitButtonStyle}
           bsSize={bsSize}
           disabled={disabledSubmit || submittingAsync}
           form={formId}

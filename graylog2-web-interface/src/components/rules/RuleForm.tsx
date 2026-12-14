@@ -136,7 +136,7 @@ const RuleForm = ({ create = false, isManaged = false }: Props) => {
             disabledSubmit={isManaged}
             centerCol={
               !create && (
-                <Button type="button" bsStyle="info" disabled={isManaged} onClick={handleApply}>
+                <Button type="button" bsStyle="default" disabled={isManaged} onClick={handleApply}>
                   Update rule
                 </Button>
               )

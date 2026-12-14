@@ -79,7 +79,7 @@ const ContentPackUploadControls = () => {
         className={style.button}
         active={isOpen}
         id="upload-content-pack-button"
-        bsStyle="info"
+        bsStyle="default"
         onClick={openModal}>
         Upload
       </Button>

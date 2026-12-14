@@ -25,7 +25,7 @@ export type DisabledColor = {
 export type DisabledColors = Record<ColorVariant, DisabledColor>;
 export type ContrastColors = Record<ColorVariant, string>;
 export type ButtonColors = Record<ColorVariant, { background: string; color: string }>;
-export type AlertColors = Record<ColorVariant, { background: string; border: string }>;
+export type AlertColors = Record<ColorVariant, { background: string; border: string; text: string }>;
 
 type BadgeVariantStyles = {
   light: {
@@ -98,9 +98,13 @@ export type TColors = {
     backgroundDisabled: string;
     border: string;
     borderFocus: string;
+    /** Border and error text of an input with an error. */
+    borderError: string;
+    /** Focus ring of an input. */
     boxShadow: string;
+    /** Focus ring of an input with an error. */
+    boxShadowError: string;
     color: string;
-    colorDisabled: string;
     placeholder: string;
   };
   pagination: {
@@ -148,13 +152,17 @@ export type TColors = {
   };
   buttons: {
     disabledBackground: string;
-    blue: ButtonVariantStyles;
+    /** Blue buttons have no outlined variant. */
+    blue: Omit<ButtonVariantStyles, 'outlined'>;
     red: ButtonVariantStyles;
     gray: ButtonVariantStyles;
   };
   cards: {
     background: string;
     border: string;
+  };
+  segmentedControl: {
+    trackBackground: string;
   };
   charts: {
     containerBackground: string;
@@ -176,7 +184,6 @@ export type TColors = {
   link: {
     default: string;
     hover: string;
-    disabled: string;
   };
   menu: {
     default: {

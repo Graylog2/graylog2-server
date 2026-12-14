@@ -143,7 +143,7 @@ const Title = styled.div(
     background-color: ${colors.variant.lightest.info};
     border: 1px solid ${colors.variant.light.info};
     border-left: none;
-    box-shadow: 3px 3px 3px ${colors.global.navigationBoxShadow};
+    box-shadow: var(--mantine-shadow-md);
     border-radius: 0 3px 3px 0;
     align-items: center;
     white-space: nowrap;

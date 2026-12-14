@@ -20,8 +20,7 @@ import * as React from 'react';
 import { useMemo } from 'react';
 import styled from 'styled-components';
 
-import { Button } from 'components/bootstrap';
-import Icon from 'components/common/Icon';
+import IconButton from 'components/common/IconButton';
 import type { EntityBase, ExpandedSectionRenderers } from 'components/common/EntityDataTable/types';
 import { ROW_EXPAND_COL_ID } from 'components/common/EntityDataTable/Constants';
 import useExpandedSections from 'components/common/EntityDataTable/hooks/useExpandedSections';
@@ -32,19 +31,6 @@ const Container = styled.div`
   justify-content: center;
 `;
 
-const ToggleButton = styled(Button)`
-  && {
-    aspect-ratio: 1;
-    padding: 0;
-  }
-`;
-
-// Without a block box the glyph sits on the inline line box of the button and ends up off-center.
-const ToggleIcon = styled(Icon)`
-  display: block;
-  line-height: 1;
-`;
-
 const RowExpandToggle = ({ entityId }: { entityId: string }) => {
   const { expandedSections, toggleSection } = useExpandedSections();
   const isExpanded = !!expandedSections?.[entityId];
@@ -52,14 +38,13 @@ const RowExpandToggle = ({ entityId }: { entityId: string }) => {
 
   return (
     <Container>
-      <ToggleButton
-        bsStyle="default"
-        bsSize="xs"
+      <IconButton
+        name={isExpanded ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+        variant="light"
+        size="xs"
         onClick={() => toggleSection(entityId)}
         title={title}
-        aria-label={title}>
-        <ToggleIcon name={isExpanded ? 'keyboard_arrow_down' : 'chevron_right'} />
-      </ToggleButton>
+      />
     </Container>
   );
 };

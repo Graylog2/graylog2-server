@@ -1,0 +1,62 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as SearchFormStories from './SearchForm.stories';
+
+<Meta of={SearchFormStories} />
+
+# SearchForm
+
+A search form is an input that filters a list on the page, e.g. the streams or the users. It searches while users type, 300ms after they stop, so it needs no search button. `SearchForm` comes from `components/common`.
+
+<Canvas of={SearchFormStories.Default} />
+
+<Controls of={SearchFormStories.Default} />
+
+## Usage
+
+### When to Use
+
+- To filter a list or an overview on the page, e.g. content packs, Grok patterns or sidecar configurations.
+
+### When Not to Use
+
+- On pages with an [EntityDataTable](?path=/docs/components-data-display-entitydatatable--docs). `PaginatedEntityTable` comes with its own search.
+- To search messages. Use the search bar of the Search page.
+- To pick a value in a form. Use a Select, see [Input](?path=/docs/components-inputs-input--docs).
+
+### Placement
+
+Put the search above the list it filters, on the left. It's 400px wide by default, set it with `queryWidth`. Actions for the list, e.g. a button, can sit next to it as `children`.
+
+### Reset
+
+Pass `onReset` to show a button in the input that clears the search. Almost every search needs it.
+
+### Query Help
+
+Pass `queryHelpComponent`, e.g. a `QueryHelper`, when the search supports a query syntax, like `title:firewall`. It shows a help button in the input.
+
+### Loading
+
+Set `useLoadingState` when the search takes a moment, e.g. a request to the server. A spinner shows in the input until you call the function `onSearch` gets as its second argument.
+
+<Canvas of={SearchFormStories.Loading} />
+
+### No Results
+
+When nothing matches, show a [NoSearchResult](?path=/docs/components-feedback-empty-states--docs) in place of the list.
+
+## Writing
+
+- The placeholder says what users search, e.g. "Search streams". A search has no visible label, so the placeholder is the only hint.
+- Use sentence case, and no "...".
+
+## Accessibility
+
+- Without a `label`, the input is named "Search" for screen readers, since the placeholder alone isn't a name.
+- The reset button is named "Reset search".
+- Results update while users type, so screen readers don't announce them. When the number of results matters, show it as text near the list.
+
+## Props
+
+<ArgTypes of={SearchFormStories} />

@@ -37,7 +37,7 @@ const RolesOverviewPage = () => {
         }}
         topActions={
           <LinkContainer to={Routes.SYSTEM.AUTHZROLES.OVERVIEW}>
-            <Button bsStyle="info">Roles Overview</Button>
+            <Button bsStyle="default">Roles Overview</Button>
           </LinkContainer>
         }>
         <span>

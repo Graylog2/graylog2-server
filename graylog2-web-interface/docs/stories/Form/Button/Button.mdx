@@ -1,0 +1,166 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as ButtonStories from './Button.stories';
+import { Alert } from 'components/bootstrap';
+
+import { TokenColors } from '../../Foundation/Tokens';
+
+import ButtonPlacement from './ButtonPlacement';
+import ButtonIcons, { ButtonIconDoDont, ButtonIconPatterns } from './ButtonIcons';
+import ButtonSizes from './ButtonSizes';
+import ButtonVariants from './ButtonVariants';
+import ButtonHierarchy, { ButtonIntent, ButtonOrLink, ButtonOrLinkExamples } from './ButtonHierarchy';
+
+<Meta of={ButtonStories} />
+
+# Button
+
+Buttons let users take actions and make choices with a single click or tap. Use them to submit forms, open modals, confirm decisions, or start a process. A button's label should say exactly what will happen when it's pressed.
+
+If an action takes the user somewhere else, such as another page or the documentation, use a link instead.
+
+## Hierarchy
+
+Choose emphasis based on how important the action is compared with everything else on the surface. Most screens need one primary button and a few secondary or tertiary ones.
+
+<Unstyled>
+  <ButtonHierarchy />
+</Unstyled>
+
+### Intent
+
+Intent is separate from hierarchy. Destructive intent can be applied at primary or secondary emphasis, depending on how prominent the action should be.
+
+<Unstyled>
+  <ButtonIntent />
+</Unstyled>
+
+### Button or Link?
+
+Buttons do things. Links go places. Screen reader users hear "button" or "link" and expect different behavior, so the element must match what happens.
+
+<Unstyled>
+  <ButtonOrLink />
+</Unstyled>
+
+#### Examples
+
+<Unstyled>
+  <ButtonOrLinkExamples />
+</Unstyled>
+
+## Icons
+
+Icons support the label; they rarely replace it. Use icons from the [Graylog icon set](?path=/docs/foundation-icons--docs) at the size paired with the button size.
+
+<Unstyled>
+  <Alert bsStyle="info">
+    {
+      <>
+        <strong>Icon sizes are fixed:</strong> 14px for <code>xs</code>, 16px for <code>sm</code> and 20px for{' '}
+        <code>md</code> buttons. Pass only the icon name with <code>leftIcon</code> or <code>rightIcon</code>, the
+        button sets the size. Don't change it.
+      </>
+    }
+  </Alert>
+</Unstyled>
+
+<Unstyled>
+  <ButtonIcons />
+</Unstyled>
+
+### Icon Usage
+
+**Rule of thumb:** use an icon when it helps people recognize an action faster. If the label is already clear on its own, leave the icon out.
+
+<Unstyled>
+  <ButtonIconPatterns />
+</Unstyled>
+
+#### Guidelines
+
+- Put the icon before the label. The only exception is directional icons such as `arrow_forward` or `open_in_new` (opens a new tab), which go after the label.
+- In a button group, either every button gets an icon or none do.
+- Only use an icon if its meaning is widely understood. If you have to hunt for a metaphor, use text instead.
+- Destructive or irreversible actions always need a text label.
+
+#### Do and Don’t
+
+<Unstyled>
+  <ButtonIconDoDont />
+</Unstyled>
+
+#### Accessibility
+
+- Icon-only buttons need an `aria-label` and a tooltip that matches it. `IconButton` sets both from its `title`.
+- When a button has both an icon and text, the icon is decorative and gets `aria-hidden="true"`. The `Icon` component sets it for you.
+- The icon must not be the only thing that conveys meaning, including state or color.
+
+## Variants
+
+Buttons come in three styles: `default` (gray), `primary` (blue) and `danger` (red).
+
+There are three variants: filled, light and outlined. The default button is small, gray and filled.
+
+- **Filled** buttons use the filled component backgrounds.
+- **Light** buttons use the secondary component backgrounds.
+- **Outlined** buttons are gray or red, with no background. Gray ones use the `buttons.gray.outlined.border` outline (<TokenColors token="buttons.gray.outlined.border" />), red ones `buttons.red.outlined.border` (<TokenColors token="buttons.red.outlined.border" />). Disabled ones use border 1.
+
+Text and icons use the text accents. Disabled buttons use the disabled text color and the disabled background of their variant. All variants use the `xxs` corner radius (4px).
+
+<Canvas of={ButtonStories.Variants} />
+
+### When to Use Each Variant
+
+The variant sets how much a button stands out, following the [hierarchy](#hierarchy): filled for primary, light for secondary and outlined for tertiary actions. The style (`bsStyle`) says what the action does: gray for most actions, blue for the most important one, red for destructive ones.
+
+<Unstyled>
+  <ButtonVariants />
+</Unstyled>
+
+- Keep one filled button per view, modal or section. If two actions seem equally important, make one of them light.
+- Buttons in a group use the same variant, except the primary action, which can be filled.
+
+## Sizes
+
+Buttons come in three sizes. Small (`sm`) is the default for most interfaces. Extra small (`xs`) is for compact contexts where space is limited, such as tables, cards and infographics. Medium (`md`) is for larger layouts or standalone actions that need extra emphasis.
+
+Icons can sit on the left (`leftIcon`), on the right (`rightIcon`) or on both sides of the label. Pass the icon name, the button sets the icon size: 14px for `xs`, 16px for `sm` and 20px for `md`.
+
+<Unstyled>
+  <ButtonSizes />
+</Unstyled>
+
+<Unstyled>
+  <Alert bsStyle="info">
+    {
+      <>
+        <strong>Target size:</strong> Every size meets the WCAG 2.2 minimum target of 24 × 24px.
+      </>
+    }
+  </Alert>
+</Unstyled>
+
+## Spacing Between Buttons
+
+Adjacent buttons are always at least `theme.spacings.sm` (10px) apart, in every size and context. Put them in a `ButtonToolbar`, which sets this gap, and in modal footers in `ModalButtonToolbar`. Each button keeps its own rounded corners and border.
+
+`ButtonGroup` is the exception: it joins buttons into one block with no gap, for segmented controls only.
+
+## Placement and Usage
+
+Consistent placement helps users find actions quickly, build familiarity and avoid mistakes. Which side matters less than doing it the same way everywhere: place actions where the task ends, and keep the order within each context identical across the product.
+
+<Unstyled>
+  <ButtonPlacement />
+</Unstyled>
+
+## Playground
+
+<Canvas of={ButtonStories.Primary} />
+
+<Controls of={ButtonStories.Primary} />
+
+## Props
+
+<ArgTypes of={ButtonStories} />

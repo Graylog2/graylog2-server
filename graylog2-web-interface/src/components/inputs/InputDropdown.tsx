@@ -87,7 +87,7 @@ const InputDropdown = ({
       <LoaderContainer>
         <StaticInput input={preselectedInput} />
 
-        <Button bsStyle="info" disabled={selectedInput === PLACEHOLDER} onClick={_onLoadMessage}>
+        <Button bsStyle="default" disabled={selectedInput === PLACEHOLDER} onClick={_onLoadMessage}>
           {title}
         </Button>
       </LoaderContainer>
@@ -110,7 +110,7 @@ const InputDropdown = ({
           {inputOptions.toArray()}
         </StyledInputDropdown>
 
-        <Button bsStyle="info" disabled={disabled || selectedInput === PLACEHOLDER} onClick={_onLoadMessage}>
+        <Button bsStyle="default" disabled={disabled || selectedInput === PLACEHOLDER} onClick={_onLoadMessage}>
           {title}
         </Button>
       </LoaderContainer>

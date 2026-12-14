@@ -15,49 +15,10 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import styled, { css } from 'styled-components';
 
 import { LinkContainer } from 'components/common';
-import NavItemStateIndicator, {
-  hoverIndicatorStyles,
-  activeIndicatorStyles,
-} from 'components/common/NavItemStateIndicator';
-import { ButtonToolbar, Button } from 'components/bootstrap';
-
-const Container = styled(ButtonToolbar)`
-  margin-bottom: 10px;
-`;
-
-const StyledButton = styled(Button)(
-  ({ theme }) => css`
-  font-family: ${theme.fonts.family.navigation};
-  font-size: ${theme.fonts.size.navigation};
-  color: ${theme.colors.text.primary};
-  
-  &:hover,
-  &:focus {
-    background: inherit;
-    text-decoration: none;
-  }
-
-  &:hover {
-    color: inherit;
-    ${hoverIndicatorStyles(theme)}
-  }
-
-  &.active {
-    color: ${theme.colors.text.primary};
-
-    ${activeIndicatorStyles(theme)}
-
-    &:hover,
-    &:focus-visible {
-      ${activeIndicatorStyles(theme)}
-    }
-`,
-);
-
-StyledButton.displayName = 'Button';
+import TabBar, { TabButton } from 'components/common/TabBar';
+import useLocation from 'routing/useLocation';
 
 type Props = {
   items: Array<{
@@ -68,18 +29,21 @@ type Props = {
   }>;
 };
 
-const NavTabs = ({ items }: Props) => (
-  <Container>
-    {items.map(({ path, description, exactPathMatch, BadgeComponent }) => (
-      <LinkContainer to={path} relativeActive={!exactPathMatch} key={path}>
-        <StyledButton bsStyle="transparent" showOverflow>
-          <NavItemStateIndicator>
+// Tabs that navigate between the subareas of a page. Each tab is a link, the one matching the URL is active.
+const NavTabs = ({ items }: Props) => {
+  const { pathname } = useLocation();
+
+  return (
+    <TabBar activeKey={pathname}>
+      {items.map(({ path, description, exactPathMatch, BadgeComponent }) => (
+        <LinkContainer to={path} relativeActive={!exactPathMatch} key={path}>
+          <TabButton bsStyle="transparent" showOverflow>
             {BadgeComponent ? <BadgeComponent text={description} /> : description}
-          </NavItemStateIndicator>
-        </StyledButton>
-      </LinkContainer>
-    ))}
-  </Container>
-);
+          </TabButton>
+        </LinkContainer>
+      ))}
+    </TabBar>
+  );
+};
 
 export default NavTabs;

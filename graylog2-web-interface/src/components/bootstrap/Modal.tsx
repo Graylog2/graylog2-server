@@ -15,11 +15,13 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useContext } from 'react';
 import type { ModalRootProps } from '@mantine/core';
 import { Modal as MantineModal } from '@mantine/core';
 import styled, { css } from 'styled-components';
 
 import zIndices from 'theme/z-indices';
+import IconButton from 'components/common/IconButton';
 
 export type ModalSize = 'lg' | 'large' | 'sm' | 'small' | 'xl' | 'xlarge';
 
@@ -100,6 +102,9 @@ type Props = {
   rootProps?: Partial<Omit<ModalRootProps, 'opened' | 'onClose'>>;
 };
 
+// Passes onHide to the close button in Modal.Header.
+const HideContext = React.createContext<() => void>(() => {});
+
 const Modal = ({
   onHide,
   show = false,
@@ -113,25 +118,34 @@ const Modal = ({
   isConfirmDialog = false,
   rootProps = {},
 }: Props) => (
-  <StyledModalRoot
-    $scrollInContent={scrollInContent}
-    opened={show}
-    onClose={onHide}
-    size={sizeForMantine(bsSize)}
-    trapFocus
-    closeOnEscape={closable}
-    fullScreen={fullScreen}
-    className={className}
-    {...(rootProps || {})}>
-    {backdrop && <ModalOverlay $isConfirmDialog={isConfirmDialog} />}
-    <ModalContent $isConfirmDialog={isConfirmDialog}>{children}</ModalContent>
-  </StyledModalRoot>
+  <HideContext.Provider value={onHide}>
+    <StyledModalRoot
+      $scrollInContent={scrollInContent}
+      opened={show}
+      onClose={onHide}
+      size={sizeForMantine(bsSize)}
+      trapFocus
+      closeOnEscape={closable}
+      fullScreen={fullScreen}
+      className={className}
+      {...(rootProps || {})}>
+      {backdrop && <ModalOverlay $isConfirmDialog={isConfirmDialog} />}
+      <ModalContent $isConfirmDialog={isConfirmDialog}>{children}</ModalContent>
+    </StyledModalRoot>
+  </HideContext.Provider>
 );
+
+// The close button is a gray subtle IconButton. It closes the modal like Esc or a click on the overlay.
+const CloseButton = () => {
+  const onHide = useContext(HideContext);
+
+  return <IconButton name="close" title="Close" variant="subtle" size="sm" onClick={onHide} />;
+};
 
 Modal.Header = ({ children, showCloseButton = true }: { children: React.ReactNode; showCloseButton?: boolean }) => (
   <MantineModal.Header>
     {children}
-    {showCloseButton && <MantineModal.CloseButton />}
+    {showCloseButton && <CloseButton />}
   </MantineModal.Header>
 );
 

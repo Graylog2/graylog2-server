@@ -86,7 +86,7 @@ const EnrollingHostSetup = ({ instance, fleetName }: Props) => {
               <div>
                 <LinkContainer to={collectorReceivedMessagesUrl(AGENT_ID_FIELD, instance.instance_uid)}>
                   <Button
-                    bsStyle="success"
+                    bsStyle="primary"
                     bsSize="small"
                     onClick={() =>
                       sendTelemetry(TELEMETRY_EVENT_TYPE.COLLECTORS.DEPLOYMENT.LINK_CLICKED, {

@@ -225,6 +225,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         help="Time zone used for timestamps in the notification body."
         label="Time zone for date/time values">
         <TimezoneSelect
+          inputId="notification-time-zone"
           className="timezone-select"
           name="time_zone"
           value={config.time_zone}
@@ -239,6 +240,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
             <input
               id="toggle_backlog_size"
               type="checkbox"
+              aria-label="Limit the message backlog"
               checked={isBacklogSizeEnabled}
               onChange={toggleBacklogSize}
             />

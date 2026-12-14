@@ -108,7 +108,7 @@ const shardReplicationHelp = (shardReplicationEnabled: boolean) => (
     <br />
     <Button
       onClick={shardReplicationEnabled ? stopShardReplication : startShardReplication}
-      bsStyle="warning"
+      bsStyle="danger"
       bsSize="xsmall">
       Force {shardReplicationEnabled ? 'Disabled' : 'Enabled'}
     </Button>

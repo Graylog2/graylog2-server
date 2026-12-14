@@ -93,7 +93,7 @@ const ContentPacksPage = () => {
       <span>
         <PageHeader
           title="Content Packs"
-          topActions={<Button bsStyle="info">Content Packs</Button>}
+          topActions={<Button bsStyle="default">Content Packs</Button>}
           actions={
             <ButtonToolbar>
               <ContentPackUploadControls />

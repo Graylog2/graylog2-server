@@ -168,7 +168,7 @@ class EditConfigurationVariableModal extends React.Component<
       <>
         <Button
           onClick={this.openModal}
-          bsStyle={create ? 'success' : 'info'}
+          bsStyle={create ? 'primary' : 'default'}
           bsSize={create ? 'small' : 'xsmall'}
           className={create ? 'pull-right' : ''}>
           {triggerButtonContent}

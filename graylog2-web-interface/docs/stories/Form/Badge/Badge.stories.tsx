@@ -16,89 +16,86 @@
  */
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
-import { fn } from 'storybook/test';
 
 import { Badge } from 'components/bootstrap';
+import BetaBadge from 'components/common/BetaBadge';
+import CountBadge from 'components/common/CountBadge';
+import PreviewBadge from 'components/common/PreviewBadge';
 import { BADGE_COLORS, BADGE_VARIANTS, BADGE_SIZES } from 'components/bootstrap/Badge';
 
+import { BadgeColorsSpec, BadgeSizesSpec } from './BadgeSpecs';
+
+// Badge is wrapped in forwardRef, so Storybook can't read its prop types. List them here for the props table.
+const union = (values: ReadonlyArray<string>) => values.map((value) => `'${value}'`).join(' | ');
+
+const MAX_COUNT = 99;
+const formatCount = (count: number) => (count > MAX_COUNT ? `${MAX_COUNT}+` : String(count));
+
 const meta = {
-  title: 'Components/Badges/Badge',
+  title: 'Components/Data Display/Badge',
   component: Badge,
   parameters: {
     layout: 'centered',
-    docs: {
-      description: {
-        component: [
-          'A status badge matching the Luma design system. Use `color`/`variant`/`dot` for the 5',
-          'semantic colors (`primary`, `danger`, `success`, `warning`, `gray`) and the 2 style variants',
-          '(`light`, `filled`) — this is additive to the legacy `bsStyle` prop, which every other',
-          'Badge/Label consumer in the app keeps using unchanged.',
-          '',
-          '- Use `variant="light"` for most contexts (table cells, status columns) and `"filled"` for',
-          '  emphasis (e.g. a "default" marker that should stand out from a plain informational one).',
-          '- Set `dot` for a small color dot instead of an icon — use it for a *live, actively-changing*',
-          "  process state (e.g. Streams' Running/Paused toggle, a system job's running/queued/complete",
-          '  status). Leave it off for a *static, stored* attribute (Enabled/Disabled config flags,',
-          '  install/edit state, severity) — there nothing is "happening" right now, so the dot reads as',
-          '  noise rather than a live signal.',
-          "- `leftIcon`/`rightIcon` accept any `Icon` name and render into Mantine's native icon slots.",
-          '- Pass `onClick` to make the whole badge a real, keyboard-accessible `<button>` instead of a',
-          '  decorative `<span>` — this works identically regardless of color system.',
-        ].join('\n'),
-      },
-    },
   },
-  tags: ['autodocs'],
   argTypes: {
-    'aria-label': { table: { disable: true } },
-    bsSize: { table: { disable: true } },
-    bsStyle: { table: { disable: true } },
-    children: { control: 'text', description: 'The badge label text' },
-    className: { table: { disable: true } },
+    children: { control: 'text', description: 'The badge text', table: { type: { summary: 'React.ReactNode' } } },
     color: {
       control: { type: 'select' },
       options: BADGE_COLORS,
-      description: 'Semantic color — picks the background/text pair from the theme',
+      description: 'Semantic color: picks the background and text pair from the theme',
+      table: { type: { summary: union(BADGE_COLORS) } },
     },
-    'data-testid': { table: { disable: true } },
-    dot: {
-      control: 'boolean',
-      description:
-        'Shows a small color dot as the left section (overrides leftIcon). Use for live/actively-changing process state only — not static attributes.',
-    },
-    leftIcon: {
-      control: 'text',
-      description: 'Icon name shown before the label, e.g. "play_arrow" — ignored when dot is set',
-    },
-    onClick: { description: 'Renders the badge as a real, keyboard-accessible button and fires on click' },
-    onMouseEnter: { table: { disable: true } },
-    onMouseLeave: { table: { disable: true } },
-    rightIcon: { control: 'text', description: 'Icon name shown after the label, e.g. "pause"' },
-    role: { table: { disable: true } },
-    size: { control: { type: 'select' }, options: BADGE_SIZES, description: 'Badge size' },
-    style: { table: { disable: true } },
-    title: { table: { disable: true } },
-    uppercase: { table: { disable: true } },
     variant: {
       control: { type: 'select' },
       options: BADGE_VARIANTS,
-      description: '"light" (tinted background) or "filled" (solid background)',
+      description: '"filled" (solid background, the default) or "light" (tinted background)',
+      table: { type: { summary: union(BADGE_VARIANTS) }, defaultValue: { summary: "'filled'" } },
     },
+    size: {
+      control: { type: 'select' },
+      options: BADGE_SIZES,
+      description: 'Badge size',
+      table: { type: { summary: union(BADGE_SIZES) }, defaultValue: { summary: "'md'" } },
+    },
+    dot: {
+      control: 'boolean',
+      description: 'Shows a small dot before the text, for a live, actively changing state. Replaces leftIcon.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    leftIcon: {
+      control: 'text',
+      description: 'Icon name shown before the text, e.g. "play_arrow"',
+      table: { type: { summary: 'IconName' } },
+    },
+    rightIcon: {
+      control: 'text',
+      description: 'Icon name shown after the text, e.g. "pause"',
+      table: { type: { summary: 'IconName' } },
+    },
+    'aria-label': {
+      control: 'text',
+      description: 'Accessible name, e.g. "3 unread notifications" for a count badge',
+      table: { type: { summary: 'string' } },
+    },
+    // Badges are not interactive, so the click props are left out of the docs.
+    onClick: { table: { disable: true } },
+    onMouseEnter: { table: { disable: true } },
+    onMouseLeave: { table: { disable: true } },
+    bsSize: { table: { disable: true } },
+    bsStyle: { table: { disable: true } },
+    className: { table: { disable: true } },
+    'data-testid': { table: { disable: true } },
+    role: { table: { disable: true } },
+    style: { table: { disable: true } },
+    title: { table: { disable: true } },
+    uppercase: { table: { disable: true } },
   },
 } satisfies Meta<typeof Badge>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Light: Story = {
-  args: {
-    children: 'Running',
-    color: 'success',
-    variant: 'light',
-  },
-};
-
-export const Filled: Story = {
+export const Default: Story = {
   args: {
     children: 'Running',
     color: 'success',
@@ -106,60 +103,63 @@ export const Filled: Story = {
   },
 };
 
-export const WithDot: Story = {
-  args: {
-    children: 'Running',
-    color: 'success',
-    variant: 'light',
-    dot: true,
-  },
+export const StatusColors: Story = {
+  parameters: { controls: { disable: true }, layout: 'padded' },
+  render: () => <BadgeColorsSpec />,
 };
 
-export const WithIcon: Story = {
-  args: {
-    children: 'Paused',
-    color: 'warning',
-    variant: 'light',
-    rightIcon: 'pause',
-  },
+export const Sizes: Story = {
+  parameters: { controls: { disable: true }, layout: 'padded' },
+  render: () => <BadgeSizesSpec />,
 };
 
-export const Clickable: Story = {
-  args: {
-    children: 'Running',
-    color: 'success',
-    variant: 'light',
-    dot: true,
-    rightIcon: 'pause',
-    onClick: fn(),
-  },
-};
-
-export const AllColors: Story = {
+export const Count: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
-    <div
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(2, max-content)', gap: '8px 24px', alignItems: 'center' }}>
-      {BADGE_COLORS.flatMap((color) =>
-        BADGE_VARIANTS.map((variant) => (
-          <Badge key={`${color}-${variant}`} color={color} variant={variant}>
-            {color} / {variant}
+    <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
+      {[3, 42, 120].map((count) => (
+        <span key={count} style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+          Notifications
+          <Badge color="danger" aria-label={`${count} unread notifications`}>
+            {formatCount(count)}
           </Badge>
-        )),
-      )}
+        </span>
+      ))}
     </div>
   ),
 };
 
-export const Sizes: Story = {
+const Row = ({ children }: React.PropsWithChildren) => (
+  <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>{children}</div>
+);
+
+/** `CountBadge` shows how many items a cell or a list holds, e.g. the users of a role. */
+export const CountBadges: Story = {
+  name: 'CountBadge',
   parameters: { controls: { disable: true } },
   render: () => (
-    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-      {BADGE_SIZES.map((size) => (
-        <Badge key={size} size={size} color="primary" variant="filled" dot>
-          {size}
-        </Badge>
-      ))}
-    </div>
+    <Row>
+      <span>
+        <CountBadge count={3} /> admin, editor, viewer
+      </span>
+      <CountBadge count={4134340} abbreviate title="4,134,340 messages" />
+      <CountBadge count={12} iconName="warning" title="12 failures" />
+    </Row>
+  ),
+};
+
+/** `BetaBadge` and `PreviewBadge` mark features that are not generally available yet. */
+export const Lifecycle: Story = {
+  name: 'BetaBadge and PreviewBadge',
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <Row>
+      <h2 style={{ margin: 0 }}>
+        Collectors Overview <PreviewBadge />
+      </h2>
+      <h2 style={{ margin: 0 }}>
+        Anomaly Detection <BetaBadge />
+      </h2>
+    </Row>
   ),
 };

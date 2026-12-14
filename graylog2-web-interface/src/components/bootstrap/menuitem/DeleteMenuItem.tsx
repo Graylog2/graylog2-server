@@ -19,12 +19,28 @@ import * as React from 'react';
 import styled, { css } from 'styled-components';
 
 import MenuItem from './MenuItem';
+import { menuItemColors } from './menuItemStyles';
 
-const StyledMenuItem = styled(MenuItem)(
-  ({ theme }) => css`
-    color: ${theme.colors.variant.danger};
-  `,
-);
+// Destructive items use the red tertiary button colors. `&&&` wins over the gray styles of MenuItem.
+const StyledMenuItem = styled(MenuItem)(({ theme }) => {
+  const { text, hoverBackground } = menuItemColors(theme, 'danger');
+
+  return css`
+    &&& {
+      color: ${text};
+    }
+
+    &&&:where(:hover, :focus, [data-hovered]):not(:disabled, [data-disabled]) {
+      color: ${text};
+      background-color: ${hoverBackground};
+    }
+
+    &&&:disabled,
+    &&&[data-disabled] {
+      color: ${theme.colors.text.disabled};
+    }
+  `;
+});
 
 type Props = React.ComponentProps<typeof MenuItem>;
 

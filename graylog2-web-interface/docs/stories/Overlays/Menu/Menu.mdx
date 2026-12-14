@@ -1,0 +1,57 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as MenuStories from './Menu.stories';
+
+<Meta of={MenuStories} />
+
+# Menu
+
+A menu is a list of actions that opens from a button. It keeps secondary actions out of the way until the user needs them, e.g. the "More actions" menu of an entity. The menus of the main navigation and the header, see [NavDropdown](?path=/docs/components-overlays-navdropdown--docs), and the `DropdownButton` are built on it.
+
+`Menu` wraps Mantine's Menu. Its items are `MenuItem` and, for deleting, `DeleteMenuItem`, all from `components/bootstrap`.
+
+<Canvas of={MenuStories.Default} />
+
+<Controls of={MenuStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Group secondary actions of an entity or a view, e.g. Edit, Duplicate, Export and Delete.
+- Save room when a toolbar has more actions than fit.
+
+### When Not to Use
+
+- For the main action of a view. Show it as a button.
+- To pick a value in a form. Use a Select instead.
+- To switch between views. Use [Tabs](?path=/docs/components-navigation-tabs--docs) or a [SegmentedControl](?path=/docs/components-navigation-segmentedcontrol--docs).
+- For a single action. Show it as a button.
+
+## Anatomy
+
+- **Target:** the button that opens the menu, wrapped in `Menu.Target`. Use a light or outlined [Button](?path=/docs/components-buttons-button--docs) with the trailing `arrow_drop_down` icon, or an [IconButton](?path=/docs/components-buttons-iconbutton--docs) with `more_horiz`.
+- **Dropdown:** the panel that holds the items, with a border 2 outline, the `sm` corner radius (6px) and the `md` drop shadow, see [Spacing & Radius](?path=/docs/foundation-spacing-radius--docs) and [Shadows](?path=/docs/foundation-shadows--docs).
+- **Items:** `MenuItem`s inside `Menu.Dropdown`. An item runs an action (`onClick`), or opens a page (`href`). Items look like a tertiary (outlined, gray) [Button](?path=/docs/components-buttons-button--docs) of size `sm` without the border: same height, padding, font size, hover background, 250ms hover animation and corner radius, with the regular font weight (400) instead of semibold. The size is fixed.
+- **Icons:** optional leading icons, set with the `icon` prop. They have the `sm` button icon size, 16px. Use them for all items of a menu or for none.
+- **Divider:** `<MenuItem divider />` separates groups of items. It uses border 2, like the outline.
+- **Labels:** `<MenuItem header>` names a group of items. Labels use the small font size, semibold (600), in the secondary text color.
+- **Delete item:** `DeleteMenuItem` shows a destructive action in red, like an outlined danger button. Place it last, after a divider.
+
+<Canvas of={MenuStories.LabelsAndDisabledItems} />
+
+## Writing
+
+- Start each item with a verb and use sentence case, e.g. "Manage rules", like buttons, see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+- Keep labels short, one to three words.
+- Order items by how often they are used. Destructive items go last.
+
+## Accessibility
+
+- Menus open with Enter, Space or the arrow keys, and close with Esc. Arrow keys move between items.
+- Give an icon-only target a `title`, e.g. "More actions". It's the accessible name.
+- Disabled items stay in the menu, so users know the action exists. Explain why in a tooltip or in the page.
+
+## Props
+
+<ArgTypes of={MenuStories} />

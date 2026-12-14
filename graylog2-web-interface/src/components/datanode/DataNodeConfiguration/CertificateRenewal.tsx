@@ -40,7 +40,7 @@ const provisioningWording = {
   successActionTitle: 'provisioned',
   errorActionTitle: 'provisioning',
   telemetryAppSection: 'provisioning-certificate',
-  buttonStyle: 'success',
+  buttonStyle: 'primary',
 } as const;
 
 export const CertRenewalButton = ({ nodeId, status }: { nodeId: string; status: DataNode['status'] }) => {

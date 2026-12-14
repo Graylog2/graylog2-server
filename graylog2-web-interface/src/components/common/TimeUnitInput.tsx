@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import last from 'lodash/last';
 import isInteger from 'lodash/isInteger';
 import moment from 'moment';
@@ -63,6 +63,16 @@ export const extractDurationAndUnit = (duration, timeUnits) => {
 
 const StyledInputGroup = styled(InputGroup)`
   display: flex;
+
+  /* The number input takes the remaining width, so the unit button keeps its label and arrow. */
+  > input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
 `;
 
 const InputGroupAddon = styled(InputGroup.Addon)`
@@ -141,7 +151,6 @@ const TimeUnitInput = ({
   wrapperClassName = '',
   labelClassName = '',
 }: Props) => {
-  const [unitOptions, setUnitOptions] = useState<UnitOption[]>([]);
   const [checked, setChecked] = useState<boolean>(enabled ?? defaultEnabled);
 
   const getEffectiveValue = () => (clearable ? value : (value ?? defaultValue));
@@ -171,15 +180,9 @@ const TimeUnitInput = ({
     propagateChange({ checked: e.target.checked });
   };
 
-  const parseUnitOptions = useCallback(() => {
-    setUnitOptions(
-      unitValues
-        .filter((option) => units.includes(option))
-        .map((option) => ({ value: option, label: option.toLowerCase() })),
-    );
-  }, [units]);
-
-  useEffect(() => parseUnitOptions(), [parseUnitOptions]);
+  const unitOptions: UnitOption[] = unitValues
+    .filter((option) => units.includes(option))
+    .map((option) => ({ value: option, label: option.toLowerCase() }));
 
   return (
     <FormGroup>
@@ -188,7 +191,14 @@ const TimeUnitInput = ({
         <StyledInputGroup>
           {!required && !hideCheckbox && !disabled && (
             <InputGroupAddon>
-              <input type="checkbox" checked={getCheckedValue()} onChange={handleCheckedChange} title="Toggle time" />
+              <input
+                type="checkbox"
+                checked={getCheckedValue()}
+                onChange={handleCheckedChange}
+                title="Toggle time"
+                // Named after the setting it turns on and off.
+                aria-label={label || 'Toggle time'}
+              />
             </InputGroupAddon>
           )}
           <FormControl

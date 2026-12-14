@@ -186,7 +186,7 @@ const ExtractorsListItem = ({ extractor, inputId, nodeId }: ExtractorsListItemPr
   };
 
   const _formatActions = () => [
-    <Button key={`extractor-details-${extractor.id}`} bsStyle="info" onClick={_toggleDetails}>
+    <Button key={`extractor-details-${extractor.id}`} bsStyle="default" onClick={_toggleDetails}>
       Details
     </Button>,
     <LinkContainer

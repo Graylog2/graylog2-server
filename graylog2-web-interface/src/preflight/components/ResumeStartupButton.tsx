@@ -58,7 +58,7 @@ const ResumeStartupButton = ({ setIsWaitingForStartup, children = 'Resume startu
   }, [dataNodes?.length, productName, setIsWaitingForStartup]);
 
   return (
-    <Button bsStyle="info" bsSize={compact ? 'xs' : 'small'} onClick={onResumeStartup}>
+    <Button bsStyle="default" bsSize={compact ? 'xs' : 'small'} onClick={onResumeStartup}>
       {children}
     </Button>
   );

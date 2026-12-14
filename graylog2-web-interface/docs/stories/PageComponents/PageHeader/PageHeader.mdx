@@ -1,0 +1,47 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PageHeaderStories from './PageHeader.stories';
+
+<Meta of={PageHeaderStories} />
+
+# PageHeader
+
+The page header sits at the top of every page. It shows the page title and, on the right in line with it, the page's actions. Using it on every page keeps pages consistent across the product.
+
+<Canvas of={PageHeaderStories.Default} />
+
+<Controls of={PageHeaderStories.Default} />
+
+## Usage
+
+### When to Use
+
+- At the top of every page, as the first element below the navigation.
+- On entity list pages, such as Streams or Inputs, with the create button as the action.
+
+### When Not to Use
+
+- For headings of sections within a page. Use a section heading instead.
+- More than once per page.
+
+### Anatomy
+
+- **Back button** (optional): to the left of the title, with a `theme.spacings.md` gap. A gray, light, small [IconButton](?path=/docs/components-buttons-iconbutton--docs) with the `arrow_back` icon. Pass `onBack` to show it.
+- **Title:** the name of the page, e.g. "Streams". Use the same name as in the navigation.
+- **Lifecycle badge** (optional): next to the title, marks the feature as experimental or legacy.
+- **Actions** (optional): on the right, in line with the title. The primary button, the main action of the page such as "Create stream", sits on the far right. Up to two more buttons sit to its left, ordered by importance: a secondary button (gray, light variant) next to the primary, a tertiary button (gray, outlined variant) on the far left.
+
+### Writing
+
+- Keep the title short and use the name from the navigation.
+- Start action labels with a verb, e.g. "Create stream".
+- Use one primary button. Order the buttons by importance, the most important one on the right.
+
+## Accessibility
+
+- The title is the page's only `h1`.
+- The back button has the accessible name "Back".
+
+## Props
+
+<ArgTypes of={PageHeaderStories} />

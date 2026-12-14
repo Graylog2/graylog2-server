@@ -106,7 +106,7 @@ const CreateContentPackPage = () => {
           title="Create content packs"
           topActions={
             <LinkContainer to={Routes.SYSTEM.CONTENTPACKS.LIST}>
-              <Button bsStyle="info">Content Packs</Button>
+              <Button bsStyle="default">Content Packs</Button>
             </LinkContainer>
           }>
           <span>

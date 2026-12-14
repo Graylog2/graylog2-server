@@ -25,6 +25,7 @@ import { ListGroupItem } from 'components/bootstrap';
 import type { SearchResultItem } from 'components/quick-jump/Types';
 import type { QuickJumpItemProps } from 'components/quick-jump/hooks/useQuickJumpKeyboardNavigation';
 import StringUtils from 'util/StringUtils';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 const StyledListGroupItem = styled(ListGroupItem)<{ $active?: boolean }>(({ theme, $active }) => {
   const highlightColor = theme.utils.opacify(theme.utils.colorLevel(theme.colors.global.contentBackground, 10), 0.5);
@@ -33,7 +34,7 @@ const StyledListGroupItem = styled(ListGroupItem)<{ $active?: boolean }>(({ them
     display: flex;
     position: relative;
     cursor: pointer;
-    transition: background-color 0.15s ease-in-out;
+    transition: background-color ${HOVER_TRANSITION};
 
     ${
       $active &&

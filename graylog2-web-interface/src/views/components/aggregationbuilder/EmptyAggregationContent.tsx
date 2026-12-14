@@ -61,7 +61,7 @@ const EmptyAggregationContent = ({ toggleEdit, editing = false }: Props) => {
     <p>
       Please{' '}
       {interactive ? (
-        <Button bsStyle="info" onClick={toggleEdit}>
+        <Button bsStyle="default" onClick={toggleEdit}>
           Edit
         </Button>
       ) : (

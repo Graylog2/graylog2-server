@@ -1,0 +1,40 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { DisabledSpec, ErrorSpec, FocusSpec, HoverSpec } from './States';
+
+<Meta title="Foundation/States" />
+
+# States
+
+States show what an element is doing: hovered, focused, disabled or in error. Every component uses the same states, so users recognize them everywhere. Don't style a state yourself. Use the tokens and constants below; the field states are global styles, so fields get them without extra code.
+
+## Hover
+
+Everything with a hover state, such as buttons, cards, rows and menu items, changes clearly on hover. The change is animated with `HOVER_TRANSITION` from `theme/constants`: 250ms with the `ease` curve. Animate the background, border and text color, e.g. `transition: background-color ${HOVER_TRANSITION}`. Never write your own duration.
+
+<Unstyled>
+  <HoverSpec />
+</Unstyled>
+
+## Focus
+
+A focused field gets a blue border and a 3px ring around it. The border, `input.borderFocus`, uses `componentBackgrounds.filled.blue`, the color of primary buttons. The 3px ring, `input.boxShadow`, uses the same blue at 20% in light mode and 40% in dark mode. Other elements that show focus the same way, such as clickable cards, use the same tokens.
+
+<Unstyled>
+  <FocusSpec />
+</Unstyled>
+
+## Disabled
+
+Disabled elements use `text.disabled` for all their text, including placeholders and labels. Fields and buttons use the disabled background. Disabled elements have no hover state.
+
+<Unstyled>
+  <DisabledSpec />
+</Unstyled>
+
+## Error
+
+A field with an error uses one red, `input.borderError`, for its border and the message below it. It uses `componentBackgrounds.filled.red`, the color of danger buttons. On focus, the 3px ring turns red too: `input.boxShadowError` uses the same red at 20% in light mode and 40% in dark mode. The label keeps its color, and the message says what is wrong, so the error doesn't rely on color alone.
+
+<Unstyled>
+  <ErrorSpec />
+</Unstyled>

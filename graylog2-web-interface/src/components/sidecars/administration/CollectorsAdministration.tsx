@@ -76,7 +76,7 @@ const CollectorEntry = styled.div`
 
 const DisabledCollector = styled(CollectorEntry)(
   ({ theme }) => css`
-    color: ${theme.colors.variant.light.default};
+    color: ${theme.colors.text.disabled};
     margin-left: 20px;
   `,
 );

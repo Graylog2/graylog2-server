@@ -48,7 +48,7 @@ const ClosedIndexDetails = ({ indexName, indexRange = undefined }: ClosedIndexDe
         This index is closed. Index information is not available at the moment, please reopen the index and try again.
       </Alert>
       <hr style={{ marginBottom: '5', marginTop: '10' }} />
-      <Button bsStyle="warning" bsSize="xs" onClick={_onReopen}>
+      <Button bsStyle="danger" bsSize="xs" onClick={_onReopen}>
         Reopen index
       </Button>{' '}
       <Button bsStyle="danger" bsSize="xs" onClick={_onDeleteIndex}>

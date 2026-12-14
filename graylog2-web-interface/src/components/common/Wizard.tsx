@@ -119,11 +119,11 @@ const StyledNav: React.ComponentType<any> = styled(Nav)<{
        } 
       }
       &.disabled > button {
-        color: ${theme.colors.variant.light.default};
+        color: ${theme.colors.text.disabled};
 
         &:hover,
         &:focus {
-          color: ${theme.colors.variant.light.default};
+          color: ${theme.colors.text.disabled};
         }
       }
     }
@@ -470,13 +470,13 @@ class Wizard<StepKey extends BaseStepKey> extends React.Component<Props<StepKey>
                 <Button
                   onClick={this._onPrevious}
                   bsSize="small"
-                  bsStyle="info"
+                  bsStyle="default"
                   disabled={this._disableButton('previous')}>
                   Previous
                 </Button>
               </Col>
               <Col className="text-right" xs={6}>
-                <Button onClick={this._onNext} bsSize="small" bsStyle="info" disabled={this._disableButton('next')}>
+                <Button onClick={this._onNext} bsSize="small" bsStyle="default" disabled={this._disableButton('next')}>
                   Next
                 </Button>
               </Col>
@@ -500,7 +500,7 @@ class Wizard<StepKey extends BaseStepKey> extends React.Component<Props<StepKey>
                 onClick={this._onPrevious}
                 aria-label="Previous"
                 bsSize="xsmall"
-                bsStyle="info"
+                bsStyle="default"
                 disabled={this._disableButton('previous')}>
                 <Icon name="arrow_left" />
               </Button>
@@ -508,7 +508,7 @@ class Wizard<StepKey extends BaseStepKey> extends React.Component<Props<StepKey>
                 onClick={this._onNext}
                 aria-label="Next"
                 bsSize="xsmall"
-                bsStyle="info"
+                bsStyle="default"
                 disabled={this._disableButton('next')}>
                 <Icon name="arrow_right" />
               </Button>

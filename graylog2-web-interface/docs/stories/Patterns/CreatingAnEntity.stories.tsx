@@ -19,7 +19,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { MemoryRouter } from 'react-router-dom';
 
 import { Button } from 'components/bootstrap';
-import { CreateModal, CreatePage, FormikInput, RequiredMarker } from 'components/common';
+import { CreateModal, CreatePage, FormikInput } from 'components/common';
 
 type StoryValues = { title: string; description: string };
 
@@ -33,18 +33,7 @@ const validate = (values: StoryValues) => {
 
 const FormFields = () => (
   <>
-    <FormikInput
-      id="title"
-      name="title"
-      label={
-        <>
-          Title
-          <RequiredMarker />
-        </>
-      }
-      required
-      placeholder="e.g. Production errors"
-    />
+    <FormikInput id="title" name="title" label="Title" required placeholder="e.g. Production errors" />
     <FormikInput id="description" name="description" label="Description" placeholder="What does this stream collect?" />
   </>
 );
@@ -54,7 +43,7 @@ const CurrentContextModalStory = () => {
 
   return (
     <>
-      <Button onClick={() => setShow(true)}>Create Stream</Button>
+      <Button onClick={() => setShow(true)}>Create stream</Button>
       <CreateModal<StoryValues>
         entityName="Stream"
         show={show}

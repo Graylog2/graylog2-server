@@ -758,6 +758,7 @@ class EmailNotificationForm extends React.Component<
             </>
           }>
           <TimezoneSelect
+            inputId="notification-time-zone"
             className="timezone-select"
             name="time_zone"
             value={config.time_zone}

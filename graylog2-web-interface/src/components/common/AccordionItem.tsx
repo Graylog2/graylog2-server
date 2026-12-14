@@ -18,6 +18,8 @@ import * as React from 'react';
 import styled, { css } from 'styled-components';
 import { Accordion as MantineAccordion } from '@mantine/core';
 
+import { HOVER_TRANSITION } from 'theme/constants';
+
 import { toAccordionKey } from './Accordion';
 
 const Item = styled(MantineAccordion.Item)(
@@ -26,22 +28,43 @@ const Item = styled(MantineAccordion.Item)(
   `,
 );
 
+// The title row. It's transparent on the content background and gets the secondary gray background on hover, like
+// light buttons.
 const Control = styled(MantineAccordion.Control)(
   ({ theme }) => css`
-    background-color: ${theme.colors.variant.lightest.default};
+    background-color: transparent;
+    color: ${theme.colors.text.primary};
     font-size: ${theme.fonts.size.small};
     padding: 0 ${theme.spacings.sm};
+    transition: background-color ${HOVER_TRANSITION};
 
     .mantine-Accordion-label {
       padding: ${theme.spacings.xs} 0;
+    }
+
+    .mantine-Accordion-chevron {
+      color: ${theme.colors.text.secondary};
+    }
+
+    &:hover:not(:disabled) {
+      background-color: ${theme.colors.componentBackgrounds.secondary.gray};
+    }
+
+    /* Disabled titles use the disabled text color instead of Mantine's lower opacity. */
+    &:disabled {
+      opacity: 1;
+      color: ${theme.colors.text.disabled};
+
+      .mantine-Accordion-chevron {
+        color: ${theme.colors.text.disabled};
+      }
     }
   `,
 );
 
 const Panel = styled(MantineAccordion.Panel)(
   ({ theme }) => css`
-    background-color: ${theme.colors.global.contentBackground};
-    color: ${theme.colors.variant.darkest.default};
+    color: ${theme.colors.text.primary};
 
     .mantine-Accordion-content {
       padding: ${theme.spacings.sm};

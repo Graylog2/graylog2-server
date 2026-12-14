@@ -1,0 +1,58 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as AccordionStories from './Accordion.stories';
+
+<Meta of={AccordionStories} />
+
+# Accordion
+
+An accordion is a list of sections with a title each. Users open one section to see its content, which closes the one that was open before.
+
+`Accordion` and `AccordionItem` from `components/common` wrap Mantine's Accordion.
+
+<Canvas of={AccordionStories.Default} />
+
+## Usage
+
+### When to Use
+
+- **Long content in parts that users read one at a time**, e.g. the steps of a migration, or the checks of a wizard.
+- **Optional details** that most users don't need, to keep a page or a sidebar short.
+
+### When Not to Use
+
+- **Content users need to compare.** Show it side by side.
+- **Switching between views of the same thing.** Use [Tabs](?path=/docs/components-navigation-tabs--docs).
+- **Important information**, e.g. errors. Don't hide it in a closed item.
+- **A single section.** Show its content, or use a button that shows more.
+
+## Anatomy
+
+- **Item:** an `AccordionItem` with a `name` and content. Items are separated by a divider line.
+- **Control:** the title of the item in the small font size and `text.primary`, with a chevron in `text.secondary` that turns when the item opens. It's transparent, and gets the `componentBackgrounds.secondary.gray` background on hover, with the 250ms hover transition. A click opens or closes the item.
+- **Panel:** the content of the open item, in `text.primary`.
+
+Each item needs a unique key: its `id`, or its `name` when that's a string. Pass an `id` when the name is a React node or can change, e.g. when it's translated. The keys are turned into valid ids, e.g. "Server connection check" becomes `server-connection-check`.
+
+### Open Items
+
+`defaultActiveKey` opens an item at first, and the accordion keeps track of the open item itself. To decide on the page which item is open, e.g. the current step of a process, pass `activeKey` and update it in `onSelect`.
+
+<Canvas of={AccordionStories.Controlled} />
+
+### Disabled Items
+
+`disabled` keeps users from opening an item, e.g. a step that isn't available yet. Its title and chevron use `text.disabled`. Say in the title or nearby why it's disabled.
+
+## Writing
+
+- **Titles:** name the content in a few words, in sentence case, e.g. "User login test". Number steps that users go through in order, e.g. "1. Check compatibility".
+
+## Accessibility
+
+- The titles are buttons. Users open them with Enter or Space, and move between them with the arrow keys.
+- Each button has `aria-expanded` and controls its panel.
+
+## Props
+
+<ArgTypes of={AccordionStories} />

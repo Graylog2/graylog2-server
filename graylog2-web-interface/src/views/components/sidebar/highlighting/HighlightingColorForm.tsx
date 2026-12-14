@@ -243,7 +243,8 @@ const HighlightingColorForm = ({ field }: Props) => {
               <Input
                 checked={value === 'static'}
                 formGroupClassName=""
-                id={name}
+                id={`${name}-static`}
+                name={name}
                 label="Static Color"
                 onChange={onChangeType}
                 type="radio"
@@ -252,7 +253,8 @@ const HighlightingColorForm = ({ field }: Props) => {
               <Input
                 checked={value === 'gradient'}
                 formGroupClassName=""
-                id={name}
+                id={`${name}-gradient`}
+                name={name}
                 disabled={!isNumeric}
                 label="Gradient"
                 onChange={onChangeType}

@@ -19,12 +19,13 @@ import styled, { css } from 'styled-components';
 
 import { Label } from 'components/bootstrap';
 import ExpandableCellList from 'components/common/cell-list/ExpandableCellList';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 const DEFAULT_COLLAPSED_COUNT = 1;
 
 const HoverableLabel = styled(Label)(
   ({ theme }) => css`
-    transition: background-color 0.1s ease-in-out;
+    transition: background-color ${HOVER_TRANSITION};
 
     /* Override Label's flex label so the bare-string chip can be abbreviated with an ellipsis
        (overflow/text-overflow/white-space already come from Badge) instead of overflowing the cell. */

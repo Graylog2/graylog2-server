@@ -119,7 +119,7 @@ const MarkdownConfig = () => {
               <Button
                 type="button"
                 bsSize="xs"
-                bsStyle="info"
+                bsStyle="default"
                 onClick={() => {
                   setShowModal(true);
                 }}>

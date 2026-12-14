@@ -16,7 +16,8 @@
  */
 import * as React from 'react';
 import styled, { css } from 'styled-components';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useId } from 'react';
+import useResizeObserver from '@react-hook/resize-observer';
 import debounce from 'lodash/debounce';
 
 import Spinner from 'components/common/Spinner';
@@ -139,10 +140,20 @@ const SearchForm = ({
   const [query, setQuery] = useState(propsQuery);
   const [isLoading, setIsLoading] = useState(false);
   const inputFeedbackContainer = useRef<HTMLDivElement>(undefined);
+  // A unique id, so the label targets the right input when a page has several search forms.
+  const inputId = useId();
 
-  useEffect(() => {
+  const [feedbackWidth, setFeedbackWidth] = useState<number | undefined>(undefined);
+  const [prevPropsQuery, setPrevPropsQuery] = useState(propsQuery);
+
+  // Take over a new query from the props, without an extra render through an effect.
+  if (propsQuery !== prevPropsQuery) {
+    setPrevPropsQuery(propsQuery);
     setQuery(propsQuery);
-  }, [propsQuery]);
+  }
+
+  // The input leaves room on its right for the spinner and buttons inside it, so text doesn't run under them.
+  useResizeObserver(inputFeedbackContainer, (entry) => setFeedbackWidth(entry.target.scrollWidth));
 
   /**
    * This sets the loading state and returns a promise which gets resolved once the loading state is set.
@@ -207,13 +218,15 @@ const SearchForm = ({
       <FormContent $buttonLeftMargin={buttonLeftMargin}>
         <div className="form-group">
           {label && (
-            <Label htmlFor="common-search-form-query-input" className="control-label">
+            <Label htmlFor={inputId} className="control-label">
               {label}
             </Label>
           )}
           <InputContainer className="input-container">
             <StyledInput
-              id="common-search-form-query-input"
+              id={inputId}
+              // Without a visible label, the placeholder alone is no accessible name.
+              aria-label={label ? undefined : 'Search'}
               autoFocus={focusAfterMount}
               onChange={onChange}
               value={query}
@@ -223,7 +236,7 @@ const SearchForm = ({
               className="query form-control"
               autoComplete="off"
               spellCheck="false"
-              $feedbackContainerWidth={inputFeedbackContainer.current?.scrollWidth}
+              $feedbackContainerWidth={feedbackWidth}
             />
             <InputFeedback ref={inputFeedbackContainer}>
               {isLoading && <Spinner text="" />}

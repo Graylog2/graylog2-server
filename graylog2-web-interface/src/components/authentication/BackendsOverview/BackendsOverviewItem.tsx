@@ -107,14 +107,14 @@ const ActionsCell = ({
         {isActive ? (
           <>
             <EditButton authenticationBackend={authenticationBackend} />
-            <Button onClick={_deactivateBackend} bsStyle="warning" bsSize="xs" type="button">
+            <Button onClick={_deactivateBackend} bsStyle="danger" bsSize="xs" type="button">
               Deactivate
             </Button>
           </>
         ) : (
           <>
             <EditButton authenticationBackend={authenticationBackend} />
-            <Button onClick={_activateBackend} bsStyle="warning" bsSize="xs" type="button">
+            <Button onClick={_activateBackend} bsStyle="danger" bsSize="xs" type="button">
               Activate
             </Button>
             <Button onClick={_deleteBackend} bsStyle="danger" bsSize="xs" type="button">

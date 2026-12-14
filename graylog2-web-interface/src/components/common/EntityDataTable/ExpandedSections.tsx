@@ -15,11 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
+import { Collapse } from '@mantine/core';
 
-import { ButtonToolbar, Tabs } from 'components/bootstrap';
-import { CELL_PADDING_HORIZONTAL, CELL_PADDING_VERTICAL } from 'components/common/EntityDataTable/Constants';
+import { ButtonToolbar } from 'components/bootstrap';
+import SectionTabs from 'components/common/SectionTabs';
 import { scrollContainerWidthVar } from 'components/common/EntityDataTable/CSSVariables';
 
 import type { EntityBase, ExpandedSectionRenderers } from './types';
@@ -41,14 +42,28 @@ const ContentCell = styled.td`
   }
 `;
 
-const Content = styled.div(
-  ({ theme }) => css`
+// Like HOVER_TRANSITION, see the Animations page of the design system.
+const EXPAND_TRANSITION_DURATION = 250;
+
+const Content = styled.div<{ $open: boolean }>(
+  ({ theme, $open }) => css`
     position: sticky;
     left: 0;
     width: 100%;
     max-width: var(${scrollContainerWidthVar}, 100%);
-    padding: ${CELL_PADDING_VERTICAL}px ${CELL_PADDING_HORIZONTAL}px ${theme.spacings.md} ${theme.spacings.lg};
+    padding: ${theme.spacings.md};
     background-color: ${theme.colors.table.row.backgroundStriped};
+
+    /* Scales with the height of the row, so the content grows and shrinks with the row. */
+    transform: scaleY(${$open ? 1 : 0});
+    transform-origin: top;
+
+    /* Without a bottom margin on the last element, e.g. a paragraph, the space at the bottom matches the other sides. */
+    > :last-child,
+    > [role='tabpanel'] > :last-child {
+      margin-bottom: 0;
+    }
+    transition: transform ${EXPAND_TRANSITION_DURATION}ms ease;
   `,
 );
 
@@ -70,9 +85,54 @@ const Actions = styled(ButtonToolbar)`
   align-items: center;
 `;
 
-const SectionPanel = styled(Tabs.Panel)`
-  padding: 0;
-`;
+const SectionsContent = <Entity extends EntityBase>({
+  activeSectionName,
+  expandedSectionRenderers,
+  entity,
+  toggleSection,
+}: {
+  activeSectionName: string;
+  expandedSectionRenderers: ExpandedSectionRenderers<Entity>;
+  entity: Entity;
+  toggleSection: (entityId: string, sectionName?: string) => void;
+}) => {
+  const activeSection = expandedSectionRenderers[activeSectionName];
+  const sectionNames = getAvailableSectionNames(expandedSectionRenderers, entity);
+  const actions = activeSection.actions?.(entity);
+  const actionsToolbar = actions && <Actions>{actions}</Actions>;
+
+  if (sectionNames.length > 1) {
+    return (
+      <>
+        <Header>
+          <SectionTabs
+            items={sectionNames.map((sectionName) => ({
+              value: sectionName,
+              title: expandedSectionRenderers[sectionName].title,
+            }))}
+            value={activeSectionName}
+            onChange={(sectionName) => toggleSection(entity.id, sectionName)}
+          />
+          {actionsToolbar}
+        </Header>
+        {/* Only the active section is rendered, so the others don't fetch their data in the background. */}
+        <div role="tabpanel">{activeSection.content(entity)}</div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {activeSection.disableHeader !== true && (
+        <Header>
+          <h3>{activeSection.title}</h3>
+          {actionsToolbar}
+        </Header>
+      )}
+      {activeSection.content(entity)}
+    </>
+  );
+};
 
 const ExpandedSections = <Entity extends EntityBase>({
   expandedSectionRenderers,
@@ -84,62 +144,57 @@ const ExpandedSections = <Entity extends EntityBase>({
   visibleCellCount: number;
 }) => {
   const { expandedSections, toggleSection } = useContext(ExpandedEntitiesSectionsContext);
-  const activeSectionName = expandedSections?.[entity.id]?.[0];
-  const activeSection = activeSectionName ? expandedSectionRenderers?.[activeSectionName] : undefined;
+  const expandedSectionName = expandedSections?.[entity.id]?.[0];
+  // Keeps the last section rendered while the row collapses, so it can animate out before it's removed.
+  const [activeSectionName, setActiveSectionName] = useState(expandedSectionName);
+  // Set one frame after the row is added, so the row animates in, not only out.
+  const [hasEntered, setHasEntered] = useState(false);
+  const isOpen = !!expandedSectionName && hasEntered;
 
-  if (!activeSection) {
+  if (expandedSectionName && expandedSectionName !== activeSectionName) {
+    setActiveSectionName(expandedSectionName);
+  }
+
+  useEffect(() => {
+    if (expandedSectionName) {
+      const frame = requestAnimationFrame(() => setHasEntered(true));
+
+      return () => cancelAnimationFrame(frame);
+    }
+
+    // Removes the row once it's collapsed. A timer instead of `onTransitionEnd`, which doesn't fire in background
+    // tabs or tests.
+    const timeout = setTimeout(() => {
+      setActiveSectionName(undefined);
+      setHasEntered(false);
+    }, EXPAND_TRANSITION_DURATION);
+
+    return () => clearTimeout(timeout);
+  }, [expandedSectionName]);
+
+  if (!activeSectionName || !expandedSectionRenderers?.[activeSectionName]) {
     return null;
   }
 
-  const sectionNames = getAvailableSectionNames(expandedSectionRenderers, entity);
-  const hasMultipleSections = sectionNames.length > 1;
-  const actions = activeSection.actions?.(entity);
-
-  const actionsToolbar = actions && <Actions>{actions}</Actions>;
-
+  // The row grows and shrinks with its content: Collapse animates its height, Content scales with it.
+  // `keepMounted` collapses to height 0 instead of `display: none`, so the scale also animates when the row opens.
   return (
     <Container>
       <ContentCell colSpan={visibleCellCount}>
-        <Content>
-          {hasMultipleSections ? (
-            // Inactive sections stay unmounted, so they don't fetch their data in the background.
-            <Tabs
-              keepMounted={false}
-              value={activeSectionName}
-              onChange={(sectionName) => {
-                // Mantine also reports clicks on the active tab, which would collapse the row.
-                if (sectionName && sectionName !== activeSectionName) {
-                  toggleSection(entity.id, sectionName);
-                }
-              }}>
-              <Header>
-                <Tabs.List>
-                  {sectionNames.map((sectionName) => (
-                    <Tabs.Tab key={sectionName} value={sectionName}>
-                      {expandedSectionRenderers[sectionName].title}
-                    </Tabs.Tab>
-                  ))}
-                </Tabs.List>
-                {actionsToolbar}
-              </Header>
-              {sectionNames.map((sectionName) => (
-                <SectionPanel key={sectionName} value={sectionName}>
-                  {expandedSectionRenderers[sectionName].content(entity)}
-                </SectionPanel>
-              ))}
-            </Tabs>
-          ) : (
-            <>
-              {activeSection.disableHeader !== true && (
-                <Header>
-                  <h3>{activeSection.title}</h3>
-                  {actionsToolbar}
-                </Header>
-              )}
-              {activeSection.content(entity)}
-            </>
-          )}
-        </Content>
+        <Collapse
+          in={isOpen}
+          keepMounted
+          transitionDuration={EXPAND_TRANSITION_DURATION}
+          transitionTimingFunction="ease">
+          <Content $open={isOpen}>
+            <SectionsContent
+              activeSectionName={activeSectionName}
+              expandedSectionRenderers={expandedSectionRenderers}
+              entity={entity}
+              toggleSection={toggleSection}
+            />
+          </Content>
+        </Collapse>
       </ContentCell>
     </Container>
   );

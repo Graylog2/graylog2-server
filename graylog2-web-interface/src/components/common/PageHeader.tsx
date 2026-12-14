@@ -19,8 +19,8 @@ import { useRef } from 'react';
 import upperFirst from 'lodash/upperFirst';
 import styled, { css } from 'styled-components';
 
-import { Col, Label } from 'components/bootstrap';
-import { OverlayTrigger } from 'components/common';
+import { Badge, Col } from 'components/bootstrap';
+import { IconButton, OverlayTrigger } from 'components/common';
 import DocumentationLink from 'components/support/DocumentationLink';
 import ContentHeadRow from 'components/common/ContentHeadRow';
 import { useAssistantPageDescription } from 'components/assistant';
@@ -36,6 +36,7 @@ const FlexRow = styled.div(
   ({ theme }) => css`
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 5px;
 
     @media (max-width: ${theme.breakpoints.max.md}) {
@@ -44,13 +45,32 @@ const FlexRow = styled.div(
   `,
 );
 
-const LifecycleIndicatorContainer = styled.span(
+const TitleRow = styled.div(
   ({ theme }) => css`
-    cursor: help;
-    margin-left: 5px;
-    font-size: ${theme.fonts.size.body};
-    line-height: 20px;
-    vertical-align: text-top;
+    display: flex;
+    align-items: center;
+    gap: ${theme.spacings.md};
+  `,
+);
+
+const Title = styled.h1(
+  ({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: ${theme.spacings.xs};
+  `,
+);
+
+const LifecycleIndicatorContainer = styled.span`
+  display: inline-flex;
+  cursor: help;
+`;
+
+const TopRight = styled.div(
+  ({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: ${theme.spacings.md};
   `,
 );
 
@@ -62,14 +82,17 @@ const TopActions = styled.div<{ $hasMultipleChildren: boolean }>(
   `,
 );
 
-const Actions = styled.div`
-  display: flex !important;
-  align-items: flex-end;
+const Actions = styled.div(
+  ({ theme }) => css`
+    display: flex !important;
+    align-items: center;
+    gap: ${theme.spacings.xs};
 
-  .btn-toolbar {
-    display: flex;
-  }
-`;
+    .btn-toolbar {
+      display: flex;
+    }
+  `,
+);
 
 const Description = styled.p`
   &&&& {
@@ -100,7 +123,9 @@ const LifecycleIndicator = ({
   return (
     <LifecycleIndicatorContainer>
       <OverlayTrigger placement="bottom" overlay={lifecycleMessage || defaultMessage}>
-        <Label bsStyle="primary">{label}</Label>
+        <Badge color="primary" size="sm">
+          {label}
+        </Badge>
       </OverlayTrigger>
     </LifecycleIndicatorContainer>
   );
@@ -116,6 +141,8 @@ type Props = {
   lifecycleMessage?: React.ReactNode;
   subpage?: boolean;
   documentationLink?: { title: string; path: string };
+  /** Shows a back button to the left of the title, which calls this function. */
+  onBack?: () => void;
 };
 
 /**
@@ -133,6 +160,7 @@ const PageHeader = ({
   lifecycleMessage = undefined,
   className = undefined,
   documentationLink = undefined,
+  onBack = undefined,
 }: Props) => {
   const topLevelClassNames = subpage ? '' : 'content';
   const descriptionRef = useRef<HTMLParagraphElement>(null);
@@ -143,31 +171,33 @@ const PageHeader = ({
       <Col sm={12}>
         <Container>
           <FlexRow>
-            <h1>
-              {title}{' '}
-              <small>
+            <TitleRow>
+              {onBack && <IconButton name="arrow_back" title="Back" variant="light" size="sm" onClick={onBack} />}
+              <Title>
+                {title}
                 <LifecycleIndicator lifecycle={lifecycle} lifecycleMessage={lifecycleMessage} />
-              </small>
-            </h1>
-            {(documentationLink || topActions) && (
-              <TopActions $hasMultipleChildren={!!documentationLink && !!topActions}>
-                {documentationLink && (
-                  <DocumentationLink text={documentationLink.title} page={documentationLink.path} displayIcon />
+              </Title>
+            </TitleRow>
+            {(documentationLink || topActions || actions) && (
+              <TopRight>
+                {(documentationLink || topActions) && (
+                  <TopActions $hasMultipleChildren={!!documentationLink && !!topActions}>
+                    {documentationLink && (
+                      <DocumentationLink text={documentationLink.title} page={documentationLink.path} displayIcon />
+                    )}
+                    {topActions}
+                  </TopActions>
                 )}
-                {topActions}
-              </TopActions>
+                {actions && <Actions>{actions}</Actions>}
+              </TopRight>
             )}
           </FlexRow>
 
-          <FlexRow>
-            {children && (
-              <Description ref={descriptionRef} className="description no-bm">
-                {children}
-              </Description>
-            )}
-
-            {actions && <Actions>{actions}</Actions>}
-          </FlexRow>
+          {children && (
+            <Description ref={descriptionRef} className="description no-bm">
+              {children}
+            </Description>
+          )}
         </Container>
       </Col>
     </ContentHeadRow>

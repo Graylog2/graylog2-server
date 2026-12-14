@@ -96,7 +96,7 @@ class ConfigurationRow extends React.Component<
         <td className={styles.actions}>
           <ButtonToolbar>
             <LinkContainer to={Routes.SYSTEM.SIDECARS.EDIT_CONFIGURATION(configuration.id)}>
-              <Button onClick={this.openModal} bsStyle="info" bsSize="xsmall">
+              <Button onClick={this.openModal} bsStyle="default" bsSize="xsmall">
                 Edit
               </Button>
             </LinkContainer>

@@ -69,11 +69,11 @@ const EventDefinitionFormControls = ({
 
   return (
     <div>
-      <Button bsStyle="info" onClick={onOpenPrevPage} disabled={activeStepIndex === 0}>
+      <Button bsStyle="default" onClick={onOpenPrevPage} disabled={activeStepIndex === 0}>
         Previous
       </Button>
       <div className="pull-right">
-        <Button bsStyle="info" onClick={onOpenNextPage}>
+        <Button bsStyle="default" onClick={onOpenNextPage}>
           Next
         </Button>
       </div>

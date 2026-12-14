@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled from 'styled-components';
 
 import { LinkContainer } from 'components/common';
 import { NavDropdown, MenuItem } from 'components/bootstrap';
@@ -27,11 +26,6 @@ import NavIcon from 'components/navigation/NavIcon';
 
 import ThemeModeToggle from './ThemeModeToggle';
 
-const FullName = styled.span`
-  text-transform: uppercase;
-  font-weight: 700;
-`;
-
 const UserMenu = () => {
   const { fullName, readOnly, id: userId } = useCurrentUser();
   const route = readOnly ? Routes.SYSTEM.USERS.show(userId) : Routes.SYSTEM.USERS.edit(userId);
@@ -41,9 +35,7 @@ const UserMenu = () => {
 
   return (
     <NavDropdown title={<NavIcon type="user_menu" />} hoverTitle={`User Menu for ${fullName}`} noCaret>
-      <Menu.Label>
-        <FullName>{fullName}</FullName>
-      </Menu.Label>
+      <Menu.Label>{fullName}</Menu.Label>
       <MenuItem divider />
       <Menu.Label>
         <ThemeModeToggle />

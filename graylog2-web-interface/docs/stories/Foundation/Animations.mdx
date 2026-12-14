@@ -1,0 +1,68 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as AnimationsStories from './Animations.stories';
+import { TransitionsSpec } from './AnimationsExamples';
+
+<Meta of={AnimationsStories} />
+
+# Animations
+
+Use an animation when an element is revealed, opened or expanded, e.g. a dropdown that opens below its button. The animation softens the change, so the element doesn't appear abruptly and users can see where it came from. Keep animations short and subtle: they should help users follow a change, not draw attention to themselves.
+
+## Transition
+
+`Transition` from `@mantine/core` animates an element when it appears and disappears. See the [Mantine documentation](https://mantine.dev/core/transition/). There is no wrapper in `components/common` yet, so import it from Mantine.
+
+<Canvas of={AnimationsStories.Default} />
+
+<Controls of={AnimationsStories.Default} />
+
+### Usage
+
+Pass `mounted` to show or hide the element. The children are a function that gets the transition styles, which you put on the element.
+
+```tsx
+import { Transition } from '@mantine/core';
+
+const Example = ({ opened }: { opened: boolean }) => (
+  <Transition mounted={opened} transition="fade">
+    {(styles) => <div style={styles}>Content</div>}
+  </Transition>
+);
+```
+
+By default, the element is removed from the page when the exit transition ends. Pass `keepMounted` to keep it in the page with `display: none` instead, e.g. to keep its state or scroll position.
+
+### When to Use
+
+- An element appears or disappears in place, e.g. a panel that opens below a button, or a message that appears after an action.
+- A row of a table expands or collapses. The `EntityDataTable` already animates the height of its expanded rows. To animate the height of an element that pushes other content, use Mantine's `Collapse` instead of a Transition, which doesn't change the space an element takes.
+- The change would otherwise be easy to miss, because it happens away from where users are looking.
+
+### When Not to Use
+
+- Around a Modal, Menu, Popover or Tooltip. They already use Transition. Change their animation with their `transitionProps` prop if needed.
+- For changes users wait for, e.g. a table loading its data. Show a `Spinner` instead.
+- Only for decoration. Every animation makes the change take longer.
+
+### Transitions
+
+The premade transitions, shown here at 400ms so they are easier to follow. Click a play button to see a transition hide and show its element. Prefer `fade` and `pop`, which are the most subtle. Use the direction of a transition to point to where the element comes from, e.g. `fade-down` for content that opens below a button.
+
+<Unstyled>
+  <TransitionsSpec />
+</Unstyled>
+
+### Duration and Easing
+
+- Keep the defaults, 250ms with `ease`. Hover states use the same timing, see `HOVER_TRANSITION` in `theme/constants`.
+- Stay below 300ms for elements that appear in place. Longer animations make the app feel slow.
+- For a custom transition, pass an object with `in`, `out`, an optional `common` and `transitionProperty` (the CSS properties that change).
+
+### Reduced Motion
+
+Mantine skips transitions for users who turned on reduced motion in their system settings, but only if the theme sets `respectReducedMotion`. Our theme doesn't set it yet, so transitions always play.
+
+## Props
+
+<ArgTypes of={AnimationsStories} />

@@ -32,6 +32,40 @@ const StyledFormGroup = styled(BootstrapFormGroup)(({ theme, validationState }) 
     return undefined;
   }
 
+  // Errors use the input error tokens: the border and the message in one red, the label keeps its color.
+  // The global field styles handle the border, see "Luma input fields" in theme/GlobalThemeStyles.ts.
+  if (validationState === 'error') {
+    return css`
+      &.has-error {
+        .control-label,
+        .radio,
+        .checkbox,
+        .radio-inline,
+        .checkbox-inline,
+        &.radio label,
+        &.checkbox label,
+        &.radio-inline label,
+        &.checkbox-inline label {
+          color: ${theme.colors.text.primary};
+        }
+
+        .help-block,
+        .form-control-feedback {
+          color: ${theme.colors.input.borderError};
+        }
+
+        .${COMMON_SELECT_CONTROL_CLASS} {
+          border-color: ${theme.colors.input.borderError};
+        }
+
+        ${StyledAddon} {
+          color: ${theme.colors.text.primary};
+          border-color: ${theme.colors.input.borderError};
+        }
+      }
+    `;
+  }
+
   const text = theme.colors.variant.dark[variant];
   const border = theme.colors.variant.light[variant];
   const background = theme.colors.variant.lightest[variant];
@@ -55,10 +89,8 @@ const StyledFormGroup = styled(BootstrapFormGroup)(({ theme, validationState }) 
         border-color: ${border};
 
         &:focus {
-          border-color: ${chroma(border).darken(0.1).toString()};
-          box-shadow:
-            inset 0 1px 1px rgb(0 0 0 / 7.5%),
-            0 0 6px ${chroma(border).brighten(0.2).toString()};
+          border-color: ${border};
+          box-shadow: 0 0 0 2px ${chroma(border).alpha(0.3).css()};
         }
       }
 

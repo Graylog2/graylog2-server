@@ -53,7 +53,7 @@ const EnableDebugMetricsButton = () => {
             onMouseOut={() => setShowHelp(false)}
             onFocus={() => setShowHelp(true)}
             onBlur={() => setShowHelp(false)}>
-            <Button bsStyle="info" bsSize="md" onClick={() => setShowConfigModal(true)}>
+            <Button bsStyle="default" bsSize="md" onClick={() => setShowConfigModal(true)}>
               Enable debug metrics
             </Button>
           </span>

@@ -34,7 +34,7 @@ const DestinationSwitch = styled(Switch)(
     }
 
     .mantine-Switch-label[data-disabled] {
-      color: ${theme.colors.text.primary};
+      color: ${theme.colors.text.disabled};
     }
   `,
 );

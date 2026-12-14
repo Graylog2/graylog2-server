@@ -55,7 +55,11 @@ const RulesSectionActions = ({ stream }: Props) => {
         </LinkContainer>
       </IfPermitted>
       <IfPermitted permissions={[`streams:edit:${stream.id}`]}>
-        <Button bsStyle="info" bsSize="xsmall" disabled={isDefaultStream || isNotEditable} onClick={toggleAddRuleModal}>
+        <Button
+          bsStyle="default"
+          bsSize="xsmall"
+          disabled={isDefaultStream || isNotEditable}
+          onClick={toggleAddRuleModal}>
           Quick Add Rule
         </Button>
       </IfPermitted>
