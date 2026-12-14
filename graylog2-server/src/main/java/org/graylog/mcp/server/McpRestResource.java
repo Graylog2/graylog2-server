@@ -55,11 +55,10 @@ import java.util.UUID;
 
 
 @RequiresAuthentication
-@AcceptsBearerAccessToken
 @Path("/mcp")
 @PublicCloudAPI
 @Tag(name = "MCP", description = "Endpoints allowing MCP clients to connect to")
-public class McpRestResource extends RestResource {
+public class McpRestResource extends RestResource implements AcceptsBearerAccessToken {
     private static final Logger LOG = LoggerFactory.getLogger(McpRestResource.class);
     public static final String HEADER_MCP_SESSION_ID = "Mcp-Session-Id";
     public static final String HEADER_MCP_PROTOCOL_VERSION = "MCP-Protocol-Version";
@@ -75,6 +74,11 @@ public class McpRestResource extends RestResource {
         this.clusterConfig = clusterConfig;
         this.mcpService = mcpService;
         this.securityContext = securityContext;
+    }
+
+    @Override
+    public boolean acceptsBearerAccessToken() {
+        return clusterConfig.getOrDefault(McpConfiguration.class, McpConfiguration.DEFAULT_VALUES).oauthAvailable();
     }
 
     @POST

@@ -207,7 +207,7 @@ public class ShiroSecurityContextFilterTest {
         headers.putSingle(HttpHeaders.AUTHORIZATION, "Bearer secret-token");
         when(requestContext.getHeaders()).thenReturn(headers);
         final UriInfo uriInfo = mock(UriInfo.class);
-        when(uriInfo.getMatchedResources()).thenReturn(List.of(new BearerResource()));
+        when(uriInfo.getMatchedResources()).thenReturn(List.of(new BearerResource(true)));
         when(requestContext.getUriInfo()).thenReturn(uriInfo);
 
         filter.filter(requestContext);
@@ -228,7 +228,7 @@ public class ShiroSecurityContextFilterTest {
         when(requestContext.getCookies()).thenReturn(Map.of(ShiroSecurityContextFilter.SESSION_COOKIE_NAME,
                 new Cookie.Builder(ShiroSecurityContextFilter.SESSION_COOKIE_NAME).value("session-id").build()));
         final UriInfo uriInfo = mock(UriInfo.class);
-        when(uriInfo.getMatchedResources()).thenReturn(List.of(new BearerResource()));
+        when(uriInfo.getMatchedResources()).thenReturn(List.of(new BearerResource(true)));
         when(requestContext.getUriInfo()).thenReturn(uriInfo);
 
         filter.filter(requestContext);
@@ -253,7 +253,21 @@ public class ShiroSecurityContextFilterTest {
         assertThat(argument.getValue().getToken()).isNotInstanceOf(AccessTokenAuthToken.class);
     }
 
-    @AcceptsBearerAccessToken
-    private static class BearerResource {
+    @Test
+    public void filterWithBearerTokenShouldIgnoreItWhileResourceDoesNotAcceptIt() throws Exception {
+        final MultivaluedHashMap<String, String> headers = new MultivaluedHashMap<>();
+        headers.putSingle(HttpHeaders.AUTHORIZATION, "Bearer secret-token");
+        when(requestContext.getHeaders()).thenReturn(headers);
+        final UriInfo uriInfo = mock(UriInfo.class);
+        when(uriInfo.getMatchedResources()).thenReturn(List.of(new BearerResource(false)));
+        when(requestContext.getUriInfo()).thenReturn(uriInfo);
+
+        filter.filter(requestContext);
+
+        final ArgumentCaptor<ShiroSecurityContext> argument = ArgumentCaptor.forClass(ShiroSecurityContext.class);
+        verify(requestContext).setSecurityContext(argument.capture());
+        assertThat(argument.getValue().getToken()).isNotInstanceOf(AccessTokenAuthToken.class);
     }
+
+    private record BearerResource(boolean acceptsBearerAccessToken) implements AcceptsBearerAccessToken {}
 }

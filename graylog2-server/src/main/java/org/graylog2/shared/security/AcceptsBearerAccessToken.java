@@ -16,23 +16,18 @@
  */
 package org.graylog2.shared.security;
 
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Inherited;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-
 /**
- * Marks a REST resource that accepts access tokens via {@code Authorization: Bearer <token>}.
+ * Implemented by REST resources that can accept access tokens via {@code Authorization: Bearer <token>}.
  * <p>
  * Other resources ignore bearer tokens, so bearer tokens forwarded by reverse proxies don't shadow trusted header
- * authentication.
+ * authentication. Resources should only accept them while needed, for the same reason.
  * <p>
  * Access tokens issued to OAuth clients are only accepted as bearer tokens, so they can only be used for resources
- * with this annotation. Only add it to resources meant for MCP clients.
+ * implementing this. Only implement it in resources meant for MCP clients.
  */
-@Inherited
-@Target(ElementType.TYPE)
-@Retention(RetentionPolicy.RUNTIME)
-public @interface AcceptsBearerAccessToken {
+public interface AcceptsBearerAccessToken {
+    /**
+     * @return whether bearer access tokens are accepted for the current request
+     */
+    boolean acceptsBearerAccessToken();
 }
