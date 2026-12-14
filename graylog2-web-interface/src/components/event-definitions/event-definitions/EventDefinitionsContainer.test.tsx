@@ -234,6 +234,34 @@ describe('EventDefinitionsContainer', () => {
     await within(row).findByText('High');
   });
 
+  it('allows sorting by the last matched attribute from the server', async () => {
+    asMock(useUserLayoutPreferences).mockReturnValue({
+      data: {
+        ...layoutPreferences,
+        attributes: {
+          title: { status: 'show' },
+          matched_at: { status: 'show' },
+        },
+      },
+      isInitialLoading: false,
+      refetch: () => {},
+    });
+    const fetchedEntities = paginatedEventDefinitions();
+    asMock(useFetchEntities).mockReturnValue({
+      ...fetchedEntities,
+      data: {
+        ...fetchedEntities.data,
+        attributes: [...attributes, { id: 'matched_at', title: 'Last Matched', type: 'DATE', sortable: true }],
+      },
+    });
+
+    render(<EventDefinitionsContainer />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /drag or press space to reorder last matched/i }));
+
+    await screen.findByRole('menuitem', { name: /sort ascending/i });
+  });
+
   it('lists notifications among the default visible columns', async () => {
     asMock(useUserLayoutPreferences).mockReturnValue({
       data: {
