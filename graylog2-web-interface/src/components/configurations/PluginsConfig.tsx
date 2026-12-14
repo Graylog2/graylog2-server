@@ -28,7 +28,7 @@ import useLocation from 'routing/useLocation';
 import usePermissions from 'hooks/usePermissions';
 import { SectionNav, SectionNavItem } from 'components/configurations/SectionNav';
 import type { SystemConfiguration } from 'views/types';
-import usePluginConfig, { useUpdatePluginConfig } from 'components/configurations/usePluginConfig';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import UserNotification from 'util/UserNotification';
 
 type PluginSectionLinkProps = {
@@ -56,14 +56,13 @@ const PluginSectionLink = ({ configType, displayName }: PluginSectionLinkProps) 
 
 type PluginConfigSectionProps = {
   systemConfig: SystemConfiguration;
-  updateConfig: (config: unknown) => Promise<unknown>;
 };
 
 const PluginConfigSection = ({
   systemConfig: { configType, skipClusterConfigRequest, component: SystemConfigComponent },
-  updateConfig,
 }: PluginConfigSectionProps) => {
-  const { data, error, isLoading } = usePluginConfig(configType, { enabled: !skipClusterConfigRequest });
+  const { data, error, isLoading } = useClusterConfig(configType, { enabled: !skipClusterConfigRequest });
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
 
   if (isLoading) {
     return <Spinner />;
@@ -100,7 +99,6 @@ const PluginsConfig = () => {
         .filter((config) => (config.readPermission ? isPermitted(config.readPermission) : true)), // defaults to true for backwards compatibility. should be removed once all plugins have a permission added
     [originalPluginSystemConfigs, isPermitted],
   );
-  const onUpdate = useUpdatePluginConfig();
 
   if (!pluginSystemConfigs) {
     return <Spinner />;
@@ -129,7 +127,6 @@ const PluginsConfig = () => {
                   <PluginConfigSection
                     key={`system-configuration-${systemConfig.configType}`}
                     systemConfig={systemConfig}
-                    updateConfig={onUpdate(systemConfig.configType)}
                   />
                 </ConfigletContainer>
               }
