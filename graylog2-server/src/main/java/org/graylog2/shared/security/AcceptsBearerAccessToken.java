@@ -27,6 +27,9 @@ import java.lang.annotation.Target;
  * <p>
  * Other resources ignore bearer tokens, so bearer tokens forwarded by reverse proxies don't shadow trusted header
  * authentication.
+ * <p>
+ * Access tokens issued to OAuth clients are only accepted as bearer tokens, so they can only be used for resources
+ * with this annotation. Only add it to resources meant for MCP clients.
  */
 @Inherited
 @Target(ElementType.TYPE)

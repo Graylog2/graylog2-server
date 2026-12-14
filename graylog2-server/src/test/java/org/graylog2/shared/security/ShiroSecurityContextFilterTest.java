@@ -178,6 +178,7 @@ public class ShiroSecurityContextFilterTest {
         assertThat(securityContext).isExactlyInstanceOf(ShiroSecurityContext.class);
         assertThat(securityContext.getAuthenticationScheme()).isEqualTo(SecurityContext.BASIC_AUTH);
         assertThat(securityContext.getToken()).isExactlyInstanceOf(AccessTokenAuthToken.class);
+        assertThat(((AccessTokenAuthToken) securityContext.getToken()).acceptsOAuthClientTokens()).isFalse();
     }
 
 
@@ -216,6 +217,7 @@ public class ShiroSecurityContextFilterTest {
         final ShiroSecurityContext securityContext = argument.getValue();
         assertThat(securityContext.getToken()).isExactlyInstanceOf(AccessTokenAuthToken.class);
         assertThat(((AccessTokenAuthToken) securityContext.getToken()).getToken()).isEqualTo("secret-token");
+        assertThat(((AccessTokenAuthToken) securityContext.getToken()).acceptsOAuthClientTokens()).isTrue();
     }
 
     @Test

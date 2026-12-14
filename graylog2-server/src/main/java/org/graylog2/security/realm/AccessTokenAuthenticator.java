@@ -59,6 +59,10 @@ public class AccessTokenAuthenticator extends AuthenticatingRealm {
         if (accessToken == null) {
             return null;
         }
+        if (accessToken.getOAuthClientId().isPresent() && !authToken.acceptsOAuthClientTokens()) {
+            LOG.debug("Access token <{}> of an OAuth client can only be used for MCP.", accessToken.getId());
+            return null;
+        }
         // The expired token cleaner only runs periodically
         if (accessToken.getExpiresAt() != null && accessToken.getExpiresAt().isBefore(Tools.nowUTC())) {
             LOG.debug("Access token <{}> has expired.", accessToken.getId());

@@ -102,7 +102,7 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
                     matchedResources);
 
         } else if (authHeader != null && authHeader.startsWith(BEARER_PREFIX) && acceptsBearerAccessToken(matchedResources)) {
-            final AuthenticationToken bearerToken = new AccessTokenAuthToken(authHeader.substring(BEARER_PREFIX.length()).trim(), host);
+            final AuthenticationToken bearerToken = new AccessTokenAuthToken(authHeader.substring(BEARER_PREFIX.length()).trim(), host, true);
             securityContext = new ShiroSecurityContext(buildSubject(host), bearerToken, secure, BEARER_AUTH, headers);
         } else {
             securityContext = createSecurityContext(null, null, secure, null, host,

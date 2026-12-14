@@ -26,6 +26,8 @@ import org.graylog2.shared.users.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -59,6 +61,30 @@ class AccessTokenAuthenticatorTest {
         when(accessToken.getExpiresAt()).thenReturn(Tools.nowUTC().plusHours(1));
 
         final AuthenticationInfo info = authenticator.doGetAuthenticationInfo(new AccessTokenAuthToken("secret", "127.0.0.1"));
+
+        assertThat(info.getPrincipals().getPrimaryPrincipal()).isEqualTo("user-id");
+    }
+
+    @Test
+    void rejectsOAuthClientTokenOutsideOfMcp() throws Exception {
+        when(accessToken.getOAuthClientId()).thenReturn(Optional.of("client-id"));
+
+        assertThat(authenticator.doGetAuthenticationInfo(new AccessTokenAuthToken("secret", "127.0.0.1"))).isNull();
+        verify(accessTokenService, never()).touch(accessToken);
+    }
+
+    @Test
+    void authenticatesOAuthClientTokenForMcp() {
+        when(accessToken.getOAuthClientId()).thenReturn(Optional.of("client-id"));
+
+        final AuthenticationInfo info = authenticator.doGetAuthenticationInfo(new AccessTokenAuthToken("secret", "127.0.0.1", true));
+
+        assertThat(info.getPrincipals().getPrimaryPrincipal()).isEqualTo("user-id");
+    }
+
+    @Test
+    void authenticatesRegularTokenForMcp() {
+        final AuthenticationInfo info = authenticator.doGetAuthenticationInfo(new AccessTokenAuthToken("secret", "127.0.0.1", true));
 
         assertThat(info.getPrincipals().getPrimaryPrincipal()).isEqualTo("user-id");
     }

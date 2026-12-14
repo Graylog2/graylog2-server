@@ -25,6 +25,7 @@ import org.graylog2.plugin.database.validators.Validator;
 import org.joda.time.DateTime;
 
 import java.util.Map;
+import java.util.Optional;
 
 import static org.graylog2.security.AccessTokenImpl.COLLECTION_NAME;
 import static org.graylog2.security.AccessTokenImpl.NAME;
@@ -128,6 +129,11 @@ public class AccessTokenImpl extends PersistedImpl implements AccessToken {
     @Override
     public void setName(String name) {
         fields.put(NAME, name);
+    }
+
+    @Override
+    public Optional<String> getOAuthClientId() {
+        return Optional.ofNullable((String) fields.get(OAUTH_CLIENT_ID));
     }
 
     private DateTime getDateTimeField(String fileName) {
