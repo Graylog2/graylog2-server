@@ -72,6 +72,13 @@ public class ObjectSchemaWithOptionalSupport extends ObjectSchema {
         super.putOptionalProperty(property, jsonSchema);
     }
 
+    // Used by custom serializers that describe their properties by name.
+    @Override
+    public void putOptionalProperty(String name, JsonSchema jsonSchema) {
+        jsonSchema.setRequired(false);
+        super.putOptionalProperty(name, jsonSchema);
+    }
+
     private static boolean isNullable(BeanProperty property) {
         return property.getAnnotation(Nullable.class) != null
                 || property.getAnnotation(javax.annotation.Nullable.class) != null;
