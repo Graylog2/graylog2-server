@@ -83,12 +83,9 @@ const GraylogNodeActions = ({ node }: Props) => {
           </IfPermitted>
         )}
         {!isDraining && (
-          // Only a restart ends drain mode, which Cloud customers cannot do themselves.
-          <HideOnCloud>
-            <IfPermitted permissions="node:drain">
-              <MenuItem onSelect={() => setShowDrainModal(true)}>Drain node</MenuItem>
-            </IfPermitted>
-          </HideOnCloud>
+          <IfPermitted permissions="node:drain">
+            <MenuItem onSelect={() => setShowDrainModal(true)}>Drain node</MenuItem>
+          </IfPermitted>
         )}
         <IfPermitted permissions={['processing:changestate', 'lbstatus:change', 'node:drain']} anyPermissions>
           <IfPermitted permissions={['inputs:read', 'threads:dump']} anyPermissions>

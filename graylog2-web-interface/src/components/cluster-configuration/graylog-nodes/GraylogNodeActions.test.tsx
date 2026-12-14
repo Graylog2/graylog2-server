@@ -15,12 +15,15 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import * as Immutable from 'immutable';
+import type { Permission } from 'graylog-web-plugin/plugin';
 import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import { startDraining } from 'api/system-drain';
 import asMock from 'helpers/mocking/AsMock';
-import AppConfig from 'util/AppConfig';
+import useCurrentUser from 'hooks/useCurrentUser';
+import { adminUser } from 'fixtures/users';
 
 import { LOAD_BALANCER_STATUS } from '../graylog-nodes/fetchClusterGraylogNodes';
 import type { ClusterGraylogNode as GraylogNode } from '../graylog-nodes/fetchClusterGraylogNodes';
@@ -52,9 +55,11 @@ jest.mock('api/system-drain', () => ({
   startDraining: jest.fn(() => Promise.resolve()),
 }));
 
+jest.mock('hooks/useCurrentUser');
+
 describe('GraylogNodeActions', () => {
   beforeEach(() => {
-    asMock(AppConfig.isCloud).mockReturnValue(false);
+    asMock(useCurrentUser).mockReturnValue(adminUser);
   });
 
   it('opens upon click on More button', async () => {
@@ -113,12 +118,17 @@ describe('GraylogNodeActions', () => {
     expect(startDraining).toHaveBeenCalledWith(nodeMock.node_id);
   });
 
-  it('hides the drain action on Cloud', async () => {
-    asMock(AppConfig.isCloud).mockReturnValue(true);
+  it('hides the drain action without the node:drain permission', async () => {
+    asMock(useCurrentUser).mockReturnValue(
+      adminUser
+        .toBuilder()
+        .permissions(Immutable.List(['processing:changestate', 'lbstatus:change'] as Array<Permission>))
+        .build(),
+    );
     render(<GraylogNodeActions node={nodeMock} />);
 
     await userEvent.click(await screen.findByRole('button', { name: /More/i }));
-    await screen.findByRole('menuitem', { name: /Metrics/i });
+    await screen.findByRole('menuitem', { name: /Pause message processing/i });
 
     expect(screen.queryByRole('menuitem', { name: /Drain node/i })).not.toBeInTheDocument();
   });
