@@ -36,6 +36,7 @@ import java.util.concurrent.TimeUnit;
 
 import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.ne;
 
 @Singleton
 public class OAuthRefreshTokenService {
@@ -49,6 +50,7 @@ public class OAuthRefreshTokenService {
         collection.createIndexes(List.of(
                 new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_TOKEN_HASH), new IndexOptions().unique(true)),
                 new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_USERNAME, OAuthRefreshToken.FIELD_CLIENT_ID)),
+                new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_FAMILY_ID)),
                 new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_EXPIRES_AT), new IndexOptions().expireAfter(0L, TimeUnit.SECONDS))
         ));
     }
@@ -93,6 +95,17 @@ public class OAuthRefreshTokenService {
     public List<OAuthRefreshToken> findActiveByUsername(String username) {
         return collection.find(and(eq(OAuthRefreshToken.FIELD_USERNAME, username), eq(OAuthRefreshToken.FIELD_USED_AT, null)))
                 .into(new ArrayList<>());
+    }
+
+    /**
+     * Deletes the used tokens of a family, except the given one.
+     */
+    public void deleteUsedOfFamilyExcept(String familyId, String tokenHash) {
+        collection.deleteMany(and(
+                eq(OAuthRefreshToken.FIELD_FAMILY_ID, familyId),
+                ne(OAuthRefreshToken.FIELD_USED_AT, null),
+                ne(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash)
+        ));
     }
 
     public long deleteByUsernameAndClientId(String username, String clientId) {

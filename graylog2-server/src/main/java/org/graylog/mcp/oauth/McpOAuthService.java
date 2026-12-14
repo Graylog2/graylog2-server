@@ -372,7 +372,8 @@ public class McpOAuthService {
     private TokenResponse issueTokens(OAuthClient client, User user, @Nullable String resource) {
         final AccessToken accessToken = createAccessToken(client, user);
         final String refreshToken = OAuthTokens.generate();
-        refreshTokenService.create(newRefreshToken(refreshToken, client, user, resource, Instant.now(clock), accessToken.getId()));
+        final String familyId = OAuthTokens.generate();
+        refreshTokenService.create(newRefreshToken(refreshToken, familyId, client, user, resource, Instant.now(clock), accessToken.getId()));
         return new TokenResponse(accessToken.getToken(), config().oauthAccessTokenTtl().toSeconds(), refreshToken);
     }
 
@@ -385,11 +386,13 @@ public class McpOAuthService {
         );
     }
 
-    private OAuthRefreshToken newRefreshToken(String refreshToken, OAuthClient client, User user, @Nullable String resource, Instant now, String accessTokenId) {
+    private OAuthRefreshToken newRefreshToken(String refreshToken, @Nullable String familyId, OAuthClient client, User user,
+                                              @Nullable String resource, Instant now, String accessTokenId) {
         return new OAuthRefreshToken(
                 null,
                 OAuthTokens.hash(refreshToken),
                 client.clientId(),
+                familyId,
                 user.getId(),
                 user.getName(),
                 resource,
@@ -404,6 +407,9 @@ public class McpOAuthService {
      * Exchanges a refresh token for a new access token and its successor. The successor is derived from the refresh
      * token, so refreshes within the grace period get the same one and a grant never forks into parallel token chains
      * that would escape replay detection or revocation. Each refresh gets a new access token.
+     * <p>
+     * Of the used tokens of a family, only the one just exchanged is kept, for the grace period and to detect its
+     * reuse. Older ones are deleted, so presenting them fails without revoking the grant.
      */
     private TokenResponse rotateTokens(OAuthRefreshToken token, String presentedToken, OAuthClient client, User user, @Nullable String resource, Instant now) {
         final String successor = successorOf(presentedToken);
@@ -411,8 +417,12 @@ public class McpOAuthService {
         try {
             if (token.usedAt() == null) {
                 // Stored before marking the token used, so the successor exists before any concurrent refresh can return it
-                refreshTokenService.createIfAbsent(newRefreshToken(successor, client, user, resource, now, accessToken.getId()));
-                if (refreshTokenService.markUsed(token.tokenHash(), now).isEmpty()) {
+                refreshTokenService.createIfAbsent(newRefreshToken(successor, token.familyId(), client, user, resource, now, accessToken.getId()));
+                if (refreshTokenService.markUsed(token.tokenHash(), now).isPresent()) {
+                    if (token.familyId() != null) {
+                        refreshTokenService.deleteUsedOfFamilyExcept(token.familyId(), token.tokenHash());
+                    }
+                } else {
                     refreshTokenService.findByHash(token.tokenHash()).ifPresent(used -> ensureNotReplayed(used, now));
                 }
             }
