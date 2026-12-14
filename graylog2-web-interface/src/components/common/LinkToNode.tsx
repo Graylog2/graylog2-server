@@ -20,8 +20,7 @@ import { Link } from 'components/common';
 import Routes from 'routing/Routes';
 import AppConfig from 'util/AppConfig';
 import HideOnCloud from 'util/conditional/HideOnCloud';
-import { NodesStore } from 'stores/nodes/NodesStore';
-import { useStore } from 'stores/connect';
+import useClusterNodes from 'hooks/useClusterNodes';
 
 import Icon from './Icon';
 import Spinner from './Spinner';
@@ -38,10 +37,10 @@ type Props = React.PropsWithChildren<{
  *  - Short Graylog node ID
  *  - Graylog node hostname
  *
- * All this information will be obtained from the `NodesStore`.
+ * All this information will be obtained from the cluster nodes.
  */
 const LinkToNode = ({ nodeId, children = undefined }: Props) => {
-  const nodes = useStore(NodesStore, (state) => state?.nodes);
+  const { nodes, isError } = useClusterNodes();
   // The id may come from text, e.g. a Markdown link, so it may also name a property of every object.
   const node = nodes && Object.hasOwn(nodes, nodeId) ? nodes[nodeId] : undefined;
 
@@ -54,7 +53,7 @@ const LinkToNode = ({ nodeId, children = undefined }: Props) => {
   }
 
   if (!nodes) {
-    return <Spinner />;
+    return isError ? <>{nodeId}</> : <Spinner />;
   }
 
   if (node) {

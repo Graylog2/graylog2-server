@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event';
 import { PipelinesPipelines, Streams, PipelinesConnections, ClusterInputState } from '@graylog/server-api';
 
 import selectEvent from 'helpers/selectEvent';
-import { asMock, StoreMock as MockStore } from 'helpers/mocking';
+import { asMock } from 'helpers/mocking';
 import usePipelinesConnectedStream from 'hooks/usePipelinesConnectedStream';
 import useFilteredStreams from 'components/inputs/InputSetupWizard/hooks/useFilteredStreams';
 import useIndexSetsList from 'components/indices/hooks/useIndexSetsList';
@@ -57,9 +57,7 @@ jest.mock('hooks/usePipelinesConnectedStream');
 jest.mock('components/indices/hooks/useIndexSetsList');
 jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore(),
-}));
+jest.mock('hooks/useClusterNodes', () => jest.fn(() => ({ nodes: undefined, clusterId: undefined, nodeCount: 0 })));
 
 const input = {
   id: 'input-test-id',

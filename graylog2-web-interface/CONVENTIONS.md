@@ -108,6 +108,8 @@ The [graylog-luma design system](https://graylog2.github.io/design-system) (sour
 | `success` | Green  | Creative actions (creating data) |
 
 - No `link` style buttons — use anchors for navigation.
+- Table columns: Right-align numbers, left-align everything else (e.g. strings, dates, statuses, labels like `High`), and align headers with their cells.
+  See `docs/stories/Patterns/Tables.mdx`.
 
 ## Theme
 

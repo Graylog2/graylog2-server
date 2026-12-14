@@ -17,23 +17,61 @@
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
-import { asMock, MockStore } from 'helpers/mocking';
+import { asMock } from 'helpers/mocking';
 import AppConfig from 'util/AppConfig';
+import { clusterNode } from 'fixtures/clusterNodes';
+import useClusterNodes from 'hooks/useClusterNodes';
 
 import LinkToNode from './LinkToNode';
 
+jest.mock('hooks/useClusterNodes');
 jest.mock('util/AppConfig');
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore([
-    'getInitialState',
-    () => ({ nodes: { 'graylog-node-1': { short_node_id: 'graylog-', hostname: 'graylog-0' } } }),
-  ]),
-}));
+const mockNodes = (nodes: ReturnType<typeof useClusterNodes>['nodes'], isError = false) =>
+  asMock(useClusterNodes).mockReturnValue({ nodes, clusterId: undefined, nodeCount: 0, isError });
+
+describe('LinkToNode', () => {
+  beforeEach(() => {
+    asMock(AppConfig.isCloud).mockReturnValue(false);
+  });
+
+  it('links to the node', async () => {
+    mockNodes({ 'node-1': clusterNode('node-1', { short_node_id: 'abc123' }) });
+
+    render(<LinkToNode nodeId="node-1" />);
+
+    await screen.findByRole('link', { name: /abc123/ });
+  });
+
+  it('shows a node missing in the cluster as unknown', async () => {
+    mockNodes({});
+
+    render(<LinkToNode nodeId="node-1" />);
+
+    await screen.findByText('Unknown Node');
+  });
+
+  it('shows a spinner while the nodes are loading', async () => {
+    mockNodes(undefined);
+
+    render(<LinkToNode nodeId="node-1" />);
+
+    await screen.findByText('Loading...');
+  });
+
+  it('shows the node id when the nodes cannot be loaded', async () => {
+    mockNodes(undefined, true);
+
+    render(<LinkToNode nodeId="node-1" />);
+
+    await screen.findByText('node-1');
+  });
+});
 
 describe('LinkToNode with a text', () => {
   beforeEach(() => {
     asMock(AppConfig.isCloud).mockReturnValue(false);
+    mockNodes({ 'graylog-node-1': clusterNode('graylog-node-1', { short_node_id: 'graylog-', hostname: 'graylog-0' }) });
   });
 
   it("links a node of the cluster to the node's page", async () => {

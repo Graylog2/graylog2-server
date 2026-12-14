@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix switching the Data Node disk watermarks between percentages and byte values on the Data Node configuration page, which OpenSearch refused to apply."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16550"]
+pulls = ["28548"]

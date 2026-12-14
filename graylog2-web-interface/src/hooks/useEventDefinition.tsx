@@ -23,7 +23,8 @@ import { EventsDefinitions } from '@graylog/server-api';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
 import { qualifyUrl } from 'util/URLUtils';
-import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
+import type { EventDefinition, EventDefinitionSeries } from 'components/event-definitions/event-definitions-types';
+import { formatSeriesFunction } from 'views/logic/aggregationbuilder/Series';
 import type FetchError from 'logic/errors/FetchError';
 import { onError } from 'util/conditional/onError';
 
@@ -43,6 +44,9 @@ export type EventDefinitionMappedData = {
   aggregations: Array<EventDefinitionAggregation>;
 };
 
+const seriesFunction = (series: EventDefinitionSeries | undefined) =>
+  series?.type ? formatSeriesFunction({ ...series, type: series.type }) : undefined;
+
 const transformExpressionsToArray = ({ series, conditions }): Array<EventDefinitionAggregation> => {
   const res = [];
 
@@ -58,7 +62,7 @@ const transformExpressionsToArray = ({ series, conditions }): Array<EventDefinit
         // eslint-disable-next-line no-case-declarations
         const numberRefSeries = series.find((s) => s.id === expression.ref);
 
-        return numberRefSeries?.type ? { field: `${numberRefSeries.type}(${numberRefSeries.field || ''})` } : null;
+        return numberRefSeries?.type ? { field: seriesFunction(numberRefSeries) } : null;
       case '&&':
       case '||':
         return [rec(expression.left), rec(expression.right)];
@@ -73,13 +77,11 @@ const transformExpressionsToArray = ({ series, conditions }): Array<EventDefinit
         const { ref } = expression.left;
         // eslint-disable-next-line no-case-declarations
         const selectedSeries = series.find((s) => s.id === ref);
-        // eslint-disable-next-line no-case-declarations
-        const fnSeries = selectedSeries?.type ? `${selectedSeries.type}(${selectedSeries.field || ''})` : undefined;
         res.push({
           expr: expression.expr,
           value: expression.right.value,
           function: selectedSeries?.type,
-          fnSeries,
+          fnSeries: seriesFunction(selectedSeries),
           field: selectedSeries?.field,
         });
 
