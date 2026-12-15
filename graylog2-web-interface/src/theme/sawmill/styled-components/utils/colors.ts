@@ -264,6 +264,17 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
       hover: isLightTheme ? colors.primary[6] : colors.primary[3],
       disabled: isLightTheme ? opacify(colors.gray[5], 0.4) : opacify(colors.primary[0], 0.5),
     },
+    // Opaque, so content over the end of an item, e.g. its actions, covers what is below it.
+    list: {
+      item: {
+        backgroundHover: isLightTheme
+          ? mixColor(completeGlobal.contentBackground, colors.gray[3], 0.1)
+          : mixColor(completeGlobal.contentBackground, colors.gray[4], 0.2),
+        backgroundActive: isLightTheme
+          ? mixColor(completeGlobal.contentBackground, colors.primary[5], 0.1)
+          : mixColor(completeGlobal.contentBackground, colors.primary[4], 0.2),
+      },
+    },
     menu: {
       default: {
         color: isLightTheme ? colors.gray[5] : colors.gray[0],

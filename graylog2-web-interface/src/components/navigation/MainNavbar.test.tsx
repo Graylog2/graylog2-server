@@ -231,6 +231,21 @@ describe('MainNavbar', () => {
       await screen.findByRole('button', { name: /neat stuff \/ something else/i });
     });
 
+    it('does not prefix already qualified item paths with app path prefix when matching', async () => {
+      asMock(AppConfig.gl2AppPathPrefix).mockReturnValue('/graylog');
+      asMock(useCurrentUser).mockReturnValue(
+        adminUser
+          .toBuilder()
+          // @ts-expect-error
+          .permissions(Immutable.List(['somethingelse', 'completelydifferent']))
+          .build(),
+      );
+
+      render(<SUT pathname="/somethingelse" />);
+
+      await screen.findByRole('button', { name: /neat stuff \/ something else/i });
+    });
+
     it('keeps dropdown title while a sibling tab of the page navigation is active', async () => {
       asMock(useCurrentUser).mockReturnValue(
         adminUser

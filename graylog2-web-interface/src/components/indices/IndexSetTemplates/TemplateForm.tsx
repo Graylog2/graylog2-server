@@ -70,6 +70,8 @@ type RetentionConfigProps = {
 
 type Unit = 'seconds' | 'minutes';
 
+const toUnit = (unit: string): Unit => (unit.toLowerCase() === 'minutes' ? 'minutes' : 'seconds');
+
 const TIME_UNITS = ['SECONDS', 'MINUTES'];
 
 const ConfigSegment = styled.div(
@@ -408,8 +410,8 @@ const TemplateForm = ({
                           unit={fieldTypeRefreshIntervalUnit.toUpperCase()}
                           units={TIME_UNITS}
                           required
-                          update={(intervalValue: number, unit: Unit) =>
-                            onFieldTypeRefreshIntervalChange(intervalValue, unit, name, onChange, setFieldValue)
+                          update={(intervalValue: number, unit: string) =>
+                            onFieldTypeRefreshIntervalChange(intervalValue, toUnit(unit), name, onChange, setFieldValue)
                           }
                         />
                       )}

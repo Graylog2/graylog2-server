@@ -26,29 +26,6 @@ const Item = styled(MantineAccordion.Item)(
   `,
 );
 
-const Control = styled(MantineAccordion.Control)(
-  ({ theme }) => css`
-    background-color: ${theme.colors.variant.lightest.default};
-    font-size: ${theme.fonts.size.small};
-    padding: 0 ${theme.spacings.sm};
-
-    .mantine-Accordion-label {
-      padding: ${theme.spacings.xs} 0;
-    }
-  `,
-);
-
-const Panel = styled(MantineAccordion.Panel)(
-  ({ theme }) => css`
-    background-color: ${theme.colors.global.contentBackground};
-    color: ${theme.colors.variant.darkest.default};
-
-    .mantine-Accordion-content {
-      padding: ${theme.spacings.sm};
-    }
-  `,
-);
-
 // Without an id, the name is used as key, so it has to be a string.
 type Props = React.PropsWithChildren<
   ({ name: string } | { id: string; name: React.ReactNode }) & {
@@ -58,8 +35,8 @@ type Props = React.PropsWithChildren<
 
 const AccordionItem = ({ children = undefined, disabled = false, ...item }: Props) => (
   <Item value={toAccordionKey('id' in item ? item.id : item.name)}>
-    <Control disabled={disabled}>{item.name}</Control>
-    <Panel>{children}</Panel>
+    <MantineAccordion.Control disabled={disabled}>{item.name}</MantineAccordion.Control>
+    <MantineAccordion.Panel>{children}</MantineAccordion.Panel>
   </Item>
 );
 
