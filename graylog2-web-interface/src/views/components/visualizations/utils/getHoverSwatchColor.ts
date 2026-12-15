@@ -15,18 +15,18 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import type { Color } from 'plotly.js';
+import type { Color, TypedArray } from 'plotly.js';
 
 import type { ClickPoint } from 'views/components/visualizations/OnClickPopover/Types';
 
-const atIndex = (v: Color | Array<Color>, i: number): string | number => {
+const atIndex = (v: Color | Array<Color> | TypedArray, i: number): string | number => {
   if (Array.isArray(v)) {
     if (typeof i !== 'number') return undefined;
 
     return v[i] as string | number;
   }
 
-  return v;
+  return v as string | number;
 };
 
 const getHoverSwatchColor = (pt: ClickPoint): string | number | undefined => {
@@ -44,12 +44,12 @@ const getHoverSwatchColor = (pt: ClickPoint): string | number | undefined => {
   if (pieColor) return pieColor;
 
   // SCATTER LINES (no markers)
-  const linePoint = atIndex(fd?.line?.color, idx) ?? fd?.fillcolor;
+  const linePoint = atIndex(fd?.line?.color, idx) ?? atIndex(fd?.fillcolor, idx);
   if (linePoint) return linePoint;
 
   // Fallback: single-value marker/line colors (already handled above if arrays)
   if (!Array.isArray(fd?.marker?.color) && !Array(fd?.line?.color)) {
-    return fd?.marker?.color ?? (fd?.line?.color as string | number);
+    return (fd?.marker?.color ?? fd?.line?.color) as string | number;
   }
 
   return undefined;

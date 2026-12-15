@@ -1,0 +1,41 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { Alert } from 'components/bootstrap';
+
+<Meta title="Patterns/Tables" />
+
+# Tables
+
+Rules for laying out table columns in Graylog. They apply to every table, not only `EntityDataTable`.
+
+## Column Alignment
+
+<Unstyled>
+  <Alert bsStyle="info">
+    {
+      <>
+        <strong>Rule:</strong> Right-align numbers. Left-align everything else. The header follows its cells.
+      </>
+    }
+  </Alert>
+</Unstyled>
+
+**Why**: Right-aligned numbers line up by place value, so users can compare magnitudes down a column at a glance. Text reads left to right, so it scans best from a shared left edge.
+
+### Right-Align
+
+- Numeric values: counts, sizes, durations, scores, percentages
+- `EntityDataTable` right-aligns `INT`, `LONG` and `DOUBLE` attributes by default
+
+### Left-Align
+
+- Text, names, dates and statuses
+- Labels and badges, even when they stand for a number. A priority shown as `High` is text to the user. If the attribute is `INT` or `LONG`, set `textAlign: 'left'` on its column renderer to override the default.
+- Cells that combine a number with descriptive text, for example a value followed by a sentence explaining it
+
+### Headers
+
+- A header uses the same alignment as its cells. In `EntityDataTable`, setting `textAlign` on a column renderer aligns both.
+
+### Implementation Note
+
+- `text-align` doesn't move flex items. If a cell renders a flex wrapper, align its items with `justify-content`, or let the content grow (`flex-grow: 1`).

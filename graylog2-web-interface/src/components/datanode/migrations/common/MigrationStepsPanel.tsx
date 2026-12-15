@@ -14,54 +14,19 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import styled, { css } from 'styled-components';
 
-import { Panel, PanelGroup } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 import type { MigrationState, MigrationStateItem } from 'components/datanode/Types';
 import MigrationError from 'components/datanode/migrations/common/MigrationError';
 
 import { MIGRATION_STATE } from '../../Constants';
 
-const StyledPanelGroup = styled(PanelGroup)`
-  &.panel-group > .panel {
-    margin-top: 0;
-    border-color: ${(props) => props.theme.colors.input.border};
-    background-color: ${(props) => props.theme.colors.global.contentBackground};
-
-    .panel-heading {
-      background-color: ${(props) => props.theme.colors.table.row.backgroundStriped};
-    }
-
-    &:not(:first-child) {
-      border-top: 0;
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
-    }
-
-    &:not(:last-child) {
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
-    }
-  }
-`;
-
-const PanelToggle: React.ComponentType<React.ComponentProps<typeof Panel.Toggle> & { $clickable: boolean }> = styled(
-  Panel.Toggle,
-)(
-  ({ $clickable = true }) => css`
-    cursor: ${$clickable ? 'pointer' : 'none'};
-    pointer-events: ${$clickable ? 'auto' : 'none'};
-  `,
-);
-
-const PanelBody: React.ComponentType<React.ComponentProps<typeof Panel.Body> & { $editable: boolean }> = styled(
-  Panel.Body,
-)(
-  ({ $editable = false }) => css`
-    cursor: ${$editable ? 'inherit' : 'none'};
-    pointer-events: ${$editable ? 'inherit' : 'none'};
-    background-color: ${$editable ? 'inherit' : (props) => props.theme.colors.global.navigationBoxShadow};
+const ReadOnlyStep = styled.div(
+  ({ theme }) => css`
+    pointer-events: none;
+    background-color: ${theme.colors.global.navigationBoxShadow};
   `,
 );
 
@@ -74,33 +39,43 @@ type Props = {
 const MigrationStepsPanel = ({ currentStep, sortedMigrationSteps, renderStepComponent }: Props) => {
   const { state: activeStep } = currentStep;
   const activeStepIndex = sortedMigrationSteps.indexOf(activeStep);
+  const [openStep, setOpenStep] = useState<string>(activeStep);
+  const [prevActiveStep, setPrevActiveStep] = useState(activeStep);
+
+  if (activeStep !== prevActiveStep) {
+    setPrevActiveStep(activeStep);
+    setOpenStep(activeStep);
+  }
+
+  // Closing an earlier step shows the current step again, it can't be collapsed itself.
+  const onSelect = (step: string | null) => setOpenStep(step ?? activeStep);
 
   return (
-    <StyledPanelGroup accordion={false} id="first" activeKey={activeStep} onSelect={() => {}}>
+    <Accordion id="migration-steps" activeKey={openStep} onSelect={onSelect}>
       {sortedMigrationSteps.map((migrationStep, index) => {
-        const { description } = MIGRATION_STATE[migrationStep];
         const isCurrentStep = migrationStep === activeStep;
-        const isPreviousStep = index < activeStepIndex;
+        const content = (
+          <>
+            <MigrationError errorMessage={currentStep.error_message} />
+            {renderStepComponent(migrationStep, !isCurrentStep)}
+          </>
+        );
 
         return (
-          <Panel key={migrationStep} eventKey={migrationStep} collapsible={false}>
-            <Panel.Heading>
-              <Panel.Title>
-                <PanelToggle tabIndex={index} $clickable={isPreviousStep}>
-                  <>
-                    {index + 1}. {description}
-                  </>
-                </PanelToggle>
-              </Panel.Title>
-            </Panel.Heading>
-            <PanelBody collapsible={!isCurrentStep} $editable={isCurrentStep}>
-              <MigrationError errorMessage={currentStep.error_message} />
-              {renderStepComponent(migrationStep, !isCurrentStep)}
-            </PanelBody>
-          </Panel>
+          <AccordionItem
+            key={migrationStep}
+            id={migrationStep}
+            disabled={index > activeStepIndex}
+            name={
+              <>
+                {index + 1}. {MIGRATION_STATE[migrationStep].description}
+              </>
+            }>
+            {isCurrentStep ? content : <ReadOnlyStep>{content}</ReadOnlyStep>}
+          </AccordionItem>
         );
       })}
-    </StyledPanelGroup>
+    </Accordion>
   );
 };
 

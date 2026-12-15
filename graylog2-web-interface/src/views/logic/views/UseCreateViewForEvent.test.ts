@@ -118,7 +118,7 @@ jest.mock('views/logic/views/formatting/highlighting/HighlightingRule', () => ({
 
 jest.mock('views/logic/Widgets', () => ({
   ...jest.requireActual('views/logic/Widgets'),
-  widgetDefinition: () => ({
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
     searchTypes: () => [
       {
         type: 'AGGREGATION',

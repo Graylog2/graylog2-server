@@ -54,13 +54,23 @@ const CreateTokenForm = ({
   onCreate,
 }: Props) => {
   const [tokenName, setTokenName] = useState('');
+  const [isTtlValid, setIsTtlValid] = useState(true);
+  // Remounts the TTL input after creating a token, so it drops text which was never valid.
+  const [ttlInputKey, setTtlInputKey] = useState(0);
   const { tokenTtl, setTokenTtl, resetTokenTtl } = useTokenTTL(forceDefaultTtl);
 
   const createToken = (event: React.SyntheticEvent) => {
     event.preventDefault();
+
+    if (!isTtlValid) {
+      return;
+    }
+
     onCreate({ tokenName, tokenTtl });
     setTokenName('');
     resetTokenTtl();
+    setIsTtlValid(true);
+    setTtlInputKey((key) => key + 1);
   };
 
   const ttlValidator = (milliseconds: number) => milliseconds >= 60000;
@@ -79,9 +89,11 @@ const CreateTokenForm = ({
       </FormGroup>
       {!disableTtl && (
         <ISODurationInput
+          key={ttlInputKey}
           id="token_creation_ttl"
           duration={tokenTtl}
           update={(value) => setTokenTtl(value)}
+          onValidityChange={setIsTtlValid}
           label="Token TTL"
           help=""
           validator={ttlValidator}
@@ -92,7 +104,7 @@ const CreateTokenForm = ({
       )}
       <Button
         id="create-token"
-        disabled={disableForm || tokenName === '' || creatingToken}
+        disabled={disableForm || tokenName === '' || creatingToken || (!disableTtl && !isTtlValid)}
         type="submit"
         bsStyle="primary">
         {creatingToken ? <Spinner text="Creating..." /> : 'Create Token'}

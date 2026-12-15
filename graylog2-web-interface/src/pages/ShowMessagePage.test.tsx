@@ -15,12 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, waitFor, screen } from 'wrappedTestingLibrary';
+import { render, screen } from 'wrappedTestingLibrary';
 import { PluginManifest } from 'graylog-web-plugin/plugin';
 
 import { Messages } from '@graylog/server-api';
 
-import { StoreMock as MockStore, asMock } from 'helpers/mocking';
+import { asMock } from 'helpers/mocking';
 import useFieldTypes from 'views/logic/fieldtypes/useFieldTypes';
 import useViewsPlugin from 'views/test/testViewsPlugin';
 import type { Stream } from 'logic/streams/types';
@@ -38,12 +38,8 @@ jest.mock('components/common/message/details/MessageDetail', () => (props) => (
 ));
 
 const mockGetInput = jest.fn();
-const mockListNodes = jest.fn();
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesActions: { list: (...args) => mockListNodes(...args) },
-  NodesStore: MockStore(['getInitialState', () => ({ nodes: {} })]),
-}));
+jest.mock('hooks/useClusterNodes', () => jest.fn(() => ({ nodes: {}, clusterId: undefined, nodeCount: 0 })));
 
 jest.mock('@graylog/server-api', () => ({
   Messages: { search: jest.fn() },
@@ -91,14 +87,6 @@ describe('ShowMessagePage', () => {
 
   useViewsPlugin();
   usePlugin(testForwarderPlugin);
-
-  it('triggers a node list refresh on mount', async () => {
-    mockGetInput.mockImplementation(() => Promise.resolve(input));
-
-    render(<SimpleShowMessagePage index="graylog_5" messageId="20f683d2-a874-11e9-8a11-0242ac130004" />);
-
-    await waitFor(() => expect(mockListNodes).toHaveBeenCalled());
-  });
 
   it('renders for generic message', async () => {
     asMock(fetchInput).mockResolvedValue(input);

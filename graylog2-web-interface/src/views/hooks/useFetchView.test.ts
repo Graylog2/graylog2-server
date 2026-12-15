@@ -48,7 +48,7 @@ jest.mock('views/api/views', () => ({
 
 jest.mock('views/logic/views/ViewDeserializer');
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 

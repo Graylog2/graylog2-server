@@ -17,7 +17,7 @@
 
 import React from 'react';
 
-import { MantineAccordion } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 import useProductName from 'brand-customization/useProductName';
 
 const CaffeineCacheDocumentation = () => {
@@ -66,7 +66,13 @@ const CaffeineCacheDocumentation = () => {
 
       <hr />
 
-      <MantineAccordion accordionItems={accordionItems} defaultValue="cache_size" />
+      <Accordion id="caffeine-cache-documentation" defaultActiveKey="cache_size">
+        {accordionItems.map(({ value, label, content }) => (
+          <AccordionItem key={value} id={value} name={label}>
+            {content}
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 };

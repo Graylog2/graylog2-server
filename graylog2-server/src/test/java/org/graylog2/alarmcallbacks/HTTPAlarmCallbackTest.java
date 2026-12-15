@@ -26,7 +26,6 @@ import mockwebserver3.RecordedRequest;
 import okhttp3.Headers;
 import okhttp3.OkHttpClient;
 import org.graylog2.alerts.AbstractAlertCondition;
-import org.graylog2.alerts.types.DummyAlertCondition;
 import org.graylog2.plugin.MessageFactory;
 import org.graylog2.plugin.MessageSummary;
 import org.graylog2.plugin.TestMessageFactory;
