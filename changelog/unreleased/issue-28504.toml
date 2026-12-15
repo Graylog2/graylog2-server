@@ -2,3 +2,4 @@ type = "fixed"
 message = "Reject invalid Kinesis endpoint overrides when starting AWS Kinesis and CloudWatch inputs."
 
 issues = ["28504"]
+pulls = ["28641"]
