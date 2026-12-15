@@ -279,38 +279,60 @@ public class DatanodeKeystore {
         }
     }
 
-    private synchronized KeyStore loadKeystore() throws DatanodeKeystoreException {
+    /**
+     * Upgrades an existing keystore to the current format, so it can be used with the configured password_secret.
+     * Keystores created before the password derivation was introduced are encrypted with the password_secret
+     * itself and get re-encrypted with the derived password. Does nothing if the keystore is already up to date.
+     * Called once at startup, before anything else uses the keystore.
+     *
+     * @throws DatanodeKeystorePasswordException if the keystore can't be opened with the configured password_secret,
+     *                                           usually because the password_secret has been changed
+     */
+    public synchronized void upgradeIfNeeded() throws DatanodeKeystoreException {
         try {
-            return readKeystoreFile(keystorePassword);
+            readKeystoreFile(keystorePassword);
+            return;
         } catch (IOException e) {
-            // Wrong password is reported as an IOException caused by an UnrecoverableKeyException. The keystore
-            // may still be encrypted with the password_secret, created before the HKDF derivation was introduced.
-            // Other IO errors (e.g. a missing or truncated file) are not related to the password.
-            if (e.getCause() instanceof UnrecoverableKeyException) {
-                return migrateLegacyKeystore(e);
+            if (!isWrongPassword(e)) {
+                throw new DatanodeKeystoreException(e);
+            }
+        } catch (CertificateException | KeyStoreException | NoSuchAlgorithmException e) {
+            throw new DatanodeKeystoreException(e);
+        }
+
+        final KeyStore legacyKeystore;
+        try {
+            legacyKeystore = readKeystoreFile(legacyPassword);
+        } catch (IOException e) {
+            if (isWrongPassword(e)) {
+                throw new DatanodeKeystorePasswordException("Datanode keystore can't be opened with the configured password_secret", e);
             }
             throw new DatanodeKeystoreException(e);
         } catch (CertificateException | KeyStoreException | NoSuchAlgorithmException e) {
             throw new DatanodeKeystoreException(e);
         }
-    }
-
-    private KeyStore migrateLegacyKeystore(IOException originalException) throws DatanodeKeystoreException {
-        final KeyStore legacyKeystore;
-        try {
-            legacyKeystore = readKeystoreFile(legacyPassword);
-        } catch (IOException | CertificateException | KeyStoreException | NoSuchAlgorithmException e) {
-            originalException.addSuppressed(e);
-            throw new DatanodeKeystoreException(originalException);
-        }
 
         LOG.info("Re-encrypting datanode keystore with a password derived from password_secret");
         try {
-            final KeyStore reencrypted = KeystoreUtils.newStoreCopyContent(legacyKeystore, legacyPassword, keystorePassword);
-            writeKeystoreFile(reencrypted);
-            return reencrypted;
+            writeKeystoreFile(KeystoreUtils.newStoreCopyContent(legacyKeystore, legacyPassword, keystorePassword));
         } catch (GeneralSecurityException | IOException e) {
             throw new DatanodeKeystoreException("Failed to re-encrypt datanode keystore", e);
+        }
+    }
+
+    /**
+     * A wrong password is reported as an IOException caused by an UnrecoverableKeyException. Other IO errors
+     * (e.g. a missing or truncated file) are not related to the password.
+     */
+    private static boolean isWrongPassword(IOException e) {
+        return e.getCause() instanceof UnrecoverableKeyException;
+    }
+
+    private synchronized KeyStore loadKeystore() throws DatanodeKeystoreException {
+        try {
+            return readKeystoreFile(keystorePassword);
+        } catch (IOException | CertificateException | KeyStoreException | NoSuchAlgorithmException e) {
+            throw new DatanodeKeystoreException(e);
         }
     }
 

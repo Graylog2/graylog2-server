@@ -76,7 +76,16 @@ public class DatanodeKeystoreInitService implements DatanodeBlockingInit {
             }
         } else {
             LOG.debug("Private key for this data node already exists, skipping creation.");
+            upgradeKeystoreIfNeeded();
             checkCertificateRenewal();
+        }
+    }
+
+    private void upgradeKeystoreIfNeeded() {
+        try {
+            datanodeKeystore.upgradeIfNeeded();
+        } catch (DatanodeKeystoreException e) {
+            throw new RuntimeException(e);
         }
     }
 

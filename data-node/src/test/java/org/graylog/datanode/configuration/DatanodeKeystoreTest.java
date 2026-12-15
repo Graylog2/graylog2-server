@@ -240,6 +240,7 @@ class DatanodeKeystoreTest {
         }
 
         final DatanodeKeystore datanodeKeystore = new DatanodeKeystore(directories, "foobar", this.eventBus);
+        datanodeKeystore.upgradeIfNeeded();
         Assertions.assertThat(datanodeKeystore.hasSignedCertificate()).isFalse();
 
         // the keystore file has been re-encrypted with the derived password
@@ -256,6 +257,24 @@ class DatanodeKeystoreTest {
         Assertions.assertThat(safeCopy.loadKeystore().getKey(DatanodeKeystore.DATANODE_KEY_ALIAS, safeCopy.password()))
                 .isEqualTo(keyPair.privateKey());
         Assertions.assertThat(this.receivedEvents).isEmpty();
+
+        // upgrading again doesn't change the upgraded keystore
+        final byte[] converted = Files.readAllBytes(keystoreFile);
+        datanodeKeystore.upgradeIfNeeded();
+        Assertions.assertThat(Files.readAllBytes(keystoreFile)).isEqualTo(converted);
+    }
+
+    @Test
+    void testKeystoreWithChangedPasswordSecretIsNotUpgraded(@TempDir Path tempDir) throws Exception {
+        final DatanodeDirectories directories = DatanodeTestUtils.tempDirectories(tempDir);
+        final Path keystoreFile = directories.getConfigurationTargetDir().resolve("keystore.jks");
+        new DatanodeKeystore(directories, "foobar", this.eventBus).initWithSelfSignedCertificate();
+        final byte[] original = Files.readAllBytes(keystoreFile);
+
+        final DatanodeKeystore changedSecret = new DatanodeKeystore(directories, "changed", this.eventBus);
+        Assertions.assertThatThrownBy(changedSecret::upgradeIfNeeded)
+                .isInstanceOf(DatanodeKeystorePasswordException.class);
+        Assertions.assertThat(Files.readAllBytes(keystoreFile)).isEqualTo(original);
     }
 
     @Test
@@ -289,10 +308,10 @@ class DatanodeKeystoreTest {
         final byte[] truncated = Arrays.copyOf(content, content.length / 2);
         Files.write(keystoreFile, truncated);
 
-        // fails directly, without attempting to read the keystore with the legacy password
-        Assertions.assertThatThrownBy(datanodeKeystore::hasSignedCertificate)
+        // not reported as a wrong password, so it's never mistaken for a changed password_secret
+        Assertions.assertThatThrownBy(datanodeKeystore::upgradeIfNeeded)
                 .isInstanceOf(DatanodeKeystoreException.class)
-                .satisfies(e -> Assertions.assertThat(e.getCause().getSuppressed()).isEmpty());
+                .isNotInstanceOf(DatanodeKeystorePasswordException.class);
         Assertions.assertThat(Files.readAllBytes(keystoreFile)).isEqualTo(truncated);
     }
 
