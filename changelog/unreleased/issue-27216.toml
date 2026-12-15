@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix duplicate event definitions being created when clicking the create button several times, and stop showing an extra error notification when the event definition form already shows why saving failed."
+
+issues = ["27216", "Graylog2/graylog-plugin-enterprise#15676"]
+pulls = ["XXXXX"]

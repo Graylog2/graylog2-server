@@ -105,7 +105,8 @@ const EventDefinitionFormContainer = ({
   const [isDirty, setIsDirty] = useState(false);
   const queryClient = useQueryClient();
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(eventDefinition);
-  const { createEventDefinition } = useEventDefinitionMutations();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { createEventDefinition } = useEventDefinitionMutations({ showsValidationErrors: true });
   const { entityTypes, loadingEntityTypes } = useGetEntityTypes();
   const { data: eventsClusterConfig, isLoading: loadingEventsClusterConfig } = useClusterConfig(
     ConfigurationType.EVENTS_CONFIG,
@@ -183,6 +184,7 @@ const EventDefinitionFormContainer = ({
   });
 
   const handleSubmitSuccessResponse = () => {
+    setIsSubmitting(false);
     setIsDirty(false);
     queryClient.invalidateQueries({ queryKey: EVENT_DEFINITIONS_QUERY_KEY });
     CurrentUser.reload();
@@ -196,16 +198,17 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmitFailureResponse = (errorResponse: any) => {
-    const { body } = errorResponse.additional;
+    setIsSubmitting(false);
+    const body = errorResponse?.additional?.body;
 
-    if (errorResponse.status === 400) {
+    if (errorResponse?.status === 400) {
       if (body && body.failed) {
         showValidationErrors(body);
 
         return;
       }
 
-      if (body.type && body.type === 'ApiError') {
+      if (body?.type === 'ApiError') {
         if (
           body.message.includes('org.graylog.events.conditions.Expression') ||
           body.message.includes('org.graylog.events.conditions.Expr') ||
@@ -228,6 +231,11 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmit = () => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
     setIsDirty(false);
 
     const tacticsTechniquesTelemetry = {
@@ -284,6 +292,7 @@ const EventDefinitionFormContainer = ({
         onCancel={handleCancel}
         onChangeStep={changeStep}
         onSubmit={handleSubmit}
+        isSubmitting={isSubmitting}
       />
     </>
   );

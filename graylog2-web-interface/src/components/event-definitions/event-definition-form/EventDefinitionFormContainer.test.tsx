@@ -17,7 +17,7 @@
 
 import * as React from 'react';
 import * as Immutable from 'immutable';
-import { render, screen } from 'wrappedTestingLibrary';
+import { act, render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { defaultUser as mockDefaultUser } from 'defaultMockValues';
 
@@ -34,10 +34,12 @@ import useScopePermissions from 'hooks/useScopePermissions';
 import useCurrentUser from 'hooks/useCurrentUser';
 import usePluginEntities from 'hooks/usePluginEntities';
 import useEventDefinitionConfigFromLocalStorage from 'components/event-definitions/hooks/useEventDefinitionConfigFromLocalStorage';
+import useEventDefinitionMutations from 'components/event-definitions/hooks/useEventDefinitionMutations';
 import { SYSTEM_EVENT_DEFINITION_TYPE as mockSYSTEM_EVENT_DEFINITION_TYPE } from 'components/event-definitions/constants';
 import type { PermissionsByScopeReturnType } from 'hooks/useScopePermissions';
 import type { GenericEntityType } from 'logic/lookup-tables/types';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
+import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 
 import EventDefinitionFormContainer from './EventDefinitionFormContainer';
 
@@ -220,6 +222,7 @@ jest.mock('logic/telemetry/useSendTelemetry');
 jest.mock('hooks/useScopePermissions');
 jest.mock('hooks/useCurrentUser');
 jest.mock('hooks/usePluginEntities');
+jest.mock('components/event-definitions/hooks/useEventDefinitionMutations');
 
 describe('EventDefinitionFormContainer', () => {
   beforeEach(() => {
@@ -239,6 +242,11 @@ describe('EventDefinitionFormContainer', () => {
       configFromLocalStorage: undefined,
     }));
     asMock(useScopePermissions).mockImplementation(() => exampleEntityScopeMutable);
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition: jest.fn(),
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
+    });
     asMock(usePluginEntities).mockImplementation(
       (entityKey) =>
         ({
@@ -400,5 +408,38 @@ describe('EventDefinitionFormContainer', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^share$/i }));
 
     expect(await screen.findByText(everyone.title)).toBeVisible();
+  });
+
+  it('disables the create button while saving and re-enables it when saving fails', async () => {
+    let rejectCreate: (error: unknown) => void;
+    const createEventDefinition = jest.fn(
+      () =>
+        new Promise<EventDefinition>((_resolve, reject) => {
+          rejectCreate = reject;
+        }),
+    );
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition,
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
+    });
+
+    render(
+      <EventDefinitionFormContainer
+        action="create"
+        eventDefinition={mockAggregationEventDefinition}
+        onSubmit={jest.fn()}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /^summary$/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /create event definition/i }));
+
+    expect(await screen.findByRole('button', { name: /creating/i })).toBeDisabled();
+    expect(createEventDefinition).toHaveBeenCalledTimes(1);
+
+    act(() => rejectCreate({ status: 400, additional: { body: { failed: true, errors: {} } } }));
+
+    expect(await screen.findByRole('button', { name: /create event definition/i })).toBeEnabled();
   });
 });
