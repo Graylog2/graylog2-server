@@ -31,24 +31,21 @@ const { createBootstrapLessRule, lessRule } = require(path.resolve(webInterfaceR
 // style-loader v4 (used by Storybook) dropped function support for `insert`; use a string selector instead
 const bootstrapLessRule = createBootstrapLessRule({ insert: 'head' });
 
-// Compile TypeScript in the shared web-interface src folder
-const srcSwcRule = {
-  test: /\.(tsx?|jsx?)$/,
-  include: [path.resolve(webInterfaceRoot, 'src')],
-  exclude: /node_modules/,
-  use: {
-    loader: require.resolve('swc-loader'),
-    options: {
-      jsc: {
-        parser: { syntax: 'typescript', tsx: true },
-        transform: { react: { runtime: 'automatic' } },
-      },
-    },
-  },
-};
-
 const config: StorybookConfig = {
-  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../stories/**/*.mdx'],
+  // MDX first, so a component's Docs page comes before its stories in the sidebar.
+  stories: ['../stories/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      method: 'alphabetical',
+      order: [
+        'Foundation',
+        ['Typography', 'Colors', 'Shadows', 'Icons', 'Content & Writing', 'Spacing & Radius', 'States', 'Animations'],
+        'Components',
+        'Page Components',
+        'Patterns',
+      ],
+    },
+  ],
   addons: ['@storybook/addon-webpack5-compiler-swc', '@storybook/addon-docs'],
   framework: {
     name: '@storybook/react-webpack5',
@@ -58,7 +55,7 @@ const config: StorybookConfig = {
     ...sbConfig,
     module: {
       ...sbConfig.module,
-      rules: [...(sbConfig.module?.rules ?? []), bootstrapLessRule, lessRule, srcSwcRule],
+      rules: [...(sbConfig.module?.rules ?? []), bootstrapLessRule, lessRule],
     },
     resolve: {
       ...sbConfig.resolve,
