@@ -19,7 +19,7 @@ import * as Immutable from 'immutable';
 import FieldType from 'views/logic/fieldtypes/FieldType';
 import FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import Query from 'views/logic/queries/Query';
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
 import { createSearch } from 'fixtures/searches';
 import SearchExecutionState from 'views/logic/search/SearchExecutionState';
 import mockDispatch from 'views/test/mockDispatch';
@@ -70,7 +70,7 @@ describe('AddToQueryHandler', () => {
     await dispatch(
       AddToQueryHandler({
         queryId: 'queryId',
-        field: 'timestamp',
+        field: TIMESTAMP_FIELD,
         value: '2019-01-17T11:00:09.025Z',
         type: new FieldType('date', [], []),
       }),
@@ -244,7 +244,7 @@ describe('AddToQueryHandler', () => {
       widget,
       valuePath: [{ timestamp: '2019-01-17T11:00:09.025Z' }, { took_ms: 42 }],
       fieldTypes: Immutable.List([
-        new FieldTypeMapping('timestamp', new FieldType('date', [], [])),
+        new FieldTypeMapping(TIMESTAMP_FIELD, new FieldType('date', [], [])),
         new FieldTypeMapping('took_ms', new FieldType('keyword', [], [])),
       ]),
       analysisDisabledFields: [],
@@ -255,7 +255,7 @@ describe('AddToQueryHandler', () => {
     await dispatch(
       AddToQueryHandler({
         queryId: 'anotherQueryId',
-        field: 'timestamp',
+        field: TIMESTAMP_FIELD,
         value: '2019-01-17T11:00:09.025Z',
         type: new FieldType('date', [], []),
         contexts,

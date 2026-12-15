@@ -16,7 +16,7 @@
  */
 import * as Immutable from 'immutable';
 
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
 import { createSearch } from 'fixtures/searches';
 import SearchExecutionState from 'views/logic/search/SearchExecutionState';
 import type { RootState } from 'views/types';
@@ -87,7 +87,7 @@ describe('ExcludeFromQueryHandler', () => {
     await dispatch(
       ExcludeFromQueryHandler({
         queryId: 'queryId',
-        field: 'timestamp',
+        field: TIMESTAMP_FIELD,
         value: '2019-01-17T11:00:09.025Z',
         type: new FieldType('date', [], []),
       }),

@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
 import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 
 import { concatQueryStrings, edgeClause, escape, formatValueForQuery, predicate } from './QueryHelper';
@@ -89,7 +89,7 @@ describe('QueryHelper', () => {
     });
 
     it.each([
-      'timestamp',
+      TIMESTAMP_FIELD,
       'gl2_receive_timestamp',
       'gl2_original_timestamp',
       'gl2_processing_timestamp',

@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
 import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 
 import { fieldValueOrClause, orValuesClause } from './ValueActionQueryHelper';
@@ -50,7 +50,7 @@ describe('ValueActionQueryHelper', () => {
       type: FieldTypes.DATE(),
     }));
 
-    expect(fieldValueOrClause('timestamp', dates)).toEqual(
+    expect(fieldValueOrClause(TIMESTAMP_FIELD, dates)).toEqual(
       '(timestamp:("2026-10-08 07:05:06.000" OR "2026-10-08 08:05:06.000"))',
     );
   });

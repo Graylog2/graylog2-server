@@ -18,7 +18,7 @@ import trim from 'lodash/trim';
 import moment from 'moment-timezone';
 
 import { DATE_TIME_FORMATS } from 'util/DateTime';
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { GRAYLOG_MANAGED_DATE_FIELDS, MISSING_BUCKET_NAME } from 'views/Constants';
 import type FieldType from 'views/logic/fieldtypes/FieldType';
 
 export const isPhrase = (searchTerm: string | undefined | null) => String(searchTerm).indexOf(' ') !== -1;
@@ -64,23 +64,11 @@ export const concatQueryStrings = (
   return withRemovedEmpty.map((s) => (showBracketsForChild ? `(${s})` : s)).join(` ${operator} `);
 };
 
-const GRAYLOG_INDEXER_DATE_FORMAT = 'YYYY-MM-DD HH:mm:ss.SSS';
-
-const GRAYLOG_MANAGED_DATE_FIELDS = new Set([
-  'timestamp',
-  'gl2_receive_timestamp',
-  'gl2_original_timestamp',
-  'gl2_processing_timestamp',
-  'timestamp_processing',
-  'timerange_start',
-  'timerange_end',
-]);
-
 export const formatTimestamp = (value: string | number, field?: string) => {
   const utc = moment(value).tz('UTC');
   const format =
     field !== undefined && GRAYLOG_MANAGED_DATE_FIELDS.has(field)
-      ? GRAYLOG_INDEXER_DATE_FORMAT
+      ? DATE_TIME_FORMATS.internalIndexerManagedFields
       : DATE_TIME_FORMATS.internalIndexer;
 
   return `"${utc.format(format)}"`;
