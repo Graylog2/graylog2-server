@@ -225,6 +225,80 @@ public class EmailConfigurationTest {
     }
 
     @Test
+    public void serviceAccountDefaultsToGoogle(@TempDir Path tempDir) throws Exception {
+        final EmailConfiguration emailConfiguration = new EmailConfiguration();
+        new JadConfig(new InMemoryRepository(oauth2ServiceAccountSettings(tempDir)), emailConfiguration).process();
+
+        assertThat(emailConfiguration.isUseOAuth2ServiceAccount()).isTrue();
+        assertThat(emailConfiguration.getOAuth2ServiceAccountFile()).isEqualTo(tempDir.resolve("service-account.json"));
+        assertThat(emailConfiguration.getOAuth2TokenUrl()).isEqualTo(URI.create("https://oauth2.googleapis.com/token"));
+        assertThat(emailConfiguration.getOAuth2Scope()).isEqualTo("https://mail.google.com/");
+    }
+
+    @Test
+    public void serviceAccountUsesConfiguredTokenUrlAndScope(@TempDir Path tempDir) throws Exception {
+        final Map<String, String> settings = oauth2ServiceAccountSettings(tempDir);
+        settings.put("transport_email_auth_oauth2_token_url", "https://token.example.com/token");
+        settings.put("transport_email_auth_oauth2_scope", "https://www.googleapis.com/auth/gmail.send");
+        final EmailConfiguration emailConfiguration = new EmailConfiguration();
+        new JadConfig(new InMemoryRepository(settings), emailConfiguration).process();
+
+        assertThat(emailConfiguration.getOAuth2TokenUrl()).isEqualTo(URI.create("https://token.example.com/token"));
+        assertThat(emailConfiguration.getOAuth2Scope()).isEqualTo("https://www.googleapis.com/auth/gmail.send");
+    }
+
+    @Test
+    public void clientCredentialsDoNotUseServiceAccount() throws Exception {
+        final EmailConfiguration emailConfiguration = new EmailConfiguration();
+        new JadConfig(new InMemoryRepository(oauth2Settings()), emailConfiguration).process();
+
+        assertThat(emailConfiguration.isUseOAuth2ServiceAccount()).isFalse();
+    }
+
+    @Test
+    public void validationFailsIfServiceAccountIsCombinedWithClientSettings(@TempDir Path tempDir) throws Exception {
+        final Map<String, String> settings = oauth2ServiceAccountSettings(tempDir);
+        settings.put("transport_email_auth_oauth2_client_id", "client-id");
+        settings.put("transport_email_auth_oauth2_client_secret", "client-secret");
+
+        assertThatThrownBy(new JadConfig(new InMemoryRepository(settings), new EmailConfiguration())::process)
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("transport_email_auth_oauth2_service_account_file cannot be combined with: " +
+                        "transport_email_auth_oauth2_client_id, transport_email_auth_oauth2_client_secret");
+    }
+
+    @Test
+    public void validationFailsIfServiceAccountIsCombinedWithPrivateKeyPassword(@TempDir Path tempDir) throws Exception {
+        final Map<String, String> settings = oauth2ServiceAccountSettings(tempDir);
+        settings.put("transport_email_auth_oauth2_client_private_key_password", "key-password");
+
+        assertThatThrownBy(new JadConfig(new InMemoryRepository(settings), new EmailConfiguration())::process)
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("transport_email_auth_oauth2_service_account_file cannot be combined with: " +
+                        "transport_email_auth_oauth2_client_private_key_password");
+    }
+
+    @Test
+    public void validationFailsIfServiceAccountIsUsedWithoutUsername(@TempDir Path tempDir) throws Exception {
+        final Map<String, String> settings = oauth2ServiceAccountSettings(tempDir);
+        settings.remove("transport_email_auth_username");
+
+        assertThatThrownBy(new JadConfig(new InMemoryRepository(settings), new EmailConfiguration())::process)
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("OAuth 2.0 email authentication requires the following settings: transport_email_auth_username");
+    }
+
+    @Test
+    public void validationFailsIfServiceAccountFileIsNotReadable(@TempDir Path tempDir) throws Exception {
+        final Map<String, String> settings = oauth2ServiceAccountSettings(tempDir);
+        settings.put("transport_email_auth_oauth2_service_account_file", tempDir.resolve("missing.json").toString());
+
+        assertThatThrownBy(new JadConfig(new InMemoryRepository(settings), new EmailConfiguration())::process)
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("missing.json");
+    }
+
+    @Test
     public void validationSkipsOAuth2SettingsIfTransportIsDisabled() throws ValidationException, RepositoryException {
         final Map<String, String> settings = new HashMap<>(Map.of(
                 "transport_email_use_auth", "true",
@@ -267,6 +341,17 @@ public class EmailConfigurationTest {
                 "transport_email_auth_oauth2_client_secret", "client-secret",
                 "transport_email_auth_oauth2_scope", "https://outlook.office365.com/.default"
         ));
+    }
+
+    private Map<String, String> oauth2ServiceAccountSettings(Path tempDir) throws IOException {
+        final Map<String, String> settings = oauth2Settings();
+        settings.remove("transport_email_auth_oauth2_token_url");
+        settings.remove("transport_email_auth_oauth2_client_id");
+        settings.remove("transport_email_auth_oauth2_client_secret");
+        settings.remove("transport_email_auth_oauth2_scope");
+        settings.put("transport_email_auth_oauth2_service_account_file",
+                Files.writeString(tempDir.resolve("service-account.json"), "{}").toString());
+        return settings;
     }
 
     private Map<String, String> oauth2CertificateSettings(Path tempDir) throws IOException {

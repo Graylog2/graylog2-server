@@ -17,30 +17,24 @@
 import * as Immutable from 'immutable';
 
 import asMock from 'helpers/mocking/AsMock';
-import { createWidget } from 'views/logic/WidgetTestHelpers';
+import { createDefaultWidget } from 'views/logic/WidgetTestHelpers';
 
 import SearchTypesGenerator from './SearchTypesGenerator';
 
-import { widgetDefinition } from '../Widgets';
+import { withWidgetDefinition } from '../Widgets';
 import Widget from '../widgets/Widget';
 
 jest.mock('../Widgets', () => ({
-  widgetDefinition: jest.fn(() => ({ searchTypes: () => [{}] })),
+  withWidgetDefinition: jest.fn((widget, callback) => callback(widget, { searchTypes: () => [{}] })),
 }));
 
 jest.mock('../SearchType', () => () => ({ defaults: {} }));
 
 const dummyWidget = new Widget('dummyWidget', 'dummy', {});
 
-const mockSearchType = (fn) =>
-  asMock(widgetDefinition).mockImplementation(
-    (type) =>
-      ({
-        dummy: {
-          ...createWidget(type),
-          searchTypes: fn,
-        },
-      })[type],
+const mockSearchType = (searchTypes: (widget: Widget) => Array<unknown>) =>
+  asMock(withWidgetDefinition).mockImplementation((widget, callback) =>
+    callback(widget, { ...createDefaultWidget(), searchTypes }),
   );
 
 describe('SearchTypesGenerator', () => {

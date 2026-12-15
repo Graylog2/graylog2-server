@@ -83,7 +83,11 @@ const useEntityResultMapper = () => {
 const useQueryActionItems = (searchQuery: string): Array<SearchResultItem> => {
   // Every action's hook runs, whether it is shown or not, so their order stays the same.
   const queryActions = usePluginEntities('quickJump.queryActions')
-    .map((action) => ({ ...action, availability: action.useAvailability?.() ?? { status: 'available' as const } }))
+    .map((action) => ({
+      key: action.key,
+      item: action.useItem(),
+      availability: action.useAvailability?.() ?? { status: 'available' as const },
+    }))
     .filter(({ availability }) => availability.status !== 'hidden');
   const query = searchQuery.trim();
 

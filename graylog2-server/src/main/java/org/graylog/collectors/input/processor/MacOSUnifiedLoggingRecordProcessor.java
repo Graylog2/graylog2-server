@@ -17,7 +17,7 @@
 package org.graylog.collectors.input.processor;
 
 import com.google.common.base.Strings;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.graylog.inputs.otel.OTelJournal;
 import org.graylog.schema.EventFields;
 import org.graylog.schema.ProcessFields;

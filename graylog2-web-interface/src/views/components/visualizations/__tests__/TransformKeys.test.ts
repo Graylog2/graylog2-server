@@ -16,6 +16,7 @@
  */
 import moment from 'moment-timezone';
 
+import type { DateTime } from 'util/DateTime';
 import Pivot from 'views/logic/aggregationbuilder/Pivot';
 import type { Rows } from 'views/logic/searchtypes/pivot/PivotHandler';
 
@@ -23,8 +24,8 @@ import * as fixtures from './TransformKeys.fixtures';
 
 import transformKeys from '../TransformKeys';
 
-const formatTime = (timestamp: string) => timestamp;
-const formatTimeForLocalTz = (timezone: string) => (timestamp: string) =>
+const formatTime = (timestamp: DateTime) => String(timestamp);
+const formatTimeForLocalTz = (timezone: string) => (timestamp: DateTime) =>
   moment.tz(timestamp, timezone).toISOString(true);
 
 describe('TransformKeys', () => {

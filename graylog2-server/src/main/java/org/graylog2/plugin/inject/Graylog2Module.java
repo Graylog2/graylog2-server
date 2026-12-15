@@ -38,12 +38,12 @@ import org.graylog2.audit.AuditEventType;
 import org.graylog2.audit.PluginAuditEventTypes;
 import org.graylog2.audit.formatter.AuditEventFormatter;
 import org.graylog2.bootstrap.preflight.PreflightCheck;
+import org.graylog2.configuration.managed.ConfigurationParameter;
 import org.graylog2.contentpacks.constraints.ConstraintChecker;
 import org.graylog2.contentpacks.facades.EntityWithExcerptFacade;
 import org.graylog2.contentpacks.model.ModelType;
 import org.graylog2.jersey.HttpServerExtension;
 import org.graylog2.migrations.Migration;
-import org.graylog2.plugin.alarms.AlertCondition;
 import org.graylog2.plugin.decorators.SearchResponseDecorator;
 import org.graylog2.plugin.indexer.retention.RetentionStrategy;
 import org.graylog2.plugin.indexer.rotation.RotationStrategy;
@@ -398,25 +398,6 @@ public abstract class Graylog2Module extends AbstractModule {
         searchResponseDecoratorBinder.addBinding(searchResponseDecoratorClass.getCanonicalName()).to(searchResponseDecoratorFactoryClass);
     }
 
-    protected MapBinder<String, AlertCondition.Factory> alertConditionBinder() {
-        return MapBinder.newMapBinder(binder(), String.class, AlertCondition.Factory.class);
-    }
-
-    protected void installAlertCondition(MapBinder<String, AlertCondition.Factory> alertConditionBinder,
-                                         Class<? extends AlertCondition> alertConditionClass,
-                                         Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        install(new FactoryModuleBuilder().implement(AlertCondition.class, alertConditionClass).build(alertConditionFactoryClass));
-        alertConditionBinder.addBinding(alertConditionClass.getCanonicalName()).to(alertConditionFactoryClass);
-    }
-
-    protected void installAlertConditionWithCustomName(MapBinder<String, AlertCondition.Factory> alertConditionBinder,
-                                                       String identifier,
-                                                       Class<? extends AlertCondition> alertConditionClass,
-                                                       Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        install(new FactoryModuleBuilder().implement(AlertCondition.class, alertConditionClass).build(alertConditionFactoryClass));
-        alertConditionBinder.addBinding(identifier).to(alertConditionFactoryClass);
-    }
-
     protected MapBinder<String, LookupCache.Factory> lookupCacheBinder() {
         return MapBinder.newMapBinder(binder(), String.class, LookupCache.Factory.class);
     }
@@ -510,6 +491,18 @@ public abstract class Graylog2Module extends AbstractModule {
      */
     protected void addSystemRestResource(Class<?> restResourceClass) {
         systemRestResourceBinder().addBinding().toInstance(restResourceClass);
+    }
+
+    /**
+     * Exposes a configuration parameter through the managed configuration API. Parameters without a descriptor can
+     * neither be read nor changed there.
+     */
+    protected void addConfigurationParameter(ConfigurationParameter configurationParameter) {
+        configurationParameterBinder().addBinding().toInstance(configurationParameter);
+    }
+
+    private Multibinder<ConfigurationParameter> configurationParameterBinder() {
+        return Multibinder.newSetBinder(binder(), ConfigurationParameter.class);
     }
 
     private Multibinder<Class<?>> systemRestResourceBinder() {

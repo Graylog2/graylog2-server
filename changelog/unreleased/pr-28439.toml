@@ -1,0 +1,4 @@
+type = "f"
+message = "Keep the stream description when changing the stream's matching type."
+
+pulls = ["28439"]

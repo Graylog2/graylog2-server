@@ -42,6 +42,7 @@ import type { UrlQueryFilters } from 'components/common/EntityFilters/types';
 import { serializeTimeRange } from 'components/common/EntityFilters/helpers/timeRange';
 
 const additionalSearchFields = {
+  message: 'Search for a string in the message of the event',
   key: 'The key of the event',
 };
 
@@ -69,7 +70,27 @@ const EventsEntityTable = () => {
       <PaginatedEntityTable<Event, EventsAdditionalData>
         humanName="events"
         queryHelpComponent={
-          <QueryHelper entityName="event" commonFields={['id', 'description']} fieldMap={additionalSearchFields} />
+          <QueryHelper
+            entityName="event"
+            commonFields={['id']}
+            fieldMap={additionalSearchFields}
+            example={
+              <>
+                <p>
+                  Find all events with a message containing security:
+                  <br />
+                  <code>message:security</code>
+                  <br />
+                </p>
+                <p>
+                  Find an event with the id 5f4dfb9c69be46153b9a9a7b:
+                  <br />
+                  <code>id:5f4dfb9c69be46153b9a9a7b</code>
+                  <br />
+                </p>
+              </>
+            }
+          />
         }
         entityActions={entityActions}
         tableLayout={eventsTableElements.defaultLayout}

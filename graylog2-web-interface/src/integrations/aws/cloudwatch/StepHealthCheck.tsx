@@ -17,7 +17,7 @@
 import React, { useContext, useEffect, useState, useCallback } from 'react';
 import styled from 'styled-components';
 
-import { Button, Panel, Input } from 'components/bootstrap';
+import { Alert, Button, Input } from 'components/bootstrap';
 import FormWrap from 'integrations/aws/common/FormWrap';
 import SkipHealthCheck from 'integrations/aws/common/SkipHealthCheck';
 import useFetch from 'integrations/hooks/useFetch';
@@ -26,17 +26,7 @@ import Countdown from 'integrations/aws/common/Countdown';
 import { KINESIS_LOG_TYPES } from 'integrations/aws/common/constants';
 import { ApiContext } from 'integrations/aws/context/Api';
 import FormDataContext from 'integrations/contexts/FormDataContext';
-import Icon from 'components/common/Icon';
 import { toAWSRequest } from 'integrations/aws/common/formDataAdapter';
-
-const Notice = styled.span`
-  display: flex;
-  align-items: center;
-
-  > span {
-    margin-left: 6px;
-  }
-`;
 
 const CheckAgain = styled.p`
   display: flex;
@@ -112,14 +102,7 @@ const StepHealthCheck = ({ onChange, onSubmit }: StepHealthCheckProps) => {
 
   if (!logData) {
     return (
-      <Panel
-        bsStyle="warning"
-        header={
-          <Notice>
-            <Icon name="warning" size="2x" />
-            <span>We haven&apos;t received a response back from Amazon yet.</span>
-          </Notice>
-        }>
+      <Alert bsStyle="warning" title="We haven't received a response back from Amazon yet.">
         <p>
           Hang out for a few moments while we keep checking your AWS stream for logs. Amazon&apos;s servers parse logs
           every 10 minutes, so grab a cup of coffee because this may take some time!
@@ -145,7 +128,7 @@ const StepHealthCheck = ({ onChange, onSubmit }: StepHealthCheckProps) => {
         <div>
           <SkipHealthCheck onSubmit={onSubmit} onChange={onChange} />
         </div>
-      </Panel>
+      </Alert>
     );
   }
   const handleSubmit = () => {

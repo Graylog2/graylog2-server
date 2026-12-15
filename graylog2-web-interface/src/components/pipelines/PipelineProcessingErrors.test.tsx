@@ -100,6 +100,8 @@ describe('PipelineProcessingErrors', () => {
         },
       },
       isLoading: false,
+      isComplete: true,
+      isCurrent: true,
     });
 
     jest.clearAllMocks();

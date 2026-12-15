@@ -15,10 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import type { SystemConfigurationComponentProps } from 'views/types';
 import type { RotationJsonSchema } from 'components/indices/Types';
 
-export interface IndexRotationConfigComponentProps<Config = {}> extends SystemConfigurationComponentProps {
+export interface IndexRotationConfigComponentProps<Config = {}> {
   config: Config;
   jsonSchema: RotationJsonSchema;
   updateConfig: (update: Partial<Config>) => void;
@@ -30,15 +29,15 @@ type IndexRotationSummaryComponentProps<Config = {}> = {
   rotationStrategyClass?: string;
 };
 
-export type IndexRotationConfig = {
+export type IndexRotationConfig<Config = {}> = {
   type: string;
   displayName: string;
-  configComponent: React.ComponentType<IndexRotationConfigComponentProps>;
-  summaryComponent: React.ComponentType<IndexRotationSummaryComponentProps>;
+  configComponent: React.ComponentType<IndexRotationConfigComponentProps<Config>>;
+  summaryComponent: React.ComponentType<IndexRotationSummaryComponentProps<Config>>;
 };
 
 declare module 'graylog-web-plugin/plugin' {
   interface PluginExports {
-    indexRotationConfig?: Array<IndexRotationConfig>;
+    indexRotationConfig?: Array<IndexRotationConfig<any>>;
   }
 }

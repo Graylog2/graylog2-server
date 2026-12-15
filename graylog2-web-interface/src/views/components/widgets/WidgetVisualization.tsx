@@ -15,10 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useMemo } from 'react';
 
 import type { WidgetResults } from 'views/types';
-import { widgetDefinition } from 'views/logic/Widgets';
+import { withWidgetDefinition } from 'views/logic/Widgets';
 import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
@@ -52,7 +51,6 @@ const WidgetVisualization = ({
   onToggleEdit,
   onWidgetConfigChange,
 }: Props) => {
-  const VisComponent = useMemo(() => widgetDefinition(widget.type).visualizationComponent, [widget.type]);
   const { error: errors, widgetData: data } = useWidgetResults(id);
 
   if (errors && errors.length > 0) {
@@ -60,28 +58,28 @@ const WidgetVisualization = ({
   }
 
   if (data) {
-    const { config, filter } = widget;
-
     return (
       <FullSizeContainer>
-        {({ height, width }) => (
-          <VisComponent
-            config={config}
-            data={data as WidgetResults}
-            editing={editing}
-            fields={fields}
-            filter={filter}
-            queryId={queryId}
-            onConfigChange={onWidgetConfigChange}
-            setLoadingState={setLoadingState}
-            title={title}
-            toggleEdit={onToggleEdit}
-            type={widget.type}
-            id={id}
-            height={height}
-            width={width}
-          />
-        )}
+        {({ height, width }) =>
+          withWidgetDefinition(widget, (typedWidget, { visualizationComponent: VisComponent }) => (
+            <VisComponent
+              config={typedWidget.config}
+              data={data as WidgetResults}
+              editing={editing}
+              fields={fields}
+              filter={typedWidget.filter}
+              queryId={queryId}
+              onConfigChange={onWidgetConfigChange}
+              setLoadingState={setLoadingState}
+              title={title}
+              toggleEdit={onToggleEdit}
+              type={typedWidget.type}
+              id={id}
+              height={height}
+              width={width}
+            />
+          ))
+        }
       </FullSizeContainer>
     );
   }
