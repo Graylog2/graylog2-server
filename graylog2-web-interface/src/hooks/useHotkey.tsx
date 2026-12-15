@@ -75,10 +75,11 @@ const useHotkey = <T extends HTMLElement>({
   const mergedOptions = useMemo(
     () => ({
       ...defaultOptions,
+      combinationKey: hotKeysCollections[scope].actions[actionKey].combinationKey ?? DEFAULT_COMBINATION_KEY,
       ...options,
       scopes: scope,
     }),
-    [options, scope],
+    [actionKey, hotKeysCollections, options, scope],
   );
 
   const callbackWithTelemetry = useCallback(

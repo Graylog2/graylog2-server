@@ -415,6 +415,12 @@
         "hover": "#1064CD",
         "disabled": "#252d4766"
       },
+      "list": {
+        "item": {
+          "backgroundHover": "#f4f5f6",
+          "backgroundActive": "#f2f5fd"
+        }
+      },
       "menu": {
         "default": {
           "color": "#252D47",
@@ -874,6 +880,12 @@
         "default": "#4396FF",
         "hover": "#65A9FF",
         "disabled": "#d9ebff80"
+      },
+      "list": {
+        "item": {
+          "backgroundHover": "#28304a",
+          "backgroundActive": "#2b4d81"
+        }
       },
       "menu": {
         "default": {

@@ -25,24 +25,28 @@ import type {
   DirectoryServiceBackendConfigJson,
   WizardSubmitPayload,
 } from 'logic/authentication/directoryServices/types';
-import type { OktaBackend, OktaBackendConfig, OktaBackendConfigJson } from 'logic/authentication/okta/types';
+import type { OktaBackendConfig, OktaBackendConfigJson } from 'logic/authentication/okta/types';
 import type Role from 'logic/roles/Role';
 import type { WizardFormValues } from 'components/authentication/directoryServices/BackendWizard/BackendWizardContext';
 
-export interface DirectoryServiceAuthenticationService {
+export interface DirectoryServiceAuthenticationService<
+  ServiceBackend = DirectoryServiceBackend,
+  Config = DirectoryServiceBackendConfig,
+  ConfigJson = DirectoryServiceBackendConfigJson,
+> {
   name: string;
   displayName: string;
   createComponent: React.ComponentType<{}>;
   editComponent: React.ComponentType<{
-    authenticationBackend: AuthenticationBackend | DirectoryServiceBackend | OktaBackendConfig;
+    authenticationBackend: ServiceBackend;
     initialStepKey: string | null | undefined;
   }>;
   configDetailsComponent: React.ComponentType<{
-    authenticationBackend: DirectoryServiceBackend | AuthenticationBackend | OktaBackend;
-    roles?: Immutable.List<Role>;
+    authenticationBackend: ServiceBackend;
+    roles: Immutable.List<Role>;
   }>;
-  configToJson: (config: {}) => DirectoryServiceBackendConfigJson;
-  configFromJson: (json: {}) => DirectoryServiceBackendConfig;
+  configToJson: (config: Config) => ConfigJson;
+  configFromJson: (json: ConfigJson) => Config;
 }
 
 interface OktaAuthenticationService {
@@ -115,9 +119,11 @@ interface AuthenticationPlugin {
   };
 }
 
+export type AuthenticationService = DirectoryServiceAuthenticationService<any, any, any> | OktaAuthenticationService;
+
 declare module 'graylog-web-plugin/plugin' {
   interface PluginExports {
-    'authentication.services'?: Array<DirectoryServiceAuthenticationService | OktaAuthenticationService>;
+    'authentication.services'?: Array<AuthenticationService>;
     'authentication.enterprise.directoryServices.groupSync'?: Array<DirectoryServicesGroupSync>;
     'authentication.enterprise'?: Array<AuthenticationPlugin>;
   }

@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useRef } from 'react';
 import upperFirst from 'lodash/upperFirst';
 import styled, { css } from 'styled-components';
 
@@ -22,6 +23,8 @@ import { Col, Label } from 'components/bootstrap';
 import { OverlayTrigger } from 'components/common';
 import DocumentationLink from 'components/support/DocumentationLink';
 import ContentHeadRow from 'components/common/ContentHeadRow';
+import { useAssistantPageDescription } from 'components/assistant';
+import useElementText from 'hooks/useElementText';
 
 const Container = styled.div`
   display: flex;
@@ -132,6 +135,8 @@ const PageHeader = ({
   documentationLink = undefined,
 }: Props) => {
   const topLevelClassNames = subpage ? '' : 'content';
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  useAssistantPageDescription(useElementText(descriptionRef));
 
   return (
     <ContentHeadRow className={`${className ?? ''} ${topLevelClassNames}`}>
@@ -155,7 +160,11 @@ const PageHeader = ({
           </FlexRow>
 
           <FlexRow>
-            {children && <Description className="description no-bm">{children}</Description>}
+            {children && (
+              <Description ref={descriptionRef} className="description no-bm">
+                {children}
+              </Description>
+            )}
 
             {actions && <Actions>{actions}</Actions>}
           </FlexRow>

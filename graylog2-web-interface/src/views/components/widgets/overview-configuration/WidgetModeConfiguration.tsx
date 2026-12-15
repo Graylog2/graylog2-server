@@ -32,17 +32,19 @@ const DirectionOptions = styled.div`
   }
 `;
 
-type Props = {
+type Props<Mode extends string> = {
   name: string;
-  onChange: (type: string) => void;
-  options: Array<{ label: string; value: string }>;
+  onChange: (type: Mode) => void;
+  options: Array<{ label: string; value: Mode }>;
 };
 
-const WidgetModeConfiguration = ({ name, onChange: onChangeProp, options }: Props) => (
+const WidgetModeConfiguration = <Mode extends string>({ name, onChange: onChangeProp, options }: Props<Mode>) => (
   <Field name={name}>
     {({ field: { value, onChange, onBlur }, meta: { error } }) => {
       const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        onChangeProp(event.target.value);
+        const option = options.find(({ value: optionValue }) => optionValue === event.target.value);
+
+        if (option) onChangeProp(option.value);
         onChange(event);
       };
 

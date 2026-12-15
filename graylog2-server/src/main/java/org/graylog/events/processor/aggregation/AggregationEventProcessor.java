@@ -117,7 +117,7 @@ public class AggregationEventProcessor implements EventProcessor {
         final AggregationEventProcessorParameters parameters = (AggregationEventProcessorParameters) processorParameters;
 
         // TODO: We have to take the Elasticsearch index.refresh_interval into account here!
-        if (!dependencyCheck.hasMessagesIndexedUpTo(parameters.timerange())) {
+        if (!canSearchTimerange(parameters.timerange())) {
             final String msg = String.format(Locale.ROOT, "Couldn't run aggregation <%s/%s> for timerange <%s to %s> because required messages haven't been indexed, yet.",
                     eventDefinition.title(), eventDefinition.id(), parameters.timerange().getFrom(), parameters.timerange().getTo());
             throw new EventProcessorPreconditionException(msg, eventDefinition);
@@ -149,6 +149,15 @@ public class AggregationEventProcessor implements EventProcessor {
 
         // Update the state for this processor! This state will be used for dependency checks between event processors.
         stateService.setState(eventDefinition.id(), parameters.timerange().getFrom(), parameters.timerange().getTo());
+    }
+
+    // An absence condition fires on an empty window, so it must also run while the whole cluster is idle.
+    private boolean canSearchTimerange(TimeRange timerange) {
+        return switch (dependencyCheck.getProcessingState(timerange)) {
+            case SOME_UP_TO_DATE -> true;
+            case ALL_IDLE -> config.firesOnEmptyWindow();
+            case SOME_OVERLOADED, NONE_ACTIVE -> false;
+        };
     }
 
     @Override

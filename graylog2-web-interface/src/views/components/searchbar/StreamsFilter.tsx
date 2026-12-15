@@ -47,7 +47,8 @@ const StreamsFilter = ({
   clearable = true,
 }: Props) => {
   const sendTelemetry = useSendTelemetry('search-bar');
-  const placeholder = 'Select streams the search should include. Searches in all streams if empty.';
+  const placeholder =
+    'Select streams the search should include. Searches in all streams except system streams if empty.';
 
   const handleChange = (selected: StreamsAndCategoriesSelection) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.SEARCH_STREAM_INPUT_CHANGED, {

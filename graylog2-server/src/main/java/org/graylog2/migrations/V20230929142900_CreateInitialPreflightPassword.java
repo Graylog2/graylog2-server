@@ -20,7 +20,7 @@ import com.mongodb.BasicDBObject;
 import com.mongodb.DBCollection;
 import com.mongodb.DBObject;
 import com.mongodb.WriteResult;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.bson.types.ObjectId;
 import org.graylog2.bootstrap.preflight.PreflightConstants;
 import org.graylog2.database.MongoConnection;
@@ -67,7 +67,7 @@ public class V20230929142900_CreateInitialPreflightPassword extends Migration {
                 new BasicDBObject("type", "preflight_password"),
                 new BasicDBObject("$setOnInsert", new BasicDBObject(Map.of(
                         "type", "preflight_password",
-                        "value", RandomStringUtils.randomAlphabetic(PreflightConstants.INITIAL_PASSWORD_LENGTH)
+                        "value", RandomStringUtils.secure().nextAlphabetic(PreflightConstants.INITIAL_PASSWORD_LENGTH)
                 ))),
                 true,
                 false);

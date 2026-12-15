@@ -487,7 +487,9 @@ public class StreamServiceImpl implements StreamService {
             }
         }
 
-        streamBuilder.description(request.description());
+        if (request.description() != null) {
+            streamBuilder.description(request.description());
+        }
 
         if (request.matchingType() != null) {
             try {

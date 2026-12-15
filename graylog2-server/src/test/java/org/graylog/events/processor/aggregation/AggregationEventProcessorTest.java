@@ -20,6 +20,7 @@ import com.floreysoft.jmte.Engine;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import org.graylog.events.conditions.Expr;
 import org.graylog.events.event.EventFactory;
 import org.graylog.events.event.TestEvent;
 import org.graylog.events.notifications.EventNotificationSettings;
@@ -64,8 +65,10 @@ import java.util.function.Consumer;
 import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.graylog2.plugin.streams.Stream.NON_MESSAGE_STREAM_IDS;
+import static org.graylog2.system.processing.DBProcessingStatusService.ProcessingNodesState;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
@@ -119,7 +122,7 @@ public class AggregationEventProcessorTest {
     }
     @Test
     public void createEventsWithFilter() throws Exception {
-        when(eventProcessorDependencyCheck.hasMessagesIndexedUpTo(any(TimeRange.class))).thenReturn(true);
+        when(eventProcessorDependencyCheck.getProcessingState(any(TimeRange.class))).thenReturn(ProcessingNodesState.SOME_UP_TO_DATE);
         when(streamService.getSystemStreamIds(false)).thenReturn(NON_MESSAGE_STREAM_IDS);
 
         final DateTime now = DateTime.now(DateTimeZone.UTC);
@@ -179,7 +182,7 @@ public class AggregationEventProcessorTest {
                 eventProcessorDependencyCheck, stateService, moreSearch, eventStreamService, messages, permittedStreams, Set.of(), messageFactory);
 
         // If the dependency check returns true, there should be no exception raised and the state service should be called
-        when(eventProcessorDependencyCheck.hasMessagesIndexedUpTo(timerange)).thenReturn(true);
+        when(eventProcessorDependencyCheck.getProcessingState(eq(timerange))).thenReturn(ProcessingNodesState.SOME_UP_TO_DATE);
         when(streamService.getSystemStreamIds(false)).thenReturn(NON_MESSAGE_STREAM_IDS);
         assertThatCode(() -> eventProcessor.createEvents(eventFactory, parameters, (events) -> {})).doesNotThrowAnyException();
 
@@ -197,7 +200,7 @@ public class AggregationEventProcessorTest {
         reset(stateService, moreSearch, searchFactory); // Rest mocks so we can verify it again
 
         // If the dependency check returns false, a precondition exception should be raised and the state service not be called
-        when(eventProcessorDependencyCheck.hasMessagesIndexedUpTo(timerange)).thenReturn(false);
+        when(eventProcessorDependencyCheck.getProcessingState(eq(timerange))).thenReturn(ProcessingNodesState.SOME_OVERLOADED);
 
         assertThatCode(() -> eventProcessor.createEvents(eventFactory, parameters, (events) -> {}))
                 .hasMessageContaining(eventDefinitionDto.title())
@@ -216,6 +219,44 @@ public class AggregationEventProcessorTest {
                 eq(parameters.batchSize()),
                 any(MoreSearch.ScrollCallback.class)
         );
+    }
+
+    @Test
+    public void createEventsOnIdleClusterOnlyRunsAbsenceConditions() throws Exception {
+        final DateTime now = DateTime.now(DateTimeZone.UTC);
+        final AbsoluteRange timerange = AbsoluteRange.create(now.minusHours(1), now.minusHours(1).plusMillis(SEARCH_WINDOW_MS));
+        final AggregationEventProcessorParameters parameters = AggregationEventProcessorParameters.builder()
+                .timerange(timerange)
+                .build();
+        when(eventProcessorDependencyCheck.getProcessingState(eq(timerange))).thenReturn(ProcessingNodesState.ALL_IDLE);
+
+        // A filter definition has nothing to report on an empty window, so it holds.
+        final EventDefinitionDto filterDto = buildEventDefinitionDto(ImmutableSet.of(), ImmutableList.of(), null, emptyList());
+        final AggregationEventProcessor filterProcessor = new AggregationEventProcessor(filterDto, searchFactory,
+                eventProcessorDependencyCheck, stateService, moreSearch, eventStreamService, messages, permittedStreams, Set.of(), messageFactory);
+
+        assertThatCode(() -> filterProcessor.createEvents(eventFactory, parameters, (events) -> {}))
+                .isInstanceOf(EventProcessorPreconditionException.class);
+        verify(stateService, never()).setState(any(String.class), any(DateTime.class), any(DateTime.class));
+
+        // An absence condition fires on an empty window, so it runs.
+        final SeriesSpec count = Count.builder().id("count").build();
+        final AggregationEventProcessorConfig absenceConfig = ((AggregationEventProcessorConfig) filterDto.config()).toBuilder()
+                .groupBy(ImmutableList.of())
+                .series(ImmutableList.of(count))
+                .conditions(AggregationConditions.builder()
+                        .expression(Expr.Lesser.create(Expr.NumberReference.create("count"), Expr.NumberValue.create(1)))
+                        .build())
+                .build();
+        final EventDefinitionDto absenceDto = filterDto.toBuilder().config(absenceConfig).build();
+        final AggregationSearch search = mock(AggregationSearch.class);
+        when(search.doSearch()).thenReturn(AggregationResult.empty());
+        when(searchFactory.create(any(), any(), any(), any(), any())).thenReturn(search);
+        final AggregationEventProcessor absenceProcessor = new AggregationEventProcessor(absenceDto, searchFactory,
+                eventProcessorDependencyCheck, stateService, moreSearch, eventStreamService, messages, permittedStreams, Set.of(), messageFactory);
+
+        assertThatCode(() -> absenceProcessor.createEvents(eventFactory, parameters, (events) -> {})).doesNotThrowAnyException();
+        verify(stateService, times(1)).setState("dto-id-1", timerange.from(), timerange.to());
     }
 
     @Test

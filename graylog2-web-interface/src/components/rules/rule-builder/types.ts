@@ -34,7 +34,7 @@ export type RuleBuilderRule = {
 };
 
 export type RuleBlockField = {
-  [key: string]: string | number | boolean;
+  [key: string]: unknown;
 };
 
 export interface RuleBlock extends ObjectWithErrors {
@@ -54,17 +54,33 @@ export interface RuleBuilderType extends ObjectWithErrors {
   actions: Array<RuleBlock>;
 }
 
-export enum RuleBuilderTypes {
-  Boolean = 'java.lang.Boolean',
-  Message = 'org.graylog2.plugin.Message',
-  Number = 'java.lang.Long',
-  Object = 'java.lang.Object',
-  String = 'java.lang.String',
-  Void = 'java.lang.Void',
-  DateTime = 'org.joda.time.DateTime',
-  DateTimeZone = 'org.joda.time.DateTimeZone',
-  DateTimeFormatter = 'org.joda.time.format.DateTimeFormatter',
-}
+export const RuleBuilderTypes = {
+  Boolean: 'java.lang.Boolean',
+  Message: 'org.graylog2.plugin.Message',
+  Number: 'java.lang.Long',
+  Object: 'java.lang.Object',
+  String: 'java.lang.String',
+  Void: 'java.lang.Void',
+  DateTime: 'org.joda.time.DateTime',
+  DateTimeZone: 'org.joda.time.DateTimeZone',
+  DateTimeFormatter: 'org.joda.time.format.DateTimeFormatter',
+  Double: 'java.lang.Double',
+  List: 'java.util.List',
+  Map: 'java.util.Map',
+  Period: 'org.joda.time.Period',
+  IpAddress: 'org.graylog.plugins.pipelineprocessor.functions.ips.IpAddress',
+  SyslogPriority: 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriority',
+  SyslogPriorityAsString: 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriorityAsString',
+  URL: 'org.graylog.plugins.pipelineprocessor.functions.urls.URL',
+} as const;
+
+type CoreRuleBuilderTypes = typeof RuleBuilderTypes;
+
+// Java types used by rule builder functions. Plugins add the types of their functions through declaration merging.
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export interface RuleBuilderTypes extends CoreRuleBuilderTypes {}
+
+export type RuleBuilderTypeName = RuleBuilderTypes[keyof RuleBuilderTypes];
 
 export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
   RuleBuilderTypes.Boolean,
@@ -76,8 +92,8 @@ export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
 ] as const;
 
 export type BlockFieldDict = {
-  type: RuleBuilderTypes;
-  transformed_type: RuleBuilderTypes;
+  type: RuleBuilderTypeName;
+  transformed_type: RuleBuilderTypeName;
   name: string;
   optional: boolean;
   rule_builder_variable: boolean;
@@ -90,18 +106,18 @@ export type BlockDict = {
   name: string;
   pure: boolean;
   deprecated: boolean;
-  return_type: RuleBuilderTypes;
+  return_type: RuleBuilderTypeName;
   params: Array<BlockFieldDict>;
   description: string | null;
   rule_builder_enabled: boolean;
-  rule_builder_function_group: string;
+  rule_builder_function_group?: string;
   rule_builder_name: string;
   rule_builder_title: string | null;
 };
 
 export type OutputVariables = Array<{
   variableName: string;
-  variableType?: RuleBuilderTypes;
+  variableType?: RuleBuilderTypeName;
   stepOrder: number;
   blockId: string;
 }>;

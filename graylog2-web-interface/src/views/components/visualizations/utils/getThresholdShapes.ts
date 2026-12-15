@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import flatten from 'lodash/flatten';
-import type { Shape, Annotations } from 'plotly.js';
+import type { Shape, Annotation } from 'plotly.js';
 import type { DefaultTheme } from 'styled-components';
 
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
@@ -37,7 +37,7 @@ type Props = {
 
 type Result = {
   shapes: Array<Partial<Shape>>;
-  annotations: Array<Partial<Annotations>>;
+  annotations: Array<Partial<Annotation>>;
 };
 
 const getThresholdShapes = ({
@@ -56,7 +56,7 @@ const getThresholdShapes = ({
         seriesUnit && seriesUnit.isDefined ? { abbrev: seriesUnit?.abbrev, unitType: seriesUnit?.unitType } : null;
 
       const baseUnitValue = conversionParams ? convertValueToBaseUnit(Number(value), conversionParams).value : value;
-      const yref: Shape['yref'] = fieldNameToAxisNameMapper?.[field ?? NO_FIELD_NAME_SERIES] ?? 'y';
+      const yref: Annotation['yref'] = fieldNameToAxisNameMapper?.[field ?? NO_FIELD_NAME_SERIES] ?? 'y';
 
       const prettified = conversionParams ? getPrettifiedValue(Number(value), conversionParams) : null;
       const formattedValueWithUnitLabel = prettified
@@ -84,7 +84,7 @@ const getThresholdShapes = ({
       const contrastColor = theme.utils.readableColor(bgColor);
       const side = getYAxisSide(axisCount);
 
-      const annotation: Partial<Annotations> = {
+      const annotation: Partial<Annotation> = {
         x: side === 'left' ? 0 : 1,
         y: baseUnitValue,
         xref: 'paper',
