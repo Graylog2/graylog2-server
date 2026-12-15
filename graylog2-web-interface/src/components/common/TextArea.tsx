@@ -18,7 +18,7 @@ import * as React from 'react';
 import { Input } from '@mantine/core';
 import styled, { css } from 'styled-components';
 
-import { fieldStyles } from './TextInput';
+import { fieldAttributes, fieldStyles } from './TextInput';
 
 // Exported for the validation styles of `FormGroup`.
 export const StyledTextArea = styled(Input)(
@@ -36,7 +36,7 @@ type Props = React.ComponentPropsWithoutRef<'textarea'> & {
 
 // `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
 const TextArea = (
-  { error = false, 'aria-describedby': ariaDescribedBy, ...props }: Props,
+  { error = false, 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, ...props }: Props,
   ref: React.ForwardedRef<HTMLTextAreaElement>,
 ) => (
   <StyledTextArea
@@ -44,8 +44,7 @@ const TextArea = (
     component="textarea"
     ref={ref}
     error={error}
-    // Mantine overwrites a passed `aria-describedby`, but applies `attributes` after it.
-    attributes={ariaDescribedBy ? { input: { 'aria-describedby': ariaDescribedBy } } : undefined}
+    attributes={fieldAttributes({ 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid })}
   />
 );
 

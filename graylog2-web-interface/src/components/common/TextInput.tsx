@@ -77,6 +77,15 @@ export const textInputSize = (bsSize: string) => {
   return 'sm';
 };
 
+type AriaAttributes = Pick<React.AriaAttributes, 'aria-describedby' | 'aria-invalid'>;
+
+// Mantine overwrites a passed `aria-describedby` and `aria-invalid`, but applies `attributes` after them. Shared with `TextArea`.
+export const fieldAttributes = (ariaAttributes: AriaAttributes) => {
+  const passed = Object.fromEntries(Object.entries(ariaAttributes).filter(([, value]) => value !== undefined));
+
+  return Object.keys(passed).length > 0 ? { input: passed } : undefined;
+};
+
 type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
   error?: boolean;
   size?: 'xs' | 'sm' | 'lg';
@@ -84,7 +93,14 @@ type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
 
 // `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
 const TextInput = (
-  { error = false, size = 'sm', type = 'text', 'aria-describedby': ariaDescribedBy, ...props }: Props,
+  {
+    error = false,
+    size = 'sm',
+    type = 'text',
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    ...props
+  }: Props,
   ref: React.ForwardedRef<HTMLInputElement>,
 ) => (
   <StyledTextInput
@@ -93,8 +109,7 @@ const TextInput = (
     type={type}
     size={size}
     error={error}
-    // Mantine overwrites a passed `aria-describedby`, but applies `attributes` after it.
-    attributes={ariaDescribedBy ? { input: { 'aria-describedby': ariaDescribedBy } } : undefined}
+    attributes={fieldAttributes({ 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid })}
   />
 );
 
