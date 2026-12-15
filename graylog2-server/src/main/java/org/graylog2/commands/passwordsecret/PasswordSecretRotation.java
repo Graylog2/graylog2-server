@@ -20,18 +20,15 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoCursor;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Updates;
 import jakarta.inject.Inject;
 import org.bson.Document;
 import org.bson.RawBsonDocument;
-import org.bson.types.ObjectId;
 import org.graylog2.Configuration;
 import org.graylog2.bootstrap.preflight.PreflightEncryptedSecret;
 import org.graylog2.cluster.nodes.DataNodeClusterService;
 import org.graylog2.cluster.nodes.ServerNodeClusterService;
 import org.graylog2.database.MongoConnection;
 import org.graylog2.plugin.cluster.ClusterConfigService;
-import org.graylog2.security.encryption.EncryptedValue;
 import org.graylog2.security.encryption.EncryptedValueService;
 import org.graylog2.security.hashing.SHA1HashPasswordAlgorithm;
 import org.graylog2.users.UserImpl;
@@ -39,7 +36,6 @@ import org.graylog2.users.UserImpl;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,8 +43,6 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.graylog2.commands.passwordsecret.PasswordSecretRotator.ENCRYPTED_VALUE_FIELD;
-import static org.graylog2.commands.passwordsecret.PasswordSecretRotator.SALT_FIELD;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
@@ -57,19 +51,17 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * the value the nodes load.
  * <p>
  * Decrypting with a wrong secret doesn't reliably fail, so the encryption of a value can't be checked to see whether
- * it has been rotated already. Instead, every document is recorded in a journal collection, with its original
- * content, before it is changed. An interrupted rotation is resumed by running it again with the same secrets:
- * documents not marked as done are restored from the journal and rotated again. The {@link PreflightEncryptedSecret},
- * which every node checks at startup, is replaced last and the journal is dropped after that.
+ * it has been rotated already. Instead, the original of every document is recorded in a journal collection before
+ * the document is changed. When run again after an interruption, all documents in the journal are restored first, so
+ * everything is encrypted with the previous secret again, and the rotation starts over. The
+ * {@link PreflightEncryptedSecret}, which every node checks at startup, is replaced last and the journal is dropped
+ * after that.
  */
 public class PasswordSecretRotation {
     static final String JOURNAL_COLLECTION = "password_secret_rotation_journal";
-    private static final String JOURNAL_META_ID = "meta";
-    private static final String JOURNAL_NEW_SECRET_CHECK = "new_secret_check";
     private static final String JOURNAL_COLLECTION_FIELD = "collection";
     private static final String JOURNAL_DOCUMENT_ID_FIELD = "document_id";
     private static final String JOURNAL_ORIGINAL_FIELD = "original";
-    private static final String JOURNAL_DONE_FIELD = "done";
     private static final String ID_FIELD = "_id";
     // AESTools uses at most the first 32 bytes of the secret as the AES key of encrypted values
     private static final int AES_KEY_BYTES = 32;
@@ -111,11 +103,9 @@ public class PasswordSecretRotation {
         validateSecrets(oldSecret);
         checkNoActiveNodes();
 
-        final EncryptedValueService oldValues = new EncryptedValueService(oldSecret);
-        final EncryptedValueService newValues = new EncryptedValueService(newSecret);
         final MongoCollection<Document> journal = database.getCollection(JOURNAL_COLLECTION);
 
-        if (!checkStoredSecret(oldValues, oldSecret, newValues, force, out)) {
+        if (!checkStoredSecret(oldSecret, force, out)) {
             out.println("The data is already encrypted with the configured password_secret. Nothing to do.");
             if (!dryRun) {
                 journal.drop();
@@ -124,8 +114,7 @@ public class PasswordSecretRotation {
         }
         checkLegacyPasswordHashes(oldSecret, force, out);
 
-        final Map<String, Set<Object>> doneDocuments = prepareJournal(journal, newValues, dryRun, out);
-        if (doneDocuments == null) {
+        if (!restoreInterruptedRotation(journal, dryRun, out)) {
             return;
         }
 
@@ -133,20 +122,21 @@ public class PasswordSecretRotation {
         final Map<String, Integer> rotatedValues = new TreeMap<>();
         final List<String> problems = new ArrayList<>();
         for (String collectionName : collectionNames()) {
-            final Set<Object> done = doneDocuments.computeIfAbsent(collectionName, name -> new HashSet<>());
+            // A collection scan can return a document a second time after it has been changed
+            final Set<Object> rotatedIds = new HashSet<>();
             final MongoCollection<Document> collection = database.getCollection(collectionName);
             try (MongoCursor<Document> documents = collection.find().iterator()) {
                 while (documents.hasNext()) {
                     final Document document = documents.next();
                     final Object id = document.get(ID_FIELD);
-                    // A collection scan can return a document a second time after it has been changed
-                    if (!done.add(id)) {
+                    if (rotatedIds.contains(id)) {
                         continue;
                     }
                     final RawBsonDocument original = new RawBsonDocument(document, collection.getCodecRegistry().get(Document.class));
                     final PasswordSecretRotator.Outcome outcome = rotator.rotate(collectionName, document);
                     problems.addAll(outcome.problems());
                     if (outcome.rotatedValues() > 0) {
+                        rotatedIds.add(id);
                         rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
                         if (!dryRun) {
                             replaceWithJournal(journal, collection, collectionName, id, original, document);
@@ -158,7 +148,7 @@ public class PasswordSecretRotation {
 
         report(rotatedValues, problems, dryRun, out);
         if (!dryRun) {
-            clusterConfigService.write(new PreflightEncryptedSecret(newValues.encrypt(newSecret)));
+            clusterConfigService.write(new PreflightEncryptedSecret(new EncryptedValueService(newSecret).encrypt(newSecret)));
             journal.drop();
             out.println("Done. Make sure every Graylog server and Data Node is configured with the new password_secret before starting it.");
         }
@@ -192,8 +182,7 @@ public class PasswordSecretRotation {
     /**
      * @return false if the stored check value already holds the new secret, i.e. the rotation has been done before
      */
-    private boolean checkStoredSecret(EncryptedValueService oldValues, String oldSecret, EncryptedValueService newValues,
-                                      boolean force, PrintStream out) {
+    private boolean checkStoredSecret(String oldSecret, boolean force, PrintStream out) {
         final PreflightEncryptedSecret stored = clusterConfigService.get(PreflightEncryptedSecret.class);
         if (stored == null) {
             if (!force) {
@@ -203,25 +192,13 @@ public class PasswordSecretRotation {
             out.println("WARNING: The stored password_secret check value is missing, the previous password_secret is not verified.");
             return true;
         }
-        if (holdsSecret(oldValues, stored.encryptedSecret(), oldSecret)) {
+        if (stored.holdsSecret(oldSecret)) {
             return true;
         }
-        if (holdsSecret(newValues, stored.encryptedSecret(), newSecret)) {
+        if (stored.holdsSecret(newSecret)) {
             return false;
         }
         throw new RotationException("The data is encrypted neither with the previous nor with the configured password_secret.");
-    }
-
-    /**
-     * Checks whether the encrypted value holds the given secret, encrypted with it. Unlike {@link EncryptedValueService#decrypt},
-     * this doesn't log an error if it is encrypted with a different secret.
-     */
-    private static boolean holdsSecret(EncryptedValueService values, EncryptedValue encryptedValue, String secret) {
-        try {
-            return secret.equals(values.tryDecrypt(encryptedValue));
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private void checkLegacyPasswordHashes(String oldSecret, boolean force, PrintStream out) {
@@ -244,66 +221,37 @@ public class PasswordSecretRotation {
     }
 
     /**
-     * Starts a new journal, or resumes an interrupted rotation by restoring the documents it didn't finish.
+     * Restores all documents changed by an interrupted rotation, so everything is encrypted with the previous secret
+     * again and the rotation can start over.
      *
-     * @return the IDs of documents already rotated, per collection, or null if a dry run found an interrupted rotation
+     * @return false if a dry run found an interrupted rotation, which can't be reported correctly
      */
-    private Map<String, Set<Object>> prepareJournal(MongoCollection<Document> journal, EncryptedValueService newValues,
-                                                    boolean dryRun, PrintStream out) {
-        final Map<String, Set<Object>> doneDocuments = new HashMap<>();
-        final Document meta = journal.find(Filters.eq(ID_FIELD, JOURNAL_META_ID)).first();
-        if (meta == null) {
-            if (!dryRun) {
-                final EncryptedValue check = newValues.encrypt(newSecret);
-                journal.insertOne(new Document(ID_FIELD, JOURNAL_META_ID)
-                        .append(JOURNAL_NEW_SECRET_CHECK, new Document(ENCRYPTED_VALUE_FIELD, check.value()).append(SALT_FIELD, check.salt())));
-            }
-            return doneDocuments;
-        }
-
-        final Document check = meta.get(JOURNAL_NEW_SECRET_CHECK, Document.class);
-        final EncryptedValue journalSecret = EncryptedValue.builder()
-                .value(check.getString(ENCRYPTED_VALUE_FIELD))
-                .salt(check.getString(SALT_FIELD))
-                .isKeepValue(false)
-                .isDeleteValue(false)
-                .build();
-        if (!holdsSecret(newValues, journalSecret, newSecret)) {
-            throw new RotationException(f("An interrupted rotation to a different password_secret was found in the collection %s. "
-                    + "Configure the password_secret of that rotation and run again to finish it.", JOURNAL_COLLECTION));
+    private boolean restoreInterruptedRotation(MongoCollection<Document> journal, boolean dryRun, PrintStream out) {
+        if (journal.countDocuments() == 0) {
+            return true;
         }
         if (dryRun) {
             out.println("An interrupted rotation was found. Run without --dry-run to finish it.");
-            return null;
+            return false;
         }
-
         int restored = 0;
-        for (Document entry : journal.find(Filters.ne(ID_FIELD, JOURNAL_META_ID))) {
-            final String collectionName = entry.getString(JOURNAL_COLLECTION_FIELD);
-            final Object documentId = entry.get(JOURNAL_DOCUMENT_ID_FIELD);
-            if (entry.getBoolean(JOURNAL_DONE_FIELD, false)) {
-                doneDocuments.computeIfAbsent(collectionName, name -> new HashSet<>()).add(documentId);
-            } else {
-                database.getCollection(collectionName)
-                        .replaceOne(Filters.eq(ID_FIELD, documentId), entry.get(JOURNAL_ORIGINAL_FIELD, Document.class));
-                journal.deleteOne(Filters.eq(ID_FIELD, entry.getObjectId(ID_FIELD)));
-                restored++;
-            }
+        for (Document entry : journal.find()) {
+            database.getCollection(entry.getString(JOURNAL_COLLECTION_FIELD))
+                    .replaceOne(Filters.eq(ID_FIELD, entry.get(JOURNAL_DOCUMENT_ID_FIELD)), entry.get(JOURNAL_ORIGINAL_FIELD, Document.class));
+            restored++;
         }
-        out.println(f("Resuming an interrupted rotation, restored %d unfinished documents.", restored));
-        return doneDocuments;
+        // Dropped only after everything is restored, so an interruption here is handled by restoring again
+        journal.drop();
+        out.println(f("Resuming an interrupted rotation, restored %d documents.", restored));
+        return true;
     }
 
     private static void replaceWithJournal(MongoCollection<Document> journal, MongoCollection<Document> collection,
                                            String collectionName, Object id, RawBsonDocument original, Document rotated) {
-        final ObjectId entryId = new ObjectId();
-        journal.insertOne(new Document(ID_FIELD, entryId)
-                .append(JOURNAL_COLLECTION_FIELD, collectionName)
+        journal.insertOne(new Document(JOURNAL_COLLECTION_FIELD, collectionName)
                 .append(JOURNAL_DOCUMENT_ID_FIELD, id)
-                .append(JOURNAL_ORIGINAL_FIELD, original)
-                .append(JOURNAL_DONE_FIELD, false));
+                .append(JOURNAL_ORIGINAL_FIELD, original));
         collection.replaceOne(Filters.eq(ID_FIELD, id), rotated);
-        journal.updateOne(Filters.eq(ID_FIELD, entryId), Updates.set(JOURNAL_DONE_FIELD, true));
     }
 
     private List<String> collectionNames() {

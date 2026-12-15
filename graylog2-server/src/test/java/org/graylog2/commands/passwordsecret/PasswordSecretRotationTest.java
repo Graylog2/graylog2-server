@@ -17,7 +17,6 @@
 package org.graylog2.commands.passwordsecret;
 
 import org.bson.Document;
-import org.bson.types.ObjectId;
 import org.graylog.testing.cluster.ClusterConfigServiceExtension;
 import org.graylog.testing.mongodb.MongoDBExtension;
 import org.graylog.testing.mongodb.MongoDBTestService;
@@ -138,38 +137,50 @@ class PasswordSecretRotationTest {
     @Test
     void resumesAnInterruptedRotation() {
         storePreflightSecret(oldValues, OLD_SECRET);
-        // "done" was rotated and marked as done, "unfinished" was rotated but not marked as done before the interruption
-        final Document doneOriginal = new Document("_id", "done").append("password", toDocument(oldValues.encrypt("done-password")));
-        final Document unfinishedOriginal = new Document("_id", "unfinished").append("password", toDocument(oldValues.encrypt("unfinished-password")));
+        // "rotated" was journaled and replaced, "journaled" was journaled but not replaced before the interruption
+        final Document rotatedOriginal = new Document("_id", "rotated").append("password", toDocument(oldValues.encrypt("rotated-password")));
+        final Document journaledOriginal = new Document("_id", "journaled").append("password", toDocument(oldValues.encrypt("journaled-password")));
         mongodb.mongoCollection("inputs").insertMany(List.of(
-                new Document("_id", "done").append("password", toDocument(newValues.encrypt("done-password"))),
-                new Document("_id", "unfinished").append("password", toDocument(newValues.encrypt("unfinished-password"))),
+                new Document("_id", "rotated").append("password", toDocument(newValues.encrypt("rotated-password"))),
+                journaledOriginal,
                 new Document("_id", "untouched").append("password", toDocument(oldValues.encrypt("untouched-password")))));
-        mongodb.mongoCollection(JOURNAL_COLLECTION).insertMany(List.of(
-                new Document("_id", "meta").append("new_secret_check", toDocument(newValues.encrypt(NEW_SECRET))),
-                journalEntry(doneOriginal, true),
-                journalEntry(unfinishedOriginal, false)));
+        mongodb.mongoCollection(JOURNAL_COLLECTION).insertMany(List.of(journalEntry(rotatedOriginal), journalEntry(journaledOriginal)));
 
         rotation.run(OLD_SECRET, false, false, printStream());
 
-        for (String id : List.of("done", "unfinished", "untouched")) {
+        for (String id : List.of("rotated", "journaled", "untouched")) {
             final Document input = mongodb.mongoCollection("inputs").find(new Document("_id", id)).first();
             assertThat(decrypt(newValues, input.get("password", Document.class))).isEqualTo(id + "-password");
         }
         assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
-        assertThat(output()).contains("restored 1 unfinished documents");
+        assertThat(output()).contains("restored 2 documents");
     }
 
     @Test
-    void refusesAnInterruptedRotationToADifferentSecret() {
+    void resumesAnInterruptedRotationToADifferentSecret() {
         storePreflightSecret(oldValues, OLD_SECRET);
         final EncryptedValueService otherValues = new EncryptedValueService("other-secret-0123456789abcdefghijklmnopqrstuvwxyz");
-        mongodb.mongoCollection(JOURNAL_COLLECTION).insertOne(new Document("_id", "meta")
-                .append("new_secret_check", toDocument(otherValues.encrypt("other-secret-0123456789abcdefghijklmnopqrstuvwxyz"))));
+        final Document original = new Document("_id", "input").append("password", toDocument(oldValues.encrypt("input-password")));
+        mongodb.mongoCollection("inputs").insertOne(new Document("_id", "input").append("password", toDocument(otherValues.encrypt("input-password"))));
+        mongodb.mongoCollection(JOURNAL_COLLECTION).insertOne(journalEntry(original));
 
-        assertThatThrownBy(() -> rotation.run(OLD_SECRET, false, false, printStream()))
-                .isInstanceOf(PasswordSecretRotation.RotationException.class)
-                .hasMessageContaining("interrupted rotation to a different password_secret");
+        rotation.run(OLD_SECRET, false, false, printStream());
+
+        final Document input = mongodb.mongoCollection("inputs").find().first();
+        assertThat(decrypt(newValues, input.get("password", Document.class))).isEqualTo("input-password");
+    }
+
+    @Test
+    void dryRunRefusesAnInterruptedRotation() {
+        storePreflightSecret(oldValues, OLD_SECRET);
+        final Document original = new Document("_id", "input").append("password", toDocument(oldValues.encrypt("input-password")));
+        mongodb.mongoCollection("inputs").insertOne(original);
+        mongodb.mongoCollection(JOURNAL_COLLECTION).insertOne(journalEntry(original));
+
+        rotation.run(OLD_SECRET, true, false, printStream());
+
+        assertThat(output()).contains("interrupted rotation was found");
+        assertThat(mongodb.mongoCollection(JOURNAL_COLLECTION).countDocuments()).isEqualTo(1);
     }
 
     @Test
@@ -234,12 +245,10 @@ class PasswordSecretRotationTest {
         clusterConfigService.write(new PreflightEncryptedSecret(values.encrypt(secret)));
     }
 
-    private static Document journalEntry(Document original, boolean done) {
-        return new Document("_id", new ObjectId())
-                .append("collection", "inputs")
+    private static Document journalEntry(Document original) {
+        return new Document("collection", "inputs")
                 .append("document_id", original.get("_id"))
-                .append("original", original)
-                .append("done", done);
+                .append("original", original);
     }
 
     private static Document toDocument(EncryptedValue value) {
