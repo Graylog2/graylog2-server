@@ -85,7 +85,9 @@ public class NodeMetricPeriodical extends Periodical {
 
     @Override
     public void initialize() {
-        metricRegistry.registerGauge("org.graylog2.system.cpu.percent", cpuLoadGauge);
+        if (!configuration.isDisableNativeSystemStatsCollector()) {
+            metricRegistry.registerGauge("org.graylog2.system.cpu.percent", cpuLoadGauge);
+        }
     }
 
     @Override

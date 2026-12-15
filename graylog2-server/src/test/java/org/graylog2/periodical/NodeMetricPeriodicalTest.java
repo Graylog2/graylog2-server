@@ -48,4 +48,19 @@ class NodeMetricPeriodicalTest {
 
         assertThat(periodical.startOnThisNode()).isTrue();
     }
+
+    @Test
+    void doesNotRegisterCpuMetricWhenNativeSystemStatsCollectorIsDisabled() {
+        final Configuration configuration = mock(Configuration.class);
+        when(configuration.isDisableNativeSystemStatsCollector()).thenReturn(true);
+
+        final MetricRegistry metricRegistry = new MetricRegistry();
+        final NodeMetricPeriodical periodical =
+                new NodeMetricPeriodical(metricRegistry, configuration);
+
+        periodical.initialize();
+
+        assertThat(metricRegistry.getMetrics())
+                .doesNotContainKey("org.graylog2.system.cpu.percent");
+    }
 }
