@@ -129,7 +129,7 @@ class McpOAuthServiceTest {
     void namesGrantsAfterTheirClient() {
         when(refreshTokenService.findActiveByUsername("jane")).thenReturn(List.of(
                 refreshToken(null),
-                new OAuthRefreshToken("rt-other", "hash", "mcp-unknown", "family-other", "user-id", "jane", null, null, null, NOW.minusSeconds(60), NOW.plus(Duration.ofDays(1)))
+                new OAuthRefreshToken("rt-other", "hash", "mcp-unknown", "user-id", "jane", null, null, null, NOW.minusSeconds(60), NOW.plus(Duration.ofDays(1)))
         ));
 
         assertThat(service.grantsForUser("jane"))
@@ -232,7 +232,6 @@ class McpOAuthServiceTest {
         assertThat(refreshToken.getValue().tokenHash()).isEqualTo(OAuthTokens.hash(response.refreshToken()));
         assertThat(refreshToken.getValue().expiresAt()).isEqualTo(NOW.plus(CONFIG.oauthRefreshTokenTtl()));
         assertThat(refreshToken.getValue().accessTokenId()).isEqualTo(accessToken.getId());
-        assertThat(refreshToken.getValue().familyId()).isNotBlank();
     }
 
     @Test
@@ -290,24 +289,9 @@ class McpOAuthServiceTest {
         assertThat(rotated.getValue().clientId()).isEqualTo(existing.clientId());
         assertThat(rotated.getValue().tokenHash()).isEqualTo(OAuthTokens.hash(response.refreshToken()));
         assertThat(rotated.getValue().accessTokenId()).isEqualTo("access-token-id");
-        assertThat(rotated.getValue().familyId()).isEqualTo("family");
-        verify(refreshTokenService).deleteUsedOfFamilyBefore("family", NOW.minus(McpOAuthService.USED_REFRESH_TOKEN_RETENTION));
         verify(accessTokenService).deleteById("previous-access-token-id");
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(accessTokenService, never()).destroy(any());
-    }
-
-    @Test
-    void doesNotPruneTokensWithoutFamily() {
-        final OAuthRefreshToken existing = refreshToken(null, null);
-        when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW))).thenReturn(Optional.of(existing));
-        when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(existing));
-        stubAccessTokenCreation();
-        stubSuccessor();
-
-        service.refresh(CLIENT.clientId(), "refresh", null);
-
-        verify(refreshTokenService, never()).deleteUsedOfFamilyBefore(anyString(), any());
     }
 
     @Test
@@ -331,7 +315,6 @@ class McpOAuthServiceTest {
         verify(accessTokenService).create(anyString(), anyString(), any(), eq(CLIENT.clientId()));
         verify(refreshTokenService, never()).createIfAbsent(any());
         verify(refreshTokenService, never()).markUsed(anyString(), any());
-        verify(refreshTokenService, never()).deleteUsedOfFamilyBefore(anyString(), any());
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
     }
@@ -438,7 +421,7 @@ class McpOAuthServiceTest {
 
     @Test
     void rejectedRefreshDoesNotConsumeToken() {
-        final OAuthRefreshToken existing = new OAuthRefreshToken("rt-id", OAuthTokens.hash("refresh"), CLIENT.clientId(), "family", "user-id", "jane",
+        final OAuthRefreshToken existing = new OAuthRefreshToken("rt-id", OAuthTokens.hash("refresh"), CLIENT.clientId(), "user-id", "jane",
                 RESOURCE, "previous-access-token-id", null, NOW.minusSeconds(3600), NOW.plus(Duration.ofDays(10)));
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(existing));
         when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW))).thenReturn(Optional.of(existing));
@@ -480,7 +463,6 @@ class McpOAuthServiceTest {
         assertThat(response.accessToken()).isEqualTo("access-token");
         assertThat(response.refreshToken()).isEqualTo(successor());
         verify(refreshTokenService).createIfAbsent(any());
-        verify(refreshTokenService, never()).deleteUsedOfFamilyBefore(anyString(), any());
         verify(refreshTokenService, never()).deleteByHash(anyString());
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
@@ -536,16 +518,12 @@ class McpOAuthServiceTest {
 
     private void stubSuccessor() {
         when(refreshTokenService.findByHash(OAuthTokens.hash(successor()))).thenReturn(Optional.of(
-                new OAuthRefreshToken("successor-id", OAuthTokens.hash(successor()), CLIENT.clientId(), "family", "user-id", "jane",
+                new OAuthRefreshToken("successor-id", OAuthTokens.hash(successor()), CLIENT.clientId(), "user-id", "jane",
                         null, "access-token-id", null, NOW, NOW.plus(Duration.ofDays(10)))));
     }
 
     private OAuthRefreshToken refreshToken(@Nullable Instant usedAt) {
-        return refreshToken(usedAt, "family");
-    }
-
-    private OAuthRefreshToken refreshToken(@Nullable Instant usedAt, @Nullable String familyId) {
-        return new OAuthRefreshToken("rt-id", OAuthTokens.hash("refresh"), CLIENT.clientId(), familyId, "user-id", "jane",
+        return new OAuthRefreshToken("rt-id", OAuthTokens.hash("refresh"), CLIENT.clientId(), "user-id", "jane",
                 null, "previous-access-token-id", usedAt, NOW.minusSeconds(3600), NOW.plus(Duration.ofDays(10)));
     }
 }

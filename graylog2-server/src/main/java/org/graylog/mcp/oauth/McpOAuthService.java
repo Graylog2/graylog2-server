@@ -86,8 +86,6 @@ public class McpOAuthService {
     static final Duration AUTHORIZATION_CODE_TTL = Duration.ofMinutes(1);
     // Lets clients refresh concurrently without being taken for a replay
     static final Duration REFRESH_TOKEN_REUSE_GRACE_PERIOD = Duration.ofSeconds(30);
-    // Longer than the grace period, so refreshes that started within it still find their token
-    static final Duration USED_REFRESH_TOKEN_RETENTION = REFRESH_TOKEN_REUSE_GRACE_PERIOD.multipliedBy(2);
     private static final int MAX_REDIRECT_URIS = 10;
     private static final int MAX_CLIENT_NAME_LENGTH = 100;
     private static final String DEFAULT_CLIENT_NAME = "Unnamed MCP client";
@@ -378,8 +376,7 @@ public class McpOAuthService {
     private TokenResponse issueTokens(OAuthClient client, User user, @Nullable String resource) {
         final AccessToken accessToken = createAccessToken(client, user);
         final String refreshToken = OAuthTokens.generate();
-        final String familyId = OAuthTokens.generate();
-        refreshTokenService.create(newRefreshToken(refreshToken, familyId, client, user, resource, Instant.now(clock), accessToken.getId()));
+        refreshTokenService.create(newRefreshToken(refreshToken, client, user, resource, Instant.now(clock), accessToken.getId()));
         return new TokenResponse(accessToken.getToken(), config().oauthAccessTokenTtl().toSeconds(), refreshToken);
     }
 
@@ -392,13 +389,11 @@ public class McpOAuthService {
         );
     }
 
-    private OAuthRefreshToken newRefreshToken(String refreshToken, @Nullable String familyId, OAuthClient client, User user,
-                                              @Nullable String resource, Instant now, String accessTokenId) {
+    private OAuthRefreshToken newRefreshToken(String refreshToken, OAuthClient client, User user, @Nullable String resource, Instant now, String accessTokenId) {
         return new OAuthRefreshToken(
                 null,
                 OAuthTokens.hash(refreshToken),
                 client.clientId(),
-                familyId,
                 user.getId(),
                 user.getName(),
                 resource,
@@ -413,10 +408,6 @@ public class McpOAuthService {
      * Exchanges a refresh token for a new access token and its successor. The successor is derived from the refresh
      * token, so refreshes within the grace period get the same one and a grant never forks into parallel token chains
      * that would escape replay detection or revocation. Each refresh gets a new access token.
-     * <p>
-     * Used tokens of a family are deleted once they were used longer ago than {@link #USED_REFRESH_TOKEN_RETENTION},
-     * except the one just exchanged, which is kept to detect its reuse. Presenting a deleted token fails without
-     * revoking the grant.
      */
     private TokenResponse rotateTokens(OAuthRefreshToken token, String presentedToken, OAuthClient client, User user, @Nullable String resource, Instant now) {
         final String successor = successorOf(presentedToken);
@@ -424,12 +415,8 @@ public class McpOAuthService {
         try {
             if (token.usedAt() == null) {
                 // Stored before marking the token used, so the successor exists before any concurrent refresh can return it
-                refreshTokenService.createIfAbsent(newRefreshToken(successor, token.familyId(), client, user, resource, now, accessToken.getId()));
-                if (refreshTokenService.markUsed(token.tokenHash(), now).isPresent()) {
-                    if (token.familyId() != null) {
-                        refreshTokenService.deleteUsedOfFamilyBefore(token.familyId(), now.minus(USED_REFRESH_TOKEN_RETENTION));
-                    }
-                } else {
+                refreshTokenService.createIfAbsent(newRefreshToken(successor, client, user, resource, now, accessToken.getId()));
+                if (refreshTokenService.markUsed(token.tokenHash(), now).isEmpty()) {
                     refreshTokenService.findByHash(token.tokenHash()).ifPresent(used -> ensureNotReplayed(used, now));
                 }
             }

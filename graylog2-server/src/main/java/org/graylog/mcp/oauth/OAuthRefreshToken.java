@@ -32,15 +32,13 @@ import java.time.Instant;
  * A refresh token. Refresh tokens are rotated on every use.
  *
  * @param accessTokenId the access token issued together with this token. It is deleted when this token is rotated.
- * @param familyId      the grant this token belongs to. Shared by all tokens rotated from the same authorization.
  * @param usedAt        when this token was exchanged. Presenting it again after a grace period revokes all tokens of
- *                      the client for the user. Only the most recently used token of a family is kept.
+ *                      the client for the user.
  */
 public record OAuthRefreshToken(
         @ObjectId @Id @Nullable @JsonProperty(MongoEntity.FIELD_ID) String id,
         @JsonProperty(FIELD_TOKEN_HASH) String tokenHash,
         @JsonProperty(FIELD_CLIENT_ID) String clientId,
-        @Nullable @JsonProperty(FIELD_FAMILY_ID) String familyId,
         @JsonProperty(FIELD_USER_ID) String userId,
         @JsonProperty(FIELD_USERNAME) String username,
         @Nullable @JsonProperty(FIELD_RESOURCE) String resource,
@@ -58,7 +56,6 @@ public record OAuthRefreshToken(
 ) implements MongoEntity {
     public static final String FIELD_TOKEN_HASH = "token_hash";
     public static final String FIELD_CLIENT_ID = "client_id";
-    public static final String FIELD_FAMILY_ID = "family_id";
     public static final String FIELD_USER_ID = "user_id";
     public static final String FIELD_USERNAME = "username";
     public static final String FIELD_RESOURCE = "resource";
