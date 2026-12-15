@@ -152,8 +152,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
           },
           active: 1,
           type: 'buttons',
-          // Plotly shows the button for any value except `false`, so this needs to be a boolean.
-          visible: canZoomIn(yValues, trafficLimit),
+          visible: canZoomIn(zoomedYAxis, trafficLimit),
           // Directly above the plot area, so Plotly reserves exactly the height of the button for it.
           xanchor: 'right',
           yanchor: 'bottom',
@@ -162,7 +161,7 @@ const TrafficGraph = ({ width, traffic, trafficLimit = undefined }: Props) => {
         },
       ],
     }),
-    [theme.colors.global.link, trafficLimit, yAxis, yValues, zoomedYAxis],
+    [theme.colors.global.link, trafficLimit, yAxis, zoomedYAxis],
   );
 
   const trafficLayout = useMemo(() => {

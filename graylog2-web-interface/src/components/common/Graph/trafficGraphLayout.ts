@@ -32,7 +32,6 @@ const TRAFFIC_LIMIT_HEADROOM = 0.05;
 
 const getBinarySizeYAxis = (values: Array<number>) => getFormatSettingsByData('binary_size', values) as YAxisLayout;
 
-// The y-axis for the traffic and the traffic limit, with some room above the traffic limit line.
 export const getYAxis = (traffic: Array<number>, trafficLimit?: number): YAxisLayout => {
   if (!trafficLimit) {
     return getBinarySizeYAxis(traffic);
@@ -44,18 +43,15 @@ export const getYAxis = (traffic: Array<number>, trafficLimit?: number): YAxisLa
   return { ...yAxis, range: [rangeMin, rangeMax * (1 + TRAFFIC_LIMIT_HEADROOM)] };
 };
 
-// The y-axis for the traffic only, to zoom in on it.
 export const getZoomedYAxis = (traffic: Array<number>): YAxisLayout => getBinarySizeYAxis(traffic);
 
-// Zooming in on the traffic only helps when it moves the traffic limit line out of view. The zoomed y-axis ends at a
-// rounded-up tick, which can reach the traffic limit even when the traffic stays below it. Without traffic, the zoomed
-// y-axis range would be [0, 0].
-export const canZoomIn = (traffic: Array<number>, trafficLimit?: number): boolean => {
+// The zoomed y-axis ends at a rounded-up tick, which can reach the traffic limit even when the traffic stays below it.
+export const canZoomIn = (zoomedYAxis: YAxisLayout, trafficLimit?: number): boolean => {
   if (!trafficLimit) {
     return false;
   }
 
-  const [, zoomedRangeMax] = getZoomedYAxis(traffic).range;
+  const [, zoomedRangeMax] = zoomedYAxis.range;
 
   return zoomedRangeMax > 0 && zoomedRangeMax < trafficLimit;
 };

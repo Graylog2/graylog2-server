@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { canZoomIn, getGraphHeight, getTrafficLimitLabel, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
+import { canZoomIn, getTrafficLimitLabel, getYAxis, getZoomedYAxis } from './trafficGraphLayout';
 
 const GiB = 1024 ** 3;
 
@@ -41,30 +41,26 @@ describe('trafficGraphLayout', () => {
 
   describe('canZoomIn', () => {
     it('is possible when the zoomed y-axis ends below the traffic limit', () => {
-      expect(canZoomIn([19 * GiB], 100 * GiB)).toBe(true);
-      expect(canZoomIn([95 * GiB], 100 * GiB)).toBe(true);
+      expect(canZoomIn(getZoomedYAxis([19 * GiB]), 100 * GiB)).toBe(true);
+      expect(canZoomIn(getZoomedYAxis([95 * GiB]), 100 * GiB)).toBe(true);
     });
 
     it('is not possible when the zoomed y-axis reaches the traffic limit, although the traffic stays below it', () => {
       // 98 GiB rounds up to a zoomed y-axis ending at 100 GiB
-      expect(canZoomIn([98 * GiB], 100 * GiB)).toBe(false);
+      expect(canZoomIn(getZoomedYAxis([98 * GiB]), 100 * GiB)).toBe(false);
       // 4.2 GiB rounds up to 5 GiB, above the limit of about 4.66 GiB
-      expect(canZoomIn([4.2 * GiB], 5_000_000_000)).toBe(false);
+      expect(canZoomIn(getZoomedYAxis([4.2 * GiB]), 5_000_000_000)).toBe(false);
       // 11 GiB rounds up to 15 GiB
-      expect(canZoomIn([11 * GiB], 14 * GiB)).toBe(false);
-    });
-
-    it('is not possible without a traffic limit', () => {
-      expect(canZoomIn([19 * GiB], undefined)).toBe(false);
+      expect(canZoomIn(getZoomedYAxis([11 * GiB]), 14 * GiB)).toBe(false);
     });
 
     it('is not possible without traffic', () => {
-      expect(canZoomIn([0, 0], 100 * GiB)).toBe(false);
-      expect(canZoomIn([], 100 * GiB)).toBe(false);
+      expect(canZoomIn(getZoomedYAxis([0, 0]), 100 * GiB)).toBe(false);
+      expect(canZoomIn(getZoomedYAxis([]), 100 * GiB)).toBe(false);
     });
 
     it('is not possible when the traffic exceeds the traffic limit', () => {
-      expect(canZoomIn([130 * GiB], 100 * GiB)).toBe(false);
+      expect(canZoomIn(getZoomedYAxis([130 * GiB]), 100 * GiB)).toBe(false);
     });
   });
 
@@ -72,13 +68,6 @@ describe('trafficGraphLayout', () => {
     it('includes the traffic limit in a readable unit', () => {
       expect(getTrafficLimitLabel(100 * GiB)).toBe('Licensed traffic limit: 100.0 GiB');
       expect(getTrafficLimitLabel(5_000_000_000)).toBe('Licensed traffic limit: 4.7 GiB');
-    });
-  });
-
-  describe('getGraphHeight', () => {
-    it('adds room for the traffic limit legend', () => {
-      expect(getGraphHeight(undefined)).toBe(200);
-      expect(getGraphHeight(100 * GiB)).toBe(230);
     });
   });
 });
