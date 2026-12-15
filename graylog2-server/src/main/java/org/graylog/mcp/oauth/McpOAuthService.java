@@ -300,11 +300,10 @@ public class McpOAuthService {
         final Instant now = Instant.now(clock);
         final OAuthRefreshToken token = refreshTokenService.findByHash(tokenHash)
                 .orElseThrow(() -> OAuthException.of(INVALID_GRANT, "Invalid refresh token"));
-        ensureNotReplayed(token, now);
-
-        if (!token.clientId().equals(client.clientId())) {
+        if (!token.isIssuedTo(client.clientId())) {
             throw OAuthException.of(INVALID_GRANT, "Refresh token was issued to another client");
         }
+        ensureNotReplayed(token, client, now);
         if (token.expiresAt().isBefore(now)) {
             throw OAuthException.of(INVALID_GRANT, "Refresh token expired");
         }
@@ -315,7 +314,7 @@ public class McpOAuthService {
         final TokenResponse response = rotateTokens(token, refreshToken, client, user, effectiveResource, now);
         // Revocations delete the used token too, so its absence means a revocation might have missed the new tokens
         if (refreshTokenService.findByHash(tokenHash).isEmpty()) {
-            revokeTokens(token.username(), token.clientId());
+            revokeTokens(token.username(), client.clientId());
             throw OAuthException.of(INVALID_GRANT, "Authorization was revoked");
         }
         if (token.accessTokenId() != null) {
@@ -335,7 +334,7 @@ public class McpOAuthService {
         }
         final Optional<OAuthRefreshToken> refreshToken = refreshTokenService.findByHash(OAuthTokens.hash(token));
         if (refreshToken.isPresent()) {
-            if (refreshToken.get().clientId().equals(clientId)) {
+            if (refreshToken.get().isIssuedTo(clientId)) {
                 revokeTokens(refreshToken.get().username(), clientId);
                 auditEventSender.success(AuditActor.user(refreshToken.get().username()), MCP_OAUTH_TOKEN_REVOKE, Map.of("client_id", clientId));
             }
@@ -390,18 +389,8 @@ public class McpOAuthService {
     }
 
     private OAuthRefreshToken newRefreshToken(String refreshToken, OAuthClient client, User user, @Nullable String resource, Instant now, String accessTokenId) {
-        return new OAuthRefreshToken(
-                null,
-                OAuthTokens.hash(refreshToken),
-                client.clientId(),
-                user.getId(),
-                user.getName(),
-                resource,
-                accessTokenId,
-                null,
-                now,
-                now.plus(config().oauthRefreshTokenTtl())
-        );
+        return OAuthRefreshToken.unused(OAuthTokens.hash(refreshToken), client.clientId(), user.getId(), user.getName(),
+                resource, accessTokenId, now, now.plus(config().oauthRefreshTokenTtl()));
     }
 
     /**
@@ -417,7 +406,7 @@ public class McpOAuthService {
                 // Stored before marking the token used, so the successor exists before any concurrent refresh can return it
                 refreshTokenService.createIfAbsent(newRefreshToken(successor, client, user, resource, now, accessToken.getId()));
                 if (refreshTokenService.markUsed(token.tokenHash(), now).isEmpty()) {
-                    refreshTokenService.findByHash(token.tokenHash()).ifPresent(used -> ensureNotReplayed(used, now));
+                    refreshTokenService.findByHash(token.tokenHash()).ifPresent(used -> ensureNotReplayed(used, client, now));
                 }
             }
             if (refreshTokenService.findByHash(OAuthTokens.hash(successor)).isEmpty()) {
@@ -435,17 +424,17 @@ public class McpOAuthService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(successor);
     }
 
-    private void ensureNotReplayed(OAuthRefreshToken token, Instant now) {
+    private void ensureNotReplayed(OAuthRefreshToken token, OAuthClient client, Instant now) {
         if (token.usedAt() != null && token.usedAt().plus(REFRESH_TOKEN_REUSE_GRACE_PERIOD).isBefore(now)) {
-            handleRefreshTokenReuse(token);
+            handleRefreshTokenReuse(token, client.clientId());
             throw OAuthException.of(INVALID_GRANT, "Invalid refresh token");
         }
     }
 
-    private void handleRefreshTokenReuse(OAuthRefreshToken token) {
-        LOG.warn("Refresh token reuse detected for OAuth client <{}> of user <{}>, revoking all of its tokens.", token.clientId(), token.username());
-        revokeTokens(token.username(), token.clientId());
-        auditEventSender.success(AuditActor.user(token.username()), MCP_OAUTH_REFRESH_TOKEN_REUSE, Map.of("client_id", token.clientId()));
+    private void handleRefreshTokenReuse(OAuthRefreshToken token, String clientId) {
+        LOG.warn("Refresh token reuse detected for OAuth client <{}> of user <{}>, revoking all of its tokens.", clientId, token.username());
+        revokeTokens(token.username(), clientId);
+        auditEventSender.success(AuditActor.user(token.username()), MCP_OAUTH_REFRESH_TOKEN_REUSE, Map.of("client_id", clientId));
     }
 
     private long revokeTokens(String username, String clientId) {

@@ -17,13 +17,13 @@
 package org.graylog.mcp.oauth;
 
 import com.mongodb.MongoException;
+import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.Updates;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.graylog2.database.MongoCollection;
 import org.graylog2.database.MongoCollections;
 import org.graylog2.database.utils.MongoUtils;
 
@@ -45,10 +45,9 @@ public class OAuthRefreshTokenService {
 
     @Inject
     public OAuthRefreshTokenService(MongoCollections mongoCollections) {
-        this.collection = mongoCollections.collection(COLLECTION_NAME, OAuthRefreshToken.class);
+        this.collection = mongoCollections.nonEntityCollection(COLLECTION_NAME, OAuthRefreshToken.class);
         collection.createIndexes(List.of(
-                new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_TOKEN_HASH), new IndexOptions().unique(true)),
-                new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_USERNAME, OAuthRefreshToken.FIELD_CLIENT_ID)),
+                new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_USERNAME, OAuthRefreshToken.FIELD_CLIENT_REF)),
                 new IndexModel(Indexes.ascending(OAuthRefreshToken.FIELD_EXPIRES_AT), new IndexOptions().expireAfter(0L, TimeUnit.SECONDS))
         ));
     }
@@ -71,23 +70,24 @@ public class OAuthRefreshTokenService {
     }
 
     public Optional<OAuthRefreshToken> findByHash(String tokenHash) {
-        return Optional.ofNullable(collection.find(eq(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash)).first());
+        return Optional.ofNullable(collection.find(eq(OAuthRefreshToken.FIELD_ID, tokenHash)).first());
     }
 
     /**
-     * Atomically marks an unused token as used.
+     * Atomically marks an unused token as used and removes the fields only an unused token needs.
      *
-     * @return the token if it was unused before, empty if it doesn't exist or was already used
+     * @return the token as it was before, empty if it doesn't exist or was already used
      */
     public Optional<OAuthRefreshToken> markUsed(String tokenHash, Instant usedAt) {
         return Optional.ofNullable(collection.findOneAndUpdate(
-                and(eq(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash), eq(OAuthRefreshToken.FIELD_USED_AT, null)),
-                Updates.set(OAuthRefreshToken.FIELD_USED_AT, Date.from(usedAt))
+                and(eq(OAuthRefreshToken.FIELD_ID, tokenHash), eq(OAuthRefreshToken.FIELD_USED_AT, null)),
+                Updates.combine(
+                        Updates.set(OAuthRefreshToken.FIELD_USED_AT, Date.from(usedAt)),
+                        Updates.unset(OAuthRefreshToken.FIELD_CLIENT_ID),
+                        Updates.unset(OAuthRefreshToken.FIELD_ACCESS_TOKEN_ID),
+                        Updates.unset(OAuthRefreshToken.FIELD_CREATED_AT)
+                )
         ));
-    }
-
-    public void deleteByHash(String tokenHash) {
-        collection.deleteOne(eq(OAuthRefreshToken.FIELD_TOKEN_HASH, tokenHash));
     }
 
     public List<OAuthRefreshToken> findActiveByUsername(String username) {
@@ -98,7 +98,7 @@ public class OAuthRefreshTokenService {
     public long deleteByUsernameAndClientId(String username, String clientId) {
         return collection.deleteMany(and(
                 eq(OAuthRefreshToken.FIELD_USERNAME, username),
-                eq(OAuthRefreshToken.FIELD_CLIENT_ID, clientId)
+                eq(OAuthRefreshToken.FIELD_CLIENT_REF, OAuthRefreshToken.clientRef(clientId))
         )).getDeletedCount();
     }
 }

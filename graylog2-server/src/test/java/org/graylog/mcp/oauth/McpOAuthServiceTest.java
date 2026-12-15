@@ -129,7 +129,7 @@ class McpOAuthServiceTest {
     void namesGrantsAfterTheirClient() {
         when(refreshTokenService.findActiveByUsername("jane")).thenReturn(List.of(
                 refreshToken(null),
-                new OAuthRefreshToken("rt-other", "hash", "mcp-unknown", "user-id", "jane", null, null, null, NOW.minusSeconds(60), NOW.plus(Duration.ofDays(1)))
+                OAuthRefreshToken.unused("hash", "mcp-unknown", "user-id", "jane", null, "access-token-id", NOW.minusSeconds(60), NOW.plus(Duration.ofDays(1)))
         ));
 
         assertThat(service.grantsForUser("jane"))
@@ -421,8 +421,8 @@ class McpOAuthServiceTest {
 
     @Test
     void rejectedRefreshDoesNotConsumeToken() {
-        final OAuthRefreshToken existing = new OAuthRefreshToken("rt-id", OAuthTokens.hash("refresh"), CLIENT.clientId(), "user-id", "jane",
-                RESOURCE, "previous-access-token-id", null, NOW.minusSeconds(3600), NOW.plus(Duration.ofDays(10)));
+        final OAuthRefreshToken existing = OAuthRefreshToken.unused(OAuthTokens.hash("refresh"), CLIENT.clientId(), "user-id", "jane",
+                RESOURCE, "previous-access-token-id", NOW.minusSeconds(3600), NOW.plus(Duration.ofDays(10)));
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(existing));
         when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW))).thenReturn(Optional.of(existing));
         stubAccessTokenCreation();
@@ -451,6 +451,17 @@ class McpOAuthServiceTest {
     }
 
     @Test
+    void rejectsUsedTokenOfAnotherClientWithoutRevoking() {
+        when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(
+                NOW.minus(McpOAuthService.REFRESH_TOKEN_REUSE_GRACE_PERIOD).minusSeconds(1))));
+        final String otherClientId = WEB_CLIENT.clientId();
+
+        assertThatThrownBy(() -> service.refresh(otherClientId, "refresh", null))
+                .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
+        verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
+    }
+
+    @Test
     void allowsRefreshThatLostRaceWithinGracePeriod() {
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh")))
                 .thenReturn(Optional.of(refreshToken(null)), Optional.of(refreshToken(NOW)));
@@ -463,7 +474,6 @@ class McpOAuthServiceTest {
         assertThat(response.accessToken()).isEqualTo("access-token");
         assertThat(response.refreshToken()).isEqualTo(successor());
         verify(refreshTokenService).createIfAbsent(any());
-        verify(refreshTokenService, never()).deleteByHash(anyString());
         verify(accessTokenService, never()).deleteById("access-token-id");
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
     }
@@ -518,12 +528,18 @@ class McpOAuthServiceTest {
 
     private void stubSuccessor() {
         when(refreshTokenService.findByHash(OAuthTokens.hash(successor()))).thenReturn(Optional.of(
-                new OAuthRefreshToken("successor-id", OAuthTokens.hash(successor()), CLIENT.clientId(), "user-id", "jane",
-                        null, "access-token-id", null, NOW, NOW.plus(Duration.ofDays(10)))));
+                OAuthRefreshToken.unused(OAuthTokens.hash(successor()), CLIENT.clientId(), "user-id", "jane",
+                        null, "access-token-id", NOW, NOW.plus(Duration.ofDays(10)))));
     }
 
     private OAuthRefreshToken refreshToken(@Nullable Instant usedAt) {
-        return new OAuthRefreshToken("rt-id", OAuthTokens.hash("refresh"), CLIENT.clientId(), "user-id", "jane",
-                null, "previous-access-token-id", usedAt, NOW.minusSeconds(3600), NOW.plus(Duration.ofDays(10)));
+        final OAuthRefreshToken unused = OAuthRefreshToken.unused(OAuthTokens.hash("refresh"), CLIENT.clientId(), "user-id", "jane",
+                null, "previous-access-token-id", NOW.minusSeconds(3600), NOW.plus(Duration.ofDays(10)));
+        if (usedAt == null) {
+            return unused;
+        }
+        // As stored once used
+        return new OAuthRefreshToken(unused.tokenHash(), unused.clientRef(), null, unused.userId(), unused.username(),
+                unused.resource(), null, usedAt, null, unused.expiresAt());
     }
 }
