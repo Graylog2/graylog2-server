@@ -100,7 +100,7 @@
         ]
       },
       "global": {
-        "background": "#F6F7FC",
+        "background": "#EEEDF6",
         "contentBackground": "#fff",
         "link": "#1877EF",
         "navigationBoxShadow": "rgba(245,246,248,0.5)"
@@ -108,7 +108,7 @@
       "brand": {
         "primary": "#ff3633",
         "secondary": "#fff",
-        "tertiary": "#12182B",
+        "tertiary": "#252D47",
         "logo": "#03C2FF",
         "concrete": "#697586"
       },
@@ -225,7 +225,7 @@
       "brand": {
         "primary": "#ff3633",
         "secondary": "#252D47",
-        "tertiary": "#FFFFFF",
+        "tertiary": "#F6F7FC",
         "logo": "#fff",
         "concrete": "#697586"
       },

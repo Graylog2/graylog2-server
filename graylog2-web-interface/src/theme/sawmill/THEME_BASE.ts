@@ -152,7 +152,7 @@ const THEME_BASE: ThemeBase = {
     [COLOR_SCHEME_LIGHT]: {
       variant: colorVariants,
       global: {
-        background: colorVariants.gray[0],
+        background: '#EEEDF6',
         contentBackground: '#fff',
         link: '#1877EF',
         navigationBoxShadow: 'rgba(245,246,248,0.5)',
@@ -160,8 +160,7 @@ const THEME_BASE: ThemeBase = {
       brand: {
         primary: '#ff3633',
         secondary: '#fff',
-        // Primary text color, Luma text.primary.
-        tertiary: colorVariants.gray[8],
+        tertiary: '#252D47',
         logo: '#03C2FF',
         concrete: '#697586',
       },
@@ -181,8 +180,7 @@ const THEME_BASE: ThemeBase = {
       brand: {
         primary: '#ff3633',
         secondary: '#252D47',
-        // Primary text color, Luma text.primary.
-        tertiary: COLOR_WHITE,
+        tertiary: '#F6F7FC',
         logo: '#fff',
         concrete: '#697586',
       },
