@@ -86,8 +86,8 @@ export const formatTimestamp = (value: string | number, field?: string) => {
   return `"${utc.format(format)}"`;
 };
 
-export const formatValueForQuery = (value: string | number, type: FieldType, field?: string) =>
-  type.type === 'date' ? formatTimestamp(value, field) : escape(value);
+export const formatValueForQuery = (value: string | number, type: FieldType | undefined, field?: string) =>
+  type?.type === 'date' ? formatTimestamp(value, field) : escape(value);
 
 export const predicate = (field: string, value: string | number) =>
   value === MISSING_BUCKET_NAME || value === escape(MISSING_BUCKET_NAME)
