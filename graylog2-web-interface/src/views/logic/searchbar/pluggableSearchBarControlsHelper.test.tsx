@@ -70,12 +70,12 @@ describe('pluggableSearchBarControlsHandler', () => {
         {},
         {
           'views.components.searchBar': [
-            () => ({
+            {
               ...pluggableSearchBarControl,
               useInitialSearchValues: () => {
                 throw Error('something went wrong!');
               },
-            }),
+            },
           ],
         },
       ),
@@ -100,10 +100,10 @@ describe('pluggableSearchBarControlsHandler', () => {
 
   it('executeSearchSubmitHandler should catch errors', async () => {
     const result = await executeSearchSubmitHandler(dispatch, {}, [
-      () => ({
+      {
         ...pluggableSearchBarControl,
         onSearchSubmit: () => Promise.reject(new Error('something went wrong!')),
-      }),
+      },
     ]);
 
     await waitFor(() =>
@@ -122,12 +122,12 @@ describe('pluggableSearchBarControlsHandler', () => {
 
   it('pluggableValidationPayload should catch errors', async () => {
     const result = pluggableValidationPayload({}, handlerContext, [
-      () => ({
+      {
         ...pluggableSearchBarControl,
         validationPayload: () => {
           throw Error('something went wrong!');
         },
-      }),
+      },
     ]);
 
     await waitFor(() =>
@@ -141,12 +141,12 @@ describe('pluggableSearchBarControlsHandler', () => {
 
   it('validatePluggableValues should catch errors', async () => {
     const result = validatePluggableValues({}, handlerContext, [
-      () => ({
+      {
         ...pluggableSearchBarControl,
         onValidate: () => {
           throw Error('something went wrong!');
         },
-      }),
+      },
     ]);
 
     await waitFor(() =>

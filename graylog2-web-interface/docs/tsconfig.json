@@ -1,7 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@storybook/addon-docs/blocks": ["./node_modules/@storybook/addon-docs/dist/blocks.d.ts"],
       "@storybook/react": ["./node_modules/@storybook/react/dist/index.d.ts"],

@@ -26,7 +26,7 @@ import Select from 'components/common/Select';
 import Icon from 'components/common/Icon';
 import { Button, Table } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
-import type { Url, AllowListConfig } from 'stores/configurations/ConfigurationsStore';
+import type { Url, AllowListConfig } from 'components/configurations/Types';
 import { testRegexValidity } from 'api/tools';
 import { isValidURL } from 'util/URLUtils';
 import generateId from 'logic/generateId';
@@ -91,6 +91,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
   let inputs = {};
   const [config, setConfig] = useState<AllowListConfig>({ entries: urls, disabled });
   const [validationState, setValidationState] = useState({ errors: [] });
+  const [isValidating, setIsValidating] = useState(false);
   const isInitialRender = useRef<boolean>(false);
 
   const _onAdd = (event: Event) => {
@@ -125,25 +126,21 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
     return isValid;
   }, [validationState]);
 
-  const _updateState = (idx: number, nextEntry: Url) => {
-    const stateUpdate = cloneDeep(config);
-    stateUpdate.entries[idx] = nextEntry;
-    setConfig(stateUpdate);
-  };
-
-  const _updateValidationError = (idx: number, nextEntry: Url, entryValidation: ValidationResult) => {
+  const _updateValidationError = (idx: number, _entry: Url, entryValidation: ValidationResult) => {
     setValidationState((prevValidationState) => {
       const nextValidationState = cloneDeep(prevValidationState);
       nextValidationState.errors[idx] = entryValidation;
 
       return nextValidationState;
     });
-
-    _updateState(idx, nextEntry);
+    setIsValidating(false);
   };
 
+  // Changes are passed on right away, only their validation is debounced.
   const _validate = async (name: string, idx: number, value: string): Promise<void> => {
     const nextEntry = { ...config.entries[idx], [name]: value };
+    setConfig((cur) => ({ ...cur, entries: cur.entries.map((entry, i) => (i === idx ? nextEntry : entry)) }));
+    setIsValidating(true);
     await debouncedValidateUrlEntry(idx, nextEntry, _updateValidationError);
   };
 
@@ -251,7 +248,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
     };
 
     const propagateUpdate = async (firstRender) => {
-      const valid = firstRender && newEntryId ? await isNewEntryValid() : hasValidationErrors();
+      const valid = firstRender && newEntryId ? await isNewEntryValid() : hasValidationErrors() && !isValidating;
       onUpdate(config, valid);
     };
 
@@ -261,7 +258,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
       isInitialRender.current = true;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config]);
+  }, [config, validationState, isValidating]);
 
   return (
     <>
