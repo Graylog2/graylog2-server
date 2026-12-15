@@ -1,0 +1,3 @@
+type = "f"
+message = "Show each selected value that is no longer offered as its own entry in multi-value dropdowns, instead of an extra entry with all values joined."
+pulls = ["28630"]
