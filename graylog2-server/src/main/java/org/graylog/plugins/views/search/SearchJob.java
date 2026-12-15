@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 @JsonAutoDetect
 // execution must come before results, as it signals the overall "done" state
@@ -134,15 +135,11 @@ public class SearchJob implements ParameterProvider {
 
     @JsonProperty("results")
     public Map<String, QueryResult> results() {
-        final Map<String, QueryResult> results = new HashMap<>();
-        queryResults.forEach((queryId, future) -> {
-            final QueryResult result = future.getNow(QueryResult.incomplete());
-            // the root query result is meaningless, so we don't include it here
-            if (!queryId.isEmpty() && (result.state() == QueryResult.State.COMPLETED || result.state() == QueryResult.State.FAILED)) {
-                results.put(queryId, result);
-            }
-        });
-        return results;
+        return queryResults.entrySet().stream()
+                .map(entry -> Map.entry(entry.getKey(), entry.getValue().getNow(QueryResult.incomplete())))
+                .filter(entry -> !entry.getKey().isEmpty()) // the root query result is meaningless, so we don't include it here
+                .filter(entry -> entry.getValue().state() == QueryResult.State.COMPLETED || entry.getValue().state() == QueryResult.State.FAILED)
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @JsonProperty("execution")
