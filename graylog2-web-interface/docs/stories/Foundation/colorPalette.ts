@@ -46,12 +46,12 @@ export const PALETTES = {
 
 export type PaletteKey = keyof typeof PALETTES;
 
-// Flat lookup of every palette color by hex, e.g. '#232B43' -> 'Gray 6'.
+// Flat lookup of every palette color by hex, with its name as in Figma, e.g. '#232B43' -> 'Gray/6'.
 export const PALETTE_NAMES: Record<string, string> = Object.fromEntries(
   Object.values(PALETTES).flatMap((palette: Palette) =>
     palette.swatches.map((swatch) => [
       swatch.hex.toUpperCase(),
-      palette.name ? `${palette.name} ${swatch.label}` : swatch.label,
+      palette.name ? `${palette.name}/${swatch.label}` : swatch.label,
     ]),
   ),
 );
