@@ -25,6 +25,7 @@ import org.graylog2.bootstrap.commands.MigrateCmd;
 import org.graylog2.commands.journal.JournalDecode;
 import org.graylog2.commands.journal.JournalShow;
 import org.graylog2.commands.journal.JournalTruncate;
+import org.graylog2.commands.passwordsecret.RotatePasswordSecretCommand;
 import org.graylog2.commands.token.AutomationTokenCommand;
 
 public class ServerCommandsProvider implements CliCommandsProvider {
@@ -44,6 +45,7 @@ public class ServerCommandsProvider implements CliCommandsProvider {
                                 JournalDecode.class
                         ));
         builder.withCommand(AutomationTokenCommand.class);
+        builder.withCommand(RotatePasswordSecretCommand.class);
         builder.withCommand(GenerateOpenApiDescriptionCommand.class);
     }
 }

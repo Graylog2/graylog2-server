@@ -29,9 +29,13 @@ public class AccessTokenCipher {
 
     @Inject
     public AccessTokenCipher(Configuration configuration) {
+        this(configuration.getPasswordSecret());
+    }
+
+    public AccessTokenCipher(String passwordSecret) {
         // The password secret is only required to be at least 16 bytes long. Since the encryptSiv/decryptSiv methods
         // in AESTools require an encryption key that is at least 32 bytes long, we create a hash of the value.
-        encryptionKey = Hashing.sha256().hashString(configuration.getPasswordSecret(), UTF_8).asBytes();
+        encryptionKey = Hashing.sha256().hashString(passwordSecret, UTF_8).asBytes();
     }
 
     public String encrypt(String cleartext) {

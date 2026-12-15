@@ -1,0 +1,288 @@
+/*
+ * Copyright (C) 2020 Graylog, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the Server Side Public License, version 1,
+ * as published by MongoDB, Inc.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * Server Side Public License for more details.
+ *
+ * You should have received a copy of the Server Side Public License
+ * along with this program. If not, see
+ * <http://www.mongodb.com/licensing/server-side-public-license>.
+ */
+package org.graylog2.commands.passwordsecret;
+
+import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.graylog.testing.cluster.ClusterConfigServiceExtension;
+import org.graylog.testing.mongodb.MongoDBExtension;
+import org.graylog.testing.mongodb.MongoDBTestService;
+import org.graylog.testing.mongodb.MongoJackExtension;
+import org.graylog2.Configuration;
+import org.graylog2.bootstrap.preflight.PreflightEncryptedSecret;
+import org.graylog2.cluster.nodes.DataNodeClusterService;
+import org.graylog2.cluster.nodes.ServerNodeClusterService;
+import org.graylog2.database.MongoCollections;
+import org.graylog2.plugin.cluster.ClusterConfigService;
+import org.graylog2.security.AESTools;
+import org.graylog2.security.AccessTokenCipher;
+import org.graylog2.security.encryption.EncryptedValue;
+import org.graylog2.security.encryption.EncryptedValueService;
+import org.graylog2.security.hashing.SHA1HashPasswordAlgorithm;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import javax.crypto.spec.SecretKeySpec;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.graylog2.commands.passwordsecret.PasswordSecretRotation.JOURNAL_COLLECTION;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MongoDBExtension.class)
+@ExtendWith(MongoJackExtension.class)
+@ExtendWith(ClusterConfigServiceExtension.class)
+class PasswordSecretRotationTest {
+    private static final String OLD_SECRET = "old-secret-0123456789abcdefghijklmnopqrstuvwxyz";
+    private static final String NEW_SECRET = "new-secret-0123456789abcdefghijklmnopqrstuvwxyz";
+    private static final String KEYSTORE_ALIAS = "key";
+
+    private final EncryptedValueService oldValues = new EncryptedValueService(OLD_SECRET);
+    private final EncryptedValueService newValues = new EncryptedValueService(NEW_SECRET);
+
+    private MongoDBTestService mongodb;
+    private ClusterConfigService clusterConfigService;
+    private PasswordSecretRotation rotation;
+    private ByteArrayOutputStream output;
+
+    @BeforeEach
+    void setUp(MongoDBTestService mongodb, MongoCollections mongoCollections, ClusterConfigService clusterConfigService) {
+        this.mongodb = mongodb;
+        this.clusterConfigService = clusterConfigService;
+        final Configuration configuration = mock(Configuration.class);
+        when(configuration.getPasswordSecret()).thenReturn(NEW_SECRET);
+        when(configuration.getStaleLeaderTimeout()).thenReturn(2000);
+        rotation = new PasswordSecretRotation(configuration, mongodb.mongoConnection(), clusterConfigService,
+                new ServerNodeClusterService(mongoCollections, configuration),
+                new DataNodeClusterService(mongoCollections, configuration));
+        output = new ByteArrayOutputStream();
+    }
+
+    @Test
+    void reEncryptsAllValuesWithTheNewSecret() throws Exception {
+        storePreflightSecret(oldValues, OLD_SECRET);
+        mongodb.mongoCollection("inputs").insertOne(new Document("_id", "input")
+                .append("configuration", new Document("password", toDocument(oldValues.encrypt("input-password"))))
+                .append("headers", List.of(new Document("value", toDocument(oldValues.encrypt("header-value")))))
+                .append("unset", toDocument(EncryptedValue.createUnset())));
+        mongodb.mongoCollection("access_tokens").insertOne(new Document("_id", "token")
+                .append("token", new AccessTokenCipher(OLD_SECRET).encrypt("token-value"))
+                .append("token_type", 1));
+        final String awsSalt = AESTools.generateNewSalt();
+        mongodb.mongoCollection("cluster_config").insertOne(new Document("type", PasswordSecretRotator.AWS_PLUGIN_CONFIG_TYPE)
+                .append("payload", new Document("secret_key", AESTools.encrypt("aws-secret", OLD_SECRET, awsSalt))
+                        .append("secret_key_salt", awsSalt)));
+        mongodb.mongoCollection("keystores").insertOne(new Document("_id", "keystore")
+                .append("keystore", toDocument(oldValues.encrypt(keystore(OLD_SECRET)))));
+
+        rotation.run(OLD_SECRET, false, false, printStream());
+
+        final Document input = mongodb.mongoCollection("inputs").find().first();
+        assertThat(decrypt(newValues, input.get("configuration", Document.class).get("password", Document.class))).isEqualTo("input-password");
+        assertThat(decrypt(newValues, input.getList("headers", Document.class).getFirst().get("value", Document.class))).isEqualTo("header-value");
+        assertThat(input.get("unset", Document.class)).isEqualTo(toDocument(EncryptedValue.createUnset()));
+
+        final Document token = mongodb.mongoCollection("access_tokens").find().first();
+        assertThat(new AccessTokenCipher(NEW_SECRET).decrypt(token.getString("token"))).isEqualTo("token-value");
+
+        final Document aws = mongodb.mongoCollection("cluster_config")
+                .find(new Document("type", PasswordSecretRotator.AWS_PLUGIN_CONFIG_TYPE)).first().get("payload", Document.class);
+        assertThat(AESTools.decrypt(aws.getString("secret_key"), NEW_SECRET, aws.getString("secret_key_salt"))).isEqualTo("aws-secret");
+
+        final String keystore = decrypt(newValues, mongodb.mongoCollection("keystores").find().first().get("keystore", Document.class));
+        assertThat(keystoreKey(keystore, NEW_SECRET)).isEqualTo("keystore-key".getBytes(UTF_8));
+
+        assertThat(newValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(NEW_SECRET);
+        assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
+        assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "inputs: 2", "keystores: 1");
+    }
+
+    @Test
+    void dryRunChangesNothing() {
+        storePreflightSecret(oldValues, OLD_SECRET);
+        final Document input = new Document("_id", "input").append("password", toDocument(oldValues.encrypt("input-password")));
+        mongodb.mongoCollection("inputs").insertOne(input);
+
+        rotation.run(OLD_SECRET, true, false, printStream());
+
+        assertThat(mongodb.mongoCollection("inputs").find().first()).isEqualTo(input);
+        assertThat(oldValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(OLD_SECRET);
+        assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
+        assertThat(output()).contains("inputs: 1");
+    }
+
+    @Test
+    void resumesAnInterruptedRotation() {
+        storePreflightSecret(oldValues, OLD_SECRET);
+        // "done" was rotated and marked as done, "unfinished" was rotated but not marked as done before the interruption
+        final Document doneOriginal = new Document("_id", "done").append("password", toDocument(oldValues.encrypt("done-password")));
+        final Document unfinishedOriginal = new Document("_id", "unfinished").append("password", toDocument(oldValues.encrypt("unfinished-password")));
+        mongodb.mongoCollection("inputs").insertMany(List.of(
+                new Document("_id", "done").append("password", toDocument(newValues.encrypt("done-password"))),
+                new Document("_id", "unfinished").append("password", toDocument(newValues.encrypt("unfinished-password"))),
+                new Document("_id", "untouched").append("password", toDocument(oldValues.encrypt("untouched-password")))));
+        mongodb.mongoCollection(JOURNAL_COLLECTION).insertMany(List.of(
+                new Document("_id", "meta").append("new_secret_check", toDocument(newValues.encrypt(NEW_SECRET))),
+                journalEntry(doneOriginal, true),
+                journalEntry(unfinishedOriginal, false)));
+
+        rotation.run(OLD_SECRET, false, false, printStream());
+
+        for (String id : List.of("done", "unfinished", "untouched")) {
+            final Document input = mongodb.mongoCollection("inputs").find(new Document("_id", id)).first();
+            assertThat(decrypt(newValues, input.get("password", Document.class))).isEqualTo(id + "-password");
+        }
+        assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
+        assertThat(output()).contains("restored 1 unfinished documents");
+    }
+
+    @Test
+    void refusesAnInterruptedRotationToADifferentSecret() {
+        storePreflightSecret(oldValues, OLD_SECRET);
+        final EncryptedValueService otherValues = new EncryptedValueService("other-secret-0123456789abcdefghijklmnopqrstuvwxyz");
+        mongodb.mongoCollection(JOURNAL_COLLECTION).insertOne(new Document("_id", "meta")
+                .append("new_secret_check", toDocument(otherValues.encrypt("other-secret-0123456789abcdefghijklmnopqrstuvwxyz"))));
+
+        assertThatThrownBy(() -> rotation.run(OLD_SECRET, false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("interrupted rotation to a different password_secret");
+    }
+
+    @Test
+    void doesNothingIfAlreadyRotated() {
+        storePreflightSecret(newValues, NEW_SECRET);
+        final Document input = new Document("_id", "input").append("password", toDocument(newValues.encrypt("input-password")));
+        mongodb.mongoCollection("inputs").insertOne(input);
+
+        rotation.run(OLD_SECRET, false, false, printStream());
+
+        assertThat(mongodb.mongoCollection("inputs").find().first()).isEqualTo(input);
+        assertThat(output()).contains("Nothing to do");
+    }
+
+    @Test
+    void refusesWhenDataIsEncryptedWithAnotherSecret() {
+        final String otherSecret = "other-secret-0123456789abcdefghijklmnopqrstuvwxyz";
+        storePreflightSecret(new EncryptedValueService(otherSecret), otherSecret);
+
+        assertThatThrownBy(() -> rotation.run(OLD_SECRET, false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("neither with the previous nor with the configured");
+    }
+
+    @Test
+    void refusesMissingStoredSecretWithoutForce() {
+        assertThatThrownBy(() -> rotation.run(OLD_SECRET, false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("--force");
+
+        rotation.run(OLD_SECRET, false, true, printStream());
+        assertThat(newValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(NEW_SECRET);
+    }
+
+    @Test
+    void refusesUsersWithLegacyPasswordHashesWithoutForce() {
+        storePreflightSecret(oldValues, OLD_SECRET);
+        mongodb.mongoCollection("users").insertOne(new Document("username", "legacy")
+                .append("password", new SHA1HashPasswordAlgorithm(OLD_SECRET).hash("password")));
+
+        assertThatThrownBy(() -> rotation.run(OLD_SECRET, false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("legacy");
+
+        rotation.run(OLD_SECRET, false, true, printStream());
+        assertThat(output()).contains("WARNING", "legacy");
+    }
+
+    @Test
+    void refusesPreviousSecretWithTheSameEncryptionKey() {
+        storePreflightSecret(oldValues, OLD_SECRET);
+
+        assertThatThrownBy(() -> rotation.run(NEW_SECRET + "-suffix", false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("first 32 bytes");
+        assertThatThrownBy(() -> rotation.run(NEW_SECRET, false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("same as the previous one");
+    }
+
+    private void storePreflightSecret(EncryptedValueService values, String secret) {
+        clusterConfigService.write(new PreflightEncryptedSecret(values.encrypt(secret)));
+    }
+
+    private static Document journalEntry(Document original, boolean done) {
+        return new Document("_id", new ObjectId())
+                .append("collection", "inputs")
+                .append("document_id", original.get("_id"))
+                .append("original", original)
+                .append("done", done);
+    }
+
+    private static Document toDocument(EncryptedValue value) {
+        return new Document("encrypted_value", value.value()).append("salt", value.salt());
+    }
+
+    private static String decrypt(EncryptedValueService values, Document document) {
+        return values.decrypt(EncryptedValue.builder()
+                .value(document.getString("encrypted_value"))
+                .salt(document.getString("salt"))
+                .isKeepValue(false)
+                .isDeleteValue(false)
+                .build());
+    }
+
+    private static String keystore(String password) throws Exception {
+        final KeyStore keystore = KeyStore.getInstance("PKCS12");
+        keystore.load(null, password.toCharArray());
+        keystore.setEntry(KEYSTORE_ALIAS, new KeyStore.SecretKeyEntry(new SecretKeySpec("keystore-key".getBytes(UTF_8), "AES")),
+                new KeyStore.PasswordProtection(password.toCharArray()));
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            keystore.store(out, password.toCharArray());
+            return Base64.getEncoder().encodeToString(out.toByteArray());
+        }
+    }
+
+    private static byte[] keystoreKey(String keystoreBase64, String password) throws Exception {
+        final KeyStore keystore = KeyStore.getInstance("PKCS12");
+        try (ByteArrayInputStream in = new ByteArrayInputStream(Base64.getDecoder().decode(keystoreBase64))) {
+            keystore.load(in, password.toCharArray());
+        }
+        return keystore.getKey(KEYSTORE_ALIAS, password.toCharArray()).getEncoded();
+    }
+
+    private List<String> collectionNames() {
+        return mongodb.mongoDatabase().listCollectionNames().into(new ArrayList<>());
+    }
+
+    private PrintStream printStream() {
+        return new PrintStream(output, true, UTF_8);
+    }
+
+    private String output() {
+        return output.toString(UTF_8);
+    }
+}
