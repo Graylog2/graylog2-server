@@ -16,6 +16,10 @@
  */
 package org.graylog.security.pki;
 
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.Extensions;
+import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.openssl.PEMException;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.bouncycastle.operator.ContentVerifierProvider;
@@ -23,8 +27,9 @@ import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 
 import java.security.PublicKey;
-import java.security.Security;
 import java.security.cert.CertificateException;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * A PKCS#10 Certificate Signing Request whose self-signature has been verified.
@@ -34,14 +39,10 @@ import java.security.cert.CertificateException;
  * {@link PemUtils#parseCsr(String)} or the package-private {@link #verify} factory, both of which
  * perform that verification — so holding a {@code VerifiedCsr} is a compile-time guarantee that
  * the check happened. APIs that must not operate on unverified CSRs, such as
- * {@link CertificateBuilder#signCsr}, accept this type instead of a raw
+ * {@link CertificateIssuer#issue}, accept this type instead of a raw
  * {@link PKCS10CertificationRequest} to make the verification requirement impossible to skip.
  */
 public final class VerifiedCsr {
-
-    static {
-        Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
-    }
 
     private final PKCS10CertificationRequest csr;
 
@@ -53,7 +54,7 @@ public final class VerifiedCsr {
      * Verifies the CSR's self-signature and wraps it.
      * <p>
      * This factory is algorithm-agnostic — policy such as "CSRs must use Ed25519" is enforced by
-     * higher-level callers (e.g., {@link CertificateBuilder#signCsr}), not here.
+     * the {@link IssuanceProfile} a certificate is issued under, not here.
      *
      * @param csr the parsed CSR
      * @return the signature-verified CSR
@@ -63,7 +64,7 @@ public final class VerifiedCsr {
         final boolean signatureValid;
         try {
             final ContentVerifierProvider verifier = new JcaContentVerifierProviderBuilder()
-                    .setProvider("BC")
+                    .setProvider(PkiProvider.name())
                     .build(csr.getSubjectPublicKeyInfo());
             signatureValid = csr.isSignatureValid(verifier);
         } catch (Exception e) {
@@ -78,10 +79,44 @@ public final class VerifiedCsr {
     }
 
     /**
-     * @return the underlying PKCS#10 CSR
+     * @return the algorithm of the public key contained in the CSR
+     * @throws PEMException             if the key cannot be read
+     * @throws IllegalArgumentException if the key's algorithm is not supported
      */
-    public PKCS10CertificationRequest csr() {
-        return csr;
+    public Algorithm algorithm() throws PEMException {
+        return Algorithm.of(publicKey());
+    }
+
+    /**
+     * @return the subject exactly as the CSR encodes it
+     */
+    public SubjectName subject() {
+        return SubjectName.of(csr.getSubject());
+    }
+
+    /**
+     * @return the DNS, IP and email subject alternative names the CSR asks for, empty if it asks for none
+     */
+    public List<San> requestedSans() {
+        final Extensions extensions = csr.getRequestedExtensions();
+        if (extensions == null) {
+            return List.of();
+        }
+        final GeneralNames names = GeneralNames.fromExtensions(extensions, Extension.subjectAlternativeName);
+        return names == null ? List.of() : Sans.fromGeneralNames(names);
+    }
+
+    /**
+     * @param oid the extension's object identifier in dotted form
+     * @return the DER-encoded value of the requested extension, or empty if the CSR does not ask for it
+     */
+    public Optional<byte[]> requestedExtension(String oid) {
+        final Extensions extensions = csr.getRequestedExtensions();
+        if (extensions == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(extensions.getExtension(new ASN1ObjectIdentifier(oid)))
+                .map(extension -> extension.getExtnValue().getOctets());
     }
 
     /**
@@ -95,7 +130,7 @@ public final class VerifiedCsr {
      */
     public PublicKey publicKey() throws PEMException {
         return new JcaPEMKeyConverter()
-                .setProvider("BC")
+                .setProvider(PkiProvider.name())
                 .getPublicKey(csr.getSubjectPublicKeyInfo());
     }
 }

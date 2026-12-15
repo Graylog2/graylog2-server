@@ -136,7 +136,7 @@ public final class PemUtils {
      * verification succeeded; callers do not need to (and cannot forget to) verify it again.
      * <p>
      * This method is algorithm-agnostic — policy such as "CSRs must use Ed25519" is enforced by
-     * higher-level callers (e.g., {@link CertificateBuilder#signCsr}), not here.
+     * the {@link IssuanceProfile} a certificate is issued under, not here.
      *
      * @param pem the PEM-encoded CSR
      * @return the parsed and signature-verified CSR
@@ -306,11 +306,6 @@ public final class PemUtils {
      * @throws IllegalArgumentException if the algorithm is not supported
      */
     public static Algorithm detectAlgorithm(X509Certificate certificate) {
-        final String keyAlgorithm = certificate.getPublicKey().getAlgorithm();
-        return switch (keyAlgorithm) {
-            case "Ed25519", "EdDSA" -> Algorithm.ED25519;
-            case "RSA" -> Algorithm.RSA_4096;
-            default -> throw new IllegalArgumentException("Unsupported key algorithm: " + keyAlgorithm);
-        };
+        return Algorithm.of(certificate.getPublicKey());
     }
 }

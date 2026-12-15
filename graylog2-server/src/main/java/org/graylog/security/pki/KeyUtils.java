@@ -16,44 +16,92 @@
  */
 package org.graylog.security.pki;
 
+import java.security.GeneralSecurityException;
+import java.security.InvalidAlgorithmParameterException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
+import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.security.SecureRandom;
-import java.security.Security;
+import java.security.Signature;
+import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
  * Utilities for cryptographic key pairs.
  */
 public final class KeyUtils {
     private static final String SHA256_PREFIX = "SHA256:";
-    private static final String BOUNCY_CASTLE_PROVIDER = "BC";
-
-    static {
-        Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
-    }
+    private static final int MIN_GENERATED_RSA_BITS = 3072;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private KeyUtils() {
     }
 
     /**
      * Generates a cryptographic key pair using the specified algorithm.
-     * Uses the BouncyCastle provider for key generation.
      *
      * @param algorithm the algorithm to use for key generation
      * @return a newly generated key pair
      * @throws NoSuchAlgorithmException if the algorithm is not available
-     * @throws NoSuchProviderException  if the BouncyCastle provider is not available
+     * @throws NoSuchProviderException  if the provider is not available
+     * @throws IllegalArgumentException if the algorithm is too weak to generate new keys for
      */
     public static KeyPair generateKeyPair(Algorithm algorithm) throws NoSuchAlgorithmException, NoSuchProviderException {
-        final KeyPairGenerator keyGen = KeyPairGenerator.getInstance(algorithm.keyAlgorithm(), BOUNCY_CASTLE_PROVIDER);
-        if (algorithm == Algorithm.RSA_4096) {
-            keyGen.initialize(algorithm.keySize(), new SecureRandom());
+        final String provider = PkiProvider.name();
+        try {
+            switch (algorithm) {
+                case Rsa rsa -> {
+                    if (rsa.bits() < MIN_GENERATED_RSA_BITS) {
+                        throw new IllegalArgumentException(f("Refusing to generate an RSA key of %d bits, the minimum is %d",
+                                rsa.bits(), MIN_GENERATED_RSA_BITS));
+                    }
+                    final KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA", provider);
+                    keyGen.initialize(rsa.bits(), RANDOM);
+                    return keyGen.generateKeyPair();
+                }
+                case Ecdsa ecdsa -> {
+                    final KeyPairGenerator keyGen = KeyPairGenerator.getInstance("EC", provider);
+                    keyGen.initialize(new ECGenParameterSpec(ecdsa.curveName()), RANDOM);
+                    return keyGen.generateKeyPair();
+                }
+                case EdDsa ignored -> {
+                    return KeyPairGenerator.getInstance("Ed25519", provider).generateKeyPair();
+                }
+            }
+        } catch (InvalidAlgorithmParameterException e) {
+            throw new IllegalStateException(f("Cannot generate a key pair for %s", algorithm.id()), e);
         }
-        return keyGen.generateKeyPair();
+    }
+
+    /**
+     * Checks that a private key belongs to a public key by signing a random challenge and verifying it.
+     *
+     * @return false if the keys do not belong together or the public key's algorithm is not supported
+     */
+    public static boolean matches(PrivateKey privateKey, PublicKey publicKey) {
+        try {
+            final String signatureAlgorithm = Algorithm.of(publicKey).signatureAlgorithm();
+            final byte[] challenge = new byte[32];
+            RANDOM.nextBytes(challenge);
+
+            final Signature signer = Signature.getInstance(signatureAlgorithm, PkiProvider.name());
+            signer.initSign(privateKey);
+            signer.update(challenge);
+            final byte[] signature = signer.sign();
+
+            final Signature verifier = Signature.getInstance(signatureAlgorithm, PkiProvider.name());
+            verifier.initVerify(publicKey);
+            verifier.update(challenge);
+            return verifier.verify(signature);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**

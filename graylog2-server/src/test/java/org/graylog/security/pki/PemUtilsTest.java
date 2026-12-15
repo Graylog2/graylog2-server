@@ -124,7 +124,7 @@ class PemUtilsTest {
         final VerifiedCsr csr = PemUtils.parseCsr(new String(csrPem, StandardCharsets.UTF_8));
 
         assertThat(csr).isNotNull();
-        assertThat(csr.csr().getSubject().toString()).contains("CN=test-agent");
+        assertThat(csr.subject().commonName()).contains("test-agent");
     }
 
     @Test

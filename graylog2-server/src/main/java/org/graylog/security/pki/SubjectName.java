@@ -1,0 +1,121 @@
+/*
+ * Copyright (C) 2020 Graylog, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the Server Side Public License, version 1,
+ * as published by MongoDB, Inc.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * Server Side Public License for more details.
+ *
+ * You should have received a copy of the Server Side Public License
+ * along with this program. If not, see
+ * <http://www.mongodb.com/licensing/server-side-public-license>.
+ */
+package org.graylog.security.pki;
+
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1String;
+import org.bouncycastle.asn1.x500.RDN;
+import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x500.X500NameBuilder;
+import org.bouncycastle.asn1.x500.style.BCStyle;
+import org.bouncycastle.asn1.x500.style.IETFUtils;
+
+import javax.security.auth.x500.X500Principal;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Optional;
+
+/**
+ * A certificate subject. Values are escaped and encoded by this class, so callers never build a distinguished
+ * name by joining strings.
+ */
+public final class SubjectName {
+    private final byte[] encoded;
+
+    private SubjectName(byte[] encoded) {
+        this.encoded = encoded;
+    }
+
+    /**
+     * A subject with only a common name.
+     */
+    public static SubjectName cn(String commonName) {
+        if (commonName == null || commonName.isBlank()) {
+            throw new IllegalArgumentException("Common name must not be blank");
+        }
+        return of(new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.CN, commonName).build());
+    }
+
+    /**
+     * The subject exactly as another certificate or request encodes it.
+     */
+    public static SubjectName of(X500Principal principal) {
+        return new SubjectName(principal.getEncoded());
+    }
+
+    static SubjectName of(X500Name name) {
+        try {
+            return new SubjectName(name.getEncoded());
+        } catch (IOException e) {
+            throw new PkiException("Cannot encode subject name", e);
+        }
+    }
+
+    /**
+     * @return this subject with an organization appended
+     */
+    public SubjectName o(String organization) {
+        if (organization == null || organization.isBlank()) {
+            throw new IllegalArgumentException("Organization must not be blank");
+        }
+        final X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
+        for (final RDN rdn : toX500Name().getRDNs()) {
+            if (rdn.isMultiValued()) {
+                builder.addMultiValuedRDN(rdn.getTypesAndValues());
+            } else {
+                builder.addRDN(rdn.getFirst());
+            }
+        }
+        return of(builder.addRDN(BCStyle.O, organization).build());
+    }
+
+    /**
+     * @return the first common name of this subject, if it has one
+     */
+    public Optional<String> commonName() {
+        final RDN[] rdns = toX500Name().getRDNs(BCStyle.CN);
+        if (rdns.length == 0) {
+            return Optional.empty();
+        }
+        // The plain value, not its escaped string form: callers compare it with names.
+        final ASN1Encodable value = rdns[0].getFirst().getValue();
+        return Optional.of(value instanceof ASN1String string ? string.getString() : IETFUtils.valueToString(value));
+    }
+
+    public X500Principal toPrincipal() {
+        return new X500Principal(encoded);
+    }
+
+    X500Name toX500Name() {
+        return X500Name.getInstance(encoded);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof SubjectName other && Arrays.equals(encoded, other.encoded);
+    }
+
+    @Override
+    public int hashCode() {
+        return Arrays.hashCode(encoded);
+    }
+
+    @Override
+    public String toString() {
+        return toPrincipal().getName();
+    }
+}
