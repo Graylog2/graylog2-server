@@ -14,12 +14,14 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { create } from 'storybook/theming';
 
 import SawmillMantine from 'theme/sawmill/mantine/Sawmill';
 import SawmillSC from 'theme/sawmill/styled-components/Sawmill';
+import { Logo } from 'components/navigation/NavigationBrand';
 
-import graylogLogoSvg from '../graylog-logo.svg?raw';
 import { paletteHex } from '../stories/Foundation/colorPalette';
 
 /** Luma icon color for Storybook's UI: Gray 5 in light mode, White in dark mode. */
@@ -39,9 +41,9 @@ const baseConfiguration = {
   inputBorderRadius: 2,
 };
 
-// The logo is recolored with the Luma icon color for each mode (every filled shape in the SVG).
+// Storybook shows the logo as an image, so the Graylog logo is rendered with the icon color of each mode.
 const logoFor = (colorScheme: 'light' | 'dark') => {
-  const svg = graylogLogoSvg.replace(/fill="(?!none)[^"]*"/g, `fill="${UI_ICON_COLORS[colorScheme]}"`);
+  const svg = renderToStaticMarkup(createElement(Logo, { color: UI_ICON_COLORS[colorScheme] }));
 
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
