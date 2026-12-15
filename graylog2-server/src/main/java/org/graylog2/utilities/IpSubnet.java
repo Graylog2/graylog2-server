@@ -75,12 +75,26 @@ public class IpSubnet {
             String networkPart = cidr.substring(index + 1);
 
             inetAddress = InetAddress.getByName(addressPart);
-            prefixLength = Integer.parseInt(networkPart);
+            prefixLength = parsePrefixLength(cidr, networkPart, inetAddress.getAddress().length * 8);
 
             calculate();
         } else {
             throw new UnknownHostException("Invalid subnet: " + cidr);
         }
+    }
+
+    private static int parsePrefixLength(String cidr, String networkPart, int maxPrefixLength) throws UnknownHostException {
+        final int parsed;
+        try {
+            parsed = Integer.parseInt(networkPart);
+        } catch (NumberFormatException e) {
+            throw new UnknownHostException("Invalid subnet: " + cidr);
+        }
+        // Out-of-range prefixes would otherwise be silently accepted and behave like a host route.
+        if (parsed < 0 || parsed > maxPrefixLength) {
+            throw new UnknownHostException("Invalid subnet prefix length (must be 0-" + maxPrefixLength + "): " + cidr);
+        }
+        return parsed;
     }
 
     private void calculate() throws UnknownHostException {
