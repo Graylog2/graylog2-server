@@ -48,6 +48,10 @@ export type ProcessingSteps =
   | 'deleteRouting'
   | 'result';
 
+type StepMutations = Array<
+  [ProcessingSteps, Pick<UseMutationResult<unknown>, 'isIdle' | 'isPending' | 'isSuccess' | 'isError' | 'error'>]
+>;
+
 const StartInputStep = () => {
   const inputSetupWizards = usePluginEntities('inputSetupWizard');
   const ExtraSetupWizardStep = useMemo(
@@ -83,28 +87,21 @@ const StartInputStep = () => {
     connectPipelineMutation,
   } = useSetupInputMutations();
 
-  const stepMutations = useMemo<{ [key in ProcessingSteps]?: UseMutationResult }>(
-    () => ({
-      createStream: createStreamMutation,
-      startStream: startStreamMutation,
-      createPipeline: createPipelineMutation,
-      setupRouting: updateRoutingMutation,
-      connectPipeline: connectPipelineMutation,
-    }),
-    [createStreamMutation, startStreamMutation, createPipelineMutation, updateRoutingMutation, connectPipelineMutation],
-  );
+  const stepMutations: StepMutations = [
+    ['createStream', createStreamMutation],
+    ['startStream', startStreamMutation],
+    ['createPipeline', createPipelineMutation],
+    ['setupRouting', updateRoutingMutation],
+    ['connectPipeline', connectPipelineMutation],
+  ];
 
-  const rollBackMutations = useMemo<{ [key in ProcessingSteps]?: UseMutationResult }>(
-    () => ({
-      deleteStream: deleteStreamMutation,
-      deletePipeline: deletePipelineMutation,
-      deleteRouting: deleteRoutingRuleMutation,
-    }),
-    [deleteStreamMutation, deletePipelineMutation, deleteRoutingRuleMutation],
-  );
-  const mutationsArray = Object.values(stepMutations);
-  const hasError = mutationsArray.some((mutation) => mutation?.isError);
-  const haveAllSucceeded = mutationsArray.every((mutation) => mutation && !mutation.isPending && mutation.isSuccess);
+  const rollBackMutations: StepMutations = [
+    ['deleteStream', deleteStreamMutation],
+    ['deletePipeline', deletePipelineMutation],
+    ['deleteRouting', deleteRoutingRuleMutation],
+  ];
+  const hasError = stepMutations.some(([, mutation]) => mutation.isError);
+  const haveAllSucceeded = stepMutations.every(([, mutation]) => !mutation.isPending && mutation.isSuccess);
   let currentStartInputStatus = startInputStatus;
 
   if (!isRollback && hasError) {
@@ -289,49 +286,36 @@ const StartInputStep = () => {
     return false;
   };
 
-  const getProgressEntityName = (stepName, mutations) => {
-    const mutation = mutations[stepName];
-
+  const getProgressEntityName = (stepName: ProcessingSteps) => {
     const routingStepData = getStepData(stepsData, INPUT_WIZARD_STEPS.SETUP_ROUTING);
-
-    const name = mutation.data?.title ?? mutation.data?.name ?? undefined;
 
     switch (stepName) {
       case 'createStream':
       case 'deleteStream':
-        return routingStepData?.newStream.title ?? undefined;
-
-      case 'startStream':
-        if (routingStepData.streamType === 'NEW') {
-          return routingStepData?.newStream.title ?? undefined;
-        }
-
-        return name;
       case 'createPipeline':
         return routingStepData?.newStream.title ?? undefined;
+      case 'startStream':
+        return routingStepData?.streamType === 'NEW' ? (routingStepData?.newStream.title ?? undefined) : undefined;
       default:
-        return name;
+        return undefined;
     }
   };
 
-  const renderProgressMessages = (mutations: { [key in ProcessingSteps]?: UseMutationResult }) =>
-    Object.keys(mutations).map((stepName) => {
-      const mutation = mutations[stepName];
-
-      if (!mutation) return null;
+  const renderProgressMessages = (mutations: StepMutations) =>
+    mutations.map(([stepName, mutation]) => {
       if (mutation.isIdle) return null;
 
-      const name = getProgressEntityName(stepName, mutations);
+      const name = getProgressEntityName(stepName);
 
       return (
         <ProgressMessage
-          stepName={stepName as ProcessingSteps}
-          isLoading={mutation.isLoading}
+          stepName={stepName}
+          isLoading={mutation.isPending}
           key={stepName}
           isSuccess={mutation.isSuccess}
           name={name}
           isError={mutation.isError}
-          errorMessage={mutation.error}
+          errorMessage={mutation.error ?? undefined}
         />
       );
     });
