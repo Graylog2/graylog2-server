@@ -48,7 +48,8 @@ const webpackConfig = {
     publicPath: '',
     path: BUILD_PATH,
     filename: '[name].js',
-    library: '__[name]',
+    // A global `var` could be renamed by the minifier, which keeps the DLL from being found.
+    library: { name: '__[name]', type: 'window' },
     clean: {
       keep: /vendor-module\.json/,
     },
