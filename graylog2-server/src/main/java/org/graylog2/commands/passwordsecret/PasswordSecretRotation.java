@@ -324,7 +324,7 @@ public class PasswordSecretRotation {
         }
         rotatedValues.forEach((collection, count) -> out.println(f("  %s: %d", collection, count)));
         if (!problems.isEmpty()) {
-            out.println("WARNING: These values can't be decrypted with the configured password_secret and are left unchanged:");
+            out.println("WARNING: These values can't be decrypted with the previous password_secret and are left unchanged:");
             problems.forEach(problem -> out.println(f("  %s", problem)));
         }
     }
