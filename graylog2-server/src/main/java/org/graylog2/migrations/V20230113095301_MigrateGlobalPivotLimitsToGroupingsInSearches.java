@@ -71,21 +71,21 @@ public class V20230113095301_MigrateGlobalPivotLimitsToGroupingsInSearches exten
                 .flatMap(document -> {
                     final String searchId = document.get("_id", ObjectId.class).toHexString();
                     final List<Document> queries = document.get("queries", Collections.emptyList());
-                    return IntStream.range(0, queries.size())
-                            .boxed()
-                            .flatMap(queryIndex -> {
-                                final List<Document> searchTypes = queries.get(queryIndex).get("search_types", Collections.emptyList());
-                                return IntStream.range(0, searchTypes.size())
-                                        .filter(searchTypeIndex -> "pivot".equals(searchTypes.get(searchTypeIndex).getString("type")))
-                                        .boxed()
-                                        .flatMap(searchTypeIndex -> {
-                                            final Document searchType = searchTypes.get(searchTypeIndex);
+                    return indexed(queries)
+                            .flatMap(entry -> {
+                                final Integer queryIndex = entry.getKey();
+                                final List<Document> searchTypes = entry.getValue().get("search_types", Collections.emptyList());
+                                return indexed(searchTypes)
+                                        .filter(searchType -> "pivot".equals(searchType.getValue().getString("type")))
+                                        .flatMap(searchTypeEntry -> {
+                                            final Document searchType = searchTypeEntry.getValue();
+                                            final Integer searchTypeIndex = searchTypeEntry.getKey();
                                             final boolean hasRowLimit = searchType.containsKey("row_limit");
                                             final boolean hasColumnLimit = searchType.containsKey("column_limit");
                                             final Optional<Integer> rowLimit = Optional.ofNullable(searchType.getInteger("row_limit"));
                                             final Optional<Integer> columnLimit = Optional.ofNullable(searchType.getInteger("column_limit"));
 
-                                            if (hasRowLimit || hasColumnLimit) {
+                                            if (searchTypeIndex != null && (hasRowLimit || hasColumnLimit)) {
                                                 return Stream.of(new SearchPivotLimitMigration(searchId, queryIndex, searchTypeIndex, rowLimit, columnLimit));
                                             }
                                             return Stream.empty();
@@ -157,6 +157,10 @@ public class V20230113095301_MigrateGlobalPivotLimitsToGroupingsInSearches exten
 
     private Document doc(String key, Object value) {
         return new Document(key, value);
+    }
+
+    private static <T> Stream<Map.Entry<Integer, T>> indexed(List<T> list) {
+        return IntStream.range(0, list.size()).mapToObj(index -> Map.entry(index, list.get(index)));
     }
 
     public record SearchPivotLimitMigration(String searchId, Integer queryIndex, Integer searchTypeIndex,

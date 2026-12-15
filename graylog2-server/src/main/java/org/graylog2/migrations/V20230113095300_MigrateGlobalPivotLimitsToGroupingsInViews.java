@@ -76,18 +76,18 @@ public class V20230113095300_MigrateGlobalPivotLimitsToGroupingsInViews extends 
                             .flatMap(entry -> {
                                 final String queryId = entry.getKey();
                                 final List<Document> widgets = entry.getValue().get("widgets", Collections.emptyList());
-                                return IntStream.range(0, widgets.size())
-                                        .filter(widgetIndex -> "aggregation".equals(widgets.get(widgetIndex).getString("type")))
-                                        .boxed()
-                                        .flatMap(widgetIndex -> {
-                                            final Document widget = widgets.get(widgetIndex);
+                                return indexed(widgets)
+                                        .filter(widget -> "aggregation".equals(widget.getValue().getString("type")))
+                                        .flatMap(widgetEntry -> {
+                                            final Document widget = widgetEntry.getValue();
+                                            final Integer widgetIndex = widgetEntry.getKey();
                                             final Document config = widget.get("config", new Document());
                                             final boolean hasRowLimit = config.containsKey("row_limit");
                                             final boolean hasColumnLimit = config.containsKey("column_limit");
                                             final Optional<Integer> rowLimit = Optional.ofNullable(config.getInteger("row_limit"));
                                             final Optional<Integer> columnLimit = Optional.ofNullable(config.getInteger("column_limit"));
 
-                                            if (hasRowLimit || hasColumnLimit) {
+                                            if (widgetIndex != null && (hasRowLimit || hasColumnLimit)) {
                                                 return Stream.of(new ViewWidgetLimitMigration(viewId, queryId, widgetIndex, rowLimit, columnLimit));
                                             }
                                             return Stream.empty();
@@ -159,6 +159,10 @@ public class V20230113095300_MigrateGlobalPivotLimitsToGroupingsInViews extends 
 
     private Document doc(String key, Object value) {
         return new Document(key, value);
+    }
+
+    private static <T> Stream<Map.Entry<Integer, T>> indexed(List<T> list) {
+        return IntStream.range(0, list.size()).mapToObj(index -> Map.entry(index, list.get(index)));
     }
 
     public record ViewWidgetLimitMigration(String viewId, String queryId, Integer widgetIndex,
