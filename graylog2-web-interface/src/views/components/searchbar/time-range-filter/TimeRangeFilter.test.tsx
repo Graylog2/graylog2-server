@@ -20,19 +20,10 @@ import { Formik } from 'formik';
 import { defaultUser } from 'defaultMockValues';
 import userEvent from '@testing-library/user-event';
 
-import MockStore from 'helpers/mocking/StoreMock';
-import MockAction from 'helpers/mocking/MockAction';
 import TimeRangeFilter from 'views/components/searchbar/time-range-filter';
 import { asMock } from 'helpers/mocking';
 import useCurrentUser from 'hooks/useCurrentUser';
 import { alice } from 'fixtures/users';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-  ConfigurationsActions: {
-    listSearchesClusterConfig: MockAction(),
-  },
-}));
 
 jest.mock('hooks/useCurrentUser');
 jest.mock('hooks/useHotkey', () => jest.fn());

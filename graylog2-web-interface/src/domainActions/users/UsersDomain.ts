@@ -25,7 +25,6 @@ import {
   createUserToken,
   loadUserTokens,
   deleteUserToken,
-  loadUsers,
   loadUsersPaginated,
   setUserStatus,
 } from 'hooks/useUsers';
@@ -115,13 +114,6 @@ const deleteToken = notifyingAction({
   }),
 });
 
-const loadUsersAction = notifyingAction({
-  action: loadUsers,
-  error: (error) => ({
-    message: `Loading users failed with status: ${error}`,
-  }),
-});
-
 const loadUsersPaginatedAction = notifyingAction({
   action: loadUsersPaginated,
   error: (error) => ({
@@ -149,7 +141,6 @@ export default {
   createToken,
   loadTokens,
   deleteToken,
-  loadUsers: loadUsersAction,
   loadUsersPaginated: loadUsersPaginatedAction,
   setStatus,
 };

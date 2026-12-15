@@ -17,7 +17,12 @@
 package org.graylog2.jackson;
 
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonFormatVisitorWrapper;
+import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonIntegerFormatVisitor;
 import com.fasterxml.jackson.datatype.joda.ser.DurationSerializer;
 import org.joda.time.Duration;
 
@@ -34,5 +39,14 @@ public class JodaDurationCompatSerializer extends DurationSerializer {
     public void serialize(Duration value, JsonGenerator gen, SerializerProvider provider) throws IOException {
         // Always write as milliseconds, regardless of SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS
         gen.writeNumber(value.getMillis());
+    }
+
+    @Override
+    public void acceptJsonFormatVisitor(JsonFormatVisitorWrapper visitor, JavaType typeHint) throws JsonMappingException {
+        // Describe the milliseconds written above, the base class would describe a string.
+        final JsonIntegerFormatVisitor integerVisitor = visitor.expectIntegerFormat(typeHint);
+        if (integerVisitor != null) {
+            integerVisitor.numberType(JsonParser.NumberType.LONG);
+        }
     }
 }

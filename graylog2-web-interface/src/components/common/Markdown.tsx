@@ -20,7 +20,7 @@ import styled, { css } from 'styled-components';
 import { Marked } from 'marked';
 import DOMPurify from 'dompurify';
 import escape from 'lodash/escape';
-import parse, { domToReact, Element } from 'html-react-parser';
+import parse, { attributesToProps, domToReact, Element } from 'html-react-parser';
 import type { DOMNode, HTMLReactParserOptions } from 'html-react-parser';
 
 import usePluginEntities from 'hooks/usePluginEntities';
@@ -31,6 +31,7 @@ import Routes from 'routing/Routes';
 import MarkdownLink from 'components/common/markdown/MarkdownLink';
 import Table from 'components/bootstrap/Table';
 import MermaidDiagram from 'components/common/markdown/MermaidDiagram';
+import MediaPreview, { PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from 'components/common/MediaPreview';
 import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
 
 type Props = {
@@ -159,6 +160,27 @@ const imageWarningTransformer: Transformer = (domNode) => {
   return undefined;
 };
 
+const EnlargedImage = styled.img`
+  max-width: ${PREVIEW_MAX_WIDTH};
+  max-height: ${PREVIEW_MAX_HEIGHT};
+`;
+
+// Images in links keep navigating on click.
+const imagePreviewTransformer: Transformer = (domNode) => {
+  if (!(domNode instanceof Element) || domNode.name !== 'img' || (domNode.parent as Element | null)?.name === 'a') {
+    return undefined;
+  }
+
+  const { alt = '', ...attributes } = domNode.attribs;
+  const props = attributesToProps(attributes);
+
+  return (
+    <MediaPreview title={alt || 'image'} preview={<EnlargedImage alt={alt} {...props} />}>
+      <img alt={alt} {...props} />
+    </MediaPreview>
+  );
+};
+
 const textOf = (nodes: Element['children']): string =>
   nodes
     .map((node) => {
@@ -197,13 +219,10 @@ const Markdown = ({ augment = false, text }: Props) => {
 
   const imageTransformer: Transformer =
     markdownConfig?.allow_all_image_sources == true || markdownConfig?.allowed_image_sources
-      ? undefined
+      ? imagePreviewTransformer
       : imageWarningTransformer;
 
-  const transformer = useMemo(
-    () => mergeTransformer([mermaidTransformer, ...(imageTransformer ? [imageTransformer] : [])]),
-    [imageTransformer],
-  );
+  const transformer = useMemo(() => mergeTransformer([mermaidTransformer, imageTransformer]), [imageTransformer]);
 
   const RendererComponent = augment ? Augment : HTML;
 

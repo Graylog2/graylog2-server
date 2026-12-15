@@ -16,7 +16,6 @@
  */
 import React from 'react';
 import styled from 'styled-components';
-import type { SelectInstance } from 'react-select';
 
 import Select from 'components/common/Select';
 import { Button, ListGroup, ListGroupItem } from 'components/bootstrap';
@@ -77,14 +76,6 @@ class SelectableList extends React.Component<
     selectedOptionsType: 'string',
   };
 
-  UNSAFE_componentWillReceiveProps(nextProps) {
-    if (this.props.selectedOptions !== nextProps.selectedOptions) {
-      this.select.clearValue();
-    }
-  }
-
-  private select: SelectInstance<unknown, boolean>;
-
   _getOptionId = (option) => (typeof option === 'string' ? option : option[this.props.idKey]);
 
   _getOptionDisplayValue = (option) => (typeof option === 'string' ? option : option[this.props.displayKey]);
@@ -117,6 +108,7 @@ class SelectableList extends React.Component<
 
   render() {
     const formattedOptions = this.props.selectedOptions.map((option, idx) => (
+      // eslint-disable-next-line react/no-array-index-key -- the same option can be selected several times
       <StyledListGroupItem key={`${this._getOptionId(option)}-${idx}`}>
         <div>{this._getOptionDisplayValue(option)}</div>
         <Button bsStyle="danger" bsSize="xsmall" onClick={this._onRemoveOption(idx)}>
@@ -128,13 +120,11 @@ class SelectableList extends React.Component<
     return (
       <div>
         <Select
-          ref={(select) => {
-            this.select = select;
-          }}
           autoFocus={this.props.autoFocus}
           options={this.props.options}
           onChange={this._onAddOption}
           clearable={false}
+          persistSelection={false}
         />
         {formattedOptions.length > 0 && <ListGroup style={{ marginTop: 10 }}>{formattedOptions}</ListGroup>}
       </div>

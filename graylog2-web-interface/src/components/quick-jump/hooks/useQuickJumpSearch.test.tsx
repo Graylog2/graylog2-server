@@ -36,7 +36,7 @@ describe('useQuickJumpSearch', () => {
     'quickJump.queryActions': [
       {
         key: 'ask',
-        item: (query: string) => ({
+        useItem: () => (query: string) => ({
           type: ACTION_TYPE,
           title: `Ask about "${query}"`,
           link: `/ask?q=${query}` as QualifiedUrl<string>,
@@ -44,7 +44,7 @@ describe('useQuickJumpSearch', () => {
       },
       {
         key: 'unavailable',
-        item: (query: string) => ({
+        useItem: () => (query: string) => ({
           type: ACTION_TYPE,
           title: `Unavailable "${query}"`,
           link: '/unavailable' as QualifiedUrl<string>,
@@ -53,7 +53,7 @@ describe('useQuickJumpSearch', () => {
       },
       {
         key: 'hidden',
-        item: () => ({ type: ACTION_TYPE, title: 'Hidden', link: '/hidden' as QualifiedUrl<string> }),
+        useItem: () => () => ({ type: ACTION_TYPE, title: 'Hidden', link: '/hidden' as QualifiedUrl<string> }),
         useAvailability: () => ({ status: 'hidden' }),
       },
     ],

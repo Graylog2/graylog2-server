@@ -18,7 +18,10 @@ import React from 'react';
 import userEvent from '@testing-library/user-event';
 import { screen, render, waitFor } from 'wrappedTestingLibrary';
 
-import { StoreMock as MockStore } from 'helpers/mocking';
+import { SystemClusterConfig, SystemMessageProcessors } from '@graylog/server-api';
+
+import asMock from 'helpers/mocking/AsMock';
+import UserNotification from 'util/UserNotification';
 import ProcessingConfigModalForm from 'components/configurations/message-processors/ProcessingConfigModalForm';
 import type { FormConfig, GlobalProcessingConfig } from 'components/configurations/message-processors/Types';
 
@@ -55,41 +58,21 @@ const mockTimestampConfig: GlobalProcessingConfig = {
   grace_period: 'PT48H',
 };
 
-let mockUpdate;
-let mockUpdateMessageProcessorsConfig;
-
-jest.mock('stores/configurations/ConfigurationsStore', () => {
-  mockUpdate = jest.fn().mockReturnValue(Promise.resolve());
-  mockUpdateMessageProcessorsConfig = jest.fn().mockReturnValue(Promise.resolve());
-
-  return {
-    ConfigurationsStore: MockStore([
-      'getInitialState',
-      () => ({
-        configuration: {
-          'org.graylog2.shared.buffers.processors.TimeStampConfig': mockTimestampConfig,
-          'org.graylog2.messageprocessors.MessageProcessorsConfig': mockMessageProcessingConfig,
-        },
-      }),
-    ]),
-    ConfigurationsActions: {
-      list: jest.fn(() => Promise.resolve()),
-      update: mockUpdate,
-      updateMessageProcessorsConfig: mockUpdateMessageProcessorsConfig,
-      listMessageProcessorsConfig: jest.fn(),
-    },
-  };
-});
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
+jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: { read: jest.fn(), update: jest.fn() },
+  SystemMessageProcessors: { config: jest.fn(), updateConfig: jest.fn() },
+}));
 
 describe('MessageProcessorsConfig', () => {
-  beforeAll(() => {});
-
-  afterEach(() => {
+  beforeEach(() => {
     jest.clearAllMocks();
+    asMock(SystemClusterConfig.update).mockImplementation(async (_key, config) => config);
+    asMock(SystemMessageProcessors.updateConfig).mockImplementation(async (config) => config);
   });
 
-  const SUT = ({ formConfig }: { formConfig: FormConfig }) => (
-    <ProcessingConfigModalForm closeModal={jest.fn()} formConfig={formConfig} />
+  const SUT = ({ formConfig, closeModal = jest.fn() }: { formConfig: FormConfig; closeModal?: () => void }) => (
+    <ProcessingConfigModalForm closeModal={closeModal} formConfig={formConfig} />
   );
 
   it('update configuration timestamp configuration', async () => {
@@ -118,10 +101,69 @@ describe('MessageProcessorsConfig', () => {
     );
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith('org.graylog2.shared.buffers.processors.TimeStampConfig', {
-        grace_period: 'P1D',
-      });
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith(
+        'org.graylog2.shared.buffers.processors.TimeStampConfig',
+        {
+          grace_period: 'P1D',
+        },
+      );
     });
+  });
+
+  it('shows one success notification when saving both configs', async () => {
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: !!mockTimestampConfig?.grace_period,
+    };
+    render(<SUT formConfig={formConfig} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() => expect(SystemMessageProcessors.updateConfig).toHaveBeenCalled());
+    await waitFor(() => expect(UserNotification.success).toHaveBeenCalledWith('Configuration updated successfully'));
+    expect(UserNotification.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the saved part and stays open when the other save fails', async () => {
+    asMock(SystemClusterConfig.update).mockRejectedValue(new Error('Forbidden'));
+    const closeModal = jest.fn();
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: !!mockTimestampConfig?.grace_period,
+    };
+    render(<SUT formConfig={formConfig} closeModal={closeModal} />);
+
+    const submitButton = await screen.findByRole('button', { name: /update configuration/i });
+    await userEvent.click(submitButton);
+
+    await waitFor(() =>
+      expect(UserNotification.success).toHaveBeenCalledWith('Message processors updated successfully'),
+    );
+    expect(UserNotification.success).toHaveBeenCalledTimes(1);
+    expect(UserNotification.error).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    expect(closeModal).not.toHaveBeenCalled();
+  });
+
+  it('does not save when all processors are disabled in the form', async () => {
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: !!mockTimestampConfig?.grace_period,
+    };
+    render(<SUT formConfig={formConfig} />);
+
+    await screen.findByRole('heading', { name: /update message processors configuration/i });
+
+    for (const { name } of mockMessageProcessingConfig.processor_order) {
+      // eslint-disable-next-line no-await-in-loop
+      await userEvent.click(screen.getByRole('checkbox', { name: `Enable ${name}` }));
+    }
+
+    await screen.findByText(/no active message processor/i);
+    expect(screen.getByRole('button', { name: /update configuration/i })).toBeDisabled();
   });
 
   it('update configuration when timestamp is disabled', async () => {
@@ -150,9 +192,12 @@ describe('MessageProcessorsConfig', () => {
     );
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith('org.graylog2.shared.buffers.processors.TimeStampConfig', {
-        grace_period: undefined,
-      });
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith(
+        'org.graylog2.shared.buffers.processors.TimeStampConfig',
+        {
+          grace_period: undefined,
+        },
+      );
     });
   });
 });

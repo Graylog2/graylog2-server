@@ -67,6 +67,14 @@ export type SearchFilter = {
   description?: string;
 };
 
+export type EventDefinitionSeries = {
+  id: string;
+  type?: string;
+  field?: string | null;
+  percentile?: number;
+  strategy?: string;
+};
+
 export type EventProcessorConfig = {
   type: string;
   query?: string;
@@ -76,7 +84,7 @@ export type EventProcessorConfig = {
   stream_categories?: string[];
   group_by?: string[];
   _is_scheduled?: boolean;
-  series?: Array<{ field: string; id: string; type: string }>;
+  series?: Array<EventDefinitionSeries>;
   conditions?: {
     expression: string | null | {};
   };
@@ -116,7 +124,7 @@ export type EventDefinition = {
   matched_at: string;
   scheduler: Scheduler;
   event_summary_template: string;
-  tactics_techniques?: string[];
+  tactics_techniques: string[];
   share_request?: EntitySharePayload;
 };
 

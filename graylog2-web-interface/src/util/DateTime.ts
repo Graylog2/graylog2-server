@@ -20,6 +20,9 @@ import 'moment-precise-range-plugin';
 
 export type DateTime = string | number | Moment | Date;
 
+export const isDateTime = (value: unknown): value is DateTime =>
+  typeof value === 'string' || typeof value === 'number' || value instanceof Date || moment.isMoment(value);
+
 export type DateTimeFormats = keyof typeof DATE_TIME_FORMATS;
 
 // This file provides utility functions to handle times. By default, most functions return a UTC date.

@@ -23,6 +23,8 @@ import org.graylog.datanode.opensearch.OpensearchConfigurationChangeEvent;
 import org.graylog.datanode.opensearch.OpensearchStartRequestedEvent;
 import org.graylog.datanode.opensearch.configuration.OpensearchConfigurationParams;
 import org.graylog.datanode.process.configuration.beans.DatanodeConfigurationBean;
+import org.graylog2.configuration.managed.ManagedConfigurationApplier;
+import org.graylog2.configuration.managed.NodeConfigurationReporter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,6 +38,8 @@ import java.nio.file.Path;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +57,10 @@ class OpensearchConfigurationServiceTest {
     private OpensearchUpgradeAction opensearchUpgradeAction;
     @Mock
     private OpensearchDistribution opensearchDistribution;
+    @Mock
+    private ManagedConfigurationApplier managedConfigurationApplier;
+    @Mock
+    private NodeConfigurationReporter nodeConfigurationReporter;
 
     private OpensearchConfigurationService service;
 
@@ -63,7 +71,26 @@ class OpensearchConfigurationServiceTest {
         when(datanodeConfigurationProvider.get()).thenReturn(datanodeConfiguration);
 
         service = new OpensearchConfigurationService(localConfiguration, datanodeConfigurationProvider,
-                Set.<DatanodeConfigurationBean<OpensearchConfigurationParams>>of(), eventBus, opensearchUpgradeAction);
+                Set.<DatanodeConfigurationBean<OpensearchConfigurationParams>>of(), eventBus, opensearchUpgradeAction,
+                managedConfigurationApplier, nodeConfigurationReporter);
+    }
+
+    @Test
+    void startRequestedPicksUpStoredConfigurationBeforeBuildingTheConfiguration() {
+        final var inOrder = inOrder(managedConfigurationApplier, eventBus);
+
+        service.onStartRequested(new OpensearchStartRequestedEvent());
+
+        inOrder.verify(managedConfigurationApplier).prepareProcessStart();
+        inOrder.verify(eventBus).post(any(OpensearchConfigurationChangeEvent.class));
+    }
+
+    @Test
+    void reportsTheNodeRolesOpensearchIsStartedWith() {
+        service.onStartRequested(new OpensearchStartRequestedEvent());
+
+        // No configuration beans, so no roles
+        verify(nodeConfigurationReporter).reportResolvedValue(eq("node_roles"), eq(""));
     }
 
     @Test

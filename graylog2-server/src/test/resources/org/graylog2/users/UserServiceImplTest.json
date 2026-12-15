@@ -9,8 +9,7 @@
       "full_name": "User 1",
       "password": "NO LOGIN",
       "session_timeout_ms": -1,
-      "timezone": "UTC",
-      "permissions": []
+      "timezone": "UTC"
     },
     {
       "_id": {
@@ -22,7 +21,7 @@
       "password": "NO LOGIN",
       "session_timeout_ms": -1,
       "timezone": "UTC",
-      "permissions": []
+      "permissions": null
     },
     {
       "_id": {

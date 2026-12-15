@@ -28,7 +28,7 @@ import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 import jakarta.annotation.Nonnull;
 import jakarta.ws.rs.core.MediaType;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.http.HttpStatus;
 import org.assertj.core.api.Assertions;
 import org.graylog.security.certutil.CertConstants;
@@ -248,7 +248,7 @@ public class DatanodeProvisioningIT {
     }
 
     private String createSelfSignedCA() {
-        String subject = "Graylog CA generated " + RandomStringUtils.randomAlphanumeric(10);
+        String subject = "Graylog CA generated " + RandomStringUtils.insecure().nextAlphanumeric(10);
         given().spec(apis.requestSpecification())
                 .body("{\"organization\":\"" + subject + "\"}")
                 .auth()

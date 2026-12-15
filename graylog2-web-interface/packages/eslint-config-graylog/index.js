@@ -106,6 +106,10 @@ export default [
             'JSXAttribute[name.name=/^(href|to)$/] > JSXExpressionContainer > TemplateLiteral > TemplateElement:first-child[value.raw=/^\\x2F/]',
           message: 'Use `Routes` or `prefixUrl()` for internal links so the app path prefix is applied.',
         },
+        {
+          selector: "MemberExpression[property.name='createPortal']",
+          message: 'Please use `Portal` from `components/common` instead.',
+        },
       ],
       'no-script-url': 'error',
       'no-template-curly-in-string': 'error',
@@ -192,6 +196,11 @@ export default [
               name: 'react-router-dom',
               importNames: ['useNavigate'],
               message: 'Please use `routing/useHistory` instead.',
+            },
+            {
+              name: 'react-dom',
+              importNames: ['createPortal'],
+              message: 'Please use `Portal` from `components/common` instead.',
             },
             {
               name: 'create-react-class',

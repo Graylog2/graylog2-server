@@ -14,6 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import createEventEmitter from 'logic/createEventEmitter';
+
 export type Subscribable<S> = {
   getState: () => S;
   subscribe: (listener: () => void) => () => void;
@@ -25,7 +27,7 @@ export type ExternalStore<S> = Subscribable<S> & {
 
 const createExternalStore = <S extends object>(initialState: S): ExternalStore<S> => {
   let state = initialState;
-  const listeners = new Set<() => void>();
+  const emitter = createEventEmitter<{ change: void }>();
 
   return {
     getState: () => state,
@@ -35,15 +37,9 @@ const createExternalStore = <S extends object>(initialState: S): ExternalStore<S
       }
 
       state = { ...state, ...next };
-      listeners.forEach((listener) => listener());
+      emitter.emit('change');
     },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener: () => void) => emitter.on('change', listener),
   };
 };
 

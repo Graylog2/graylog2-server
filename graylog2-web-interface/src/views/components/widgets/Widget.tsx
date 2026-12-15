@@ -199,7 +199,6 @@ const Widget = ({ id, editing = false, widget, title, position, onPositionsChang
   );
   const activeQuery = useActiveQueryId();
 
-  const { config } = widget;
   const isFocused = focusedWidget?.id === id;
   const titleIcon = (
     <IfDashboard>{!editing && <WidgetWarmTierAlert widgetId={id} activeQuery={activeQuery} />}</IfDashboard>
@@ -232,11 +231,10 @@ const Widget = ({ id, editing = false, widget, title, position, onPositionsChang
           onCancelEdit={onCancelEdit}
           showQueryControls={isDashboard}
           onWidgetConfigChange={onWidgetConfigChange}
-          config={config}
           editing={editing}
           fields={fields}
           id={id}
-          type={widget.type}>
+          widget={widget}>
           <WidgetErrorBoundary>
             <WidgetVisualization
               id={id}

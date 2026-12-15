@@ -472,7 +472,8 @@ describe('SearchPageAssistantContext', () => {
     const { config } = updatedViewState().widgets.first() as AggregationWidget;
 
     expect(config.visualization).toBe('line');
-    expect(config.visualizationConfig.toJSON()).toEqual(
+    expect(config.visualizationConfig).toBeInstanceOf(LineVisualizationConfig);
+    expect((config.visualizationConfig as LineVisualizationConfig).toJSON()).toEqual(
       expect.objectContaining({ interpolation: 'spline', axis_type: 'linear' }),
     );
   });

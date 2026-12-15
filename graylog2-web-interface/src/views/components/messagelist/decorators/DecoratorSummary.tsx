@@ -17,13 +17,14 @@
 import React from 'react';
 import styled from 'styled-components';
 
-import { DropdownButton, MenuItem, DeleteMenuItem } from 'components/bootstrap';
+import { Alert, DropdownButton, MenuItem, DeleteMenuItem } from 'components/bootstrap';
 import { ConfigurationForm, ConfigurationWell } from 'components/configurationforms';
 import type { Decorator } from 'views/logic/widgets/MessagesWidgetConfig';
 import type { DecoratorType } from 'views/components/messagelist/decorators/Types';
 
 import InlineForm from './InlineForm';
 import DecoratorStyles from './decoratorStyles.css';
+import validateDecorator from './validateDecorator';
 
 type Props = {
   decorator: Decorator;
@@ -35,6 +36,7 @@ type Props = {
 };
 type State = {
   editing: boolean;
+  validationError?: string;
 };
 
 const SpacedActions = styled.div`
@@ -68,7 +70,7 @@ class DecoratorSummary extends React.Component<Props, State> {
   };
 
   _closeEditForm = () => {
-    this.setState({ editing: false });
+    this.setState({ editing: false, validationError: undefined });
   };
 
   _handleSubmit = (data) => {
@@ -76,15 +78,24 @@ class DecoratorSummary extends React.Component<Props, State> {
     const { stream, id, order } = decorator;
     const { onUpdate } = this.props;
 
-    onUpdate(id, {
+    const updatedDecorator = {
       id,
       type: data.type,
       config: data.configuration,
       order: order,
       stream: stream,
-    });
+    };
 
-    this._closeEditForm();
+    validateDecorator(updatedDecorator).then((error) => {
+      if (error) {
+        this.setState({ validationError: error });
+
+        return;
+      }
+
+      onUpdate(id, updatedDecorator);
+      this._closeEditForm();
+    });
   };
 
   // Attempts to resolve ID values in the decorator configuration against the type definition.
@@ -125,7 +136,7 @@ class DecoratorSummary extends React.Component<Props, State> {
 
   render() {
     const { disableMenu = false, decorator, decoratorTypes, typeDefinition } = this.props;
-    const { editing } = this.state;
+    const { editing, validationError } = this.state;
     const config = this._resolveConfigurationIds(decorator.config);
     const decoratorType = decoratorTypes[decorator.type] || { name: 'Unknown decorator type' };
 
@@ -135,17 +146,20 @@ class DecoratorSummary extends React.Component<Props, State> {
     const decoratorId = decorator.id || 'new';
 
     const content = editing ? (
-      <ConfigurationForm<Decorator['config']>
-        key="configuration-form-decorator"
-        configFields={requestedConfiguration}
-        title={`Edit ${name}`}
-        typeName={decorator.type}
-        includeTitleField={false}
-        submitAction={this._handleSubmit}
-        cancelAction={this._closeEditForm}
-        wrapperComponent={wrapperComponent as React.ComponentProps<typeof ConfigurationForm>['wrapperComponent']}
-        values={decorator.config}
-      />
+      <>
+        <ConfigurationForm<Decorator['config']>
+          key="configuration-form-decorator"
+          configFields={requestedConfiguration}
+          title={`Edit ${name}`}
+          typeName={decorator.type}
+          includeTitleField={false}
+          submitAction={this._handleSubmit}
+          cancelAction={this._closeEditForm}
+          wrapperComponent={wrapperComponent as React.ComponentProps<typeof ConfigurationForm>['wrapperComponent']}
+          values={decorator.config}
+        />
+        {validationError && <Alert bsStyle="danger">{validationError}</Alert>}
+      </>
     ) : (
       <ConfigurationWell
         key={`configuration-well-decorator-${decoratorId}`}

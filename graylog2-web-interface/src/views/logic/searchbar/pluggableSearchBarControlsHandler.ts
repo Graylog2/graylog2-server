@@ -51,19 +51,18 @@ const initialValues = <T>(currentQuery: T, initialValuesHandler: Array<(entity: 
   return merge({}, ..._initialValues);
 };
 
+// Collects the values of all controls, also of currently unavailable ones, so the number of hook calls does not change.
 export const useInitialSearchValues = (currentQuery?: Query) => {
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar') ?? [];
-  const initialValuesHandler = pluggableSearchBarControls
-    ?.map((pluginFn) => pluginFn()?.useInitialSearchValues)
+  const initialValuesHandler = usePluginEntities('views.components.searchBar')
+    .map(({ useInitialSearchValues: useInitialValues }) => useInitialValues)
     .filter((useInitialValues) => !!useInitialValues);
 
   return initialValues(currentQuery, initialValuesHandler);
 };
 
 export const useInitialDashboardWidgetValues = (currentWidget: Widget) => {
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar') ?? [];
-  const initialValuesHandler = pluggableSearchBarControls
-    ?.map((pluginFn) => pluginFn()?.useInitialDashboardWidgetValues)
+  const initialValuesHandler = usePluginEntities('views.components.searchBar')
+    .map(({ useInitialDashboardWidgetValues: useInitialValues }) => useInitialValues)
     .filter((useInitialValues) => !!useInitialValues);
 
   return initialValues(currentWidget, initialValuesHandler);
@@ -72,7 +71,9 @@ export const useInitialDashboardWidgetValues = (currentWidget: Widget) => {
 const executeSubmitHandler = async <T>(
   dispatch: ViewsDispatch,
   values: CombinedSearchBarFormValues,
-  submitHandlers: Array<(values: CombinedSearchBarFormValues, dispatch: ViewsDispatch, entity?: T) => Promise<T>>,
+  submitHandlers: Array<
+    (values: CombinedSearchBarFormValues, dispatch: ViewsDispatch, entity?: T) => Promise<T | void>
+  >,
   currentEntity?: T,
 ): Promise<T> => {
   let updatedEntity = currentEntity;
@@ -99,11 +100,11 @@ const executeSubmitHandler = async <T>(
 export const executeSearchSubmitHandler = (
   dispatch: ViewsDispatch,
   values: CombinedSearchBarFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   currentQuery?: Query,
 ) => {
   const pluginSubmitHandlers = pluggableSearchBarControls
-    ?.map((pluginFn) => pluginFn()?.onSearchSubmit)
+    ?.map((control) => control.onSearchSubmit)
     .filter((pluginData) => !!pluginData);
 
   return executeSubmitHandler(dispatch, values, pluginSubmitHandlers, currentQuery);
@@ -112,11 +113,11 @@ export const executeSearchSubmitHandler = (
 export const executeDashboardWidgetSubmitHandler = (
   dispatch: ViewsDispatch,
   values: CombinedSearchBarFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   currentWidget: Widget,
 ) => {
   const pluginSubmitHandlers = pluggableSearchBarControls
-    ?.map((pluginFn) => pluginFn()?.onDashboardWidgetSubmit)
+    ?.map((control) => control.onDashboardWidgetSubmit)
     .filter((pluginData) => !!pluginData);
 
   return executeSubmitHandler(dispatch, values, pluginSubmitHandlers, currentWidget);
@@ -125,10 +126,10 @@ export const executeDashboardWidgetSubmitHandler = (
 export const pluggableValidationPayload = (
   values: CombinedSearchBarFormValues,
   context: HandlerContext,
-  pluggableSearchBarControls: Array<() => SearchBarControl> = [],
+  pluggableSearchBarControls: Array<SearchBarControl> = [],
 ) => {
   const validationPayloadHandler = pluggableSearchBarControls
-    .map((pluginFn) => pluginFn()?.validationPayload)
+    .map((control) => control.validationPayload)
     .filter((validationPayloadFn) => !!validationPayloadFn);
   const validationPayload: Array<{ [key: string]: any }> = validationPayloadHandler.map((validationPayloadFn) =>
     executeSafely(
@@ -144,10 +145,10 @@ export const pluggableValidationPayload = (
 export const validatePluggableValues = (
   values: CombinedSearchBarFormValues,
   context: HandlerContext,
-  pluggableSearchBarControls: Array<() => SearchBarControl> = [],
+  pluggableSearchBarControls: Array<SearchBarControl> = [],
 ) => {
   const validationHandler = pluggableSearchBarControls
-    .map((pluginFn) => pluginFn()?.onValidate)
+    .map((control) => control.onValidate)
     .filter((onValidate) => !!onValidate);
 
   const errors = validationHandler.map((onValidate) =>
