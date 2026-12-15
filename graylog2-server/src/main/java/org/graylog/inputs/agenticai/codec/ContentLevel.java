@@ -39,7 +39,8 @@ public enum ContentLevel {
      */
     ALL("all", "Keep everything", Set.of(), Set.of(), false),
     /**
-     * Drops prompts, responses and tool output, keeps the tool arguments that security detections match on.
+     * Drops prompts, responses, tool output and the contents of written files, keeps the tool calls that security
+     * detections match on.
      */
     TOOL_CALLS("tool_calls", "Tool calls only", union(CONVERSATION, TOOL_OUTPUT),
             CONVERSATION_PREFIXES, true),
@@ -86,6 +87,13 @@ public enum ContentLevel {
      */
     public boolean dropsAttribute(String key) {
         return droppedAttributes.contains(key) || droppedAttributePrefixes.stream().anyMatch(key::startsWith);
+    }
+
+    /**
+     * Whether this level keeps tool calls, without file contents, while it drops the rest of the content.
+     */
+    public boolean keepsToolCalls() {
+        return this == TOOL_CALLS;
     }
 
     /**

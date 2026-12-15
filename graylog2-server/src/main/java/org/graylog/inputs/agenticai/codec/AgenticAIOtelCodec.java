@@ -16,6 +16,7 @@
  */
 package org.graylog.inputs.agenticai.codec;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.assistedinject.Assisted;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.opentelemetry.proto.common.v1.AnyValue;
@@ -41,10 +42,11 @@ import org.graylog2.shared.utilities.ExceptionUtils;
 
 import java.util.Optional;
 
-import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.ARRAY_VALUE;
-import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.KVLIST_VALUE;
 import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.STRING_VALUE;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
+import static org.graylog.inputs.agenticai.codec.ContentAttributes.MESSAGES;
+import static org.graylog.inputs.agenticai.codec.ContentAttributes.TOOL_ARGUMENTS;
+import static org.graylog.inputs.agenticai.codec.ToolCallContent.isStructured;
 
 /**
  * Decodes the OpenTelemetry logs of AI coding agents like the OpenTelemetry codec does, after removing the content the
@@ -60,11 +62,14 @@ public class AgenticAIOtelCodec implements Codec {
     private final Configuration configuration;
     private final OTelLogsCodec logsCodec;
     private final ContentLevel contentLevel;
+    private final ToolCallContent toolCallContent;
 
     @Inject
-    public AgenticAIOtelCodec(@Assisted Configuration configuration, OTelLogsCodec logsCodec) {
+    public AgenticAIOtelCodec(@Assisted Configuration configuration, OTelLogsCodec logsCodec,
+                              ObjectMapper objectMapper) {
         this.configuration = configuration;
         this.logsCodec = logsCodec;
+        this.toolCallContent = new ToolCallContent(objectMapper);
         this.contentLevel = ContentLevel.fromValue(configuration.getString(CK_CONTENT_LEVEL));
     }
 
@@ -95,8 +100,8 @@ public class AgenticAIOtelCodec implements Codec {
                     ContentLevel.choices(),
                     "Which content of the agents' events is stored. \"Keep everything\" stores prompts, responses, " +
                             "tool arguments and tool output. \"Tool calls only\" drops prompts, responses and tool " +
-                            "output and keeps the tool arguments, such as command lines and file paths, that the " +
-                            "security detections need. \"Metadata only\" also drops tool arguments and error " +
+                            "output and keeps the tool calls, such as command lines and file paths, that the " +
+                            "security detections need, without the contents of files the agent writes. \"Metadata only\" also drops tool arguments and error " +
                             "messages. Content is removed before messages are indexed, so the on-disk message " +
                             "journal still holds it until journal retention ends. Agents only send the content " +
                             "their telemetry settings enable.",
@@ -125,33 +130,44 @@ public class AgenticAIOtelCodec implements Codec {
     }
 
     /**
-     * Removes the attributes the content level drops and, if it drops them, a map or array body. A removed body is
-     * replaced by the event name, so that the message keeps a text.
+     * Removes the content the content level drops. A map or array body holds GenAI messages: it is reduced to its tool
+     * calls if the level keeps them, otherwise it is replaced by the event name, so that the message keeps a text.
      */
     OTelJournal.Log removeContent(OTelJournal.Log log) {
-        final LogRecord logRecord = log.getLogRecord();
-        final boolean dropAttributes = logRecord.getAttributesList().stream()
-                .anyMatch(attribute -> contentLevel.dropsAttribute(attribute.getKey()));
-        final boolean dropBody = contentLevel.dropsStructuredBody() && isStructured(logRecord.getBody());
-        if (!dropAttributes && !dropBody) {
+        if (contentLevel == ContentLevel.ALL) {
             return log;
         }
-
-        final LogRecord.Builder filtered = logRecord.toBuilder();
-        if (dropAttributes) {
-            filtered.clearAttributes();
-            logRecord.getAttributesList().stream()
-                    .filter(attribute -> !contentLevel.dropsAttribute(attribute.getKey()))
-                    .forEach(filtered::addAttributes);
-        }
-        if (dropBody) {
-            filtered.setBody(AnyValue.newBuilder().setStringValue(eventName(logRecord)));
+        final LogRecord logRecord = log.getLogRecord();
+        final LogRecord.Builder filtered = logRecord.toBuilder().clearAttributes();
+        logRecord.getAttributesList().stream()
+                .map(this::removeContent)
+                .flatMap(Optional::stream)
+                .forEach(filtered::addAttributes);
+        if (contentLevel.dropsStructuredBody() && isStructured(logRecord.getBody())) {
+            filtered.setBody(keepToolCalls(logRecord.getBody())
+                    .orElseGet(() -> AnyValue.newBuilder().setStringValue(eventName(logRecord)).build()));
         }
         return log.toBuilder().setLogRecord(filtered).build();
     }
 
-    private static boolean isStructured(AnyValue value) {
-        return value.getValueCase() == KVLIST_VALUE || value.getValueCase() == ARRAY_VALUE;
+    private Optional<KeyValue> removeContent(KeyValue attribute) {
+        final String key = attribute.getKey();
+        if (MESSAGES.contains(key)) {
+            return keepToolCalls(attribute.getValue()).map(messages -> attribute.toBuilder().setValue(messages).build());
+        }
+        if (contentLevel.dropsAttribute(key)) {
+            return Optional.empty();
+        }
+        if (contentLevel.keepsToolCalls() && TOOL_ARGUMENTS.contains(key)) {
+            return Optional.of(attribute.toBuilder()
+                    .setValue(toolCallContent.removeFileContent(attribute.getValue()))
+                    .build());
+        }
+        return Optional.of(attribute);
+    }
+
+    private Optional<AnyValue> keepToolCalls(AnyValue messages) {
+        return contentLevel.keepsToolCalls() ? toolCallContent.keepToolCalls(messages) : Optional.empty();
     }
 
     private static String eventName(LogRecord logRecord) {

@@ -48,6 +48,13 @@ final class ContentAttributes {
             "gen_ai.completion");
 
     /**
+     * GenAI messages, which hold the tool calls of the model next to prompts and responses.
+     */
+    static final Set<String> MESSAGES = Set.of(
+            "gen_ai.input.messages",
+            "gen_ai.output.messages");
+
+    /**
      * Key prefixes of prompts and model responses that are flattened into one attribute per message, e.g.
      * {@code gen_ai.prompt.0.content} in the deprecated GenAI semantic conventions.
      */
