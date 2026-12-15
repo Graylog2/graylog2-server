@@ -112,6 +112,25 @@ class AgenticAIOtelCodecTest {
     }
 
     @Test
+    void removesDeprecatedGenAIContentAttributes() {
+        final LogRecord logRecord = LogRecord.newBuilder()
+                .setBody(string("gen_ai.content"))
+                .addAttributes(attribute("gen_ai.prompt", string("secret prompt")))
+                .addAttributes(attribute("gen_ai.completion", string("secret completion")))
+                .addAttributes(attribute("gen_ai.prompt.0.content", string("secret prompt")))
+                .addAttributes(attribute("gen_ai.completion.0.content", string("secret completion")))
+                .addAttributes(attribute("gen_ai.request.model", string("claude-opus-5-5")))
+                .build();
+
+        assertThat(decode("tool_calls", logRecord).getFieldNames())
+                .contains("otel_attributes_gen_ai_request_model")
+                .noneMatch(field -> field.startsWith("otel_attributes_gen_ai_prompt")
+                        || field.startsWith("otel_attributes_gen_ai_completion"));
+        assertThat(decode("all", logRecord).getFieldNames())
+                .contains("otel_attributes_gen_ai_prompt", "otel_attributes_gen_ai_completion_0_content");
+    }
+
+    @Test
     void replacesAStructuredBodyWithTheEventName() {
         final LogRecord logRecord = LogRecord.newBuilder()
                 .setEventName("gen_ai.user.message")

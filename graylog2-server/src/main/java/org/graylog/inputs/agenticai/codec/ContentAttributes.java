@@ -42,7 +42,18 @@ final class ContentAttributes {
             "user_system_prompt",
             "gen_ai.input.messages",
             "gen_ai.output.messages",
-            "gen_ai.system_instructions");
+            "gen_ai.system_instructions",
+            // Deprecated GenAI semantic conventions, still used by many instrumentations.
+            "gen_ai.prompt",
+            "gen_ai.completion");
+
+    /**
+     * Key prefixes of prompts and model responses that are flattened into one attribute per message, e.g.
+     * {@code gen_ai.prompt.0.content} in the deprecated GenAI semantic conventions.
+     */
+    static final Set<String> CONVERSATION_PREFIXES = Set.of(
+            "gen_ai.prompt.",
+            "gen_ai.completion.");
 
     /**
      * The output of tool calls, e.g. the contents of a file that was read.

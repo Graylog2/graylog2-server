@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.graylog.inputs.agenticai.codec.ContentAttributes.CONVERSATION;
+import static org.graylog.inputs.agenticai.codec.ContentAttributes.CONVERSATION_PREFIXES;
 import static org.graylog.inputs.agenticai.codec.ContentAttributes.ERRORS;
 import static org.graylog.inputs.agenticai.codec.ContentAttributes.TOOL_ARGUMENTS;
 import static org.graylog.inputs.agenticai.codec.ContentAttributes.TOOL_OUTPUT;
@@ -36,27 +37,32 @@ public enum ContentLevel {
     /**
      * Keeps every attribute.
      */
-    ALL("all", "Keep everything", Set.of(), false),
+    ALL("all", "Keep everything", Set.of(), Set.of(), false),
     /**
      * Drops prompts, responses and tool output, keeps the tool arguments that security detections match on.
      */
-    TOOL_CALLS("tool_calls", "Tool calls only", union(CONVERSATION, TOOL_OUTPUT), true),
+    TOOL_CALLS("tool_calls", "Tool calls only", union(CONVERSATION, TOOL_OUTPUT),
+            CONVERSATION_PREFIXES, true),
     /**
      * Drops all content, tool arguments and error messages included.
      */
-    METADATA("metadata", "Metadata only", union(CONVERSATION, TOOL_OUTPUT, TOOL_ARGUMENTS, ERRORS), true);
+    METADATA("metadata", "Metadata only", union(CONVERSATION, TOOL_OUTPUT, TOOL_ARGUMENTS, ERRORS),
+            CONVERSATION_PREFIXES, true);
 
     public static final ContentLevel DEFAULT = TOOL_CALLS;
 
     private final String value;
     private final String humanName;
     private final Set<String> droppedAttributes;
+    private final Set<String> droppedAttributePrefixes;
     private final boolean dropsStructuredBody;
 
-    ContentLevel(String value, String humanName, Set<String> droppedAttributes, boolean dropsStructuredBody) {
+    ContentLevel(String value, String humanName, Set<String> droppedAttributes, Set<String> droppedAttributePrefixes,
+                 boolean dropsStructuredBody) {
         this.value = value;
         this.humanName = humanName;
         this.droppedAttributes = droppedAttributes;
+        this.droppedAttributePrefixes = droppedAttributePrefixes;
         this.dropsStructuredBody = dropsStructuredBody;
     }
 
@@ -72,6 +78,14 @@ public enum ContentLevel {
      */
     public Set<String> droppedAttributes() {
         return droppedAttributes;
+    }
+
+    /**
+     * Whether this level drops the log record attribute with the given key: one of the {@link #droppedAttributes()}
+     * or a key that starts with one of the dropped prefixes.
+     */
+    public boolean dropsAttribute(String key) {
+        return droppedAttributes.contains(key) || droppedAttributePrefixes.stream().anyMatch(key::startsWith);
     }
 
     /**

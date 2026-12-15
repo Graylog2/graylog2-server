@@ -40,7 +40,6 @@ import org.graylog2.plugin.journal.RawMessage;
 import org.graylog2.shared.utilities.ExceptionUtils;
 
 import java.util.Optional;
-import java.util.Set;
 
 import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.ARRAY_VALUE;
 import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.KVLIST_VALUE;
@@ -98,7 +97,9 @@ public class AgenticAIOtelCodec implements Codec {
                             "tool arguments and tool output. \"Tool calls only\" drops prompts, responses and tool " +
                             "output and keeps the tool arguments, such as command lines and file paths, that the " +
                             "security detections need. \"Metadata only\" also drops tool arguments and error " +
-                            "messages. Agents only send the content their telemetry settings enable.",
+                            "messages. Content is removed before messages are indexed, so the on-disk message " +
+                            "journal still holds it until journal retention ends. Agents only send the content " +
+                            "their telemetry settings enable.",
                     ConfigurationField.Optional.NOT_OPTIONAL));
 
             return cr;
@@ -129,9 +130,8 @@ public class AgenticAIOtelCodec implements Codec {
      */
     OTelJournal.Log removeContent(OTelJournal.Log log) {
         final LogRecord logRecord = log.getLogRecord();
-        final Set<String> droppedAttributes = contentLevel.droppedAttributes();
         final boolean dropAttributes = logRecord.getAttributesList().stream()
-                .anyMatch(attribute -> droppedAttributes.contains(attribute.getKey()));
+                .anyMatch(attribute -> contentLevel.dropsAttribute(attribute.getKey()));
         final boolean dropBody = contentLevel.dropsStructuredBody() && isStructured(logRecord.getBody());
         if (!dropAttributes && !dropBody) {
             return log;
@@ -141,7 +141,7 @@ public class AgenticAIOtelCodec implements Codec {
         if (dropAttributes) {
             filtered.clearAttributes();
             logRecord.getAttributesList().stream()
-                    .filter(attribute -> !droppedAttributes.contains(attribute.getKey()))
+                    .filter(attribute -> !contentLevel.dropsAttribute(attribute.getKey()))
                     .forEach(filtered::addAttributes);
         }
         if (dropBody) {
