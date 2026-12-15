@@ -14,11 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { ThemeVars } from 'storybook/theming';
 
-// The Storybook UI can't import the Graylog theme, so the preview sends it the theme and icon color that match the color scheme.
+// The Storybook UI can't import the Graylog theme, so the preview sends it the theme that matches the color scheme.
 const STORYBOOK_UI_THEME_EVENT = 'graylog/storybook-ui-theme';
-
-export type StorybookUiTheme = { theme: ThemeVars; iconColor: string };
 
 export default STORYBOOK_UI_THEME_EVENT;

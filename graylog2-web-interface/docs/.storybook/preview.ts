@@ -22,22 +22,17 @@ import type { Globals } from 'storybook/internal/types';
 import { COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT } from 'theme/sawmill';
 
 import { withGraylogTheme } from './withGraylogTheme';
-import { lightTheme, darkTheme, UI_ICON_COLORS } from './storybook-theme';
+import { lightTheme, darkTheme } from './storybook-theme';
 import { DocsContainer } from './DocsContainer';
 import { COLOR_SCHEME_GLOBAL, colorSchemeFromGlobals } from './colorScheme';
 import STORYBOOK_UI_THEME_EVENT from './storybookUiTheme';
-import type { StorybookUiTheme } from './storybookUiTheme';
 
 const channel = addons.getChannel();
-const sendStorybookUiTheme = ({ globals }: { globals: Globals }) => {
-  const isDark = colorSchemeFromGlobals(globals) === COLOR_SCHEME_DARK;
-  const uiTheme: StorybookUiTheme = {
-    theme: isDark ? darkTheme : lightTheme,
-    iconColor: isDark ? UI_ICON_COLORS.dark : UI_ICON_COLORS.light,
-  };
-
-  channel.emit(STORYBOOK_UI_THEME_EVENT, uiTheme);
-};
+const sendStorybookUiTheme = ({ globals }: { globals: Globals }) =>
+  channel.emit(
+    STORYBOOK_UI_THEME_EVENT,
+    colorSchemeFromGlobals(globals) === COLOR_SCHEME_DARK ? darkTheme : lightTheme,
+  );
 
 channel.on(SET_GLOBALS, sendStorybookUiTheme);
 channel.on(GLOBALS_UPDATED, sendStorybookUiTheme);

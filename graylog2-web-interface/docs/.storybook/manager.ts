@@ -15,20 +15,16 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { addons } from 'storybook/manager-api';
+import type { ThemeVars } from 'storybook/theming';
 
 import STORYBOOK_UI_THEME_EVENT from './storybookUiTheme';
-import type { StorybookUiTheme } from './storybookUiTheme';
 
-const STYLE_ID = 'luma-storybook-ui';
+const storybookUiStyles = document.createElement('style');
 
-const storybookUiCss = (iconColor: string) => `
+storybookUiStyles.textContent = `
+  /* Icons use the text color of their item or button. */
   .sidebar-container svg,
   [data-testid='sb-preview-toolbar'] svg {
-    color: ${iconColor} !important;
-  }
-
-  /* The selected sidebar item keeps its own icon color so it stays readable on the highlight. */
-  .sidebar-container [data-selected='true'] svg {
     color: inherit !important;
   }
 
@@ -47,21 +43,8 @@ const storybookUiCss = (iconColor: string) => `
   }
 `;
 
-const applyStorybookUiStyles = (iconColor: string) => {
-  let style = document.getElementById(STYLE_ID);
-
-  if (!style) {
-    style = document.createElement('style');
-    style.id = STYLE_ID;
-    document.head.appendChild(style);
-  }
-
-  style.textContent = storybookUiCss(iconColor);
-};
+document.head.appendChild(storybookUiStyles);
 
 addons.register('graylog/storybook-ui-theme', (api) => {
-  api.on(STORYBOOK_UI_THEME_EVENT, ({ theme, iconColor }: StorybookUiTheme) => {
-    api.setOptions({ theme });
-    applyStorybookUiStyles(iconColor);
-  });
+  api.on(STORYBOOK_UI_THEME_EVENT, (theme: ThemeVars) => api.setOptions({ theme }));
 });

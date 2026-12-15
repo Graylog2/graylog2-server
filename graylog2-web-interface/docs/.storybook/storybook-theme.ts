@@ -22,14 +22,6 @@ import SawmillMantine from 'theme/sawmill/mantine/Sawmill';
 import SawmillSC from 'theme/sawmill/styled-components/Sawmill';
 import { Logo } from 'components/navigation/NavigationBrand';
 
-import { paletteHex } from '../stories/Foundation/colorPalette';
-
-/** Luma icon color for Storybook's UI: Gray 5 in light mode, White in dark mode. */
-export const UI_ICON_COLORS = {
-  light: paletteHex('Gray', '5'),
-  dark: paletteHex(undefined, 'White'),
-};
-
 // Mirrors the pure function calls inside useThemes, without the React hook wrappers.
 
 const baseConfiguration = {
@@ -41,9 +33,9 @@ const baseConfiguration = {
   inputBorderRadius: 2,
 };
 
-// Storybook shows the logo as an image, so the Graylog logo is rendered with the icon color of each mode.
-const logoFor = (colorScheme: 'light' | 'dark') => {
-  const svg = renderToStaticMarkup(createElement(Logo, { color: UI_ICON_COLORS[colorScheme] }));
+// Storybook shows the logo as an image, so the Graylog logo is rendered in the text color.
+const logoFor = (color: string) => {
+  const svg = renderToStaticMarkup(createElement(Logo, { color }));
 
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
@@ -52,7 +44,7 @@ const colorsConfiguration = (colorScheme: 'light' | 'dark') => {
   const { colors, fonts } = SawmillSC(SawmillMantine({ colorScheme }));
 
   return {
-    brandImage: logoFor(colorScheme),
+    brandImage: logoFor(colors.text.primary),
     // Sidebar and toolbar use the page background; content areas stay on the content background.
     appBg: colors.global.background,
     appContentBg: colors.global.contentBackground,
