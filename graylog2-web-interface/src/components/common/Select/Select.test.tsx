@@ -63,6 +63,21 @@ describe('Select', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(42, expect.any(Object)));
   });
 
+  it('shows a value which is not part of the options', async () => {
+    render(<SimpleSelect value="unknown" />);
+
+    await screen.findByText('unknown');
+  });
+
+  it('shows each value of a multi select which is not part of the options separately', async () => {
+    render(<SimpleSelect value="value1,unknown" multi />);
+
+    await screen.findByText('label1');
+    await screen.findByText('unknown');
+
+    expect(screen.queryByText('value1,unknown')).not.toBeInTheDocument();
+  });
+
   describe('Upgrade to react-select v2', () => {
     it('should support multiple values', async () => {
       const onChange = jest.fn();
