@@ -15,7 +15,8 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import { SystemClusterConfig } from '@graylog/server-api';
 
@@ -64,5 +65,45 @@ describe('SearchesConfig', () => {
     await screen.findByText(/Could not load the Search configuration. Boom/);
 
     expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps the default auto-refresh option when saving', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(mockSearchClusterConfig);
+    asMock(SystemClusterConfig.update).mockImplementation(async (_configClass, config) => config);
+
+    render(<SearchesConfig />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /edit configuration/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() =>
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith(
+        'org.graylog2.indexer.searches.SearchesClusterConfig',
+        expect.objectContaining({ default_auto_refresh_option: 'PT5S' }),
+      ),
+    );
+  });
+
+  it('keeps the edits when saving fails', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(mockSearchClusterConfig);
+    asMock(SystemClusterConfig.update).mockRejectedValueOnce(new Error('Boom'));
+
+    render(<SearchesConfig />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /edit configuration/i }));
+    const analysisFields = await screen.findByLabelText('Disabled analysis fields');
+    await userEvent.type(analysisFields, ', source');
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() => expect(SystemClusterConfig.update).toHaveBeenCalledTimes(1));
+    asMock(SystemClusterConfig.update).mockImplementation(async (_configClass, config) => config);
+    await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
+
+    await waitFor(() =>
+      expect(SystemClusterConfig.update).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.objectContaining({ analysis_disabled_fields: ['full_message', 'message', 'source'] }),
+      ),
+    );
   });
 });
