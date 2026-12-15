@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
 import { Input } from 'components/bootstrap';
 import * as ISODurationUtils from 'util/ISODurationUtils';
@@ -33,6 +33,7 @@ type Props = {
   autoFocus?: boolean;
   required?: boolean;
   disabled?: boolean;
+  onValidityChange?: (valid: boolean) => void;
 };
 
 const ISODurationInput = ({
@@ -46,12 +47,15 @@ const ISODurationInput = ({
   autoFocus = false,
   required = false,
   disabled = false,
+  onValidityChange = undefined,
 }: Props) => {
   const [duration, setDuration] = useState(propDuration);
+  const [prevPropDuration, setPrevPropDuration] = useState(propDuration);
 
-  useEffect(() => {
+  if (propDuration !== prevPropDuration) {
+    setPrevPropDuration(propDuration);
     setDuration(propDuration);
-  }, [propDuration]);
+  }
 
   const handleChange = (event: React.ChangeEvent) => {
     let validDuration = (event.target as any).value;
@@ -62,7 +66,10 @@ const ISODurationInput = ({
 
     setDuration(validDuration);
 
-    if (ISODurationUtils.isValidDuration(validDuration, validator)) {
+    const isValid = ISODurationUtils.isValidDuration(validDuration, validator);
+    onValidityChange?.(isValid);
+
+    if (isValid) {
       // Only propagate state if the config is valid.
       update(validDuration);
     }

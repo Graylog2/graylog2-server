@@ -2730,10 +2730,10 @@
   resolved "https://registry.yarnpkg.com/@tanstack/query-core/-/query-core-5.100.9.tgz#dcf44ef25cf42a4da229bcab1d8d33e80a740a99"
   integrity sha512-SJSFw1S8+kQ0+knv/XGfrbocWoAlT7vDKsSImtLx3ZPQmEcR46hkDjLSvynSy25N8Ms4tIEini1FuBd5k7IscQ==
 
-"@tanstack/query-core@5.108.4":
-  version "5.108.4"
-  resolved "https://registry.yarnpkg.com/@tanstack/query-core/-/query-core-5.108.4.tgz#c1fcda6970a99b90b5a12598dd30e4f42bd0f440"
-  integrity sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg==
+"@tanstack/query-core@5.108.6":
+  version "5.108.6"
+  resolved "https://registry.yarnpkg.com/@tanstack/query-core/-/query-core-5.108.6.tgz#69c91eb2eafc6def4a250e3a36fe2e0caff488c0"
+  integrity sha512-HvF8gQzWHTd3rSQcY/0wa11qeeCXSd5AOiqzJGiE6tSnA81Y61/aEgt9j94FcBPscMNof+ViDnWPBCOOrxW2fw==
 
 "@tanstack/query-persist-client-core@5.100.9":
   version "5.100.9"
@@ -2757,12 +2757,12 @@
   dependencies:
     "@tanstack/query-persist-client-core" "5.100.9"
 
-"@tanstack/react-query@5.108.4":
-  version "5.108.4"
-  resolved "https://registry.yarnpkg.com/@tanstack/react-query/-/react-query-5.108.4.tgz#345d86ef70f229cd47e725591ad3300dc134b10a"
-  integrity sha512-GlTa94kfEKTVsbzXe58rFA3GZ0ZE7N1aFtbZAfOS3XxMv8YNn4C+8rsz40LorHLazdm5PsqCroWaYAR+ZkMXMQ==
+"@tanstack/react-query@5.108.6":
+  version "5.108.6"
+  resolved "https://registry.yarnpkg.com/@tanstack/react-query/-/react-query-5.108.6.tgz#a4d19904ee49696650973ba3deabfa7f6b042346"
+  integrity sha512-kPEd8Vx2KoF80G7PhIdTJ3FHGGLtg9lUgIH4E92HlxCCIit8sa3GuKejEo4V2jezU7ebv3rmRuKMinAYXz+jPA==
   dependencies:
-    "@tanstack/query-core" "5.108.4"
+    "@tanstack/query-core" "5.108.6"
 
 "@tanstack/react-table@^8.21.3":
   version "8.21.3"
@@ -8546,11 +8546,11 @@ glob@^13.0.6:
     path-scurry "^2.0.2"
 
 glob@^15.0.0:
-  version "15.0.2"
-  resolved "https://registry.yarnpkg.com/glob/-/glob-15.0.2.tgz#99dcf7dafef5ac7c4bd92d46f5f62e7e75032de3"
-  integrity sha512-/1BMdVXr0J+N1dQKcx8Nj7gHaJxXNAGwlqzrXigELQiILxcVpA40s7UhFB42DBafzHnqOZTPJ955/Gf308xKjA==
+  version "15.0.3"
+  resolved "https://registry.yarnpkg.com/glob/-/glob-15.0.3.tgz#caf92986b203a5bfe3fc8b71c5534308946ed86f"
+  integrity sha512-jS0UFLp3y/7+mmgtCmiEx/MVMXZFkDZrXXBOKwRD12dDrFCH6LAu0m1Px+irJN2ZMkS6GDpl+SWNNbujFicajg==
   dependencies:
-    minimatch "^11.0.10"
+    minimatch "^11.0.12"
     path-scurry "^4.1.0"
 
 global-modules@^2.0.0:
@@ -8762,7 +8762,7 @@ graphemer@^1.4.0:
   version "7.3.0-SNAPSHOT"
   dependencies:
     "@reduxjs/toolkit" "^2.5.1"
-    "@tanstack/react-query" "5.108.4"
+    "@tanstack/react-query" "5.108.6"
     "@types/react" "18.3.12"
     "@types/react-dom" "18.3.7"
     eslint-config-graylog "file:packages/eslint-config-graylog"
@@ -11209,10 +11209,10 @@ minimatch@^10.2.2:
   dependencies:
     brace-expansion "^5.0.8"
 
-minimatch@^11.0.10:
-  version "11.0.12"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.12.tgz#39457022d518aa122861b4506288d7b26ea63eaa"
-  integrity sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==
+minimatch@^11.0.12:
+  version "11.0.13"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.13.tgz#71d15b63ab3c587fff66f3bbdd4cd23a7b80479d"
+  integrity sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==
   dependencies:
     "@isaacs/nonrecursive-glob-match" "^1.1.0"
     brace-expansion "^5.0.12"

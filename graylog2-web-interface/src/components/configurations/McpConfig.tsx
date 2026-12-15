@@ -15,21 +15,19 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { BootstrapModalForm, Button, Input } from 'components/bootstrap';
-import { IfPermitted, InputList, ISODurationInput } from 'components/common';
+import { FetchErrorAlert, IfPermitted, InputList, ISODurationInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import 'moment-duration-format';
 import { DocumentationLink } from 'components/support';
 import DocsHelper from 'util/DocsHelper';
 import useProductName from 'brand-customization/useProductName';
 
-type McpConfigState = {
+export type McpConfigType = {
   enable_remote_access: boolean;
   enable_output_schema: boolean;
   enable_input_validation: boolean;
@@ -47,20 +45,13 @@ const tokenTtlValidator = (milliseconds: number, duration: string) => millisecon
 
 const McpConfig = () => {
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const [modalConfig, setModalConfig] = useState<McpConfigState | undefined>(undefined);
-  const [viewConfig, setViewConfig] = useState<McpConfigState | undefined>(undefined);
+  const [modalConfig, setModalConfig] = useState<McpConfigType | undefined>(undefined);
   const productName = useProductName();
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
-
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.MCP_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.MCP_CONFIG, configuration);
-      setViewConfig(config);
-      setModalConfig(config);
-    });
-  }, [configuration]);
+  const { data: viewConfig, error, isLoading } = useClusterConfig(ConfigurationType.MCP_CONFIG);
+  const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.MCP_CONFIG);
 
   const openModal = () => {
+    setModalConfig(viewConfig);
     setShowConfigModal(true);
   };
 
@@ -68,20 +59,21 @@ const McpConfig = () => {
 
   const onModalCancel = () => {
     setShowConfigModal(false);
-    setModalConfig(viewConfig);
   };
 
   const onModalSave = () => {
-    ConfigurationsActions.update(ConfigurationType.MCP_CONFIG, modalConfig).then(() => {
-      setShowConfigModal(false);
-    });
+    updateConfig(modalConfig, { onSuccess: () => setShowConfigModal(false) });
   };
+
+  if (!viewConfig && error && !isLoading) {
+    return <FetchErrorAlert message="Could not load the MCP configuration" error={error} />;
+  }
 
   if (!viewConfig) {
     return <Spinner />;
   }
 
-  const oauthDisabled = !modalConfig.enable_remote_access || !modalConfig.enable_oauth;
+  const oauthDisabled = !modalConfig?.enable_remote_access || !modalConfig?.enable_oauth;
 
   return (
     <div>
