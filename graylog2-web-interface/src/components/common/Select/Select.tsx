@@ -476,7 +476,7 @@ class Select<OptionValue, O extends Option = Option> extends React.Component<Pro
     return (typeof value === 'string' ? (value ?? '').split(delimiter) : [value]).map((v) => {
       const availableOption = options.find((option) => option[valueKey || ''] === v);
 
-      return availableOption ?? this._createOption(value, String(value));
+      return availableOption ?? this._createOption(v, String(v));
     });
   };
 
