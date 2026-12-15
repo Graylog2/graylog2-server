@@ -433,9 +433,14 @@ describe('EventDefinitionFormContainer', () => {
     );
 
     await userEvent.click(await screen.findByRole('button', { name: /^summary$/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /create event definition/i }));
+    await userEvent.dblClick(await screen.findByRole('button', { name: /create event definition/i }));
 
-    expect(await screen.findByRole('button', { name: /creating/i })).toBeDisabled();
+    const creatingButton = await screen.findByRole('button', { name: /creating/i });
+
+    expect(creatingButton).toBeDisabled();
+
+    await userEvent.click(creatingButton);
+
     expect(createEventDefinition).toHaveBeenCalledTimes(1);
 
     act(() => rejectCreate({ status: 400, additional: { body: { failed: true, errors: {} } } }));
