@@ -57,18 +57,29 @@ public class PasswordSecretPreflightCheck implements PreflightCheck {
         clusterConfigService.write(new PreflightEncryptedSecret(encryptedValue));
     }
 
-    private void validateSecret(@Nonnull PreflightEncryptedSecret preflightEncryptedSecret) {
-        final EncryptedValue encryptedSecret = preflightEncryptedSecret.encryptedSecret();
+    /**
+     * Unlike {@link #runCheck()}, this never persists the secret.
+     *
+     * @return true if the stored check value exists and holds the configured password_secret
+     */
+    public boolean storedSecretMatches() {
+        return Optional.ofNullable(clusterConfigService.get(PreflightEncryptedSecret.class))
+                .map(this::matches)
+                .orElse(false);
+    }
 
-        try {
-            final String decrypted = encryptionService.decrypt(encryptedSecret);
-            if (!passwordSecret.equals(decrypted)) {
-                throwException();
-            }
-        } catch (Exception e) {
+    private void validateSecret(@Nonnull PreflightEncryptedSecret preflightEncryptedSecret) {
+        if (!matches(preflightEncryptedSecret)) {
             throwException();
         }
+    }
 
+    private boolean matches(@Nonnull PreflightEncryptedSecret preflightEncryptedSecret) {
+        try {
+            return passwordSecret.equals(encryptionService.decrypt(preflightEncryptedSecret.encryptedSecret()));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void throwException() {
