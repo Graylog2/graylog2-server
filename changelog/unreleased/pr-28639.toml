@@ -1,0 +1,4 @@
+type = "c"
+message = "Collector certificates are now valid from five minutes before they are issued, so a collector whose clock runs slightly behind accepts a new certificate."
+
+pulls = ["28639"]
