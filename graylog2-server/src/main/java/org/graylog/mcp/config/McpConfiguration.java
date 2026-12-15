@@ -32,7 +32,7 @@ import java.util.Optional;
 public abstract class McpConfiguration {
     public static final boolean DEFAULT_ENABLE_OAUTH = true;
     public static final Duration DEFAULT_OAUTH_ACCESS_TOKEN_TTL = Duration.ofHours(1);
-    public static final Duration DEFAULT_OAUTH_REFRESH_TOKEN_TTL = Duration.ofDays(30);
+    public static final Duration DEFAULT_OAUTH_REFRESH_TOKEN_TTL = Duration.ofDays(7);
     // Loopback and reverse domain name scheme redirect URIs are always allowed. "scheme:" allows all URIs of a custom scheme.
     public static final List<String> DEFAULT_OAUTH_ALLOWED_REDIRECT_URIS = List.of(
             "https://claude.ai/api/mcp/auth_callback",
