@@ -2,4 +2,4 @@ type = "f"
 message = "Fixed duplicated event definitions showing the last matched time of the original event definition."
 
 issues = ["18026"]
-pulls = ["XXXXX"]
+pulls = ["28643"]
