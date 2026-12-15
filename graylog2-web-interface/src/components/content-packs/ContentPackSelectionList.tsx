@@ -16,7 +16,7 @@
  */
 
 import * as React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import styled from 'styled-components';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
@@ -69,15 +69,18 @@ const ContentPackSelectionList = ({
   isFiltered: boolean;
   entities: { [key: string]: Array<{ title: string; id: string }> };
   selectedEntities: { [key: string]: Array<{ id: string }> };
-  isGroupSelected: (group: unknown) => boolean;
-  updateSelectionGroup: (group: unknown) => void;
+  isGroupSelected: (group: string) => boolean;
+  updateSelectionGroup: (group: string) => void;
   updateSelectionEntity: (entity: unknown) => void;
 }) => {
   const [expandedSections, setExpandedSections] = useState<Array<string>>(isFiltered ? Object.keys(entities) : []);
 
-  useEffect(() => {
+  const [prevFilter, setPrevFilter] = useState({ isFiltered, entities });
+
+  if (prevFilter.isFiltered !== isFiltered || prevFilter.entities !== entities) {
+    setPrevFilter({ isFiltered, entities });
     setExpandedSections(isFiltered ? Object.keys(entities) : []);
-  }, [isFiltered, entities]);
+  }
 
   const isSelected = useCallback(
     (entity) => {
