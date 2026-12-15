@@ -67,11 +67,19 @@ import java.util.stream.Collectors;
 
 import static org.graylog2.contentpacks.facades.StreamReferenceFacade.resolveStreamEntityObject;
 import static org.graylog2.shared.utilities.StringUtils.f;
+import static org.graylog2.shared.utilities.StringUtils.verboseTruncate;
 
 @AutoValue
 @JsonDeserialize(builder = WidgetEntity.Builder.class)
 public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     private static final Logger LOG = LoggerFactory.getLogger(WidgetEntity.class);
+
+    /**
+     * The suffix added by {@code verboseTruncate} is at most about 50 characters long. The margin keeps the
+     * truncated text including the suffix within {@link WidgetDTO#MAX_EMPTY_STATE_LENGTH}, which the REST API enforces.
+     */
+    private static final int EMPTY_STATE_TRUNCATION_MARGIN = 64;
+    private static final int EMPTY_STATE_TEXT_LENGTH = WidgetDTO.MAX_EMPTY_STATE_LENGTH - EMPTY_STATE_TRUNCATION_MARGIN;
 
     public static final String FIELD_ID = "id";
     public static final String FIELD_TYPE = "type";
@@ -84,6 +92,7 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     public static final String FIELD_STREAM_CATEGORIES = "stream_categories";
     public static final String FIELD_DESCRIPTION = "description";
     public static final String FIELD_CONTEXT = "context";
+    public static final String FIELD_EMPTY_STATE = "empty_state";
 
     @JsonProperty(FIELD_ID)
     public abstract String id();
@@ -120,6 +129,10 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     @JsonProperty(FIELD_CONTEXT)
     @Nullable
     public abstract String context();
+
+    @JsonProperty(FIELD_EMPTY_STATE)
+    @Nullable
+    public abstract String emptyState();
 
     public static Builder builder() {
         return Builder.builder();
@@ -165,6 +178,9 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
         @JsonProperty(FIELD_CONTEXT)
         public abstract Builder context(@Nullable String context);
 
+        @JsonProperty(FIELD_EMPTY_STATE)
+        public abstract Builder emptyState(@Nullable String emptyState);
+
         public abstract WidgetEntity build();
 
         @JsonCreator
@@ -181,6 +197,7 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
         final WidgetDTO.Builder widgetBuilder = WidgetDTO.builder()
                 .description(this.description())
                 .context(this.context())
+                .emptyState(limitEmptyState(this.emptyState()))
                 .config(this.config())
                 .filter(this.filter())
                 .filters(filters().stream().map(filter -> filter.toNativeEntity(parameters, nativeEntities)).toList())
@@ -199,6 +216,17 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
             widgetBuilder.timerange(this.timerange().get());
         }
         return widgetBuilder.build();
+    }
+
+    /**
+     * Content packs bypass the validation of the REST API, so texts that are too long are cut off instead of rejected.
+     */
+    @Nullable
+    private static String limitEmptyState(@Nullable String emptyState) {
+        if (emptyState == null || emptyState.length() <= WidgetDTO.MAX_EMPTY_STATE_LENGTH) {
+            return emptyState;
+        }
+        return verboseTruncate(emptyState, EMPTY_STATE_TEXT_LENGTH);
     }
 
     /**
