@@ -48,7 +48,6 @@ Coding conventions for the Graylog web interface. They apply to all changes, whe
 ## State and Data
 
 - State, in order of preference: `useState` (local) → `useContext` (shared in a hierarchy) → Redux (complex).
-- No Reflux in new code. Replace existing stores with `react-query` or `useState`/`useContext` where possible; otherwise access them via `useStore`.
 - Server state: `@tanstack/react-query`, wrapped in dedicated hooks instead of calling `useQuery`/`useMutation` in many components.
 - API calls: typed stubs from `@graylog/server-api` and `@graylog/enterprise-api`. They are generated into `target/api` from the Swagger definition of the Maven build (`yarn generate:apidefs`) and not committed. Don't edit them. If a stub is still missing after regenerating, the backend API has to change first.
 - Feature flags: read them with `useFeature('flag_name')`. Flags are defined and enabled by the backend, the frontend can't add one alone.
@@ -65,7 +64,7 @@ Coding conventions for the Graylog web interface. They apply to all changes, whe
 - Choose queries by Testing Library's [priority guide](https://testing-library.com/docs/queries/about#priority).
 - Use `findBy` for UI that may update asynchronously, and `await screen.findBy…` on its own — it already fails if the element is missing, no `expect(…).toBeInTheDocument()` needed.
 - Don't mock `@tanstack/react-query`; mock the hook on top of it. If that hook lives inside a component, move it to its own file.
-- Use `asMock(foo)`, never `foo as jest.Mock`. Mock Reflux stores with `MockStore` (both from `helpers/mocking`).
+- Use `asMock(foo)` from `helpers/mocking`, never `foo as jest.Mock`.
 - For `react-select` inputs, use `helpers/selectEvent`.
 - `console.warn` and `console.error` fail tests. Fix the cause; wrap only expected errors in `helpers/suppressConsole`.
 - Reuse existing fixtures (shared ones in `test/fixtures/`, imported as `fixtures/...`) instead of large inline mocks. If none fits, create a fixture file following the local pattern, otherwise in a nearby `__tests__/` directory.

@@ -70,36 +70,6 @@ jest.mock('react-router-dom', () => {
   };
 });
 
-jest.mock('stores/connect', () => ({
-  __esModule: true,
-  useStore: jest.fn((store) => store.getInitialState()),
-  default: jest.fn(
-    (
-      Component: React.ComponentType<React.ComponentProps<any>>,
-      stores: { [key: string]: any },
-      _mapProps: (args: { [key: string]: any }) => any,
-    ) => {
-      const storeProps = Object.fromEntries(
-        Object.entries(stores).map(([key, store]) => [key, store.getInitialState()]),
-      );
-      const componentProps = {
-        ...storeProps,
-        eventDefinition: {
-          ...mockEventDefinition,
-          config: {
-            ...mockEventDefinition.config,
-            query: 'http_response_code:400',
-          },
-        },
-      };
-
-      const ConnectStoreWrapper = () => <Component {...componentProps} />;
-
-      return ConnectStoreWrapper;
-    },
-  ),
-}));
-
 jest.mock('logic/rest/FetchProvider', () => {
   const mockFetch = jest.fn(() => Promise.resolve({}));
   const MockBuilder = () => ({ json: () => ({ build: () => Promise.resolve({}) }) });
