@@ -35,8 +35,18 @@ type Props = React.ComponentPropsWithoutRef<'textarea'> & {
 };
 
 // `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
-const TextArea = ({ error = false, ...props }: Props, ref: React.ForwardedRef<HTMLTextAreaElement>) => (
-  <StyledTextArea {...props} component="textarea" ref={ref} error={error} />
+const TextArea = (
+  { error = false, 'aria-describedby': ariaDescribedBy, ...props }: Props,
+  ref: React.ForwardedRef<HTMLTextAreaElement>,
+) => (
+  <StyledTextArea
+    {...props}
+    component="textarea"
+    ref={ref}
+    error={error}
+    // Mantine overwrites a passed `aria-describedby`, but applies `attributes` after it.
+    attributes={ariaDescribedBy ? { input: { 'aria-describedby': ariaDescribedBy } } : undefined}
+  />
 );
 
 export default React.forwardRef(TextArea);
