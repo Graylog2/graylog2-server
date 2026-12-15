@@ -77,7 +77,14 @@ describe('widgetActions', () => {
         activeQuery: 'query-id',
         view: createSearch()
           .toBuilder()
-          .state(Immutable.Map({ 'query-id': ViewState.create().toBuilder().widgets(Immutable.List([widget])).build() }))
+          .state(
+            Immutable.Map({
+              'query-id': ViewState.create()
+                .toBuilder()
+                .widgets(Immutable.List([widget]))
+                .build(),
+            }),
+          )
           .build(),
       },
     } as unknown as RootState;
