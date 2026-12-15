@@ -26,6 +26,7 @@ import singleNumber from './number/bindings';
 import pieChart from './pie/bindings';
 import sankey from './sankey/bindings';
 import scatterChart from './scatter/bindings';
+import vega from './vega/bindings';
 import worldMap from './worldmap/bindings';
 
 const visualizationBindings: Array<VisualizationType<any, any, any>> = [
@@ -39,6 +40,7 @@ const visualizationBindings: Array<VisualizationType<any, any, any>> = [
   pieChart,
   sankey,
   scatterChart,
+  vega,
   worldMap,
 ];
 

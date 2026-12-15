@@ -64,7 +64,7 @@ class VisualizationConfigsTest {
     void listsVisualizationsWithoutSettings() {
         assertThat(configs.list()).extracting(VisualizationDescriptor::name)
                 .containsExactly("area", "bar", "heatmap", "line", "map", "network", "numeric", "pie", "sankey",
-                        "scatter", "table");
+                        "scatter", "table", "vega");
         assertThat(configs.options("pie").settings()).isNull();
         assertThat(configs.settingNames("sankey")).isEmpty();
         assertThat(configs.apply("pie", null, Map.of())).isNull();

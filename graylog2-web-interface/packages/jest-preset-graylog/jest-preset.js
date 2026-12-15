@@ -74,6 +74,6 @@ module.exports = {
   },
   // Only checks the innermost package, as dependencies can have their own versions of the packages below, e.g. d3.
   transformIgnorePatterns: [
-    'node_modules/(?!.*node_modules/)(?!(@react-hook|uuid|@?react-leaflet|jest-preset-graylog|graylog-web-plugin|styled-components|p-debounce|marked|d3-(interpolate|color)|react-hotkeys-hook)/)',
+    'node_modules/(?!.*node_modules/)(?!(@react-hook|uuid|@?react-leaflet|jest-preset-graylog|graylog-web-plugin|styled-components|p-debounce|marked|d3-(interpolate|color|force|quadtree|dispatch|timer)|react-hotkeys-hook)/)',
   ],
 };
