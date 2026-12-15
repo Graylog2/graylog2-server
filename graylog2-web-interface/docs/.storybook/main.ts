@@ -21,6 +21,8 @@ import { createRequire } from 'module';
 
 import type { StorybookConfig } from '@storybook/react-webpack5';
 
+import storySort from './storySort';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const webInterfaceRoot = path.resolve(__dirname, '../..');
@@ -50,6 +52,8 @@ const srcSwcRule = {
 const config: StorybookConfig = {
   stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../stories/**/*.mdx'],
   addons: ['@storybook/addon-webpack5-compiler-swc', '@storybook/addon-docs'],
+  // Storybook 11 sorts the sidebar here; `options.storySort` in preview.ts is no longer read.
+  storySorts: [storySort],
   framework: {
     name: '@storybook/react-webpack5',
     options: {},

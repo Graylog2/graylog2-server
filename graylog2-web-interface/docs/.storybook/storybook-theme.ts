@@ -27,8 +27,9 @@ import graylogLogoSvg from '../graylog-logo.svg?raw';
 
 const baseConfiguration = {
   brandTitle: 'Graylog Design System',
-  brandUrl: 'https://graylog.org/',
-  brandTarget: '_block',
+  // The logo always leads to the Overview page. Relative, so it also works where Storybook is hosted in a subfolder.
+  brandUrl: './?path=/docs/overview--docs',
+  brandTarget: '_self',
 
   appBorderRadius: 4,
   inputBorderRadius: 2,

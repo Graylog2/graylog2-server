@@ -23,7 +23,7 @@ import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
 import { FetchErrorAlert, ModalSubmit, IfPermitted } from 'components/common';
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';

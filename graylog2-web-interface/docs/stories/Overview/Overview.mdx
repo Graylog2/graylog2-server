@@ -1,0 +1,87 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { Alert } from 'components/bootstrap';
+
+import { ExternalLink, FIGMA_URL, Objectives, Principles } from './OverviewSections';
+
+<Meta title="Overview" />
+
+# Welcome to Graylog Luma
+
+## Getting Started
+
+**Welcome to Luma!** Luma is the design system of the Graylog web interface, built on the <ExternalLink href="https://mantine.dev/">Mantine</ExternalLink> React components library. It brings together the foundations, components and patterns we use to build Graylog, so every page looks and behaves the same way, in light and dark mode.
+
+Dive into our design guidelines, explore detailed component documentation, and discover a wealth of resources to help you craft amazing components for the Graylog app. The components here are the real components of the Graylog web interface, not copies.
+
+Let's build something great together!
+
+## Resources
+
+- <ExternalLink href={FIGMA_URL}>Figma UI Kit</ExternalLink>
+- <ExternalLink href="https://mantine.dev/">Mantine</ExternalLink>
+- <ExternalLink href="https://www.w3.org/WAI/standards-guidelines/wcag/">Accessibility (WCAG)</ExternalLink>
+- [Foundations](?path=/docs/foundation-typography--docs)
+- [Components](?path=/docs/components-buttons-button--docs)
+
+## Objectives & Benefits
+
+<Unstyled>
+  <Objectives />
+</Unstyled>
+
+## Our Principles
+
+Our design principles were developed based on best practices to ensure top-notch user experience, stickiness, and delight.
+
+<Unstyled>
+  <Principles />
+</Unstyled>
+
+## How to Use
+
+Luma is organized into five parts. Start with the part that matches what you're working on.
+
+### Foundations
+
+The visual building blocks every component is made of: [Typography](?path=/docs/foundation-typography--docs), [Colors](?path=/docs/foundation-colors-colors--docs), [Shadows](?path=/docs/foundation-shadows--docs), [Icons](?path=/docs/foundation-icons--docs), [Spacing & Radius](?path=/docs/foundation-spacing-radius--docs), [States](?path=/docs/foundation-states--docs) and [Animations](?path=/docs/foundation-animations--docs). They're defined as theme tokens, so use the tokens instead of hard-coded values.
+
+### Content & Writing
+
+How we write in Graylog: capitalization, button labels, counts and plurals. Follow [Content & Writing](?path=/docs/foundation-content-writing--docs) for every label, message and piece of help text.
+
+### Components
+
+The shared UI components, such as [Button](?path=/docs/components-buttons-button--docs), [Input](?path=/docs/components-inputs-input--docs) and [Modal](?path=/docs/components-overlays-modal--docs), grouped by what they do: buttons, inputs, navigation, data display, feedback and overlays. Each page shows the component's variants and states and explains when to use it. Use these components instead of building your own.
+
+### Page Components
+
+Larger components that shape a whole page or a large part of it, such as [Page Layout](?path=/docs/page-components-page-layout--docs), [PageHeader](?path=/docs/page-components-pageheader--docs) and [SearchQuery](?path=/docs/page-components-searchquery--docs). Use them to give pages a consistent structure.
+
+### Patterns
+
+Recurring combinations of components and the rules for using them together, such as [Forms](?path=/docs/patterns-forms--docs), [Creating an Entity](?path=/docs/patterns-creating-an-entity--docs) and [Tables](?path=/docs/patterns-tables--docs). Follow the pattern whenever you build one of these.
+
+### Designers
+
+- Start from the <ExternalLink href={FIGMA_URL}>Graylog Luma Figma file</ExternalLink>. Its components and tokens match the ones documented here, so a design maps directly to code
+- Use the color scheme switch in the toolbar to check a component in light and dark mode
+- When a design needs something Luma doesn't have yet, get product approval before it's added to Luma, rather than designing it for a single page
+
+### Developers
+
+- Before building UI, look for a component here first, then in `src/components/common` and `src/components/bootstrap`
+- Style with `styled-components` and theme tokens, such as `theme.colors`, `theme.spacings` and `theme.fonts`, never hard-coded values
+- Follow the [Patterns](?path=/docs/patterns-forms--docs) for forms, entity creation and tables
+- Read `CONVENTIONS.md` in `graylog2-web-interface` for the coding conventions that go with Luma
+- To run this Storybook locally, run `yarn storybook` in `graylog2-web-interface/docs`
+
+<Unstyled>
+  <Alert bsStyle="info">
+    {
+      <>
+        <strong>Product approval required:</strong> Don't add anything to Luma, and don't change what's in it, without
+        approval from product. This includes new components, page components, patterns, tokens and writing rules.
+      </>
+    }
+  </Alert>
+</Unstyled>
