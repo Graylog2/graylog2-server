@@ -1,0 +1,4 @@
+type = "a"
+message = "Add Agentic AI OpenTelemetry inputs (gRPC and HTTP) for AI coding agent logs, with a setting that removes prompts, responses and tool output before storage."
+
+pulls = ["28632"]
