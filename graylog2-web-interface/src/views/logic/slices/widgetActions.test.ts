@@ -25,7 +25,7 @@ import WidgetPosition from 'views/logic/widgets/WidgetPosition';
 import { updateViewState } from 'views/logic/slices/viewSlice';
 import type { RootState } from 'views/types';
 
-import { addWidget } from './widgetActions';
+import { addWidget, updateEmptyState } from './widgetActions';
 
 jest.mock('views/logic/slices/viewSlice', () => ({
   ...jest.requireActual('views/logic/slices/viewSlice'),
@@ -69,5 +69,37 @@ describe('widgetActions', () => {
     const [, viewState] = asMock(updateViewState).mock.calls[0];
 
     expect(viewState.titles.getIn(['widget', 'w1'])).toBeUndefined();
+  });
+
+  describe('updateEmptyState', () => {
+    const stateWithWidget = {
+      view: {
+        activeQuery: 'query-id',
+        view: createSearch()
+          .toBuilder()
+          .state(Immutable.Map({ 'query-id': ViewState.create().toBuilder().widgets(Immutable.List([widget])).build() }))
+          .build(),
+      },
+    } as unknown as RootState;
+    const run = async (text: string) => {
+      const widgetDispatch = jest.fn((action: unknown) =>
+        typeof action === 'function' ? action(widgetDispatch, () => stateWithWidget) : action,
+      );
+      await updateEmptyState(widget, text)(widgetDispatch);
+
+      return asMock(updateViewState).mock.calls[0][1].widgets.first();
+    };
+
+    it('updateEmptyStateStoresText', async () => {
+      const updated = await run('**Nothing here**');
+
+      expect(updated.emptyState).toBe('**Nothing here**');
+    });
+
+    it('updateEmptyStateClearsBlankText', async () => {
+      const updated = await run('   ');
+
+      expect(updated.emptyState).toBeUndefined();
+    });
   });
 });
