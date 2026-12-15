@@ -1,0 +1,4 @@
+type = "s"
+message = "Remove `'unsafe-eval'` from the default Content Security Policy of the web interface. Plugins that evaluate strings as code need it added back in the CSP configuration."
+
+pulls = ["28636"]
