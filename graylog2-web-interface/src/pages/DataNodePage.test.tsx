@@ -99,7 +99,6 @@ const renderPage = (section = nodeSettingsSection) => {
 };
 
 const getApplyButton = () => screen.getByRole('button', { name: /apply changes/i });
-const getFieldHelp = (name: string) => screen.getByText((_content, element) => element?.id === `${name}-help`);
 
 const save = async () => {
   await userEvent.click(getApplyButton());
@@ -153,7 +152,7 @@ describe('DataNodePage configuration', () => {
 
       const heap = await screen.findByRole('spinbutton', { name: 'OpenSearch JVM heap (GB)' });
       expect(heap).toHaveValue(2);
-      expect(getFieldHelp('opensearch_heap')).toHaveTextContent(/opensearch_heap · Current source: This field/);
+      expect(heap).toHaveAccessibleDescription(/opensearch_heap · Current source: This field/);
       expect(screen.getByRole('combobox', { name: 'Node roles' })).toBeInTheDocument();
     });
 
@@ -421,7 +420,7 @@ describe('DataNodePage configuration', () => {
       await waitFor(() => expect(heap).toHaveFocus());
       expect(heap).toHaveValue(0);
       expect(router.state.location.pathname).toBe(`${nodePath}/${nodeSettingsSection}`);
-      await screen.findByText(/Enter a value in a supported format\./);
+      expect(heap).toHaveAccessibleDescription(/Enter a value in a supported format\./);
       expect(update).not.toHaveBeenCalled();
       expect(confirm).not.toHaveBeenCalled();
       await changeConfigurationField('OpenSearch JVM heap', '4', 'GB');
@@ -469,9 +468,9 @@ describe('DataNodePage configuration', () => {
 
         expect(heap).toHaveValue(amount);
         expect(heap).toHaveFocus();
-        expect(getFieldHelp('opensearch_heap')).toHaveTextContent(
+        expect(heap).toHaveAccessibleDescription(
           fallback === null
-            ? /^Description of OpenSearch JVM heap\..*opensearch_heap.*Requires restart$/
+            ? /^Description of OpenSearch JVM heap\. opensearch_heap Requires restart$/
             : /Current source: Configuration file/,
         );
         expect(resetButton).toBeDisabled();
@@ -481,7 +480,7 @@ describe('DataNodePage configuration', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(heap).toHaveValue(4);
-        expect(getFieldHelp('opensearch_heap')).toHaveTextContent(/Current source: This field/);
+        expect(heap).toHaveAccessibleDescription(/Current source: This field/);
         expect(resetButton).toBeEnabled();
         expect(getApplyButton()).toBeDisabled();
 

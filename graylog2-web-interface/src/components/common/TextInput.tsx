@@ -79,8 +79,18 @@ type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
 // `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
 
 const TextInput = (
-  { error = false, size = 'sm', type = 'text', ...props }: Props,
+  { error = false, size = 'sm', type = 'text', 'aria-describedby': ariaDescribedBy, ...props }: Props,
   ref: React.ForwardedRef<HTMLInputElement>,
-) => <StyledTextInput {...props} ref={ref} type={type} size={size} error={error} />;
+) => (
+  <StyledTextInput
+    {...props}
+    ref={ref}
+    type={type}
+    size={size}
+    error={error}
+    // Mantine overwrites a passed `aria-describedby`, but applies `attributes` after it.
+    attributes={ariaDescribedBy ? { input: { 'aria-describedby': ariaDescribedBy } } : undefined}
+  />
+);
 
 export default React.forwardRef(TextInput);
