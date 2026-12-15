@@ -64,21 +64,13 @@ public class PasswordSecretPreflightCheck implements PreflightCheck {
      */
     public boolean storedSecretMatches() {
         return Optional.ofNullable(clusterConfigService.get(PreflightEncryptedSecret.class))
-                .map(this::matches)
+                .map(stored -> stored.holdsSecret(passwordSecret))
                 .orElse(false);
     }
 
     private void validateSecret(@Nonnull PreflightEncryptedSecret preflightEncryptedSecret) {
-        if (!matches(preflightEncryptedSecret)) {
+        if (!preflightEncryptedSecret.holdsSecret(passwordSecret)) {
             throwException();
-        }
-    }
-
-    private boolean matches(@Nonnull PreflightEncryptedSecret preflightEncryptedSecret) {
-        try {
-            return passwordSecret.equals(encryptionService.decrypt(preflightEncryptedSecret.encryptedSecret()));
-        } catch (Exception e) {
-            return false;
         }
     }
 
