@@ -19,9 +19,14 @@ import { create } from 'storybook/theming';
 import SawmillMantine from 'theme/sawmill/mantine/Sawmill';
 import SawmillSC from 'theme/sawmill/styled-components/Sawmill';
 
-import { UI_ICON_COLORS } from './storybookUi';
-
 import graylogLogoSvg from '../graylog-logo.svg?raw';
+import { paletteHex } from '../stories/Foundation/colorPalette';
+
+/** Luma icon color for Storybook's UI: Gray 5 in light mode, White in dark mode. */
+export const UI_ICON_COLORS = {
+  light: paletteHex('Gray', '5'),
+  dark: paletteHex(undefined, 'White'),
+};
 
 // Mirrors the pure function calls inside useThemes, without the React hook wrappers.
 
