@@ -1,0 +1,4 @@
+type = "a"
+message = "Add Vega aggregation visualization, rendering a user-supplied Vega specification with the aggregation results."
+
+pulls = ["28623"]

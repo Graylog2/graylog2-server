@@ -24,6 +24,7 @@ import org.graylog.plugins.views.search.views.widgets.aggregation.LineVisualizat
 import org.graylog.plugins.views.search.views.widgets.aggregation.NetworkVisualizationConfigDTO;
 import org.graylog.plugins.views.search.views.widgets.aggregation.NumberVisualizationConfigDTO;
 import org.graylog.plugins.views.search.views.widgets.aggregation.ScatterVisualizationConfigDTO;
+import org.graylog.plugins.views.search.views.widgets.aggregation.VegaVisualizationConfigDTO;
 import org.graylog.plugins.views.search.views.widgets.aggregation.WorldMapVisualizationConfigDTO;
 
 import java.util.List;
@@ -48,6 +49,7 @@ public final class CoreVisualizations {
                         "Sankey diagram: how values flow between two or more group-bys, without timestamp, as links "
                                 + "as wide as one metric."),
                 VisualizationDescriptor.of(ScatterVisualizationConfigDTO.class, "Scatter Plot"),
+                VisualizationDescriptor.of(VegaVisualizationConfigDTO.class, "Vega"),
                 VisualizationDescriptor.of(WorldMapVisualizationConfigDTO.class, "World Map"));
     }
 }

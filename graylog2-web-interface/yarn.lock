@@ -3161,6 +3161,11 @@
   resolved "https://registry.yarnpkg.com/@types/estree/-/estree-1.0.8.tgz#958b91c991b1867ced318bedea0e215ee050726e"
   integrity sha512-dWHzHa2WqEXI/O1E9OjrocMTKJl2mSrEolh1Iomrv6U+JuNwaHXsXx9bLu5gG7BUWFIN0skIQJQ/L1rIex4X6w==
 
+"@types/estree@^1.0.9":
+  version "1.0.11"
+  resolved "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz#34689679c1d4868100519b746d3f9d21d4a6954b"
+  integrity sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==
+
 "@types/express-formidable@^1.2.4":
   version "1.2.4"
   resolved "https://registry.yarnpkg.com/@types/express-formidable/-/express-formidable-1.2.4.tgz#ffe2d5fda71adc59bccf0082379156c77548ee5e"
@@ -3200,7 +3205,7 @@
   resolved "https://registry.yarnpkg.com/@types/geojson/-/geojson-7946.0.14.tgz#319b63ad6df705ee2a65a73ef042c8271e696613"
   integrity sha512-WCfD5Ht3ZesJUsONdhvm84dmzWOiOzOAqOncN0++w0lBw1o8OuDNJF2McvvCef/yBqb/HYRahp1BYtODFQ8bRg==
 
-"@types/geojson@^7946.0.16":
+"@types/geojson@7946.0.16", "@types/geojson@^7946.0.16":
   version "7946.0.16"
   resolved "https://registry.npmjs.org/@types/geojson/-/geojson-7946.0.16.tgz#8ebe53d69efada7044454e3305c19017d97ced2a"
   integrity sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==
@@ -5772,10 +5777,17 @@ d3-array@1, d3-array@^1.2.1:
   dependencies:
     internmap "^1.0.0"
 
-"d3-array@2 - 3", "d3-array@2.10.0 - 3", "d3-array@2.5.0 - 3", d3-array@^3.2.4, d3-array@^3.2.5:
+"d3-array@1 - 3", "d3-array@2 - 3", "d3-array@2.10.0 - 3", "d3-array@2.5.0 - 3", d3-array@^3.2.4, d3-array@^3.2.5:
   version "3.2.5"
   resolved "https://registry.yarnpkg.com/d3-array/-/d3-array-3.2.5.tgz#4df964c852ae836a15cb2146f7e3ab7a4621d2b4"
   integrity sha512-Th8qGXoBalmWsstpkuhmBuTsBQIFqYOJtjlBvNVvBfJ8E3uYusBUwUR8HU20U0qKKQkgCvKyR1YjiozWadk5QA==
+  dependencies:
+    internmap "1 - 2"
+
+d3-array@3.2.4:
+  version "3.2.4"
+  resolved "https://registry.npmjs.org/d3-array/-/d3-array-3.2.4.tgz#15fec33b237f97ac5d7c986dc77da273a8ed0bb5"
+  integrity sha512-tdQAmyA18i4J7wprpYq8ClcxZy3SC31QMeByyCFyRt7BVHdREQZ5lpzoe5mFEYZUWe+oq8HBvk9JjpibyEV4Jg==
   dependencies:
     internmap "1 - 2"
 
@@ -5812,7 +5824,7 @@ d3-collection@1, d3-collection@^1.0.4:
   resolved "https://registry.yarnpkg.com/d3-color/-/d3-color-3.1.0.tgz#395b2833dfac71507f12ac2f7af23bf819de24e2"
   integrity sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==
 
-d3-color@^3.1.1:
+d3-color@^3.1.0, d3-color@^3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/d3-color/-/d3-color-3.1.1.tgz#72442183223bc5bfd044745e9df2b2d242de744a"
   integrity sha512-lfab8x0Bj0UO7SNsY8dZSbNIA6ipbkE3X0NG9nqjCu6CfCHZseuDnOSJY7hidKrjpP++i1M2qT+FlAdPKYRilA==
@@ -5824,7 +5836,7 @@ d3-contour@^4.0.3:
   dependencies:
     d3-array "^3.2.4"
 
-d3-delaunay@^6.0.6:
+d3-delaunay@^6.0.4, d3-delaunay@^6.0.6:
   version "6.0.6"
   resolved "https://registry.yarnpkg.com/d3-delaunay/-/d3-delaunay-6.0.6.tgz#5a84b48a36157305cc2dd99d0c27857e67114c2c"
   integrity sha512-DMQIEvSJhZCB6pwedcXaAlQ+MeKU5LlM2XakKtc73b/VM+RBiI1SRXycOEOKg2jsKj4zZ9F0KGYG6nCGwwWu/g==
@@ -5849,7 +5861,7 @@ d3-dispatch@1:
     d3-dispatch "1 - 3"
     d3-selection "3"
 
-"d3-dsv@1 - 3", d3-dsv@^3.0.2:
+"d3-dsv@1 - 3", d3-dsv@^3.0.1, d3-dsv@^3.0.2:
   version "3.0.2"
   resolved "https://registry.yarnpkg.com/d3-dsv/-/d3-dsv-3.0.2.tgz#fa63e5bd21185e09deeb1734ba999479ec8b6878"
   integrity sha512-FUnXhX7I4/AXyRCZzwfZTDGSq8PGZ4oR0tiCBqNGOZMsDrQ+6sIWNQnBzcCGhzJKZ6uCvCezTwflUqI209RRiQ==
@@ -5858,7 +5870,7 @@ d3-dispatch@1:
     iconv-lite "0.6"
     rw "1"
 
-"d3-ease@1 - 3", d3-ease@^3.0.2:
+"d3-ease@1 - 3", d3-ease@^3.0.1, d3-ease@^3.0.2:
   version "3.0.2"
   resolved "https://registry.yarnpkg.com/d3-ease/-/d3-ease-3.0.2.tgz#8b5e1e55bc581800425f9abe186d6d200087d22f"
   integrity sha512-B5znKqRmKROAN4oHWQ50W/qisVjA9GXh2WMsVKdFVp4DxWmcrOsweqgUOUVsv5th96kwaZlokU6SlV4J3gak1w==
@@ -5880,7 +5892,7 @@ d3-force@^1.2.1:
     d3-quadtree "1"
     d3-timer "1"
 
-d3-force@^3.0.1:
+d3-force@^3.0.0, d3-force@^3.0.1:
   version "3.0.1"
   resolved "https://registry.yarnpkg.com/d3-force/-/d3-force-3.0.1.tgz#3c023e7e68f6f14296b8e37e809ce73a79b2ae93"
   integrity sha512-kAaaHLFebBYwgi5cYBXAI8vKrQFMCD2MEswj2QuPKKbdU1wYLc8WXtS7O8F/b6POCIe3gJjY6hkDstHi1yMETQ==
@@ -5889,7 +5901,7 @@ d3-force@^3.0.1:
     d3-quadtree "1 - 3"
     d3-timer "1 - 3"
 
-"d3-format@1 - 3", d3-format@^3.1.3:
+"d3-format@1 - 3", d3-format@^3.1.2, d3-format@^3.1.3:
   version "3.1.3"
   resolved "https://registry.yarnpkg.com/d3-format/-/d3-format-3.1.3.tgz#c6bd0f4058fc6e43ef2a8114f467a875322d5bd4"
   integrity sha512-+F+/49swqmGuQJmSKnVMIDH/QkEFV5li9QRj0xm/KhyAUBv099O5PrvpQFxBp24PYph17Mnvt9mjKQV0ii0nMA==
@@ -5909,6 +5921,22 @@ d3-geo-projection@^2.9.0:
     d3-geo "^1.12.0"
     resolve "^1.1.10"
 
+d3-geo-projection@^4.0.0:
+  version "4.0.1"
+  resolved "https://registry.npmjs.org/d3-geo-projection/-/d3-geo-projection-4.0.1.tgz#8cae8e0d2b208394389a3a56d2effd0f8dc49c9f"
+  integrity sha512-lGRKTs7gUHBzCjGusXUUKvMQddXiFVpVO1Et8n71E3fPNb8SU7c+1vGhtuiL/cqZhcOzmqMk126fKpE8V0pC4w==
+  dependencies:
+    commander "7"
+    d3-array "1 - 3"
+    d3-geo "1.12.0 - 3"
+
+"d3-geo@1.12.0 - 3", d3-geo@^3.1.1, d3-geo@^3.1.2:
+  version "3.1.2"
+  resolved "https://registry.yarnpkg.com/d3-geo/-/d3-geo-3.1.2.tgz#2794a5583d5fe3017fc841a174144a93b8b33879"
+  integrity sha512-5R8ZgDQorIxmauv7R6gpE/ndz+Z0qAZssigq0aXFdvPHdY41RqtW02jrRUQAL724NdPABYXo1+gQEGBBr7uKNg==
+  dependencies:
+    d3-array "2.5.0 - 3"
+
 d3-geo@^1.12.0, d3-geo@^1.12.1:
   version "1.12.1"
   resolved "https://registry.yarnpkg.com/d3-geo/-/d3-geo-1.12.1.tgz#7fc2ab7414b72e59fbcbd603e80d9adc029b035f"
@@ -5916,24 +5944,17 @@ d3-geo@^1.12.0, d3-geo@^1.12.1:
   dependencies:
     d3-array "1"
 
-d3-geo@^3.1.2:
-  version "3.1.2"
-  resolved "https://registry.yarnpkg.com/d3-geo/-/d3-geo-3.1.2.tgz#2794a5583d5fe3017fc841a174144a93b8b33879"
-  integrity sha512-5R8ZgDQorIxmauv7R6gpE/ndz+Z0qAZssigq0aXFdvPHdY41RqtW02jrRUQAL724NdPABYXo1+gQEGBBr7uKNg==
-  dependencies:
-    d3-array "2.5.0 - 3"
-
 d3-hierarchy@^1.1.9:
   version "1.1.9"
   resolved "https://registry.yarnpkg.com/d3-hierarchy/-/d3-hierarchy-1.1.9.tgz#2f6bee24caaea43f8dc37545fa01628559647a83"
   integrity sha512-j8tPxlqh1srJHAtxfvOUwKNYJkQuBFdM1+JAUfq6xqH5eAqf93L7oG1NVqDa4CpFZNvnNKtCYEUC8KY9yEn9lQ==
 
-d3-hierarchy@^3.1.3:
+d3-hierarchy@^3.1.2, d3-hierarchy@^3.1.3:
   version "3.1.3"
   resolved "https://registry.yarnpkg.com/d3-hierarchy/-/d3-hierarchy-3.1.3.tgz#24f1404a67738bbe699c964579fee1ceb2525b0e"
   integrity sha512-GRajN5ZcnEwYFWqqdzhG1qJ3+fDg6WWzk47TJg7ePY7yvYAgRfD2r1mUx+wviBOWuCwamCUzjwMSdato43jbGA==
 
-"d3-interpolate@1 - 3", "d3-interpolate@1.2.0 - 3", d3-interpolate@^3.0.2:
+"d3-interpolate@1 - 3", "d3-interpolate@1.2.0 - 3", d3-interpolate@^3.0.1, d3-interpolate@^3.0.2:
   version "3.0.2"
   resolved "https://registry.yarnpkg.com/d3-interpolate/-/d3-interpolate-3.0.2.tgz#09c66b39a3a32a93cfa90883dd38c9a5b22436a4"
   integrity sha512-IRzGU62DtxhvsnSTWMQIdnoZ6gA+BCWwBon1EJI6SjoN595799b6z/QRBzXfFhE8iupUPp3042yBNo0STPqnzQ==
@@ -5945,7 +5966,7 @@ d3-path@1:
   resolved "https://registry.yarnpkg.com/d3-path/-/d3-path-1.0.9.tgz#48c050bb1fe8c262493a8caf5524e3e9591701cf"
   integrity sha512-VLaYcn81dtHVTjEHd8B+pbe9yHWpXKZUC87PzoFmsFrJqgFwDe/qxfp5MlfsfM1V5E/iVt0MmEbWQ7FVIXh/bg==
 
-"d3-path@1 - 3", d3-path@^3.1.1:
+"d3-path@1 - 3", d3-path@^3.1.0, d3-path@^3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/d3-path/-/d3-path-3.1.1.tgz#9bd21068c0713dabea2d8b4cf9e46b907b0c8f11"
   integrity sha512-jsbgV8zIT38ReB9O7X7gcLndTQRONSqNNd+oGIaTBdUug4r5jFmp0N6RY9R5GWbdUDucn0qoTGyfjapT4tDhcg==
@@ -5978,7 +5999,7 @@ d3-sankey@^0.12.3:
     d3-array "1 - 2"
     d3-shape "^1.2.0"
 
-d3-scale-chromatic@^3.1.1:
+d3-scale-chromatic@^3.1.0, d3-scale-chromatic@^3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/d3-scale-chromatic/-/d3-scale-chromatic-3.1.1.tgz#abcd97c75fa12dd301b415d6521442b3dbe4609d"
   integrity sha512-lA5gfN2yMvmChubmptnDiBfeGpHD7Yb1EbvCz0TZE0WHXhyR6W2allPuhKtzV5ILQRqeOdefF0qYtERReLUBDg==
@@ -5987,7 +6008,7 @@ d3-scale-chromatic@^3.1.1:
     d3-interpolate "1 - 3"
     d3-scale "1 - 4"
 
-"d3-scale@1 - 4", d3-scale@^4.0.3:
+"d3-scale@1 - 4", d3-scale@^4.0.2, d3-scale@^4.0.3:
   version "4.0.3"
   resolved "https://registry.yarnpkg.com/d3-scale/-/d3-scale-4.0.3.tgz#a482f46d5cc3bb6bbccc712769657c64f206a0c1"
   integrity sha512-66cWobCNzcMvlfoaDHCxuIv9TBUWG1BLOWdv9kHHFuCr1JdqAWPvTmsaEYDD5NRMyWZ5+7u0GqiCDfMXMqh3hg==
@@ -6010,14 +6031,14 @@ d3-shape@^1.2.0:
   dependencies:
     d3-path "1"
 
-d3-shape@^3.2.1:
+d3-shape@^3.2.0, d3-shape@^3.2.1:
   version "3.2.1"
   resolved "https://registry.yarnpkg.com/d3-shape/-/d3-shape-3.2.1.tgz#94eb40a42f74783365f98c20f5047417946ec83d"
   integrity sha512-dm2o+lbKdzg9tY7GEag/dB9hcbodLfwkE/DkvqbELJXaMz0yKzWWhZqhbI7CKubukA7HnRyz0avdtvi7EPxPvw==
   dependencies:
     d3-path "^3.1.1"
 
-"d3-time-format@2 - 4", d3-time-format@^4.1.1:
+"d3-time-format@2 - 4", d3-time-format@^4.1.0, d3-time-format@^4.1.1:
   version "4.1.1"
   resolved "https://registry.yarnpkg.com/d3-time-format/-/d3-time-format-4.1.1.tgz#b29a443b4331e505447d5c3fa60be48376d794bd"
   integrity sha512-22XaqjyCjpqgda20erhsOjGmC3vvYwTNYniKAd45W5UWLDF43moeOuV9qYpRqobIlsnK0UhnKZjUUJm3VgORUA==
@@ -6036,7 +6057,7 @@ d3-time@1, d3-time@^1.1.0:
   resolved "https://registry.yarnpkg.com/d3-time/-/d3-time-1.1.0.tgz#b1e19d307dae9c900b7e5b25ffc5dcc249a8a0f1"
   integrity sha512-Xh0isrZ5rPYYdqhAVk8VLnMEidhz5aP7htAADH6MfzgmmicPkTo8LhkLxci61/lCB7n7UmE3bN0leRt+qvkLxA==
 
-"d3-time@1 - 3", "d3-time@2.1.1 - 3", d3-time@^3.1.1:
+"d3-time@1 - 3", "d3-time@2.1.1 - 3", d3-time@^3.1.0, d3-time@^3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/d3-time/-/d3-time-3.1.1.tgz#8a2306d202ff96dbe35d5b92d45b8125ac7417a2"
   integrity sha512-Ze7rjrhMzdeulh0/hjcfFj7XLAHOfowtEMfsoG6DU866HPynQNW7Wfen6hzXcqKTv8XzxvF6Hzr5XD6bMHr2ug==
@@ -6048,7 +6069,7 @@ d3-timer@1:
   resolved "https://registry.yarnpkg.com/d3-timer/-/d3-timer-1.0.10.tgz#dfe76b8a91748831b13b6d9c793ffbd508dd9de5"
   integrity sha512-B1JDm0XDaQC+uvo4DT79H0XmBskgS3l6Ve+1SBCfxgmtIb1AVrPIoqd+nPSv+loMX8szQ0sVUhGngL7D5QPiXw==
 
-"d3-timer@1 - 3", d3-timer@^3.0.2:
+"d3-timer@1 - 3", d3-timer@^3.0.1, d3-timer@^3.0.2:
   version "3.0.2"
   resolved "https://registry.yarnpkg.com/d3-timer/-/d3-timer-3.0.2.tgz#35decb7421234fb6ec58cafd3d14351f945f2f37"
   integrity sha512-1Il1aliroVSErrv5aulRBxAY+7+DnaoLIWGd1C6SsBTWDeobWiP/V69vwb8vT6abR1kKwaNe1196pmaQ1fK90A==
@@ -7420,7 +7441,7 @@ escodegen@^1.11.1:
     eslint "9.39.2"
     eslint-import-resolver-webpack "0.13.11"
     eslint-plugin-compat "7.0.2"
-    eslint-plugin-graylog "file:packages/eslint-plugin-graylog"
+    eslint-plugin-graylog "file:../../../../../../code/.cache/yarn/v6/npm-eslint-config-graylog-1.3.0-56929a8c-b9e7-470c-858a-5353232d53ba-1797258465732/node_modules/eslint-plugin-graylog"
     eslint-plugin-import "2.32.0"
     eslint-plugin-jest "29.17.2"
     eslint-plugin-jest-dom "5.12.0"
@@ -8765,11 +8786,11 @@ graphemer@^1.4.0:
     "@tanstack/react-query" "5.108.6"
     "@types/react" "18.3.12"
     "@types/react-dom" "18.3.7"
-    eslint-config-graylog "file:packages/eslint-config-graylog"
+    eslint-config-graylog "file:../../../../../../code/.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-180c9272-7c68-4989-95f9-9d510021057a-1797258465660/node_modules/eslint-config-graylog"
     formik "2.4.9"
     history "^5.3.0"
     html-webpack-plugin "^5.5.0"
-    jest-preset-graylog "file:packages/jest-preset-graylog"
+    jest-preset-graylog "file:../../../../../../code/.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-180c9272-7c68-4989-95f9-9d510021057a-1797258465660/node_modules/jest-preset-graylog"
     moment "2.31.0"
     moment-timezone "0.6.6"
     react "18.3.1"
@@ -15401,6 +15422,323 @@ vary@^1, vary@^1.1.2, vary@~1.1.2:
   version "1.1.2"
   resolved "https://registry.yarnpkg.com/vary/-/vary-1.1.2.tgz#2299f02c6ded30d4a5961b0b9f74524a18f634fc"
   integrity sha1-IpnwLG3tMNSllhsLn3RSShj2NPw=
+
+vega-canvas@^2.0.0:
+  version "2.0.0"
+  resolved "https://registry.npmjs.org/vega-canvas/-/vega-canvas-2.0.0.tgz#4709deb68f9b4fd7475957bed99f16c38dbc07b8"
+  integrity sha512-9x+4TTw/USYST5nx4yN272sy9WcqSRjAR0tkQYZJ4cQIeon7uVsnohvoPQK1JZu7K1QXGUqzj08z0u/UegBVMA==
+
+vega-crossfilter@~5.1.3:
+  version "5.1.4"
+  resolved "https://registry.npmjs.org/vega-crossfilter/-/vega-crossfilter-5.1.4.tgz#91c59b37b1085b06bef1c4558f54751672de1c6c"
+  integrity sha512-pLHIrneUWZ4k94/4CaBQ8Dr1NkrQIKFM3ZamimofIfThBoo364CbVp0MPj2FoN4TKUCjFzuMsRak4Fdl1aZ1nw==
+  dependencies:
+    d3-array "^3.2.4"
+    vega-dataflow "^6.1.3"
+    vega-util "^2.1.3"
+
+vega-dataflow@^6.1.3, vega-dataflow@~6.1.3:
+  version "6.1.4"
+  resolved "https://registry.npmjs.org/vega-dataflow/-/vega-dataflow-6.1.4.tgz#8b7c83cd726dbd1580930b82698f31eb0594ff51"
+  integrity sha512-+gfe5iLdLR18LrBt24MOwW4OHLMwtBuN20NQEJ/IX9WTTILqZCHD2NpBgqgHwIc0AKdNxZl/gVEIjZ2W7hQihg==
+  dependencies:
+    vega-format "^2.1.3"
+    vega-loader "^5.1.3"
+    vega-util "^2.1.3"
+
+vega-encode@~5.2.2:
+  version "5.2.2"
+  resolved "https://registry.npmjs.org/vega-encode/-/vega-encode-5.2.2.tgz#023adbaed4df334a213460232a73349a557a4a6d"
+  integrity sha512-YmriG349VjJsIxXE1gkxHj6fPF87T2t/fYmAUUlGzTGarSy3KF93t8Fqc6EPupsgnCDEhe3+0NsSWTVxiOJ1Ow==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-interpolate "^3.0.1"
+    vega-dataflow "^6.1.3"
+    vega-scale "^8.1.3"
+    vega-util "^2.1.3"
+
+vega-event-selector@^4.0.0, vega-event-selector@~4.0.0:
+  version "4.0.0"
+  resolved "https://registry.npmjs.org/vega-event-selector/-/vega-event-selector-4.0.0.tgz#425e9f2671e858a1a45b4b6a7fc452ca0b22abbf"
+  integrity sha512-CcWF4m4KL/al1Oa5qSzZ5R776q8lRxCj3IafCHs5xipoEHrkgu1BWa7F/IH5HrDNXeIDnqOpSV1pFsAWRak4gQ==
+
+vega-expression@^6.2.2, vega-expression@~6.2.2:
+  version "6.2.2"
+  resolved "https://registry.npmjs.org/vega-expression/-/vega-expression-6.2.2.tgz#22f0360ec90a44cd93052c0d841c7e564912939e"
+  integrity sha512-9yTpQBYDnl4yC27iGbUxDUnRAeO+la/lfzA5WSALB0INvA2A2NVxIorBakfqIkO7nwKM9bT3rmNRfj8Z3hjb7g==
+  dependencies:
+    "@types/estree" "^1.0.9"
+    vega-util "^2.1.3"
+
+vega-force@~5.1.3:
+  version "5.1.3"
+  resolved "https://registry.npmjs.org/vega-force/-/vega-force-5.1.3.tgz#97fffe7e531bb0f538f2a536706878f1ff11ee1a"
+  integrity sha512-njBlnPeeMY0uz1Fbdqa5jnOsSUrUo2s3z/Eb4qo486hhrwNtNpmeCsN+4PBasoblf/4pOpbvKULzolZmG+R7QA==
+  dependencies:
+    d3-force "^3.0.0"
+    vega-dataflow "^6.1.3"
+    vega-util "^2.1.3"
+
+vega-format@^2.1.3, vega-format@~2.1.3:
+  version "2.1.3"
+  resolved "https://registry.npmjs.org/vega-format/-/vega-format-2.1.3.tgz#cf9c481377da315acd419b3f86a86a6eb0fdcad0"
+  integrity sha512-VK0yh3BtK5MUoG7aAXuwb678r2wDdykAUFIKHd9MWvXNo857UqNzZfYixfyXi8xXBK2AV38R4IiQmNKUrXBMUA==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-format "^3.1.2"
+    d3-time-format "^4.1.0"
+    vega-time "^3.3.0"
+    vega-util "^2.1.3"
+
+vega-functions@^6.2.0, vega-functions@~6.2.2:
+  version "6.2.2"
+  resolved "https://registry.npmjs.org/vega-functions/-/vega-functions-6.2.2.tgz#838ac745edeaa0c4c0a8e27a0bc2e5d3796813fd"
+  integrity sha512-PaiDvSDhpGm3MkMFJC7dS6piepQsPM7L9PVCpv8tSrFjT/CyOb6IVVJ224jzKB7V+JTlcWVD73BMQ+WRWTFTPw==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-color "^3.1.0"
+    d3-ease "^3.0.1"
+    d3-geo "^3.1.1"
+    vega-dataflow "^6.1.3"
+    vega-expression "^6.2.2"
+    vega-scale "^8.1.3"
+    vega-scenegraph "^5.3.0"
+    vega-selections "^6.1.5"
+    vega-statistics "^2.0.0"
+    vega-time "^3.3.0"
+    vega-util "^2.1.3"
+
+vega-geo@~5.1.3:
+  version "5.1.3"
+  resolved "https://registry.npmjs.org/vega-geo/-/vega-geo-5.1.3.tgz#f2845bbd6db070db5a6b2bb40f20fdee9a49b7e5"
+  integrity sha512-UfTVPV+O+7elFyUsw8FLjiDOJkF0VZanC5tHLaSSue5h+xLzG6SDKQ7xEBIQSaTBE8nLSBtHm45Qve0SFjILVQ==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-color "^3.1.0"
+    d3-geo "^3.1.1"
+    vega-canvas "^2.0.0"
+    vega-dataflow "^6.1.3"
+    vega-projection "^2.1.3"
+    vega-statistics "^2.0.0"
+    vega-util "^2.1.3"
+
+vega-hierarchy@~5.1.3:
+  version "5.1.3"
+  resolved "https://registry.npmjs.org/vega-hierarchy/-/vega-hierarchy-5.1.3.tgz#52ecb4c109e955230d3f4233c9108a159dcf1f22"
+  integrity sha512-bDWDNGuUA4WcOD5CMh9Mahs3CwKxSU3W1XAnDGCpAwfJVoWp7vlVMt1paoTczPFTXtXGxIa3vJu94xWGmI3/og==
+  dependencies:
+    d3-hierarchy "^3.1.2"
+    vega-dataflow "^6.1.3"
+    vega-util "^2.1.3"
+
+vega-label@~2.1.3:
+  version "2.1.4"
+  resolved "https://registry.npmjs.org/vega-label/-/vega-label-2.1.4.tgz#03343bc03a6ce37e1efbf3ec1601e814fa59d405"
+  integrity sha512-YIpZtOuW6cEaIBPo3txTRTf2nzSWrri83Ant7xVcQorEyiWOO6vBrfvXrhtNB8CW3CYbgo3eb9uB5C/ZStThZg==
+  dependencies:
+    vega-canvas "^2.0.0"
+    vega-dataflow "^6.1.3"
+    vega-scenegraph "^5.3.0"
+    vega-util "^2.1.3"
+
+vega-loader@^5.1.3, vega-loader@~5.1.3:
+  version "5.1.3"
+  resolved "https://registry.npmjs.org/vega-loader/-/vega-loader-5.1.3.tgz#bdf3d0eddebd7fd7c0c57e09f6c1709327c0fdaf"
+  integrity sha512-gJGoI262B5EEUGRFRY2mH+SJbVc+b4MTQfASNYpyIBqGxHqmjvNQqTyB+7bjReRYJjExjXL/MnKJmJHL6dAOwA==
+  dependencies:
+    d3-dsv "^3.0.1"
+    topojson-client "^3.1.0"
+    vega-format "^2.1.3"
+    vega-util "^2.1.3"
+
+vega-parser@~7.1.3:
+  version "7.1.3"
+  resolved "https://registry.npmjs.org/vega-parser/-/vega-parser-7.1.3.tgz#15313c5613a7cd38159e73e74b717dc218f59014"
+  integrity sha512-bT0pmzPF79ECFilKotgo92OUi25MGGgrEj9M0piiIpJZXQwcF2xsCf+5YRND1R0zd4zodNpqpJtIw0sl6TaqMg==
+  dependencies:
+    vega-dataflow "^6.1.3"
+    vega-event-selector "^4.0.0"
+    vega-functions "^6.2.0"
+    vega-scale "^8.1.3"
+    vega-util "^2.1.3"
+
+vega-projection@^2.1.3, vega-projection@~2.1.3:
+  version "2.1.3"
+  resolved "https://registry.npmjs.org/vega-projection/-/vega-projection-2.1.3.tgz#676937fa81c54aaa3065671e54aa3e8e7334e588"
+  integrity sha512-IYGBnT+8a3ZH2bOM48c2qSZAnuPyyYTua/kMeXjwxFKI1/BjzlchQ9QCKxGeBqJGdG2pp9YMW2oS/F1dw/IQXw==
+  dependencies:
+    d3-geo "^3.1.1"
+    d3-geo-projection "^4.0.0"
+    vega-scale "^8.1.3"
+
+vega-regression@~2.1.3:
+  version "2.1.4"
+  resolved "https://registry.npmjs.org/vega-regression/-/vega-regression-2.1.4.tgz#fa538825adbbd5ca1d992751002ed381758fd985"
+  integrity sha512-6CmQvWvV2DQghGnKwSfmVQPu8s0TVXbz9aO6uOlsRlLdniIrsPm0iMMAhfsQ+Q8FCgBAoLNewzf7/9ib+9Q7cg==
+  dependencies:
+    d3-array "^3.2.4"
+    vega-dataflow "^6.1.3"
+    vega-statistics "^2.0.0"
+    vega-util "^2.1.3"
+
+vega-runtime@^7.1.3, vega-runtime@~7.1.3:
+  version "7.1.3"
+  resolved "https://registry.npmjs.org/vega-runtime/-/vega-runtime-7.1.3.tgz#bfe87e10a31ecdf13947d626236b4a33460dab0d"
+  integrity sha512-27id9NGfnGh0u/NpQMagAmS5wDa7ELKDv1SYysiJp05HOYPuLD9XT3NSblPjZhDhyk1eApzWJAoegUoosJJtkA==
+  dependencies:
+    vega-dataflow "^6.1.3"
+    vega-util "^2.1.3"
+
+vega-scale@^8.1.3, vega-scale@~8.1.3:
+  version "8.1.3"
+  resolved "https://registry.npmjs.org/vega-scale/-/vega-scale-8.1.3.tgz#bc2f4b80c9b669c1de98e0bd2a02fc56b6ee2496"
+  integrity sha512-6Tx/1XMz2EtjOZm2zEONqJfYGfUWwSauhEyMCH5XWpnqoGjHQfDzDCFtBUFDs/6N+nNi3ldxCshraMiC4XCXLg==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-interpolate "^3.0.1"
+    d3-scale "^4.0.2"
+    d3-scale-chromatic "^3.1.0"
+    vega-time "^3.3.0"
+    vega-util "^2.1.3"
+
+vega-scenegraph@^5.3.0, vega-scenegraph@~5.3.0:
+  version "5.3.1"
+  resolved "https://registry.npmjs.org/vega-scenegraph/-/vega-scenegraph-5.3.1.tgz#396585d0fbf3717eabab135283565c6091bdc8bf"
+  integrity sha512-grmYTpBAM8LKP/Zhspp9atnQ+Uhou03zqn3tnuTnw3rOedCcCEJ/+XC/yr+HjXnOhQA0ikLRv6QukmZXI9M/Ig==
+  dependencies:
+    d3-path "^3.1.0"
+    d3-shape "^3.2.0"
+    vega-canvas "^2.0.0"
+    vega-loader "^5.1.3"
+    vega-scale "^8.1.3"
+    vega-util "^2.1.3"
+
+vega-selections@^6.1.5:
+  version "6.1.5"
+  resolved "https://registry.npmjs.org/vega-selections/-/vega-selections-6.1.5.tgz#8998ea3351bfab798e2b686bb3aead7318c12791"
+  integrity sha512-evYoCV1wuE0kuiDrKH2dVVweMUuz0pNN7rYTYKBSNDqa7TBjDU4+tbWFm/CgowoaAqjC6Omd+jEZz9lwpgeE3w==
+  dependencies:
+    d3-array "3.2.4"
+    vega-expression "^6.2.2"
+    vega-util "^2.1.3"
+
+vega-statistics@^2.0.0, vega-statistics@~2.0.0:
+  version "2.0.1"
+  resolved "https://registry.npmjs.org/vega-statistics/-/vega-statistics-2.0.1.tgz#4cd6fcfef36fca18e71de0a13f42b293499825ee"
+  integrity sha512-IMekdTziGYHVwSMb8YAp0bjtBAxe5LhVvOPh0ph+sdLLLrriMXhQHXk8lHg1jsTInmgRZnHFInjdm7XpdYag/Q==
+  dependencies:
+    d3-array "^3.2.4"
+
+vega-time@^3.3.0, vega-time@~3.3.0:
+  version "3.3.1"
+  resolved "https://registry.npmjs.org/vega-time/-/vega-time-3.3.1.tgz#a1732a9d078711b57217feca9b5ad1ebaa6e3e0b"
+  integrity sha512-A7ykrUlPN3LMiBrmA2N05MeM86b++a179t50ScKt+X/9saDf1LKI+Bi3ATOOda0fVEHEunXQ42alNvcXkW/rhw==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-time "^3.1.0"
+    vega-util "^2.1.3"
+
+vega-transforms@~5.2.2:
+  version "5.2.3"
+  resolved "https://registry.npmjs.org/vega-transforms/-/vega-transforms-5.2.3.tgz#c41456508b6d59da518f95c90876ecb4508f3cc1"
+  integrity sha512-FGhuqjcL8gL7ubzfIZk75j7xhHVB3znrj3RTqBtVsS55BDCn9uHDi+9I5z0AZoojpH6GVIjrN/fRnImMZu7AcA==
+  dependencies:
+    d3-array "^3.2.4"
+    vega-dataflow "^6.1.3"
+    vega-statistics "^2.0.0"
+    vega-time "^3.3.0"
+    vega-util "^2.1.3"
+
+vega-typings@~2.3.0:
+  version "2.3.1"
+  resolved "https://registry.npmjs.org/vega-typings/-/vega-typings-2.3.1.tgz#b2c7f651f0a0bde20c782abf79118426b5410021"
+  integrity sha512-eqpN+qtBBe6S+/RI4h3YPNfZY83azYPqFl6SwE3EPTj4Erakt0WPFX/dcCYeB/5kmuBkygCoUTnz3bUUs2dHnA==
+  dependencies:
+    "@types/geojson" "7946.0.16"
+    vega-event-selector "^4.0.0"
+    vega-expression "^6.2.2"
+    vega-util "^2.1.3"
+
+vega-util@^2.1.3, vega-util@~2.1.3:
+  version "2.1.4"
+  resolved "https://registry.npmjs.org/vega-util/-/vega-util-2.1.4.tgz#0649d5d46e5554a2c6db5786769318c79a5345cd"
+  integrity sha512-1sbbKeM1gq1o12VbHSLzgQ9VubQgYoWHX5RfhLop2d7vkqhLI3ddVNofK6vudmZHKGM3fMjpjw21URNg93VNvw==
+
+vega-view-transforms@~5.2.2:
+  version "5.2.2"
+  resolved "https://registry.npmjs.org/vega-view-transforms/-/vega-view-transforms-5.2.2.tgz#15366bf7515e1f7ad6c704169dd43396e6eaa925"
+  integrity sha512-Zsfqy0AzCStVSEoS2lf416heWQp0lQpg9LxJhqLJVZLpTh9UzcTdxP5hMwN1StrB2gWCk7TEfBgJC9FBBzxiZA==
+  dependencies:
+    vega-dataflow "^6.1.3"
+    vega-scenegraph "^5.3.0"
+    vega-util "^2.1.3"
+
+vega-view@~6.2.0:
+  version "6.2.1"
+  resolved "https://registry.npmjs.org/vega-view/-/vega-view-6.2.1.tgz#9b22532817ed82a475d1d473ab92f643c9463ce3"
+  integrity sha512-TwRakN/m9IThG4GndViCBSpxHQkp1vexpl8bxnSU6A5qTg9r9aWXO//klrBtT393NkZAG910W/LTiFnNo4DHiA==
+  dependencies:
+    d3-array "^3.2.4"
+    d3-timer "^3.0.1"
+    vega-dataflow "^6.1.3"
+    vega-format "^2.1.3"
+    vega-functions "^6.2.0"
+    vega-runtime "^7.1.3"
+    vega-scenegraph "^5.3.0"
+    vega-util "^2.1.3"
+
+vega-voronoi@~5.1.3:
+  version "5.1.3"
+  resolved "https://registry.npmjs.org/vega-voronoi/-/vega-voronoi-5.1.3.tgz#aebc4a70f05960e4722dfb7d642ddaef5826ac1d"
+  integrity sha512-1EYf2KFE/otZmjyQSw2xisnT6QDXouyofHBI9o9C1zOfNM284+wmJ0qbvL46wX9jEauH+RKG5qnx0eDWQHVjYw==
+  dependencies:
+    d3-delaunay "^6.0.4"
+    vega-dataflow "^6.1.3"
+    vega-util "^2.1.3"
+
+vega-wordcloud@~5.1.3:
+  version "5.1.3"
+  resolved "https://registry.npmjs.org/vega-wordcloud/-/vega-wordcloud-5.1.3.tgz#a29fb862e820fc9277a50fb324fefe91c95d9b58"
+  integrity sha512-DxghqU1U9VPSKWmvatyQiDNShz1XfKv/XnIGlRWYdfTMnZvD3Y46mdrxPBhqFMF6TQKjZKyeqz5GtukA/RaH5Q==
+  dependencies:
+    vega-canvas "^2.0.0"
+    vega-dataflow "^6.1.3"
+    vega-scale "^8.1.3"
+    vega-statistics "^2.0.0"
+    vega-util "^2.1.3"
+
+vega@6.4.2:
+  version "6.4.2"
+  resolved "https://registry.npmjs.org/vega/-/vega-6.4.2.tgz#9f5dcd022a074260e130548cc459b6edfbca45dc"
+  integrity sha512-gbjB2fIVfPcuUWR642Gc8aN4wltIxOno2wVTN9/6VBm8bwOerAzl+a6C3SNA7OW5H73zl/5G3WrUfpg5+iUWpA==
+  dependencies:
+    vega-crossfilter "~5.1.3"
+    vega-dataflow "~6.1.3"
+    vega-encode "~5.2.2"
+    vega-event-selector "~4.0.0"
+    vega-expression "~6.2.2"
+    vega-force "~5.1.3"
+    vega-format "~2.1.3"
+    vega-functions "~6.2.2"
+    vega-geo "~5.1.3"
+    vega-hierarchy "~5.1.3"
+    vega-label "~2.1.3"
+    vega-loader "~5.1.3"
+    vega-parser "~7.1.3"
+    vega-projection "~2.1.3"
+    vega-regression "~2.1.3"
+    vega-runtime "~7.1.3"
+    vega-scale "~8.1.3"
+    vega-scenegraph "~5.3.0"
+    vega-statistics "~2.0.0"
+    vega-time "~3.3.0"
+    vega-transforms "~5.2.2"
+    vega-typings "~2.3.0"
+    vega-util "~2.1.3"
+    vega-view "~6.2.0"
+    vega-view-transforms "~5.2.2"
+    vega-voronoi "~5.1.3"
+    vega-wordcloud "~5.1.3"
 
 w3c-xmlserializer@^5.0.0:
   version "5.0.0"

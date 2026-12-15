@@ -93,6 +93,8 @@ import LookupTableParameter from 'views/logic/parameters/LookupTableParameter';
 import HeatmapVisualizationConfig from 'views/logic/aggregationbuilder/visualizations/HeatmapVisualizationConfig';
 import NetworkVisualizationConfig from 'views/logic/aggregationbuilder/visualizations/NetworkVisualizationConfig';
 import NetworkGraphVisualization from 'views/components/visualizations/network/NetworkGraphVisualization';
+import VegaVisualizationConfig from 'views/logic/aggregationbuilder/visualizations/VegaVisualizationConfig';
+import VegaVisualization from 'views/components/visualizations/vega/VegaVisualization';
 import visualizationBindings from 'views/components/visualizations/bindings';
 import { AggregationWizard } from 'views/components/aggregationwizard';
 import { filterCloudValueActions } from 'util/conditional/filterValueActions';
@@ -158,6 +160,7 @@ VisualizationConfig.registerSubtype(HeatmapVisualization.type, HeatmapVisualizat
 VisualizationConfig.registerSubtype(NetworkGraphVisualization.type, NetworkVisualizationConfig);
 VisualizationConfig.registerSubtype(DataTable.type, DataTableVisualizationConfig);
 VisualizationConfig.registerSubtype(ScatterVisualization.type, ScatterVisualizationConfig);
+VisualizationConfig.registerSubtype(VegaVisualization.type, VegaVisualizationConfig);
 
 Parameter.registerSubtype(ValueParameter.type, ValueParameter);
 Parameter.registerSubtype(LookupTableParameter.type, LookupTableParameter);
