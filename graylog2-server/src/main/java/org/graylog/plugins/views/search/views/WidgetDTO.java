@@ -56,6 +56,8 @@ public abstract class WidgetDTO implements ContentPackable<WidgetEntity>, UsesSe
     public static final String FIELD_STREAM_CATEGORIES = "stream_categories";
     public static final String FIELD_DESCRIPTION = "description";
     public static final String FIELD_CONTEXT = "context";
+    public static final String FIELD_EMPTY_STATE = "empty_state";
+    public static final int MAX_EMPTY_STATE_LENGTH = 4000;
 
     @JsonProperty(FIELD_ID)
     public abstract String id();
@@ -94,6 +96,10 @@ public abstract class WidgetDTO implements ContentPackable<WidgetEntity>, UsesSe
     @JsonProperty(FIELD_CONTEXT)
     @Nullable
     public abstract String context();
+
+    @JsonProperty(FIELD_EMPTY_STATE)
+    @Nullable
+    public abstract String emptyState();
 
     public static Builder builder() {
         return Builder.builder();
@@ -142,7 +148,21 @@ public abstract class WidgetDTO implements ContentPackable<WidgetEntity>, UsesSe
         @JsonProperty(FIELD_CONTEXT)
         public abstract Builder context(@Nullable String context);
 
-        public abstract WidgetDTO build();
+        @JsonProperty(FIELD_EMPTY_STATE)
+        public abstract Builder emptyState(@Nullable String emptyState);
+
+        @Nullable
+        abstract String emptyState();
+
+        abstract WidgetDTO autoBuild();
+
+        public WidgetDTO build() {
+            final String emptyState = emptyState();
+            if (emptyState != null && emptyState.isBlank()) {
+                emptyState(null);
+            }
+            return autoBuild();
+        }
 
         @JsonCreator
         static Builder builder() {
@@ -164,6 +184,7 @@ public abstract class WidgetDTO implements ContentPackable<WidgetEntity>, UsesSe
                 .id(this.id())
                 .description(this.description())
                 .context(this.context())
+                .emptyState(this.emptyState())
                 .config(this.config())
                 .filter(this.filter())
                 .filters(filters().stream().map(filter -> filter.toContentPackEntity(entityDescriptorIds)).toList())

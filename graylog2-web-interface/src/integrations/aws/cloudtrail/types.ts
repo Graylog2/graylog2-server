@@ -14,6 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import type * as React from 'react';
+
 import type { FormDataType, FieldData } from 'integrations/types';
 
 export type AWSCloudTrailGenericInputCreateRequest = {
@@ -88,7 +90,7 @@ export type HandleSubmitType = (formData?: FormDataType) => void;
 
 export type WizardStep = {
   key: string;
-  title: JSX.Element;
-  component: JSX.Element;
+  title: React.JSX.Element;
+  component: React.JSX.Element;
   disabled: boolean;
 };

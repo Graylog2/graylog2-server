@@ -18,7 +18,7 @@ import trim from 'lodash/trim';
 import moment from 'moment-timezone';
 
 import { DATE_TIME_FORMATS } from 'util/DateTime';
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { GRAYLOG_MANAGED_DATE_FIELDS, MISSING_BUCKET_NAME } from 'views/Constants';
 import type FieldType from 'views/logic/fieldtypes/FieldType';
 
 export const isPhrase = (searchTerm: string | undefined | null) => String(searchTerm).indexOf(' ') !== -1;
@@ -64,14 +64,18 @@ export const concatQueryStrings = (
   return withRemovedEmpty.map((s) => (showBracketsForChild ? `(${s})` : s)).join(` ${operator} `);
 };
 
-export const formatTimestamp = (value: string | number) => {
+export const formatTimestamp = (value: string | number, field?: string) => {
   const utc = moment(value).tz('UTC');
+  const format =
+    field !== undefined && GRAYLOG_MANAGED_DATE_FIELDS.has(field)
+      ? DATE_TIME_FORMATS.internalIndexerManagedFields
+      : DATE_TIME_FORMATS.internalIndexer;
 
-  return `"${utc.format(DATE_TIME_FORMATS.internalIndexer)}"`;
+  return `"${utc.format(format)}"`;
 };
 
-export const formatValueForQuery = (value: string | number, type: FieldType) =>
-  type.type === 'date' ? formatTimestamp(value) : escape(value);
+export const formatValueForQuery = (value: string | number, type: FieldType | undefined, field?: string) =>
+  type?.type === 'date' ? formatTimestamp(value, field) : escape(value);
 
 export const predicate = (field: string, value: string | number) =>
   value === MISSING_BUCKET_NAME || value === escape(MISSING_BUCKET_NAME)
