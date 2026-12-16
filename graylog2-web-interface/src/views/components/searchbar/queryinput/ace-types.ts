@@ -60,6 +60,7 @@ export type Command = {
 export type Commands = {
   addCommand: (command: Command) => void;
   removeCommands: (commands: Array<string>) => void;
+  removeCommand: (command: string) => void;
   on: (commandName: string, callback: () => void) => void;
 };
 

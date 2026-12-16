@@ -31,8 +31,8 @@ import zIndices from 'theme/z-indices';
 
 import ClipboardButton from './ClipboardButton';
 import Icon from './Icon';
+import { removeUnbundledCommands } from './webpack-resolver';
 
-import './webpack-resolver';
 import 'ace-builds/src-min-noconflict/mode-markdown';
 import './ace/theme-graylog';
 
@@ -144,6 +144,8 @@ class SourceCodeEditor extends React.Component<Props, State> {
 
   componentDidMount() {
     const { mode } = this.props;
+
+    removeUnbundledCommands(this.reactAce.editor);
 
     if (mode === 'pipeline') {
       const url = qualifyUrl(ApiRoutes.RulesController.functions().url);
