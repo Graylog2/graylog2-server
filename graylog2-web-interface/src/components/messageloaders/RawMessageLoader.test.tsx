@@ -112,7 +112,7 @@ describe('<RawMessageLoader.test>', () => {
         .filter((name): name is string => Boolean(name?.startsWith('configuration[')));
 
     afterEach(() => {
-      asMock(useCodecTypes).mockReturnValue({});
+      asMock(useCodecTypes).mockReturnValue({ data: undefined, isInitialLoading: false });
     });
 
     it('keeps an optional field before a required field when positions are equal', async () => {
