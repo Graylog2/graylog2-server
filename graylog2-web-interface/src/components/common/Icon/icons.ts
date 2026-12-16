@@ -46,7 +46,7 @@ const ICONS = {
   arrow_upward: 'outlined',
   arrows_outward: 'outlined',
   assignment_add: 'outlined',
-  auto_awesome: 'outlined',
+  auto_awesome: 'filled',
   bar_chart: 'outlined',
   bolt: 'outlined',
   bug_report: 'outlined',
