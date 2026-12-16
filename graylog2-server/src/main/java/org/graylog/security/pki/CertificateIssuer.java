@@ -165,9 +165,11 @@ public final class CertificateIssuer {
      * Generates a key and a CA certificate for it, signed by the given issuer. The new CA's key algorithm comes
      * from the profile, not from the issuer.
      *
-     * @throws IllegalStateException if the issuer has expired
+     * @throws IllegalStateException     if the issuer has expired
+     * @throws IssuanceRejectedException if a path length limit in the issuer's chain leaves no room for another CA
      */
     public GeneratedCertificate createIntermediateCa(CaProfile profile, Issuer issuer, SubjectName subject) {
+        requireRoomForAnotherCa(issuer);
         final KeyPair keyPair = generateKeyPair(profile.key());
         final X509Certificate certificate = build(new Spec(subject.toX500Name(), keyPair.getPublic(),
                 issuer.certificate(), issuer.privateKey(), caConstraints(profile),
@@ -189,6 +191,24 @@ public final class CertificateIssuer {
                 issuer.certificate(), issuer.privateKey(), new BasicConstraints(false), keyUsageBits,
                 extendedKeyUsages, sans, lifetime));
         return new GeneratedCertificate(certificate, keyPair.getPrivate(), issuer.chainIncludingSelf());
+    }
+
+    /**
+     * A CA's path length limits how many CA certificates may follow it in a chain. Peers reject every certificate
+     * the new CA would issue if the issuer, or a CA above it, does not allow that many.
+     */
+    private static void requireRoomForAnotherCa(Issuer issuer) {
+        final List<X509Certificate> chain = issuer.chainIncludingSelf();
+        for (int i = 0; i < chain.size(); i++) {
+            final X509Certificate ca = chain.get(i);
+            // The new CA plus the CAs between it and this one.
+            final int casBelow = i + 1;
+            final int pathLength = ca.getBasicConstraints();
+            if (pathLength >= 0 && pathLength < casBelow) {
+                throw new IssuanceRejectedException(f("CA <%s> has path length %d and cannot have %d CA level(s) below it",
+                        ca.getSubjectX500Principal().getName(), pathLength, casBelow));
+            }
+        }
     }
 
     private static Algorithm generatedKeyOf(IssuanceProfile profile) {
@@ -213,7 +233,13 @@ public final class CertificateIssuer {
                 if (request.subject() != null) {
                     throw new IssuanceRejectedException(f("Profile '%s' takes the subject from the CSR, the request must not supply one", profile.name()));
                 }
-                yield csr.subject();
+                // The subject is copied as encoded, so it must leave no doubt about the name it carries: programs
+                // that read a certificate's common name disagree on subjects with several or with combined ones.
+                final SubjectName csrSubject = csr.subject();
+                if (csrSubject.commonNames().size() != 1 || csrSubject.hasMultiValuedRdn()) {
+                    throw new IssuanceRejectedException(f("Profile '%s' needs a CSR subject with exactly one common name and no multi-valued attributes", profile.name()));
+                }
+                yield csrSubject;
             }
             case SubjectPolicy.Fixed fixed -> {
                 if (request.subject() != null) {
@@ -225,8 +251,8 @@ public final class CertificateIssuer {
 
         // A fixed subject is the profile's own choice, so the reserved names do not apply to it.
         if (!(profile.subject() instanceof SubjectPolicy.Fixed)) {
-            subject.commonName().filter(profile::isReserved).ifPresent(cn -> {
-                throw new IssuanceRejectedException(f("Profile '%s' does not issue certificates for the reserved name '%s'", profile.name(), cn));
+            subject.commonNames().stream().filter(profile::isReserved).findFirst().ifPresent(cn -> {
+                throw new IssuanceRejectedException(f("Profile '%s' does not issue certificates for the reserved name '%s'", profile.name(), cn.strip()));
             });
         }
         return subject;

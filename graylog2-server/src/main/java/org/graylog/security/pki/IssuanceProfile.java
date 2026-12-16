@@ -69,7 +69,7 @@ public record IssuanceProfile(String name,
     }
 
     boolean isReserved(String commonName) {
-        return reservedCommonNames.contains(commonName.toLowerCase(Locale.ROOT));
+        return reservedCommonNames.contains(commonName.strip().toLowerCase(Locale.ROOT));
     }
 
     public static Builder builder(String name) {

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.security.KeyPair;
 import java.security.cert.X509Certificate;
@@ -32,6 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import javax.security.auth.x500.X500Principal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -267,6 +269,51 @@ class CertificateIssuerTest {
                     .hasMessageContaining("reserved name")
                     .hasMessageContaining("node");
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "CN=harmless, CN=graylog-admin",
+            "CN=graylog-admin, CN=harmless",
+            "OU=x+CN=graylog-admin",
+            "CN=harmless+CN=graylog-admin",
+            "CN=node-1+OU=x"})
+    void rejectsACsrSubjectThatDoesNotHaveExactlyOnePlainCommonName(String dn) throws Exception {
+        final VerifiedCsr csr = csr(Algorithm.ECDSA_P384, SubjectName.of(new X500Principal(dn)));
+
+        assertThatThrownBy(() -> issuer.issue(NODE, rootIssuer(), csr, IssuanceRequest.of(NODE_SANS, LIFETIME)))
+                .isInstanceOf(IssuanceRejectedException.class)
+                .hasMessageContaining("exactly one common name")
+                .hasMessageContaining("node");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "O=Example"})
+    void rejectsACsrSubjectWithoutACommonName(String dn) throws Exception {
+        final VerifiedCsr csr = csr(Algorithm.ECDSA_P384, SubjectName.of(new X500Principal(dn)));
+
+        assertThatThrownBy(() -> issuer.issue(NODE, rootIssuer(), csr, IssuanceRequest.of(NODE_SANS, LIFETIME)))
+                .isInstanceOf(IssuanceRejectedException.class)
+                .hasMessageContaining("exactly one common name");
+    }
+
+    @Test
+    void rejectsAReservedNameWithSurroundingWhitespace() throws Exception {
+        final VerifiedCsr csr = csr(Algorithm.ECDSA_P384, SubjectName.cn(" graylog-admin "));
+
+        assertThatThrownBy(() -> issuer.issue(NODE, rootIssuer(), csr, IssuanceRequest.of(NODE_SANS, LIFETIME)))
+                .isInstanceOf(IssuanceRejectedException.class)
+                .hasMessageContaining("reserved name");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CN=harmless, CN=graylog-admin", "OU=x+CN=graylog-admin"})
+    void rejectsAReservedNameAnywhereInARequestedSubject(String dn) {
+        final SubjectName subject = SubjectName.of(new X500Principal(dn));
+
+        assertThatThrownBy(() -> issuer.issue(CLIENT, rootIssuer(), IssuanceRequest.of(subject, LIFETIME)))
+                .isInstanceOf(IssuanceRejectedException.class)
+                .hasMessageContaining("reserved name");
     }
 
     @Test
@@ -506,12 +553,34 @@ class CertificateIssuerTest {
     }
 
     @Test
-    void pathLengthZeroStopsFurtherCaLevels() {
+    void refusesToSignACaBelowAnIssuerWhosePathLengthIsUsedUp() {
+        final GeneratedCertificate root = PkiTestSupport.root(Algorithm.ED25519);
+        final GeneratedCertificate oneLevel = issuer.createIntermediateCa(
+                CaProfile.withPathLength(Algorithm.ED25519, 1, Duration.ofDays(365)), root.asIssuer(), SubjectName.cn("One Level CA"));
+        final GeneratedCertificate limited = issuer.createIntermediateCa(
+                CaProfile.withPathLength(Algorithm.ED25519, 0, Duration.ofDays(365)), oneLevel.asIssuer(), SubjectName.cn("Limited CA"));
+        final GeneratedCertificate unlimitedBelowOneLevel = issuer.createIntermediateCa(
+                CaProfile.unlimited(Algorithm.ED25519, Duration.ofDays(365)), oneLevel.asIssuer(), SubjectName.cn("Unlimited CA"));
+
+        assertThatThrownBy(() -> issuer.createIntermediateCa(
+                CaProfile.unlimited(Algorithm.ED25519, Duration.ofDays(365)), limited.asIssuer(), SubjectName.cn("One Level Too Deep")))
+                .isInstanceOf(IssuanceRejectedException.class)
+                .hasMessageContaining("path length")
+                .hasMessageContaining("Limited CA");
+        assertThatThrownBy(() -> issuer.createIntermediateCa(
+                CaProfile.unlimited(Algorithm.ED25519, Duration.ofDays(365)), unlimitedBelowOneLevel.asIssuer(), SubjectName.cn("Too Deep For Its Grandparent")))
+                .as("the limit of a CA further up the chain counts too")
+                .isInstanceOf(IssuanceRejectedException.class)
+                .hasMessageContaining("path length")
+                .hasMessageContaining("One Level CA");
+    }
+
+    @Test
+    void pathValidationRejectsACaBelowAUsedUpPathLength() {
         final GeneratedCertificate root = PkiTestSupport.root(Algorithm.ED25519);
         final GeneratedCertificate limited = issuer.createIntermediateCa(
                 CaProfile.withPathLength(Algorithm.ED25519, 0, Duration.ofDays(365)), root.asIssuer(), SubjectName.cn("Limited CA"));
-        final GeneratedCertificate below = issuer.createIntermediateCa(
-                CaProfile.unlimited(Algorithm.ED25519, Duration.ofDays(365)), limited.asIssuer(), SubjectName.cn("One Level Too Deep"));
+        final GeneratedCertificate below = PkiTestSupport.caSignedWithoutChecks(limited, "One Level Too Deep");
         final GeneratedCertificate leaf = issuer.issue(SERVER, below.asIssuer(),
                 IssuanceRequest.of(SubjectName.cn("node-1"), NODE_SANS, LIFETIME));
 

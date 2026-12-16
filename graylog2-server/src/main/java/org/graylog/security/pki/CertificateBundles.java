@@ -17,7 +17,9 @@
 package org.graylog.security.pki;
 
 import jakarta.annotation.Nullable;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x9.X9ECParameters;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.openssl.PEMEncryptedKeyPair;
@@ -78,6 +80,13 @@ public final class CertificateBundles {
                             encrypted.decryptKeyPair(new JcePEMDecryptorProviderBuilder()
                                     .setProvider(PkiProvider.name())
                                     .build(requirePassword(keyPassword))).getPrivateKeyInfo()));
+                    case ASN1ObjectIdentifier ignored -> {
+                        // The "EC PARAMETERS" block that openssl ecparam writes before an EC key. The key that
+                        // follows names its curve itself.
+                    }
+                    case X9ECParameters ignored -> {
+                        // The same block with explicit curve parameters.
+                    }
                     default -> throw new IllegalArgumentException(
                             f("Bundle holds an unsupported PEM object: %s", object.getClass().getSimpleName()));
                 }
@@ -131,8 +140,11 @@ public final class CertificateBundles {
                         certificates.add(asX509(certificate));
                     }
                 }
-            } else {
-                for (final String alias : aliases) {
+            }
+            // Certificates stored next to the key count too, as in a PEM bundle: they either extend the chain or
+            // the bundle is rejected. Certificates already read with the key's chain are dropped when ordering.
+            for (final String alias : aliases) {
+                if (keyStore.isCertificateEntry(alias)) {
                     certificates.add(asX509(keyStore.getCertificate(alias)));
                 }
             }

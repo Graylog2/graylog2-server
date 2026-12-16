@@ -18,6 +18,7 @@ package org.graylog.security.pki;
 
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1String;
+import org.bouncycastle.asn1.x500.AttributeTypeAndValue;
 import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
@@ -26,7 +27,9 @@ import org.bouncycastle.asn1.x500.style.IETFUtils;
 
 import javax.security.auth.x500.X500Principal;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -87,13 +90,32 @@ public final class SubjectName {
      * @return the first common name of this subject, if it has one
      */
     public Optional<String> commonName() {
-        final RDN[] rdns = toX500Name().getRDNs(BCStyle.CN);
-        if (rdns.length == 0) {
-            return Optional.empty();
+        return commonNames().stream().findFirst();
+    }
+
+    /**
+     * @return every common name of this subject in encoded order, including those inside multi-valued attributes
+     */
+    public List<String> commonNames() {
+        final List<String> names = new ArrayList<>();
+        for (final RDN rdn : toX500Name().getRDNs()) {
+            for (final AttributeTypeAndValue attribute : rdn.getTypesAndValues()) {
+                if (BCStyle.CN.equals(attribute.getType())) {
+                    // The plain value, not its escaped string form: callers compare it with names.
+                    final ASN1Encodable value = attribute.getValue();
+                    names.add(value instanceof ASN1String string ? string.getString() : IETFUtils.valueToString(value));
+                }
+            }
         }
-        // The plain value, not its escaped string form: callers compare it with names.
-        final ASN1Encodable value = rdns[0].getFirst().getValue();
-        return Optional.of(value instanceof ASN1String string ? string.getString() : IETFUtils.valueToString(value));
+        return List.copyOf(names);
+    }
+
+    /**
+     * @return true if one relative distinguished name of this subject holds more than one attribute, as in
+     * {@code OU=x+CN=y}. Readers disagree on which attribute of such a name they report.
+     */
+    boolean hasMultiValuedRdn() {
+        return Arrays.stream(toX500Name().getRDNs()).anyMatch(RDN::isMultiValued);
     }
 
     public X500Principal toPrincipal() {

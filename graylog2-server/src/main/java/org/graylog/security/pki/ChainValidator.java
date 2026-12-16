@@ -48,8 +48,9 @@ public final class ChainValidator {
 
     /**
      * Checks a parsed bundle. Always verified: every certificate is valid at the given time, every certificate is
-     * signed by the next one, every issuing certificate is a CA that may sign certificates, and the private key,
-     * if present, belongs to the first certificate. The requirements add what the consumer needs on top.
+     * signed by the next one, every issuing certificate is a CA that may sign certificates, no CA has more CA
+     * certificates below it than its path length allows, and the private key, if present, belongs to the first
+     * certificate. The requirements add what the consumer needs on top.
      *
      * @throws ChainValidationException naming the failed rule and the certificate it failed on
      */
@@ -71,6 +72,7 @@ public final class ChainValidator {
             final X509Certificate issuer = chain.get(i + 1);
             requireCa(issuer);
             requireSignedBy(certificate, issuer);
+            requirePathLength(issuer, chain.subList(0, i + 1));
         }
 
         if (bundle.privateKey().isPresent() && !KeyUtils.matches(bundle.privateKey().get(), first.getPublicKey())) {
@@ -161,6 +163,15 @@ public final class ChainValidator {
         final boolean[] keyUsage = certificate.getKeyUsage();
         if (keyUsage != null && !keyUsage[KEY_CERT_SIGN]) {
             throw new ChainValidationException(f("Certificate <%s> is not allowed to sign certificates", name(certificate)));
+        }
+    }
+
+    private static void requirePathLength(X509Certificate ca, List<X509Certificate> below) {
+        final long casBelow = below.stream().filter(certificate -> certificate.getBasicConstraints() >= 0).count();
+        final int pathLength = ca.getBasicConstraints();
+        if (pathLength < casBelow) {
+            throw new ChainValidationException(f("Certificate <%s> has path length %d, but the chain has %d CA certificate(s) below it",
+                    name(ca), pathLength, casBelow));
         }
     }
 

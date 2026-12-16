@@ -159,6 +159,51 @@ class ChainValidatorTest {
     }
 
     @Test
+    void readsAPkcs12KeystoreThatHoldsTheChainAsSeparateEntries() throws Exception {
+        final KeyStore keyStore = KeyStore.getInstance("PKCS12");
+        keyStore.load(null, null);
+        keyStore.setKeyEntry("ca", issuing.privateKey(), PASSWORD, new Certificate[]{issuing.certificate()});
+        keyStore.setCertificateEntry("root", root.certificate());
+        keyStore.setCertificateEntry("intermediate", intermediate.certificate());
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        keyStore.store(out, PASSWORD);
+
+        final CertificateBundle parsed = CertificateBundles.parsePkcs12(out.toByteArray(), PASSWORD);
+
+        assertThat(parsed.chain()).extracting(ChainValidatorTest::cn)
+                .containsExactly("Graylog Issuing CA", "Company Intermediate", "RSA-3072 Root");
+        assertThatCode(() -> ChainValidator.validate(parsed, ISSUING_CA_WITH_ROOT, NOW)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejectsAPkcs12KeystoreWithACertificateOutsideTheChain() throws Exception {
+        final KeyStore keyStore = KeyStore.getInstance("PKCS12");
+        keyStore.load(null, null);
+        keyStore.setKeyEntry("ca", issuing.privateKey(), PASSWORD,
+                new Certificate[]{issuing.certificate(), intermediate.certificate(), root.certificate()});
+        keyStore.setCertificateEntry("unrelated", PkiTestSupport.root(Algorithm.ED25519).certificate());
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        keyStore.store(out, PASSWORD);
+
+        assertThatThrownBy(() -> CertificateBundles.parsePkcs12(out.toByteArray(), PASSWORD))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not part of the chain");
+    }
+
+    @Test
+    void skipsTheEcParametersBlockOpensslWritesBeforeAnEcKey() throws Exception {
+        final GeneratedCertificate ca = PkiTestSupport.root(Algorithm.ECDSA_P384);
+        // What "openssl ecparam -name secp384r1 -genkey" puts in front of the key: the curve's object identifier.
+        final String ecParameters = "-----BEGIN EC PARAMETERS-----\nBgUrgQQAIg==\n-----END EC PARAMETERS-----\n";
+        final String key = pem(ca.privateKey());
+        assertThat(key).as("the traditional EC key form, as openssl ecparam writes it").contains("BEGIN EC PRIVATE KEY");
+
+        final CertificateBundle parsed = CertificateBundles.parsePem(pem(ca.certificate()) + ecParameters + key, null);
+
+        assertThat(KeyUtils.matches(parsed.privateKey().orElseThrow(), ca.certificate().getPublicKey())).isTrue();
+    }
+
+    @Test
     void rejectsBundlesThatAreNotOneChain() throws Exception {
         final GeneratedCertificate unrelated = PkiTestSupport.root(Algorithm.ED25519);
 
@@ -208,6 +253,29 @@ class ChainValidatorTest {
         assertThatThrownBy(() -> ChainValidator.validate(bundle(issuing, impostor.certificate(), root.certificate()), ISSUING_CA_WITH_ROOT, NOW))
                 .isInstanceOf(ChainValidationException.class)
                 .hasMessageContaining("is not signed by");
+    }
+
+    @Test
+    void rejectsACaBelowAnIssuerWhosePathLengthIsUsedUp() {
+        // "Graylog Issuing CA" has path length 0: it may sign end-entity certificates, but no further CA.
+        final GeneratedCertificate tooDeep = PkiTestSupport.caSignedWithoutChecks(issuing, "One Level Too Deep");
+        final ChainRequirements anyKey = new ChainRequirements(true, true, AllowedKeys.of(Algorithm.ED25519), Duration.ofDays(30));
+
+        assertThatThrownBy(() -> ChainValidator.validate(
+                bundle(tooDeep, issuing.certificate(), intermediate.certificate(), root.certificate()), anyKey, NOW))
+                .isInstanceOf(ChainValidationException.class)
+                .hasMessageContaining("path length")
+                .hasMessageContaining("Graylog Issuing CA");
+    }
+
+    @Test
+    void aLeafDoesNotCountAgainstThePathLength() {
+        final GeneratedCertificate leaf = ISSUER.issue(LEAF, issuing.asIssuer(), IssuanceRequest.of(SubjectName.cn("leaf"), Duration.ofDays(90)));
+        final ChainRequirements leafRequirements = new ChainRequirements(false, true, AllowedKeys.of(Algorithm.ECDSA_P384), Duration.ofDays(30));
+
+        assertThatCode(() -> ChainValidator.validate(
+                bundle(leaf, issuing.certificate(), intermediate.certificate(), root.certificate()), leafRequirements, NOW))
+                .doesNotThrowAnyException();
     }
 
     @Test
