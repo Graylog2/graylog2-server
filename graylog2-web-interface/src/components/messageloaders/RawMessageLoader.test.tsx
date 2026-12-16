@@ -22,10 +22,13 @@ import userEvent from '@testing-library/user-event';
 
 import { StoreMock as MockStore } from 'helpers/mocking';
 import asMock from 'helpers/mocking/AsMock';
+import selectEvent from 'helpers/selectEvent';
 import AppConfig from 'util/AppConfig';
 import { inputs as inputsFixture } from 'components/messageloaders/MessageLoaders.fixtures';
+import { requiredTextField, textField } from 'fixtures/configurationforms';
 
 import RawMessageLoader from './RawMessageLoader';
+import useCodecTypes from './useCodecTypes';
 
 jest.mock('stores/nodes/NodesStore', () => ({ NodesStore: MockStore() }));
 jest.mock('./useCodecTypes', () => jest.fn(() => ({})));
@@ -97,6 +100,108 @@ describe('<RawMessageLoader.test>', () => {
       render(<RawMessageLoader onMessageLoaded={jest.fn()} inputIdSelector />);
 
       expect(screen.getByText(/forwarder inputs/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('codec configuration field ordering', () => {
+    const { position: _ignoredPosition, ...textFieldWithoutPosition } = textField;
+
+    const getRenderedConfigFieldNames = () =>
+      screen
+        .getAllByRole('textbox')
+        .map((input) => input.getAttribute('name'))
+        .filter((name): name is string => Boolean(name?.startsWith('configuration[')));
+
+    afterEach(() => {
+      asMock(useCodecTypes).mockReturnValue({});
+    });
+
+    it('keeps an optional field before a required field when positions are equal', async () => {
+      asMock(useCodecTypes).mockReturnValue({
+        data: {
+          'test-codec': {
+            type: 'test-codec',
+            name: 'Test Codec',
+            requested_configuration: {
+              optional_first: {
+                ...textField,
+                human_name: 'Optional first',
+                position: 1,
+              },
+              required_second: {
+                ...requiredTextField,
+                human_name: 'Required second',
+                position: 1,
+              },
+              optional_default: {
+                ...textFieldWithoutPosition,
+                human_name: 'Optional default',
+              },
+              required_default: {
+                ...requiredTextField,
+                human_name: 'Required default',
+                position: 100,
+              },
+            },
+          },
+        },
+      });
+
+      render(<RawMessageLoader onMessageLoaded={jest.fn()} inputIdSelector />);
+
+      await selectEvent.chooseOption('Message codec', 'Test Codec');
+      await screen.findByRole('textbox', { name: /optional first/i });
+
+      expect(getRenderedConfigFieldNames()).toEqual([
+        'configuration[optional_first]',
+        'configuration[required_second]',
+        'configuration[optional_default]',
+        'configuration[required_default]',
+      ]);
+    });
+
+    it('orders fields by position including 0 and defaults absent positions to 100', async () => {
+      asMock(useCodecTypes).mockReturnValue({
+        data: {
+          'test-codec': {
+            type: 'test-codec',
+            name: 'Test Codec',
+            requested_configuration: {
+              after_default: {
+                ...requiredTextField,
+                human_name: 'After default',
+                position: 150,
+              },
+              absent_position: {
+                ...textFieldWithoutPosition,
+                human_name: 'Absent position',
+              },
+              position_one: {
+                ...requiredTextField,
+                human_name: 'Position one',
+                position: 1,
+              },
+              position_zero: {
+                ...textField,
+                human_name: 'Position zero',
+                position: 0,
+              },
+            },
+          },
+        },
+      });
+
+      render(<RawMessageLoader onMessageLoaded={jest.fn()} inputIdSelector />);
+
+      await selectEvent.chooseOption('Message codec', 'Test Codec');
+      await screen.findByRole('textbox', { name: /position zero/i });
+
+      expect(getRenderedConfigFieldNames()).toEqual([
+        'configuration[position_zero]',
+        'configuration[position_one]',
+        'configuration[absent_position]',
+        'configuration[after_default]',
+      ]);
     });
   });
 });

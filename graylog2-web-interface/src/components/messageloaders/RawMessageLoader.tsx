@@ -335,8 +335,8 @@ const RawMessageLoader = ({ onMessageLoaded, inputIdSelector = false, inputs = u
       .map((name, pos) => ({ name, pos }))
       .sort((x1, x2) => {
         const DEFAULT_POSITION = 100;
-        const x1pos = currentCodecConfiguration[x1.name].position || DEFAULT_POSITION;
-        const x2pos = currentCodecConfiguration[x2.name].position || DEFAULT_POSITION;
+        const x1pos = currentCodecConfiguration[x1.name].position ?? DEFAULT_POSITION;
+        const x2pos = currentCodecConfiguration[x2.name].position ?? DEFAULT_POSITION;
 
         let diff = x1pos - x2pos;
 
