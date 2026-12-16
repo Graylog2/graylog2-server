@@ -61,6 +61,20 @@ public class IPSubnetConverterTest {
     }
 
     @Test
+    public void convertFromThrowsParameterExceptionWithNonNumericPrefix() {
+        Throwable exception = assertThrows(ParameterException.class, () ->
+            converter.convertFrom("127.0.0.1/32, 10.0.0.0/abc"));
+        org.hamcrest.MatcherAssert.assertThat(exception.getMessage(), containsString("Invalid subnet: 10.0.0.0/abc"));
+    }
+
+    @Test
+    public void convertFromSkipsOutOfRangePrefixLengths() throws Exception {
+        final Set<IpSubnet> results = converter.convertFrom("127.0.0.1/32, 10.0.0.5/33, 10.0.0.5/-1, ::1/256, ::1/128");
+        assertThat(results)
+            .containsExactly(new IpSubnet("127.0.0.1/32"), new IpSubnet("::1/128"));
+    }
+
+    @Test
     public void convertToThrowsParameterExceptionWithNull() {
         Throwable exception = assertThrows(ParameterException.class, () ->
             converter.convertTo(null));
