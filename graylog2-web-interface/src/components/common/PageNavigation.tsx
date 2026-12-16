@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 import { useMemo } from 'react';
-import type { PluginNavigation } from 'graylog-web-plugin';
+import type { PluginNavigation, Permission } from 'graylog-web-plugin/plugin';
 
 import usePermissions from 'hooks/usePermissions';
 import sortNavigationItems from 'components/navigation/util/sortNavigationItems';
@@ -28,7 +28,8 @@ import NavTabs from 'components/common/NavTabs';
 type PageNavItem = {
   description: string;
   path: string;
-  permissions?: string | Array<string>;
+  permissions?: Permission | Array<Permission>;
+  requiredFeatureFlag?: string;
   exactPathMatch?: boolean;
   useCondition?: () => boolean;
   position?: PluginNavigation['position'];

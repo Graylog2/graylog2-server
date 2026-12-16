@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 import { useMemo, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Field, Form, Formik } from 'formik';
 import type { DefaultTheme } from 'styled-components';
 import styled, { css } from 'styled-components';
@@ -24,23 +24,18 @@ import capitalize from 'lodash/capitalize';
 import moment from 'moment';
 
 import ModalSubmit from 'components/common/ModalSubmit';
-import UserNotification from 'util/UserNotification';
 import { Input, Button, Col, Modal, Row } from 'components/bootstrap';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { IfPermitted, TimeUnitInput, Spinner } from 'components/common';
+import { FetchErrorAlert, IfPermitted, TimeUnitInput, Spinner } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import Select from 'components/common/Select';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import { MIGRATION_STATE_QUERY_KEY } from 'components/datanode/hooks/useMigrationState';
+import type { RenewalPolicy } from 'components/datanode/Types';
 
 import { TIME_UNITS_UPPER } from '../Constants';
 import type { TIME_UNITS } from '../Constants';
-
-type RenewalPolicy = {
-  mode: 'AUTOMATIC' | 'MANUAL';
-  certificate_lifetime: string;
-};
 
 type FormConfig = {
   mode: RenewalPolicy['mode'];
@@ -65,9 +60,6 @@ const StyledDefList = styled.dl.attrs({
   `,
 );
 
-const handleSaveConfig = async (configToSave: RenewalPolicy) =>
-  ConfigurationsActions.update(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG, configToSave);
-
 const smallestUnit = (duration: string) => {
   if (duration.endsWith('H')) {
     return 'hours';
@@ -88,9 +80,6 @@ const smallestUnit = (duration: string) => {
   throw new Error(`Invalid duration specified: ${duration}`);
 };
 
-const fetchCurrentConfig = () =>
-  ConfigurationsActions.list(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG) as Promise<RenewalPolicy>;
-
 const NoExistingPolicy = ({ createPolicy }: { createPolicy: () => void }) => (
   <Button onClick={createPolicy} bsSize="small" bsStyle="primary">
     Configure Certificate Renewal Policy
@@ -105,8 +94,6 @@ const DEFAULT_CONFIG = {
   lifetimeValue: 30,
 } as const;
 
-const queryKey = ['config', 'certificate-renewal-policy'];
-
 const renewalModeExplanation =
   'Setting the renewal policy to "Automatic" will ' +
   'renew all expiring certificates without any user interaction. Setting it to "Manual" will create a system ' +
@@ -120,32 +107,15 @@ type Props = {
 
 const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const { data: currentConfig, isLoading } = useQuery({
-    queryKey: queryKey,
-    queryFn: fetchCurrentConfig,
-  });
+  const {
+    data: currentConfig,
+    error,
+    isLoading,
+  } = useClusterConfig(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(ConfigurationType.CERTIFICATE_RENEWAL_POLICY_CONFIG);
 
   const sendTelemetry = useSendTelemetry('migration');
   const queryClient = useQueryClient();
-
-  const { mutateAsync: updateConfig } = useMutation({
-    mutationFn: handleSaveConfig,
-
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKey,
-      });
-      queryClient.invalidateQueries({ queryKey: MIGRATION_STATE_QUERY_KEY });
-      setShowModal(false);
-    },
-
-    onError: (err: Error) => {
-      UserNotification.error(
-        `Error Updating Detector Definition: ${err.toString()}`,
-        'Unable to update detector definition',
-      );
-    },
-  });
 
   const formConfig: FormConfig | undefined = useMemo(() => {
     if (isLoading) {
@@ -172,6 +142,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
   }
 
   const modalTitle = 'Configure Certificate Renewal Policy';
+  const loadError = currentConfig === undefined ? error : null;
 
   const resetConfig = () => {
     setShowModal(false);
@@ -187,16 +158,19 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
       certificate_lifetime: moment.duration(values.lifetimeValue, values.lifetimeUnit).toJSON(),
     };
 
-    return updateConfig(newConfig);
+    return updateConfig(newConfig).then(() => {
+      queryClient.invalidateQueries({ queryKey: MIGRATION_STATE_QUERY_KEY });
+      setShowModal(false);
+    });
   };
 
   return (
     <div className={className}>
       <h2>Certificate Renewal Policy Configuration</h2>
       <p>These settings will be used when detecting expiration of certificates and/or when renewing them.</p>
-      {!currentConfig ? (
-        <NoExistingPolicy createPolicy={() => setShowModal(true)} />
-      ) : (
+      {loadError && <FetchErrorAlert message="Could not load the certificate renewal policy" error={loadError} />}
+      {!currentConfig && !loadError && <NoExistingPolicy createPolicy={() => setShowModal(true)} />}
+      {currentConfig && (
         <>
           <StyledDefList>
             <dt>Renewal Mode:</dt>

@@ -25,13 +25,11 @@ import com.github.benmanes.caffeine.cache.CacheLoader;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.Functions;
 import com.google.inject.assistedinject.Assisted;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
-import one.util.streamex.EntryStream;
 import org.graylog.scheduler.eventbus.JobCompletedEvent;
 import org.graylog.scheduler.eventbus.JobSchedulerEventBus;
 import org.graylog.scheduler.worker.JobWorkerPool;
@@ -44,6 +42,7 @@ import org.joda.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -154,10 +153,10 @@ public class JobExecutionEngine {
                         // Since the DBJobTriggerService#numberOfOverdueTriggers only returns counts for existing
                         // triggers, we initialize all known job definition types with zero to always get counts
                         // for all types.
-                        return EntryStream.of(jobFactories.entrySet().stream())
-                                .mapValues(Functions.constant(0L))
-                                .append(jobTriggerService.numberOfOverdueTriggers())
-                                .toMap((defaultValue, dbValue) -> dbValue);
+                        final Map<String, Long> counts = new HashMap<>();
+                        jobFactories.keySet().forEach(jobType -> counts.put(jobType, 0L));
+                        counts.putAll(jobTriggerService.numberOfOverdueTriggers());
+                        return counts;
                     }
                 });
 

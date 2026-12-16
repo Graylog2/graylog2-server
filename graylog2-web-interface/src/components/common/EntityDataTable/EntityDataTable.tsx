@@ -409,4 +409,6 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
   );
 };
 
+export type { Props as EntityDataTableProps };
+
 export default EntityDataTable;

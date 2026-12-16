@@ -15,9 +15,9 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import merge from 'lodash/merge';
-import type Plotly from 'plotly.js/lib/core';
+import type { PlotlyHTMLElement } from 'plotly.js';
 
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type ColorMapper from 'views/components/visualizations/ColorMapper';
@@ -48,7 +48,7 @@ export type Props = {
   plotLayout?: Partial<PlotLayout>;
   onZoom?: (from: string, to: string, userTimezone: string) => boolean;
   onClickMarker?: GenericPlotProps['onClickMarker'];
-  onInitialized?: (figure: unknown, graphDiv: Plotly.PlotlyHTMLElement) => void;
+  onInitialized?: (figure: unknown, graphDiv: PlotlyHTMLElement) => void;
 };
 
 const yLegendPosition = (containerHeight: number) => {
@@ -106,14 +106,11 @@ const XYPlot = ({
   }
   const layout: Partial<PlotLayout> = merge({}, defaultLayout, plotLayout);
   const dispatch = useViewsDispatch();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const _onZoom = useCallback(
-    isTimestampChart(config)
-      ? (from: string, to: string) =>
-          onZoom ? onZoom(from, to, userTimezone) : dispatch(OnZoom(from, to, userTimezone))
-      : () => true,
-    [config.isTimeline, onZoom],
-  );
+  const _onZoom = (from: string, to: string) => {
+    if (!isTimestampChart(config)) return true;
+
+    return onZoom ? onZoom(from, to, userTimezone) : dispatch(OnZoom(from, to, userTimezone));
+  };
 
   if (config.isTimeline && effectiveTimerange) {
     const normalizedFrom = formatTime(effectiveTimerange.from, 'internal');
@@ -125,11 +122,7 @@ const XYPlot = ({
       fixedrange: !isTimestampChart(config),
     });
   } else {
-    layout.xaxis = merge(layout.xaxis, {
-      fixedrange: true,
-      /* disable plotly sorting by setting the type of the xaxis to category */
-      type: layout.xaxis?.type ?? (config.sort.length > 0 ? 'category' : undefined),
-    });
+    layout.xaxis = merge(layout.xaxis, { fixedrange: true });
   }
 
   return (

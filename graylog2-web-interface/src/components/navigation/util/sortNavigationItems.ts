@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PluginNavigation } from 'graylog-web-plugin';
+import type { PluginNavigation } from 'graylog-web-plugin/plugin';
 
 type Item = { position?: PluginNavigation['position']; description: string };
 

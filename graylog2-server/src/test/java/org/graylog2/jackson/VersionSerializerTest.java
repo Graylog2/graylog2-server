@@ -19,6 +19,7 @@ package org.graylog2.jackson;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.module.jsonSchema.jakarta.JsonSchemaGenerator;
 import com.github.zafarkhaja.semver.Version;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,5 +40,10 @@ public class VersionSerializerTest {
         final Version version = Version.parse("1.3.7-rc.2+build.2.b8f12d7");
         final String s = objectMapper.writeValueAsString(version);
         assertThat(s).isEqualTo("\"1.3.7-rc.2+build.2.b8f12d7\"");
+    }
+
+    @Test
+    public void describesSchemaAsString() throws Exception {
+        assertThat(new JsonSchemaGenerator(objectMapper).generateSchema(Version.class).isStringSchema()).isTrue();
     }
 }

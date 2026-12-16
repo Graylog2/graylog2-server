@@ -70,7 +70,7 @@ export type InputDiagnostics = {
 
 export const metricWithPrefix = (input: Input, metric: string) => `${input?.type}.${input?.id}.${metric}`;
 
-const getValueFromMetric = (metric) => {
+export const getValueFromMetric = (metric) => {
   if (metric === null || metric === undefined) {
     return undefined;
   }

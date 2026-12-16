@@ -70,6 +70,17 @@ public class EventProcessorDependencyCheck {
      * @return true if messages up to the given timeRange have already been indexed, false otherwise
      */
     public boolean hasMessagesIndexedUpTo(TimeRange timeRange) {
-        return ProcessingNodesState.SOME_UP_TO_DATE == processingStatusService.calculateProcessingState(timeRange);
+        return ProcessingNodesState.SOME_UP_TO_DATE == getProcessingState(timeRange);
+    }
+
+    /**
+     * Returns the cluster's processing state for the given time range, for callers that need to act on more than
+     * {@link #hasMessagesIndexedUpTo(TimeRange)} tells them, e.g. to also run while every node is idle.
+     *
+     * @param timeRange the time range to check
+     * @return the processing state of the cluster's nodes for the given time range
+     */
+    public ProcessingNodesState getProcessingState(TimeRange timeRange) {
+        return processingStatusService.calculateProcessingState(timeRange);
     }
 }

@@ -18,7 +18,6 @@ import React from 'react';
 import { render, screen, act, waitFor } from 'wrappedTestingLibrary';
 
 import selectEvent from 'helpers/selectEvent';
-import mockAction from 'helpers/mocking/MockAction';
 import CurrentUserContext from 'contexts/CurrentUserContext';
 import { adminUser } from 'fixtures/users';
 import { paginatedUsers } from 'fixtures/userOverviews';
@@ -45,7 +44,7 @@ describe('<UsersSelectField>', () => {
     );
 
   it('should render UserSelectField', async () => {
-    UsersDomain.loadUsersPaginated = mockAction(jest.fn(() => mockLoadUserPaginatedPromise));
+    UsersDomain.loadUsersPaginated = jest.fn(() => mockLoadUserPaginatedPromise);
     renderUSF(value);
     await act(() => mockLoadUserPaginatedPromise.then());
 
@@ -55,7 +54,7 @@ describe('<UsersSelectField>', () => {
   });
 
   it('should call onChange UserSelectField', async () => {
-    UsersDomain.loadUsersPaginated = mockAction(jest.fn(() => mockLoadUserPaginatedPromise));
+    UsersDomain.loadUsersPaginated = jest.fn(() => mockLoadUserPaginatedPromise);
     renderUSF('');
     await act(() => mockLoadUserPaginatedPromise.then());
 
