@@ -32,19 +32,18 @@ const ColorHint = styled.div<{ $color: string; $clickable: boolean }>(
   `,
 );
 
-const GridLegend = styled.div(
-  ({ theme }) => css`
+const GridLegend = styled.div(({ theme }) => {
+  const columnGap = theme.spacings.xs;
+
+  return css`
     display: grid;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(min(100%, max(72px, calc((100% - 4 * ${theme.spacings.xs}) / 5))), 1fr)
-    );
-    gap: ${theme.spacings.xxs} ${theme.spacings.xs};
+    grid-template-columns: repeat(auto-fill, minmax(max(72px, 20% - ${columnGap}), 1fr));
+    gap: ${theme.spacings.xxs} ${columnGap};
     max-height: 100px;
     overflow: auto;
     padding: ${theme.spacings.xxs};
-  `,
-);
+  `;
+});
 
 const WrapLegend = styled.div(
   ({ theme }) => css`

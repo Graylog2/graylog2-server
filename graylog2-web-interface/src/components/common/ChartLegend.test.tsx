@@ -63,7 +63,7 @@ describe('ChartLegend', () => {
     });
     expect(screen.getByRole('group', { name: 'Chart legend' })).toHaveStyleRule(
       'grid-template-columns',
-      /^repeat\(\s*auto-fill,\s*minmax\(min\(100%,\s*max\(72px/,
+      /^repeat\(auto-fill,\s*minmax\(max\(72px,\s*20% - /,
     );
   });
 
