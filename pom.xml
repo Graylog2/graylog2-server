@@ -111,7 +111,7 @@
         <apache-httpclient.version>4.5.14</apache-httpclient.version>
         <apache-httpclient5.version>5.6.6</apache-httpclient5.version>
         <apache-httpcore.version>4.4.16</apache-httpcore.version>
-        <apache-httpcore5.version>5.4.4</apache-httpcore5.version>
+        <apache-httpcore5.version>5.5.1</apache-httpcore5.version>
         <asm.version>9.11.1</asm.version>
         <auto-service.version>1.1.1</auto-service.version>
         <auto-value.version>1.11.1</auto-value.version>
@@ -219,7 +219,6 @@
         <oshi.version>7.8.2</oshi.version>
         <siv-mode.version>1.6.1</siv-mode.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <streamex.version>0.9.0</streamex.version>
         <swagger.version>2.2.56</swagger.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
         <syslog4j.version>0.9.63</syslog4j.version>
