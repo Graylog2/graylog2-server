@@ -2,4 +2,4 @@ type = "f"
 message = "Fix the top-level total of paginated list responses to match the filtered result count."
 
 issues = ["27024"]
-pulls = []
+pulls = ["28673"]
