@@ -64,6 +64,20 @@ public class IpSubnetTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"192.168.1.1/33", "192.168.1.1/-1", "::1/129", "::1/-1"})
+    public void outOfRangePrefixLengthsThrowInvalidPrefixLengthException(String cidr) {
+        assertThatThrownBy(() -> new IpSubnet(cidr)).isInstanceOf(IpSubnet.InvalidPrefixLengthException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10.0.0.0/abc", "10.0.0.0/", "HODOR"})
+    public void malformedSubnetsDoNotThrowInvalidPrefixLengthException(String cidr) {
+        assertThatThrownBy(() -> new IpSubnet(cidr))
+                .isInstanceOf(UnknownHostException.class)
+                .isNotInstanceOf(IpSubnet.InvalidPrefixLengthException.class);
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"192.168.1.1/64", "::1/256", "10.0.0.0/abc"})
     public void formatCIDRRejectsInvalidPrefixLengths(String value) {
         assertThat(IpSubnet.formatCIDR(value)).isEmpty();
