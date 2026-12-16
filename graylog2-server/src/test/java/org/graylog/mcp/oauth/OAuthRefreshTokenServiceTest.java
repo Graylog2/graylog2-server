@@ -101,6 +101,19 @@ class OAuthRefreshTokenServiceTest {
         assertThat(service.findByHash("other-client")).isPresent();
     }
 
+    @Test
+    void findsClientIdOfGrantFromUnusedToken() {
+        service.create(token("used"));
+        service.markUsed("used", NOW);
+
+        assertThat(service.findClientIdOfGrant("jane", OAuthRefreshToken.clientRef(CLIENT_ID))).isEmpty();
+
+        service.create(token("unused"));
+
+        assertThat(service.findClientIdOfGrant("jane", OAuthRefreshToken.clientRef(CLIENT_ID))).contains(CLIENT_ID);
+        assertThat(service.findClientIdOfGrant("john", OAuthRefreshToken.clientRef(CLIENT_ID))).isEmpty();
+    }
+
     private OAuthRefreshToken token(String hash) {
         return OAuthRefreshToken.unused(hash, CLIENT_ID, "user-id", "jane", "https://graylog.example.com/api/mcp",
                 "access-token-id", NOW, NOW.plus(Duration.ofDays(1)));

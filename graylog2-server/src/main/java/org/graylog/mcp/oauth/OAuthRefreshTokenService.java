@@ -96,9 +96,25 @@ public class OAuthRefreshTokenService {
     }
 
     public long deleteByUsernameAndClientId(String username, String clientId) {
+        return deleteByUsernameAndClientRef(username, OAuthRefreshToken.clientRef(clientId));
+    }
+
+    public long deleteByUsernameAndClientRef(String username, String clientRef) {
         return collection.deleteMany(and(
                 eq(OAuthRefreshToken.FIELD_USERNAME, username),
-                eq(OAuthRefreshToken.FIELD_CLIENT_REF, OAuthRefreshToken.clientRef(clientId))
+                eq(OAuthRefreshToken.FIELD_CLIENT_REF, clientRef)
         )).getDeletedCount();
+    }
+
+    /**
+     * Used tokens don't store the client ID, so it is resolved from the unused token of the same grant.
+     */
+    public Optional<String> findClientIdOfGrant(String username, String clientRef) {
+        return Optional.ofNullable(collection.find(and(
+                        eq(OAuthRefreshToken.FIELD_USERNAME, username),
+                        eq(OAuthRefreshToken.FIELD_CLIENT_REF, clientRef),
+                        eq(OAuthRefreshToken.FIELD_USED_AT, null)
+                )).first())
+                .map(OAuthRefreshToken::clientId);
     }
 }

@@ -331,13 +331,14 @@ class McpOAuthServiceTest {
 
     @Test
     void revokesAllTokensOnRefreshTokenReuse() {
+        when(refreshTokenService.findClientIdOfGrant("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()))).thenReturn(Optional.of(CLIENT.clientId()));
         when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW))).thenReturn(Optional.empty());
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(
                 NOW.minus(McpOAuthService.REFRESH_TOKEN_REUSE_GRACE_PERIOD).minusSeconds(1))));
 
         assertThatThrownBy(() -> service.refresh(CLIENT.clientId(), "refresh", null))
                 .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
-        verify(refreshTokenService).deleteByUsernameAndClientId("jane", CLIENT.clientId());
+        verify(refreshTokenService).deleteByUsernameAndClientRef("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()));
         verify(accessTokenService).deleteAllForOAuthClient("jane", CLIENT.clientId());
     }
 
@@ -441,23 +442,49 @@ class McpOAuthServiceTest {
 
     @Test
     void detectsRefreshTokenReuseBeforeValidatingRequest() {
+        when(refreshTokenService.findClientIdOfGrant("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()))).thenReturn(Optional.of(CLIENT.clientId()));
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(
                 NOW.minus(McpOAuthService.REFRESH_TOKEN_REUSE_GRACE_PERIOD).minusSeconds(1))));
 
         assertThatThrownBy(() -> service.refresh(CLIENT.clientId(), "refresh", "https://other.example.com/api/mcp"))
                 .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
-        verify(refreshTokenService).deleteByUsernameAndClientId("jane", CLIENT.clientId());
+        verify(refreshTokenService).deleteByUsernameAndClientRef("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()));
         verify(auditEventSender).success(any(), eq(AuditEventTypes.MCP_OAUTH_REFRESH_TOKEN_REUSE), any());
     }
 
     @Test
-    void rejectsUsedTokenOfAnotherClientWithoutRevoking() {
+    void revokesGrantWhenUsedTokenIsPresentedByAnotherClient() {
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(
                 NOW.minus(McpOAuthService.REFRESH_TOKEN_REUSE_GRACE_PERIOD).minusSeconds(1))));
-        final String otherClientId = WEB_CLIENT.clientId();
+        when(refreshTokenService.findClientIdOfGrant("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()))).thenReturn(Optional.of(CLIENT.clientId()));
 
-        assertThatThrownBy(() -> service.refresh(otherClientId, "refresh", null))
+        assertThatThrownBy(() -> service.refresh(WEB_CLIENT.clientId(), "refresh", null))
                 .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
+        verify(refreshTokenService).deleteByUsernameAndClientRef("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()));
+        verify(accessTokenService).deleteAllForOAuthClient("jane", CLIENT.clientId());
+        verify(auditEventSender).success(any(), eq(AuditEventTypes.MCP_OAUTH_REFRESH_TOKEN_REUSE), eq(Map.of("client_id", CLIENT.clientId())));
+    }
+
+    @Test
+    void revokesRemainingRefreshTokensOnReuseWithoutUnusedToken() {
+        when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(
+                NOW.minus(McpOAuthService.REFRESH_TOKEN_REUSE_GRACE_PERIOD).minusSeconds(1))));
+        final String clientRef = OAuthRefreshToken.clientRef(CLIENT.clientId());
+
+        assertThatThrownBy(() -> service.refresh(WEB_CLIENT.clientId(), "refresh", null))
+                .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
+        verify(refreshTokenService).deleteByUsernameAndClientRef("jane", clientRef);
+        verify(accessTokenService, never()).deleteAllForOAuthClient(anyString(), anyString());
+        verify(auditEventSender).success(any(), eq(AuditEventTypes.MCP_OAUTH_REFRESH_TOKEN_REUSE), eq(Map.of("client_ref", clientRef)));
+    }
+
+    @Test
+    void rejectsUnusedTokenOfAnotherClientWithoutRevoking() {
+        when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(null)));
+
+        assertThatThrownBy(() -> service.refresh(WEB_CLIENT.clientId(), "refresh", null))
+                .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
+        verify(refreshTokenService, never()).deleteByUsernameAndClientRef(anyString(), anyString());
         verify(refreshTokenService, never()).deleteByUsernameAndClientId(anyString(), anyString());
     }
 
@@ -480,6 +507,7 @@ class McpOAuthServiceTest {
 
     @Test
     void revokesRefreshThatLostRaceAfterGracePeriod() {
+        when(refreshTokenService.findClientIdOfGrant("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()))).thenReturn(Optional.of(CLIENT.clientId()));
         when(refreshTokenService.findByHash(OAuthTokens.hash("refresh"))).thenReturn(Optional.of(refreshToken(null)),
                 Optional.of(refreshToken(NOW.minus(McpOAuthService.REFRESH_TOKEN_REUSE_GRACE_PERIOD).minusSeconds(1))));
         when(refreshTokenService.markUsed(eq(OAuthTokens.hash("refresh")), eq(NOW))).thenReturn(Optional.empty());
@@ -487,7 +515,7 @@ class McpOAuthServiceTest {
 
         assertThatThrownBy(() -> service.refresh(CLIENT.clientId(), "refresh", null))
                 .isInstanceOfSatisfying(OAuthException.class, e -> assertThat(e.error()).isEqualTo(OAuthException.INVALID_GRANT));
-        verify(refreshTokenService).deleteByUsernameAndClientId("jane", CLIENT.clientId());
+        verify(refreshTokenService).deleteByUsernameAndClientRef("jane", OAuthRefreshToken.clientRef(CLIENT.clientId()));
         verify(accessTokenService).deleteById("access-token-id");
         verify(accessTokenService, never()).deleteById("previous-access-token-id");
     }
