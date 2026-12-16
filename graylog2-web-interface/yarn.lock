@@ -7420,7 +7420,7 @@ escodegen@^1.11.1:
     eslint "9.39.2"
     eslint-import-resolver-webpack "0.13.11"
     eslint-plugin-compat "7.0.2"
-    eslint-plugin-graylog "file:packages/eslint-plugin-graylog"
+    eslint-plugin-graylog "file:../../../../.cache/yarn/v6/npm-eslint-config-graylog-1.3.0-57662c93-df21-49e9-825c-db5d315208ef-1797380969070/node_modules/eslint-plugin-graylog"
     eslint-plugin-import "2.32.0"
     eslint-plugin-jest "29.17.2"
     eslint-plugin-jest-dom "5.12.0"
@@ -8546,12 +8546,12 @@ glob@^13.0.6:
     path-scurry "^2.0.2"
 
 glob@^15.0.0:
-  version "15.0.3"
-  resolved "https://registry.yarnpkg.com/glob/-/glob-15.0.3.tgz#caf92986b203a5bfe3fc8b71c5534308946ed86f"
-  integrity sha512-jS0UFLp3y/7+mmgtCmiEx/MVMXZFkDZrXXBOKwRD12dDrFCH6LAu0m1Px+irJN2ZMkS6GDpl+SWNNbujFicajg==
+  version "15.0.5"
+  resolved "https://registry.yarnpkg.com/glob/-/glob-15.0.5.tgz#533857d6ee29c91791defe08b50785b51f30b425"
+  integrity sha512-mjC33OaVpvGP6fgQfG4IC/NdDnC50EgW0mTvOqMdW43l8UW7tU5iSUEhR8YgZ3z8lEiCCJKVocWcTmQgpnLIzw==
   dependencies:
-    minimatch "^11.0.12"
-    path-scurry "^4.1.0"
+    minimatch "^11.0.13"
+    path-scurry "^4.1.2"
 
 global-modules@^2.0.0:
   version "2.0.0"
@@ -8765,11 +8765,11 @@ graphemer@^1.4.0:
     "@tanstack/react-query" "5.108.6"
     "@types/react" "18.3.12"
     "@types/react-dom" "18.3.7"
-    eslint-config-graylog "file:packages/eslint-config-graylog"
+    eslint-config-graylog "file:../../../../.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-24a0e905-5df5-46b9-9abd-28462ddc778c-1797380968882/node_modules/eslint-config-graylog"
     formik "2.4.9"
     history "^5.3.0"
     html-webpack-plugin "^5.5.0"
-    jest-preset-graylog "file:packages/jest-preset-graylog"
+    jest-preset-graylog "file:../../../../.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-24a0e905-5df5-46b9-9abd-28462ddc778c-1797380968882/node_modules/jest-preset-graylog"
     moment "2.31.0"
     moment-timezone "0.6.6"
     react "18.3.1"
@@ -8782,7 +8782,7 @@ graphemer@^1.4.0:
     typescript "6.0.3"
     use-query-params "^2.2.0"
     webpack "5.113.0"
-    webpack-cli "7.3.1"
+    webpack-cli "7.3.2"
     webpack-merge "^6.0.1"
 
 hachure-fill@^0.5.2:
@@ -11209,7 +11209,7 @@ minimatch@^10.2.2:
   dependencies:
     brace-expansion "^5.0.8"
 
-minimatch@^11.0.12:
+minimatch@^11.0.13:
   version "11.0.13"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.13.tgz#71d15b63ab3c587fff66f3bbdd4cd23a7b80479d"
   integrity sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==
@@ -12137,10 +12137,10 @@ path-scurry@^2.0.2:
     lru-cache "^11.0.0"
     minipass "^7.1.2"
 
-path-scurry@^4.1.0:
-  version "4.1.0"
-  resolved "https://registry.yarnpkg.com/path-scurry/-/path-scurry-4.1.0.tgz#47642fbbd383557982af4b3b533e34fbe7748ab2"
-  integrity sha512-V/lmmLwmIUkQzwMR7vAvmTfFH6Pq3QLJryRRO7QSEH5ZpjxpWXA5hGVH1fVnUaT8q8qb1J08NGaaTu501JLRnA==
+path-scurry@^4.1.2:
+  version "4.1.2"
+  resolved "https://registry.yarnpkg.com/path-scurry/-/path-scurry-4.1.2.tgz#c90d13278ca225826ff62241bab9eba849d61eb7"
+  integrity sha512-oq4e9nNEdqaaFQVKfx2agcXj8kQbUq0R3dHXYuI5vOUfDKgCamsNKqvpeEaCTJa2MkYSvsfH9s2RH0CSIzoBug==
 
 path-to-regexp@^8.0.0:
   version "8.4.2"
@@ -15503,10 +15503,10 @@ webpack-cli@6.0.1:
     rechoir "^0.8.0"
     webpack-merge "^6.0.1"
 
-webpack-cli@7.3.1:
-  version "7.3.1"
-  resolved "https://registry.yarnpkg.com/webpack-cli/-/webpack-cli-7.3.1.tgz#039d55cfdd94221802ced7c42084a551c86e1a54"
-  integrity sha512-enXzN0/2fWHX3tP2gpTV6U8/zz5RSbfWjSAc0VXOi0+hOY4ePdHanA+2kxrAC/SX0LHO4fOX5c9G1TdwpvUj/g==
+webpack-cli@7.3.2:
+  version "7.3.2"
+  resolved "https://registry.yarnpkg.com/webpack-cli/-/webpack-cli-7.3.2.tgz#281693030388fb2bdd3c22e4707472a209ea63aa"
+  integrity sha512-YHSjpICQcu4cWsz0KsQVDrXuCYPs2O4r7TqY3tIZEiriAzaYKm9C9Lm87BRTmnR9m5wX8C1ivnGz/b3P+LKPzw==
   dependencies:
     "@discoveryjs/json-ext" "^1.1.0"
     commander "^14.0.3"

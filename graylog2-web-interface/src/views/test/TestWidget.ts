@@ -27,12 +27,45 @@ declare module 'views/logic/widgets/WidgetTypes' {
 export default class TestWidget extends Widget<'test-widget', TestWidgetConfig> {
   static type = 'test-widget' as const;
 
-  constructor(id: string, config: TestWidgetConfig = {}) {
-    super(id, TestWidget.type, config);
+  constructor(id: string, config: TestWidgetConfig = {}, emptyState?: string) {
+    super(
+      id,
+      TestWidget.type,
+      config,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      emptyState,
+    );
   }
 
-  static fromJSON({ id, config }: WidgetState) {
-    return new TestWidget(id, config);
+  static fromJSON({ id, config, empty_state }: WidgetState) {
+    return new TestWidget(id, config, empty_state);
+  }
+
+  toBuilder() {
+    const { id, config, empty_state } = this._value;
+
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    return new TestWidgetBuilder(id, config, empty_state);
+  }
+}
+
+class TestWidgetBuilder extends Widget.Builder {
+  constructor(id: string, config: TestWidgetConfig, emptyState?: string) {
+    super();
+    this.id(id).config(config).emptyState(emptyState);
+  }
+
+  build() {
+    const { id, config, empty_state } = this.value.toObject();
+
+    return new TestWidget(id, config, empty_state);
   }
 }
 

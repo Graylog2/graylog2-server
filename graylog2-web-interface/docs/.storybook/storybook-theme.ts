@@ -14,12 +14,13 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { create } from 'storybook/theming';
 
 import SawmillMantine from 'theme/sawmill/mantine/Sawmill';
 import SawmillSC from 'theme/sawmill/styled-components/Sawmill';
-
-import graylogLogo from '../graylog-logo.png';
+import { Logo } from 'components/navigation/NavigationBrand';
 
 // Mirrors the pure function calls inside useThemes, without the React hook wrappers.
 
@@ -27,20 +28,29 @@ const baseConfiguration = {
   brandTitle: 'Graylog Design System',
   brandUrl: 'https://graylog.org/',
   brandTarget: '_block',
-  brandImage: graylogLogo,
 
   appBorderRadius: 4,
   inputBorderRadius: 2,
+};
+
+// Storybook shows the logo as an image, so the Graylog logo is rendered in the text color.
+const logoFor = (color: string) => {
+  const svg = renderToStaticMarkup(createElement(Logo, { color }));
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 
 const colorsConfiguration = (colorScheme: 'light' | 'dark') => {
   const { colors, fonts } = SawmillSC(SawmillMantine({ colorScheme }));
 
   return {
-    appBg: colors.global.contentBackground,
+    brandImage: logoFor(colors.text.primary),
+    // Sidebar and toolbar use the page background; content areas stay on the content background.
+    appBg: colors.global.background,
     appContentBg: colors.global.contentBackground,
     appPreviewBg: colors.global.contentBackground,
-    appBorderColor: colors.misc.divider,
+    // Border 1, like every border of the docs pages, see dividerColor in lumaTokens. Also used for the props tables.
+    appBorderColor: colors.border[1],
     colorPrimary: colors.brand.primary,
 
     textColor: colors.text.primary,
@@ -48,7 +58,7 @@ const colorsConfiguration = (colorScheme: 'light' | 'dark') => {
     fontBase: fonts.family.body,
     fontCode: fonts.family.monospace,
 
-    barBg: colors.global.contentBackground,
+    barBg: colors.global.background,
     barTextColor: colors.text.primary,
 
     inputBg: colors.input.background,

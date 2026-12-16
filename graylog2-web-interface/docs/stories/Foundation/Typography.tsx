@@ -85,7 +85,7 @@ export const FontFamiliesDoc = () => {
 
   return (
     <StoryContainer>
-      <FoundationTable columns={columns} rows={FONT_FAMILIES} keyBy={(row) => row.key} />
+      <FoundationTable columns={columns} rows={FONT_FAMILIES} keyBy={(row) => row.key} striped />
     </StoryContainer>
   );
 };
@@ -269,7 +269,12 @@ export const TypeScaleGroupDoc = ({ label }: { label: string }) => {
 
   return (
     <StoryContainer>
-      <FoundationTable columns={columns} rows={group.items} keyBy={(row) => `${row.key}-${row.family ?? 'default'}`} />
+      <FoundationTable
+        columns={columns}
+        rows={group.items}
+        keyBy={(row) => `${row.key}-${row.family ?? 'default'}`}
+        striped
+      />
     </StoryContainer>
   );
 };

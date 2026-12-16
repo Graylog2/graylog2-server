@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import last from 'lodash/last';
 import isInteger from 'lodash/isInteger';
 import moment from 'moment';
@@ -147,6 +147,12 @@ const TimeUnitInput = ({
   labelClassName = '',
 }: Props) => {
   const [checked, setChecked] = useState<boolean>(enabled ?? defaultEnabled);
+  const [previousEnabled, setPreviousEnabled] = useState(enabled);
+
+  if (enabled !== previousEnabled) {
+    setPreviousEnabled(enabled);
+    if (enabled !== undefined) setChecked(enabled);
+  }
 
   const getEffectiveValue = () => (clearable ? value : (value ?? defaultValue));
 
@@ -175,13 +181,9 @@ const TimeUnitInput = ({
     propagateChange({ checked: e.target.checked });
   };
 
-  const unitOptions = useMemo<UnitOption[]>(
-    () =>
-      unitValues
-        .filter((option) => units.includes(option))
-        .map((option) => ({ value: option, label: option.toLowerCase() })),
-    [units],
-  );
+  const unitOptions: UnitOption[] = unitValues
+    .filter((option) => units.includes(option))
+    .map((option) => ({ value: option, label: option.toLowerCase() }));
 
   return (
     <FormGroup>

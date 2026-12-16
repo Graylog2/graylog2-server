@@ -75,6 +75,7 @@ exports[`copyPageToDashboard should copy a page to a dashboard 1`] = `
           },
           "context": undefined,
           "description": undefined,
+          "empty_state": undefined,
           "filter": undefined,
           "filters": Immutable.List [],
           "id": "dead-beef",

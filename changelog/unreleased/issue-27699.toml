@@ -1,0 +1,4 @@
+type = "fixed"
+message = "Fix field value actions using the wrong date format for Graylog-managed timestamp fields."
+
+issues = ["27699"]
