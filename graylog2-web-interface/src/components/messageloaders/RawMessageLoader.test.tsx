@@ -117,6 +117,7 @@ describe('<RawMessageLoader.test>', () => {
 
     it('keeps an optional field before a required field when positions are equal', async () => {
       asMock(useCodecTypes).mockReturnValue({
+        isInitialLoading: false,
         data: {
           'test-codec': {
             type: 'test-codec',
