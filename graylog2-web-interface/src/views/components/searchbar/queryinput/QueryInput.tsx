@@ -27,6 +27,7 @@ import useElementDimensions from 'hooks/useElementDimensions';
 import { displayHistoryCompletions } from 'views/components/searchbar/QueryHistoryButton';
 import { startAutocomplete } from 'views/components/searchbar/queryinput/commands';
 import useHotkey from 'hooks/useHotkey';
+import { removeUnbundledCommands } from 'components/common/webpack-resolver';
 
 import type { AutoCompleter, Editor, Command } from './ace-types';
 import type { BaseProps } from './BasicQueryInput';
@@ -102,6 +103,7 @@ const handleExecution = ({
 const _onLoadEditor = (editor: Editor, isInitialTokenizerUpdate: React.MutableRefObject<boolean>) => {
   if (editor) {
     editor.commands.removeCommands(['find', 'indent', 'outdent']);
+    removeUnbundledCommands(editor);
 
     editor.session.on('tokenizerUpdate', () => {
       if (
