@@ -286,6 +286,7 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
 
         // Conscrypt (a transitive dependency of the gRPC and Google Cloud libraries) has its own native loader.
         setSystemPropertyIfEmpty("org.conscrypt.native.workdir", nativeLibDir.toString());
+        setSystemPropertyIfEmpty("org.conscrypt.native.deleteLibAfterLoading", "false");
     }
 
     private static void setSystemPropertyIfEmpty(String key, String value) {
