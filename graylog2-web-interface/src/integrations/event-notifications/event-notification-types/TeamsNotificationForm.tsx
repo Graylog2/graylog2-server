@@ -186,6 +186,7 @@ const TeamsNotificationForm = ({ config, validation, onChange }: TeamsNotificati
               type="checkbox"
               checked={isBacklogSizeEnabled}
               onChange={toggleBacklogSize}
+              aria-label="Toggle message backlog limit"
             />
           </InputGroup.Addon>
           <TextInput

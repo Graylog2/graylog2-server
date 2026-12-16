@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useRef } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import moment from 'moment';
 import type { Moment } from 'moment';
@@ -206,7 +206,7 @@ const AbsoluteTimeInput = ({
   disableMinute = false,
   disableSecond = false,
 }: AbsoluteTimeInputProps) => {
-  const hourIcon = useRef<IconName>(TIME_ICON_MID);
+  const [hourIcon, setHourIcon] = useState<IconName>(TIME_ICON_MID);
   const { toUserTimezone } = useUserDateTime();
 
   const { initialDateTime, handleChangeSetTime, handleClickTimeNow, handleTimeToggle } = fieldUpdate(
@@ -215,7 +215,7 @@ const AbsoluteTimeInput = ({
   );
 
   const onChangeSetTime = (event) => {
-    hourIcon.current = TIME_ICON_MID;
+    setHourIcon(TIME_ICON_MID);
 
     if (onChange) {
       onChange(handleChangeSetTime(event));
@@ -223,12 +223,12 @@ const AbsoluteTimeInput = ({
   };
 
   const onClickHourToggle = () => {
-    const endOfDay = hourIcon.current === TIME_ICON_BOD;
+    const endOfDay = hourIcon === TIME_ICON_BOD;
 
     if (endOfDay) {
-      hourIcon.current = TIME_ICON_EOD;
+      setHourIcon(TIME_ICON_EOD);
     } else {
-      hourIcon.current = TIME_ICON_BOD;
+      setHourIcon(TIME_ICON_BOD);
     }
 
     if (onChange) {
@@ -237,7 +237,7 @@ const AbsoluteTimeInput = ({
   };
 
   const onClickTimeNow = () => {
-    hourIcon.current = TIME_ICON_MID;
+    setHourIcon(TIME_ICON_MID);
 
     if (onChange) {
       onChange(handleClickTimeNow(disableMinute, disableSecond));
@@ -263,7 +263,7 @@ const AbsoluteTimeInput = ({
               bsSize="small"
               onClick={onClickHourToggle}
               title="Toggle between beginning and end of day">
-              <Icon name={hourIcon.current} />
+              <Icon name={hourIcon} />
             </StyledButton>
           </StyledInputAddon>
           <TimeField

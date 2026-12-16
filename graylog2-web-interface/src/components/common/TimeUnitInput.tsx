@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import last from 'lodash/last';
 import isInteger from 'lodash/isInteger';
 import moment from 'moment';
@@ -146,7 +146,6 @@ const TimeUnitInput = ({
   wrapperClassName = '',
   labelClassName = '',
 }: Props) => {
-  const [unitOptions, setUnitOptions] = useState<UnitOption[]>([]);
   const [checked, setChecked] = useState<boolean>(enabled ?? defaultEnabled);
 
   const getEffectiveValue = () => (clearable ? value : (value ?? defaultValue));
@@ -176,15 +175,13 @@ const TimeUnitInput = ({
     propagateChange({ checked: e.target.checked });
   };
 
-  const parseUnitOptions = useCallback(() => {
-    setUnitOptions(
+  const unitOptions = useMemo<UnitOption[]>(
+    () =>
       unitValues
         .filter((option) => units.includes(option))
         .map((option) => ({ value: option, label: option.toLowerCase() })),
-    );
-  }, [units]);
-
-  useEffect(() => parseUnitOptions(), [parseUnitOptions]);
+    [units],
+  );
 
   return (
     <FormGroup>
@@ -193,7 +190,13 @@ const TimeUnitInput = ({
         <StyledInputGroup>
           {!required && !hideCheckbox && !disabled && (
             <InputGroupAddon>
-              <input type="checkbox" checked={getCheckedValue()} onChange={handleCheckedChange} title="Toggle time" />
+              <input
+                type="checkbox"
+                checked={getCheckedValue()}
+                onChange={handleCheckedChange}
+                title="Toggle time"
+                aria-label="Toggle time"
+              />
             </InputGroupAddon>
           )}
           <ValueInput
