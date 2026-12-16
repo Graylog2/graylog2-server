@@ -6,15 +6,17 @@ import { IconSizesDoc, IconsDoc } from './Icons';
 
 # Icons
 
-Icons are [Material Symbols](https://fonts.google.com/icons) in the Rounded style, outlined by default. Render them with the `Icon` component, e.g. `<Icon name="add" type="regular" />`. Icons take the text color of their parent, so they match the label next to them.
+Icons are [Material Symbols](https://fonts.google.com/icons) in the Rounded style, outlined by default. Render them with the `Icon` component, e.g. `<Icon name="add" />`. Icons take the text color of their parent, so they match the label next to them.
+
+`Icon` accepts only the icons in `src/components/common/Icon/icons.ts`. The list also says which icons show filled by default, so pass just the name. `type="solid"` or `type="regular"` overrides the default fill.
 
 Components with icon props, such as `leftIcon` and `rightIcon` on Button, Badge and Chip, set the icon size for you. Don't size those icons by hand.
 
 ## Style
 
 - **Style:** Rounded
-- **Fill:** 0 (outlined) by default
-- **Font variation settings:** `font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0`
+- **Fill:** 0 (outlined), except the icons the list marks as filled
+- **Font variation settings:** `font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0` (`'FILL' 1` for filled icons)
 
 ## Color
 
@@ -42,7 +44,7 @@ There's one exception. `Icon` takes an optional `bsStyle` of `success`, `warning
 
 ## Icon Set
 
-These are the icons used in the design system so far. Reuse one of them before picking a new icon for the same meaning. Click a name to copy it.
+These are all icons `Icon` accepts, each in its default fill. Reuse one of them before adding a new icon for the same meaning to `icons.ts`. Click a name to copy it.
 
 <Unstyled>
   <IconsDoc />

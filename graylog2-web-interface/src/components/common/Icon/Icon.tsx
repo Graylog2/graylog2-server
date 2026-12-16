@@ -19,6 +19,7 @@ import React, { forwardRef } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 
 import type { SizeProp, RotateProp, IconName, FlipProp, IconType } from './types';
+import ICONS from './icons';
 
 const sizeMap = {
   xs: '.938em',
@@ -81,11 +82,7 @@ type Props = {
   rotation?: RotateProp;
   size?: SizeProp;
   spin?: boolean;
-  /**
-   * Name of icon type, the brand type is needed for all brand icons.
-   * The type regular is needed to outlined icon.
-   * Not all icons can be outlined.
-   * */
+  /** Overrides the default fill from the icon list: `solid` is filled, `regular` is outlined. */
   type?: IconType;
   style?: React.CSSProperties;
   onClick?: (event: React.MouseEvent) => void;
@@ -106,7 +103,7 @@ const Icon = (
   {
     bsStyle = undefined,
     name,
-    type = 'solid',
+    type = undefined,
     size = undefined,
     className = undefined,
     rotation = 0,
@@ -139,7 +136,7 @@ const Icon = (
     $rotation={rotation}
     $flip={flip}
     $size={size}
-    $fill={type === 'solid'}
+    $fill={type ? type === 'solid' : ICONS[name] === 'filled'}
     $spin={spin}>
     {name}
   </StyledSpan>
