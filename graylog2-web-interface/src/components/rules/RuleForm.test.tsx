@@ -23,6 +23,11 @@ import { applyTimeoutMultiplier } from 'jest-preset-graylog/lib/timeouts';
 import RuleForm from './RuleForm';
 import { PipelineRulesContext } from './RuleContext';
 
+jest.mock('components/rules/hooks/useRules', () => ({
+  ...jest.requireActual('components/rules/hooks/useRules'),
+  useRuleFunctionDescriptors: () => ({ data: undefined }),
+}));
+
 const extendedTimeout = applyTimeoutMultiplier(30000);
 
 describe('RuleForm', () => {

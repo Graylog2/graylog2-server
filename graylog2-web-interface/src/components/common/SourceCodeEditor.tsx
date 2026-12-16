@@ -24,12 +24,10 @@ import styled, { css } from 'styled-components';
 import type { IAnnotation } from 'react-ace';
 import type { Ace } from 'ace-builds';
 
-import { qualifyUrl } from 'util/URLUtils';
-import ApiRoutes from 'routing/ApiRoutes';
-import fetch from 'logic/rest/FetchProvider';
 import OverlayTrigger from 'components/common/OverlayTrigger';
 import { Button, ButtonGroup, ButtonToolbar } from 'components/bootstrap';
 import PipelineRulesMode from 'components/rules/mode-pipeline';
+import { useRuleFunctionDescriptors } from 'components/rules/hooks/useRules';
 import zIndices from 'theme/z-indices';
 
 import ClipboardButton from './ClipboardButton';
@@ -101,6 +99,7 @@ type Props = {
   onLoad?: () => void;
   onChange?: (value: string) => void;
   onBlur?: () => void;
+  transformPastedText?: (text: string) => string;
   readOnly?: boolean;
   resizable?: boolean;
   toolbar?: boolean;
@@ -124,6 +123,7 @@ const SourceCodeEditor = ({
   onLoad = () => {},
   onChange = () => {},
   onBlur = () => {},
+  transformPastedText = undefined,
   readOnly = false,
   resizable = true,
   toolbar = true,
@@ -158,24 +158,33 @@ const SourceCodeEditor = ({
   }, [updateUndoState]);
 
   useEffect(() => {
-    if (mode !== 'pipeline') {
+    if (!transformPastedText) {
       return undefined;
     }
 
-    let isCancelled = false;
-
-    fetch('GET', qualifyUrl(ApiRoutes.RulesController.functions().url)).then((response) => {
-      if (isCancelled || !Array.isArray(response)) return;
-
-      const functions = response.map((res) => res.name).join('|');
-
-      reactAce.current.editor.getSession().setMode(new PipelineRulesMode(functions));
-    });
-
-    return () => {
-      isCancelled = true;
+    const { editor } = reactAce.current;
+    // Ace inserts the text of the event object, after its listeners ran.
+    const handlePaste = (event: { text: string }) => {
+      // eslint-disable-next-line no-param-reassign
+      event.text = transformPastedText(event.text);
     };
-  }, [mode]);
+
+    editor.on('paste', handlePaste);
+
+    return () => editor.off('paste', handlePaste);
+  }, [transformPastedText]);
+
+  const { data: ruleFunctions } = useRuleFunctionDescriptors({ enabled: mode === 'pipeline' });
+
+  useEffect(() => {
+    if (mode !== 'pipeline' || !ruleFunctions) {
+      return;
+    }
+
+    const functionNames = ruleFunctions.map(({ name }) => name).join('|');
+
+    reactAce.current.editor.getSession().setMode(new PipelineRulesMode(functionNames));
+  }, [mode, ruleFunctions]);
 
   useEffect(() => {
     if (resizable) {
