@@ -48,7 +48,6 @@ import javax.crypto.spec.SecretKeySpec;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.graylog2.commands.passwordsecret.PasswordSecretRotation.JOURNAL_COLLECTION;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -92,7 +91,7 @@ class PasswordSecretRotationTest {
                 .append("token", new AccessTokenCipher(OLD_SECRET).encrypt("token-value"))
                 .append("token_type", 1));
         final String awsSalt = AESTools.generateNewSalt();
-        mongodb.mongoCollection("cluster_config").insertOne(new Document("type", PasswordSecretRotator.AWS_PLUGIN_CONFIG_TYPE)
+        mongodb.mongoCollection("cluster_config").insertOne(new Document("type", EncryptedValuesRotator.AWS_PLUGIN_CONFIG_TYPE)
                 .append("payload", new Document("secret_key", AESTools.encrypt("aws-secret", OLD_SECRET, awsSalt))
                         .append("secret_key_salt", awsSalt)));
         mongodb.mongoCollection("keystores").insertOne(new Document("_id", "keystore")
@@ -109,14 +108,14 @@ class PasswordSecretRotationTest {
         assertThat(new AccessTokenCipher(NEW_SECRET).decrypt(token.getString("token"))).isEqualTo("token-value");
 
         final Document aws = mongodb.mongoCollection("cluster_config")
-                .find(new Document("type", PasswordSecretRotator.AWS_PLUGIN_CONFIG_TYPE)).first().get("payload", Document.class);
+                .find(new Document("type", EncryptedValuesRotator.AWS_PLUGIN_CONFIG_TYPE)).first().get("payload", Document.class);
         assertThat(AESTools.decrypt(aws.getString("secret_key"), NEW_SECRET, aws.getString("secret_key_salt"))).isEqualTo("aws-secret");
 
         final String keystore = decrypt(newValues, mongodb.mongoCollection("keystores").find().first().get("keystore", Document.class));
         assertThat(keystoreKey(keystore, NEW_SECRET)).isEqualTo("keystore-key".getBytes(UTF_8));
 
         assertThat(newValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(NEW_SECRET);
-        assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
+        assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
         assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "inputs: 2", "keystores: 1");
     }
 
@@ -130,7 +129,7 @@ class PasswordSecretRotationTest {
 
         assertThat(mongodb.mongoCollection("inputs").find().first()).isEqualTo(input);
         assertThat(oldValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(OLD_SECRET);
-        assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
+        assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
         assertThat(output()).contains("inputs: 1");
     }
 
@@ -144,7 +143,7 @@ class PasswordSecretRotationTest {
                 new Document("_id", "rotated").append("password", toDocument(newValues.encrypt("rotated-password"))),
                 journaledOriginal,
                 new Document("_id", "untouched").append("password", toDocument(oldValues.encrypt("untouched-password")))));
-        mongodb.mongoCollection(JOURNAL_COLLECTION).insertMany(List.of(journalEntry(rotatedOriginal), journalEntry(journaledOriginal)));
+        mongodb.mongoCollection(RotationJournal.COLLECTION).insertMany(List.of(journalEntry(rotatedOriginal), journalEntry(journaledOriginal)));
 
         rotation.run(OLD_SECRET, false, false, printStream());
 
@@ -152,7 +151,7 @@ class PasswordSecretRotationTest {
             final Document input = mongodb.mongoCollection("inputs").find(new Document("_id", id)).first();
             assertThat(decrypt(newValues, input.get("password", Document.class))).isEqualTo(id + "-password");
         }
-        assertThat(collectionNames()).doesNotContain(JOURNAL_COLLECTION);
+        assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
         assertThat(output()).contains("restored 2 documents");
     }
 
@@ -162,7 +161,7 @@ class PasswordSecretRotationTest {
         final EncryptedValueService otherValues = new EncryptedValueService("other-secret-0123456789abcdefghijklmnopqrstuvwxyz");
         final Document original = new Document("_id", "input").append("password", toDocument(oldValues.encrypt("input-password")));
         mongodb.mongoCollection("inputs").insertOne(new Document("_id", "input").append("password", toDocument(otherValues.encrypt("input-password"))));
-        mongodb.mongoCollection(JOURNAL_COLLECTION).insertOne(journalEntry(original));
+        mongodb.mongoCollection(RotationJournal.COLLECTION).insertOne(journalEntry(original));
 
         rotation.run(OLD_SECRET, false, false, printStream());
 
@@ -175,12 +174,12 @@ class PasswordSecretRotationTest {
         storePreflightSecret(oldValues, OLD_SECRET);
         final Document original = new Document("_id", "input").append("password", toDocument(oldValues.encrypt("input-password")));
         mongodb.mongoCollection("inputs").insertOne(original);
-        mongodb.mongoCollection(JOURNAL_COLLECTION).insertOne(journalEntry(original));
+        mongodb.mongoCollection(RotationJournal.COLLECTION).insertOne(journalEntry(original));
 
         rotation.run(OLD_SECRET, true, false, printStream());
 
         assertThat(output()).contains("interrupted rotation was found");
-        assertThat(mongodb.mongoCollection(JOURNAL_COLLECTION).countDocuments()).isEqualTo(1);
+        assertThat(mongodb.mongoCollection(RotationJournal.COLLECTION).countDocuments()).isEqualTo(1);
     }
 
     @Test

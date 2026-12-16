@@ -50,18 +50,12 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * while all nodes of the cluster are stopped. The new secret is configured first, so the data is encrypted with exactly
  * the value the nodes load.
  * <p>
- * Decrypting with a wrong secret doesn't reliably fail, so the encryption of a value can't be checked to see whether
- * it has been rotated already. Instead, the original of every document is recorded in a journal collection before
- * the document is changed. When run again after an interruption, all documents in the journal are restored first, so
- * everything is encrypted with the previous secret again, and the rotation starts over. The
+ * Every changed document is recorded in a {@link RotationJournal}. When run again after an interruption, the journal
+ * is restored first, so everything is encrypted with the previous secret again, and the rotation starts over. The
  * {@link PreflightEncryptedSecret}, which every node checks at startup, is replaced last and the journal is dropped
  * after that.
  */
 public class PasswordSecretRotation {
-    static final String JOURNAL_COLLECTION = "password_secret_rotation_journal";
-    private static final String JOURNAL_COLLECTION_FIELD = "collection";
-    private static final String JOURNAL_DOCUMENT_ID_FIELD = "document_id";
-    private static final String JOURNAL_ORIGINAL_FIELD = "original";
     private static final String ID_FIELD = "_id";
     // AESTools uses at most the first 32 bytes of the secret as the AES key of encrypted values
     private static final int AES_KEY_BYTES = 32;
@@ -103,7 +97,7 @@ public class PasswordSecretRotation {
         validateSecrets(oldSecret);
         checkNoActiveNodes();
 
-        final MongoCollection<Document> journal = database.getCollection(JOURNAL_COLLECTION);
+        final RotationJournal journal = new RotationJournal(database);
 
         if (!checkStoredSecret(oldSecret, force, out)) {
             out.println("The data is already encrypted with the configured password_secret. Nothing to do.");
@@ -118,7 +112,7 @@ public class PasswordSecretRotation {
             return;
         }
 
-        final PasswordSecretRotator rotator = new PasswordSecretRotator(oldSecret, newSecret);
+        final EncryptedValuesRotator rotator = new EncryptedValuesRotator(oldSecret, newSecret);
         final Map<String, Integer> rotatedValues = new TreeMap<>();
         final List<String> problems = new ArrayList<>();
         for (String collectionName : collectionNames()) {
@@ -133,13 +127,13 @@ public class PasswordSecretRotation {
                         continue;
                     }
                     final RawBsonDocument original = new RawBsonDocument(document, collection.getCodecRegistry().get(Document.class));
-                    final PasswordSecretRotator.Outcome outcome = rotator.rotate(collectionName, document);
+                    final EncryptedValuesRotator.Outcome outcome = rotator.rotate(collectionName, document);
                     problems.addAll(outcome.problems());
                     if (outcome.rotatedValues() > 0) {
                         rotatedIds.add(id);
                         rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
                         if (!dryRun) {
-                            replaceWithJournal(journal, collection, collectionName, id, original, document);
+                            journal.replace(collection, id, original, document);
                         }
                     }
                 }
@@ -226,39 +220,23 @@ public class PasswordSecretRotation {
      *
      * @return false if a dry run found an interrupted rotation, which can't be reported correctly
      */
-    private boolean restoreInterruptedRotation(MongoCollection<Document> journal, boolean dryRun, PrintStream out) {
-        if (journal.countDocuments() == 0) {
+    private boolean restoreInterruptedRotation(RotationJournal journal, boolean dryRun, PrintStream out) {
+        if (journal.isEmpty()) {
             return true;
         }
         if (dryRun) {
             out.println("An interrupted rotation was found. Run without --dry-run to finish it.");
             return false;
         }
-        int restored = 0;
-        for (Document entry : journal.find()) {
-            database.getCollection(entry.getString(JOURNAL_COLLECTION_FIELD))
-                    .replaceOne(Filters.eq(ID_FIELD, entry.get(JOURNAL_DOCUMENT_ID_FIELD)), entry.get(JOURNAL_ORIGINAL_FIELD, Document.class));
-            restored++;
-        }
-        // Dropped only after everything is restored, so an interruption here is handled by restoring again
-        journal.drop();
-        out.println(f("Resuming an interrupted rotation, restored %d documents.", restored));
+        out.println(f("Resuming an interrupted rotation, restored %d documents.", journal.restore()));
         return true;
-    }
-
-    private static void replaceWithJournal(MongoCollection<Document> journal, MongoCollection<Document> collection,
-                                           String collectionName, Object id, RawBsonDocument original, Document rotated) {
-        journal.insertOne(new Document(JOURNAL_COLLECTION_FIELD, collectionName)
-                .append(JOURNAL_DOCUMENT_ID_FIELD, id)
-                .append(JOURNAL_ORIGINAL_FIELD, original));
-        collection.replaceOne(Filters.eq(ID_FIELD, id), rotated);
     }
 
     private List<String> collectionNames() {
         final List<String> names = new ArrayList<>();
         for (Document collection : database.listCollections().filter(Filters.eq("type", "collection"))) {
             final String name = collection.getString("name");
-            if (!name.startsWith("system.") && !JOURNAL_COLLECTION.equals(name)) {
+            if (!name.startsWith("system.") && !RotationJournal.COLLECTION.equals(name)) {
                 names.add(name);
             }
         }

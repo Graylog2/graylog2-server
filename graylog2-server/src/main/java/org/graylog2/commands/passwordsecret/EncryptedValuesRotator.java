@@ -54,7 +54,7 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * Decrypting with a wrong secret doesn't reliably fail (see {@link AESTools#tryDecrypt}), so the caller has to make
  * sure that each document is passed here only once.
  */
-class PasswordSecretRotator {
+class EncryptedValuesRotator {
     static final String ENCRYPTED_VALUE_FIELD = "encrypted_value";
     static final String SALT_FIELD = "salt";
 
@@ -79,7 +79,7 @@ class PasswordSecretRotator {
      */
     record Outcome(int rotatedValues, List<String> problems) {}
 
-    PasswordSecretRotator(String oldSecret, String newSecret) {
+    EncryptedValuesRotator(String oldSecret, String newSecret) {
         this.oldSecret = oldSecret;
         this.newSecret = newSecret;
         this.oldValues = new EncryptedValueService(oldSecret);
