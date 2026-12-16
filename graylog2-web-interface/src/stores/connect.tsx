@@ -32,7 +32,7 @@ export type ResultType<Stores> = { [K in keyof Stores]: ExtractStoreState<Stores
 
 type ReplaceUnknownWithEmptyObject<T> = T;
 
-type PropsWithDefaults<C extends React.ComponentType> = JSX.LibraryManagedAttributes<
+type PropsWithDefaults<C extends React.ComponentType> = React.JSX.LibraryManagedAttributes<
   C,
   ReplaceUnknownWithEmptyObject<React.ComponentProps<C>>
 >;

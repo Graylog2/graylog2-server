@@ -33,6 +33,7 @@ import ClipboardButton from './ClipboardButton';
 import Icon from './Icon';
 
 import './webpack-resolver';
+import 'ace-builds/src-min-noconflict/mode-markdown';
 import './ace/theme-graylog';
 
 type ContainerProps = {
@@ -76,7 +77,7 @@ const Toolbar = styled.div(
   `,
 );
 
-type AvailableModes = 'json' | 'lua' | 'markdown' | 'text' | 'yaml' | 'pipeline';
+type AvailableModes = 'markdown' | 'text' | 'pipeline';
 
 /**
  * Component that renders a source code editor input. This is what powers the pipeline rules and collector
@@ -305,7 +306,8 @@ class SourceCodeEditor extends React.Component<Props, State> {
               setOptions={{ newLineMode: 'unix' }}
               focus={focus}
               fontSize={fontSize}
-              mode={mode}
+              // The pipeline mode is set in `componentDidMount`, once the rule functions are loaded.
+              mode={mode === 'pipeline' ? 'text' : mode}
               theme="graylog"
               name={id}
               height="100%"
