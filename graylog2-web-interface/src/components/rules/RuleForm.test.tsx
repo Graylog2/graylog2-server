@@ -51,7 +51,7 @@ describe('RuleForm', () => {
           handleDescription: handleDescription,
           ruleSource: ruleToUpdate.source,
           handleSavePipelineRule,
-          ruleSourceRef: {},
+          ruleSourceRef: { current: undefined },
           usedInPipelines: [],
           onAceLoaded: () => {},
           onChangeSource: () => {},
@@ -110,7 +110,7 @@ describe('RuleForm', () => {
           <PipelineRulesContext.Provider
             value={{
               ruleSource: ruleToUpdate.source,
-              ruleSourceRef: {},
+              ruleSourceRef: { current: undefined },
               usedInPipelines: [],
               rawMessageToSimulate,
               setRawMessageToSimulate,

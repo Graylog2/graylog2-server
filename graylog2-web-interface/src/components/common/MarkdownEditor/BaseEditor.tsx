@@ -76,7 +76,6 @@ function MDBaseEditor({
         value={value}
         onChange={onChange}
         onBlur={handleOnBlur}
-        onPaste={handleOnBlur}
       />
     </EditorStyles>
   );
