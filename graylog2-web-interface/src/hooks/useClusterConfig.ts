@@ -18,25 +18,58 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { SystemClusterConfig } from '@graylog/server-api';
 
-const QUERY_KEY = ['system', 'cluster_config'];
-const useClusterConfig = <T>(key: string) =>
-  useQuery({
-    queryKey: [...QUERY_KEY, key],
-    queryFn: () => SystemClusterConfig.read(key) as Promise<T>,
+import readClusterConfig from 'logic/cluster-config/readClusterConfig';
+import type { ClusterConfigType } from 'logic/cluster-config/readClusterConfig';
+import UserNotification from 'util/UserNotification';
+
+export const CLUSTER_CONFIG_QUERY_KEY = ['system', 'cluster_config'];
+
+type ClusterConfigQuery<T> = {
+  data: T | undefined;
+  error: Error | null;
+  isLoading: boolean;
+  isInitialLoading: boolean;
+  refetch: () => Promise<unknown>;
+};
+
+const useClusterConfig = <K extends string>(
+  configClass: K,
+  { enabled = true }: { enabled?: boolean } = {},
+): ClusterConfigQuery<ClusterConfigType<K>> => {
+  const { data, error, isLoading, isInitialLoading, refetch } = useQuery({
+    queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass],
+    queryFn: () => readClusterConfig(configClass),
+    enabled,
   });
 
-export const useUpdateClusterConfig = <T>(key: string) => {
+  return { data, error, isLoading, isInitialLoading, refetch };
+};
+
+type ClusterConfigMutation<T> = {
+  mutate: (config: T, options?: { onSuccess?: () => void }) => void;
+  mutateAsync: (config: T) => Promise<unknown>;
+};
+
+export const useUpdateClusterConfig = <K extends string>(
+  configClass: K,
+  { notifyOnSuccess = true }: { notifyOnSuccess?: boolean } = {},
+): ClusterConfigMutation<ClusterConfigType<K>> => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (config: T) => SystemClusterConfig.update(key, config),
-
+  const { mutate, mutateAsync } = useMutation({
+    mutationFn: (config: ClusterConfigType<K>) => SystemClusterConfig.update(configClass, config),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [...QUERY_KEY, key],
-      });
+      if (notifyOnSuccess) {
+        UserNotification.success('Configuration updated successfully');
+      }
+
+      return queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, configClass] });
     },
+    onError: (error) =>
+      UserNotification.error(`Configuration update failed: ${error}`, `Could not update configuration: ${configClass}`),
   });
+
+  return { mutate, mutateAsync };
 };
 
 export default useClusterConfig;

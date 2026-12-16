@@ -14,9 +14,10 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
+import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 
-import { concatQueryStrings, edgeClause, escape, predicate } from './QueryHelper';
+import { concatQueryStrings, edgeClause, escape, formatValueForQuery, predicate } from './QueryHelper';
 
 describe('QueryHelper', () => {
   it('quotes $ in values', () => {
@@ -69,6 +70,36 @@ describe('QueryHelper', () => {
       const result = concatQueryStrings([undefined, 'field1:value1 OR field2:value2', null, '']);
 
       expect(result).toEqual('field1:value1 OR field2:value2');
+    });
+  });
+
+  describe('formatValueForQuery', () => {
+    it('escapes string values', () => {
+      expect(formatValueForQuery('foo:bar', FieldTypes.STRING())).toEqual('foo\\:bar');
+    });
+
+    it('quotes string values containing whitespace', () => {
+      expect(formatValueForQuery('foo bar', FieldTypes.STRING())).toEqual('"foo bar"');
+    });
+
+    it('formats dynamic date values as quoted ISO 8601 UTC timestamps', () => {
+      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), 'custom_date')).toEqual(
+        '"2026-10-08T07:05:06.000Z"',
+      );
+    });
+
+    it.each([
+      TIMESTAMP_FIELD,
+      'gl2_receive_timestamp',
+      'gl2_original_timestamp',
+      'gl2_processing_timestamp',
+      'timestamp_processing',
+      'timerange_start',
+      'timerange_end',
+    ])('formats Graylog-managed date field %s in the Graylog indexer format', (field) => {
+      expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), field)).toEqual(
+        '"2026-10-08 07:05:06.000"',
+      );
     });
   });
 

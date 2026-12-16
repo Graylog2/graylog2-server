@@ -24,13 +24,13 @@ import org.graylog.datanode.opensearch.configuration.OpensearchConfigurationPara
 import org.graylog.datanode.process.configuration.beans.DatanodeConfigurationBean;
 import org.graylog.datanode.process.configuration.beans.DatanodeConfigurationPart;
 import org.graylog.datanode.process.configuration.files.TextConfigFile;
-import org.graylog2.cluster.Node;
 import org.graylog2.cluster.nodes.DataNodeDto;
 import org.graylog2.cluster.nodes.NodeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -53,12 +53,12 @@ public class OpensearchClusterConfigurationBean implements DatanodeConfiguration
 
     @Override
     public DatanodeConfigurationPart buildConfigurationPart(OpensearchConfigurationParams trustedCertificates) {
-        ImmutableMap.Builder<String, String> properties = ImmutableMap.builder();
+        ImmutableMap.Builder<String, Object> properties = ImmutableMap.builder();
 
         final String bindHost = localConfiguration.getBindAddress();
         properties.put("network.bind_host", bindHost);
 
-        final String publishHost = localConfiguration.getHostname();
+        final String publishHost = localConfiguration.getOpensearchNetworkPublishHost();
         properties.put("network.publish_host", publishHost);
 
         if (localConfiguration.getClustername() != null && !localConfiguration.getClustername().isBlank()) {
@@ -77,14 +77,14 @@ public class OpensearchClusterConfigurationBean implements DatanodeConfiguration
         final String hostname = localConfiguration.getHostname();
         LOG.info("Opensearch networking: bind host: {}, publish host: {}, node name: {}, hostname: {}", bindHost, publishHost, nodeName, hostname);
 
-        final String initialClusterManagerNodes = getInitialClusterManagerNodes();
+        final List<String> initialClusterManagerNodes = getInitialClusterManagerNodes();
         properties.put("cluster.initial_cluster_manager_nodes", initialClusterManagerNodes);
         LOG.info("Opensearch initial cluster manager nodes: {}", initialClusterManagerNodes);
 
 
         final List<String> discoverySeedHosts = localConfiguration.getOpensearchDiscoverySeedHosts();
         if (discoverySeedHosts != null && !discoverySeedHosts.isEmpty()) {
-            properties.put("discovery.seed_hosts", String.join(",", discoverySeedHosts));
+            properties.put("discovery.seed_hosts", List.copyOf(discoverySeedHosts));
         } else {
             properties.put("discovery.seed_providers", "file");
         }
@@ -106,30 +106,43 @@ public class OpensearchClusterConfigurationBean implements DatanodeConfiguration
                 .build();
     }
 
-    private String getInitialClusterManagerNodes() {
+    private List<String> getInitialClusterManagerNodes() {
         if (localConfiguration.getInitialClusterManagerNodes() != null && !localConfiguration.getInitialClusterManagerNodes().isBlank()) {
-            return localConfiguration.getInitialClusterManagerNodes();
+            // the configuration is a comma separated list, split it the same way opensearch would
+            return Arrays.stream(localConfiguration.getInitialClusterManagerNodes().split(","))
+                    .map(String::trim)
+                    .filter(nodeName -> !nodeName.isEmpty())
+                    .toList();
         } else {
             return buildInitialManagerNodesList();
         }
     }
 
     @Nonnull
-    private String buildInitialManagerNodesList() {
+    private List<String> buildInitialManagerNodesList() {
         // this node itself might not be registered with the node service yet, therefore we always add it to the list.
         return nodeService.allActive().values().stream()
                 .filter(this::isManager)
-                .map(Node::getHostname)
+                .map(this::getOpensearchNodeName)
                 .collect(Collectors.collectingAndThen(
                         Collectors.toSet(),
-                        hostnames -> {
+                        nodeNames -> {
                             if (localConfiguration.getNodeRoles() == null || localConfiguration.getNodeRoles().isEmpty() ||
                                     localConfiguration.getNodeRoles().contains(OpensearchNodeRole.CLUSTER_MANAGER)) {
-                                hostnames.add(localConfiguration.getHostname());
+                                nodeNames.add(localConfiguration.getDatanodeNodeName());
                             }
-                            return String.join(",", hostnames);
+                            return List.copyOf(nodeNames);
                         }
                 ));
+    }
+
+    /**
+     * cluster.initial_cluster_manager_nodes has to match the node.name of each node. Nodes running an older version
+     * don't report their node name, fall back to the hostname, which is the default node name.
+     */
+    private String getOpensearchNodeName(DataNodeDto node) {
+        final String nodeName = node.getOpensearchNodeName();
+        return nodeName != null && !nodeName.isBlank() ? nodeName : node.getHostname();
     }
 
     private boolean isManager(DataNodeDto n) {

@@ -18,12 +18,11 @@ import * as React from 'react';
 import { useMemo, useContext } from 'react';
 import * as Immutable from 'immutable';
 import { useQuery } from '@tanstack/react-query';
+import styled from 'styled-components';
 
 import { Table } from 'components/bootstrap';
-import { Spinner } from 'components/common';
-import HelpPanel from 'components/event-definitions/common/HelpPanel';
+import { Section, Spinner, Stack } from 'components/common';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
-import useCurrentUser from 'hooks/useCurrentUser';
 import generateId from 'logic/generateId';
 import useSearchExecutors from 'views/components/contexts/useSearchExecutors';
 import Search from 'views/logic/search/Search';
@@ -32,12 +31,16 @@ import SearchExecutionState from 'views/logic/search/SearchExecutionState';
 import Query from 'views/logic/queries/Query';
 import type { LookupTableParameterJsonEmbryonic } from 'components/event-definitions/event-definition-types/FilterForm';
 import Parameter from 'views/logic/parameters/Parameter';
-import type User from 'logic/users/User';
-import { isPermitted } from 'util/PermissionsMixin';
+import usePermissions from 'hooks/usePermissions';
+import type { IsPermitted } from 'hooks/usePermissions';
 import FilterPreviewResults from 'components/event-definitions/event-definition-types/FilterPreviewResults';
 import useDebouncedValue from 'hooks/useDebouncedValue';
 import StreamsContext from 'contexts/StreamsContext';
 import type { Stream } from 'logic/streams/types';
+
+const EventCountList = styled.ul`
+  padding-left: 0;
+`;
 
 type FilterPreviewProps = {
   config: EventDefinition['config'];
@@ -139,10 +142,8 @@ const constructSearch = (
     .build();
 };
 
-const isPermittedToSeePreview = (currentUser: User, config: EventDefinition['config']) => {
-  const missingPermissions = config?.streams?.some(
-    (stream) => !isPermitted(currentUser.permissions, `streams:read:${stream}`),
-  );
+const isPermittedToSeePreview = (isPermitted: IsPermitted, config: EventDefinition['config']) => {
+  const missingPermissions = config?.streams?.some((stream) => !isPermitted(`streams:read:${stream}`));
 
   return !missingPermissions;
 };
@@ -150,11 +151,11 @@ const isPermittedToSeePreview = (currentUser: User, config: EventDefinition['con
 const useExecutePreview = (config: EventDefinition['config']) => {
   const streams = useContext(StreamsContext);
 
-  const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
   const queryId = useMemo(() => generateId(), []);
   const searchTypeId = useMemo(() => generateId(), []);
   const { startJob, executeJobResult } = useSearchExecutors();
-  const permitted = isPermittedToSeePreview(currentUser, config);
+  const permitted = isPermittedToSeePreview(isPermitted, config);
   const [debouncedConfig] = useDebouncedValue(config, 250);
   const hasEmbryonicParams = debouncedConfig?.query_parameters?.some(
     (param: LookupTableParameterJsonEmbryonic) => param.embryonic,
@@ -182,23 +183,20 @@ const useExecutePreview = (config: EventDefinition['config']) => {
 };
 
 const FilterPreview = ({ config }: FilterPreviewProps) => {
-  const currentUser = useCurrentUser();
-  const displayPreview = isPermittedToSeePreview(currentUser, config);
+  const { isPermitted } = usePermissions();
+  const displayPreview = isPermittedToSeePreview(isPermitted, config);
   const { isFetching, result: searchResult = {}, errors = [] } = useExecutePreview(config);
   const isFetchingData = isFetching || !searchResult;
   const hasError = errors?.length > 0;
 
   return (
-    <>
-      <HelpPanel
-        collapsible
-        defaultExpanded={!displayPreview}
-        title="How many Events will Filter & Aggregation create?">
+    <Stack gap="md">
+      <Section title="How many Events will Filter & Aggregation create?" titleAs="h3">
         <p>
           The Filter & Aggregation Condition will generate different number of Events, depending on how it is
           configured:
         </p>
-        <ul>
+        <EventCountList>
           <li>
             <b>Filter:</b>&emsp;One Event per message matching the filter
           </li>
@@ -208,8 +206,8 @@ const FilterPreview = ({ config }: FilterPreviewProps) => {
           <li>
             <b>Aggregation with groups:</b>&emsp;One Event per group whose aggregation result satisfies the condition
           </li>
-        </ul>
-      </HelpPanel>
+        </EventCountList>
+      </Section>
 
       {displayPreview && (
         <FilterPreviewResults hasError={hasError}>
@@ -220,7 +218,7 @@ const FilterPreview = ({ config }: FilterPreviewProps) => {
           )}
         </FilterPreviewResults>
       )}
-    </>
+    </Stack>
   );
 };
 

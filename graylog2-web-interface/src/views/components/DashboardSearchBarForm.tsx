@@ -25,7 +25,7 @@ import FormWarningsContext from 'contexts/FormWarningsContext';
 import type { QueryValidationState } from 'views/components/searchbar/queryvalidation/types';
 import validate from 'views/components/searchbar/validate';
 import { isNoTimeRangeOverride } from 'views/typeGuards/timeRange';
-import usePluginEntities from 'hooks/usePluginEntities';
+import usePluggableSearchBarControls from 'views/hooks/usePluggableSearchBarControls';
 import useUserDateTime from 'hooks/useUserDateTime';
 import useHandlerContext from 'views/components/useHandlerContext';
 import useSearchBarSubmit from 'views/components/searchbar/useSearchBarSubmit';
@@ -52,7 +52,7 @@ const _isFunction = (
 const DashboardSearchForm = ({ initialValues, limitDuration, onSubmit, validateQueryString, children }: Props) => {
   const { formatTime, userTimezone } = useUserDateTime();
   const { setFieldWarning } = useContext(FormWarningsContext);
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar');
+  const pluggableSearchBarControls = usePluggableSearchBarControls();
 
   const { timerange, ...rest } = initialValues;
   const initialTimeRange =
@@ -73,19 +73,10 @@ const DashboardSearchForm = ({ initialValues, limitDuration, onSubmit, validateQ
         setFieldWarning,
         validateQueryString,
         pluggableSearchBarControls,
-        formatTime,
         handlerContext,
         userTimezone,
       ),
-    [
-      limitDuration,
-      setFieldWarning,
-      validateQueryString,
-      pluggableSearchBarControls,
-      formatTime,
-      handlerContext,
-      userTimezone,
-    ],
+    [limitDuration, setFieldWarning, validateQueryString, pluggableSearchBarControls, handlerContext, userTimezone],
   );
 
   return (

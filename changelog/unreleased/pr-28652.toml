@@ -1,0 +1,4 @@
+type = "s"
+message = "Update Netty to 4.2.22 to fix several security issues. PEM certificate files that Netty reads must now contain `BEGIN CERTIFICATE` blocks. [GHSA-q5q7-jv2r-2vfm](https://github.com/netty/netty/security/advisories/GHSA-q5q7-jv2r-2vfm) [GHSA-whc2-39p9-7866](https://github.com/netty/netty/security/advisories/GHSA-whc2-39p9-7866) [GHSA-3vw6-6r49-w3h8](https://github.com/netty/netty/security/advisories/GHSA-3vw6-6r49-w3h8) [GHSA-x5pq-xwf7-2r52](https://github.com/netty/netty/security/advisories/GHSA-x5pq-xwf7-2r52) [GHSA-7w5q-wxx8-vfjx](https://github.com/netty/netty/security/advisories/GHSA-7w5q-wxx8-vfjx) [GHSA-5cgp-5hw5-r2v7](https://github.com/netty/netty/security/advisories/GHSA-5cgp-5hw5-r2v7)"
+
+pulls = ["28652"]

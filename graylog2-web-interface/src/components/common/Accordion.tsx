@@ -15,32 +15,35 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback } from 'react';
-import styled from 'styled-components';
+import { Accordion as MantineAccordion } from '@mantine/core';
 
-import { PanelGroup } from 'components/bootstrap/imports';
+export const toAccordionKey = <T extends string | null | undefined>(key: T) =>
+  typeof key === 'string' ? key.replace(/[^0-9a-zA-Z-]/g, '-').toLowerCase() : key;
 
-type Props = {
-  activeKey?: string;
-  children: React.ReactNode;
+type Props = React.PropsWithChildren<{
+  activeKey?: string | null;
+  className?: string;
+  'data-testid'?: string;
   defaultActiveKey?: string;
   id: string;
-  onSelect?: (nextKey: string) => void;
-};
+  onSelect?: (nextKey: string | null) => void;
+}>;
 
-const StyledPanelGroup = styled(PanelGroup)`
-  margin-bottom: 0;
-`;
-
-const Accordion = ({ activeKey = undefined, children, id, onSelect = () => {}, ...restProps }: Props) => {
-  const cleanActiveKey = activeKey?.replace(/[^0-9a-zA-Z-]/g, '-').toLowerCase();
-  const _onSelect = useCallback((eventKey: any) => onSelect(eventKey), [onSelect]);
-
-  return (
-    <StyledPanelGroup {...restProps} activeKey={cleanActiveKey} id={id} onSelect={_onSelect} accordion>
-      {children}
-    </StyledPanelGroup>
-  );
-};
+const Accordion = ({
+  activeKey = undefined,
+  children = undefined,
+  defaultActiveKey = undefined,
+  onSelect = () => {},
+  ...restProps
+}: Props) => (
+  <MantineAccordion
+    {...restProps}
+    chevronPosition="left"
+    value={toAccordionKey(activeKey)}
+    defaultValue={toAccordionKey(defaultActiveKey)}
+    onChange={onSelect}>
+    {children}
+  </MantineAccordion>
+);
 
 export default Accordion;

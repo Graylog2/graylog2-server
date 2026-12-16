@@ -18,11 +18,13 @@ import * as React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import { defaultUser } from 'defaultMockValues';
 
+import { FieldTypes } from '@graylog/server-api';
+
 import asMock from 'helpers/mocking/AsMock';
 import useCurrentUser from 'hooks/useCurrentUser';
 import useSearchConfiguration from 'hooks/useSearchConfiguration';
 import useViewsPlugin from 'views/test/testViewsPlugin';
-import fetch from 'logic/rest/FetchProvider';
+import fetch, { fetchIgnoringUnauthorized } from 'logic/rest/FetchProvider';
 import type { SearchesConfig } from 'components/search/SearchConfig';
 
 import GeneralWelcomeMetrics from './GeneralWelcomeMetrics';
@@ -33,18 +35,29 @@ jest.mock('logic/rest/FetchProvider', () => {
   (window as unknown as { fetch: () => Promise<unknown> }).fetch = () =>
     Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}), text: () => Promise.resolve('') });
 
-  return { ...jest.requireActual('logic/rest/FetchProvider'), __esModule: true, default: jest.fn() };
+  return {
+    ...jest.requireActual('logic/rest/FetchProvider'),
+    __esModule: true,
+    default: jest.fn(),
+    fetchIgnoringUnauthorized: jest.fn(),
+  };
 });
+jest.mock('@graylog/server-api', () => ({
+  SearchJobs: { cancelAsyncSearchJob: jest.fn(() => Promise.resolve()) },
+  FieldTypes: { byStreams: jest.fn(() => Promise.resolve([])) },
+}));
 
 const SEARCH_ID = 'welcome-search-id';
 
 type FetchCall = [string, string, unknown?];
 
-const callsFor = (path: RegExp) => (asMock(fetch).mock.calls as Array<FetchCall>).filter(([, url]) => path.test(url));
+const callsFor = (path: RegExp) =>
+  ([...asMock(fetch).mock.calls, ...asMock(fetchIgnoringUnauthorized).mock.calls] as Array<FetchCall>).filter(
+    ([, url]) => path.test(url),
+  );
 
 const searchesCreated = () => callsFor(/\/views\/search$/);
 const searchesExecuted = () => callsFor(/\/views\/search\/[^/]+\/execute$/);
-const fieldTypesRequested = () => callsFor(/\/views\/fields$/);
 
 describe('Welcome page metrics requests', () => {
   useViewsPlugin();
@@ -53,9 +66,7 @@ describe('Welcome page metrics requests', () => {
     jest.clearAllMocks();
     asMock(useCurrentUser).mockReturnValue(defaultUser);
     asMock(useSearchConfiguration).mockReturnValue({ config: undefined, refresh: () => {}, isInitialLoading: false });
-    asMock(fetch).mockImplementation((_method: string, url: string, body?: unknown) => {
-      if (url.includes('/views/fields')) return Promise.resolve([]);
-
+    const fetchMock = (_method: string, url: string, body?: unknown) => {
       if (url.endsWith('/views/search')) {
         const search = typeof body === 'string' ? JSON.parse(body) : body;
 
@@ -63,7 +74,9 @@ describe('Welcome page metrics requests', () => {
       }
 
       return Promise.resolve({});
-    });
+    };
+    asMock(fetch).mockImplementation(fetchMock);
+    asMock(fetchIgnoringUnauthorized).mockImplementation(fetchMock);
   });
 
   const renderAndSettle = async () => {
@@ -87,7 +100,7 @@ describe('Welcome page metrics requests', () => {
   it('does not request the same field types twice', async () => {
     await renderAndSettle();
 
-    const requestedParameters = fieldTypesRequested().map(([, , body]) => JSON.stringify(body));
+    const requestedParameters = asMock(FieldTypes.byStreams).mock.calls.map(([body]) => JSON.stringify(body));
 
     expect(requestedParameters).toHaveLength(new Set(requestedParameters).size);
   });

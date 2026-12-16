@@ -27,7 +27,12 @@ import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 import CollectorConfigurationModal from './CollectorConfigurationModal';
 
-import type { Collector, Configuration, SidecarCollectorPairType, SidecarSummary } from '../types';
+import type {
+  Collector,
+  ConfigurationSummary as ConfigurationListItem,
+  SidecarCollectorPairType,
+  SidecarSummary,
+} from '../types';
 
 const ConfigurationSummary = styled.div`
   word-break: break-all;
@@ -35,11 +40,11 @@ const ConfigurationSummary = styled.div`
 
 type Props = {
   collectors: Collector[];
-  configurations: Configuration[];
+  configurations: ConfigurationListItem[];
   selectedSidecarCollectorPairs: SidecarCollectorPairType[];
   onConfigurationSelectionChange: (
     pairs: SidecarCollectorPairType[],
-    configs: Configuration[],
+    configs: ConfigurationListItem[],
     callback: () => void,
   ) => void;
   show: boolean;
@@ -64,7 +69,7 @@ const CollectorConfigurationModalContainer = ({
   const getSelectedLogCollector = () =>
     uniq<Collector>(selectedSidecarCollectorPairs.map(({ collector }) => collector))[0];
 
-  const sortConfigurationNames = (configs: Configuration[]) =>
+  const sortConfigurationNames = (configs: ConfigurationListItem[]) =>
     configs.sort((config1, config2) => naturalSortIgnoreCase(config1.name, config2.name)).map((config) => config.name);
 
   const getAssignedConfigurations = (

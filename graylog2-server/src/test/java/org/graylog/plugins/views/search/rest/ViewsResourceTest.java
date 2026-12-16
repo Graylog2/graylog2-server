@@ -54,6 +54,7 @@ import org.graylog.security.shares.EntityShareRequest;
 import org.graylog.security.shares.EntitySharesService;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.dashboards.events.DashboardDeletedEvent;
+import org.graylog2.database.entities.DefaultEntityScope;
 import org.graylog2.database.entities.source.EntitySourceService;
 import org.graylog2.events.ClusterEventBus;
 import org.graylog2.plugin.cluster.ClusterConfigService;
@@ -79,7 +80,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -497,6 +500,81 @@ public class ViewsResourceTest {
     }
 
     @Test
+    public void creatingViewIgnoresClientSuppliedScope() {
+        final ViewService viewService = mock(ViewService.class);
+        final var dto = ViewDTO.builder().searchId("1").title("2").state(new HashMap<>()).build();
+        when(viewService.saveWithOwner(any(), any())).thenReturn(dto);
+
+        final ViewsResource viewsResource = createViewsResource(
+                viewService,
+                mock(StartPageService.class),
+                mock(RecentActivityService.class),
+                mock(ClusterEventBus.class),
+                new ReferencedSearchFiltersHelper(),
+                EMPTY_SEARCH_FILTER_VISIBILITY_CHECKER,
+                EMPTY_VIEW_RESOLVERS,
+                SEARCH
+        );
+
+        viewsResource.create(CreateEntityRequest.create(TEST_DASHBOARD_VIEW.toBuilder().scope("ILLUMINATE").build(), null), mockUserContext(), SEARCH_USER);
+
+        final ArgumentCaptor<ViewDTO> viewCaptor = ArgumentCaptor.forClass(ViewDTO.class);
+        verify(viewService).saveWithOwner(viewCaptor.capture(), any());
+        assertThat(viewCaptor.getValue().scope()).isEqualTo(DefaultEntityScope.NAME);
+    }
+
+    @Test
+    public void updatingImmutableViewReturnsBadRequest() {
+        final ViewService viewService = mockViewService(TEST_DASHBOARD_VIEW);
+        when(viewService.update(any())).thenThrow(new IllegalArgumentException("Immutable entity cannot be modified"));
+
+        final ViewsResource viewsResource = createViewsResource(
+                viewService,
+                mock(StartPageService.class),
+                mock(RecentActivityService.class),
+                mock(ClusterEventBus.class),
+                new ReferencedSearchFiltersHelper(),
+                EMPTY_SEARCH_FILTER_VISIBILITY_CHECKER,
+                EMPTY_VIEW_RESOLVERS,
+                SEARCH
+        );
+
+        assertThatThrownBy(() -> viewsResource.update(VIEW_ID, CreateEntityRequest.create(TEST_DASHBOARD_VIEW, null), SEARCH_USER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Immutable entity cannot be modified");
+    }
+
+    @Test
+    public void deletingImmutableViewReturnsBadRequestAndDoesNotTriggerEvent() {
+        final ViewService viewService = mock(ViewService.class);
+        final ClusterEventBus clusterEventBus = mock(ClusterEventBus.class);
+        final ViewDTO view = ViewDTO.builder()
+                .id("foobar")
+                .type(ViewDTO.Type.DASHBOARD)
+                .searchId(SEARCH_ID)
+                .title("my-dashboard")
+                .state(Collections.emptyMap())
+                .build();
+        when(viewService.get("foobar")).thenReturn(Optional.of(view));
+        doThrow(new IllegalArgumentException("Immutable entity cannot be modified")).when(viewService).delete("foobar");
+
+        final ViewsResource viewsResource = createViewsResource(
+                viewService,
+                mock(StartPageService.class),
+                mock(RecentActivityService.class),
+                clusterEventBus,
+                new ReferencedSearchFiltersHelper(),
+                EMPTY_SEARCH_FILTER_VISIBILITY_CHECKER,
+                EMPTY_VIEW_RESOLVERS
+        );
+
+        assertThatThrownBy(() -> viewsResource.delete("foobar", SEARCH_USER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Immutable entity cannot be modified");
+        verify(clusterEventBus, never()).post(any());
+    }
+
+    @Test
     public void testViewResolver() {
         // Setup
         final String resolverName = "test-resolver";
@@ -573,8 +651,70 @@ public class ViewsResourceTest {
                 .build();
     }
 
+    private static ViewDTO viewWithEmptyState(final int length) {
+        final WidgetDTO widget = WidgetDTO.builder()
+                .id(WIDGET_ID)
+                .type("MESSAGES")
+                .config(UnknownWidgetConfigDTO.create(Collections.emptyMap()))
+                .emptyState("a".repeat(length))
+                .build();
+        final ViewStateDTO state = ViewStateDTO.builder()
+                .widgets(Collections.singleton(widget))
+                .widgetMapping(Collections.singletonMap(WIDGET_ID, Collections.singleton(SEARCH_TYPE_ID)))
+                .widgetPositions(Collections.singletonMap(WIDGET_ID, WidgetPositionDTO.Builder.create()
+                        .col(Position.fromInt(1))
+                        .row(Position.fromInt(1))
+                        .height(Position.fromInt(100))
+                        .width(Position.fromInt(100))
+                        .build()))
+                .build();
+        return viewWithState(state);
+    }
+
+    private ViewsResource resourceForEmptyStateTests(final ViewService viewService) {
+        return createViewsResource(
+                viewService,
+                mock(StartPageService.class),
+                mock(RecentActivityService.class),
+                mock(ClusterEventBus.class),
+                new ReferencedSearchFiltersHelper(),
+                EMPTY_SEARCH_FILTER_VISIBILITY_CHECKER,
+                EMPTY_VIEW_RESOLVERS,
+                searchWithQuery()
+        );
+    }
+
     @Test
-    public void stripsAdditionalAttributesFromReferencedFiltersOnCreate() throws Exception {
+    public void rejectsOverlongEmptyState() {
+        final ViewDTO view = viewWithEmptyState(WidgetDTO.MAX_EMPTY_STATE_LENGTH + 1);
+        final ViewsResource createResource = resourceForEmptyStateTests(mock(ViewService.class));
+        final ViewsResource updateResource = resourceForEmptyStateTests(mockViewService(TEST_SEARCH_VIEW));
+
+        assertThatThrownBy(() -> createResource.create(CreateEntityRequest.create(view, null), mockUserContext(), SEARCH_USER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining(WIDGET_ID);
+        assertThatThrownBy(() -> updateResource.update(VIEW_ID, CreateEntityRequest.create(view, null), SEARCH_USER))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining(WIDGET_ID);
+    }
+
+    @Test
+    public void acceptsEmptyStateOfMaximumLength() throws Exception {
+        final ViewDTO view = viewWithEmptyState(WidgetDTO.MAX_EMPTY_STATE_LENGTH);
+        final ViewService createService = mock(ViewService.class);
+        when(createService.saveWithOwner(any(), any())).thenReturn(TEST_SEARCH_VIEW);
+        final ViewService updateService = mockViewService(TEST_SEARCH_VIEW);
+        when(updateService.update(any())).thenReturn(TEST_SEARCH_VIEW);
+
+        resourceForEmptyStateTests(createService).create(CreateEntityRequest.create(view, null), mockUserContext(), SEARCH_USER);
+        resourceForEmptyStateTests(updateService).update(VIEW_ID, CreateEntityRequest.create(view, null), SEARCH_USER);
+
+        verify(createService).saveWithOwner(any(), any());
+        verify(updateService).update(any());
+    }
+
+    @Test
+    public void stripsReferencedFiltersButKeepsNegationAndDisabledOnCreate() throws Exception {
         final ViewService viewService = mock(ViewService.class);
         when(viewService.saveWithOwner(any(), any())).thenReturn(TEST_SEARCH_VIEW);
 
@@ -615,12 +755,12 @@ public class ViewsResourceTest {
         assertThat(savedFilter.title()).isNull();
         assertThat(savedFilter.description()).isNull();
         assertThat(savedFilter.queryString()).isNull();
-        assertThat(savedFilter.negation()).isNull();
-        assertThat(savedFilter.disabled()).isNull();
+        assertThat(savedFilter.negation()).isTrue();
+        assertThat(savedFilter.disabled()).isTrue();
     }
 
     @Test
-    public void stripsAdditionalAttributesFromReferencedFiltersOnUpdate() {
+    public void stripsReferencedFiltersButKeepsNegationAndDisabledOnUpdate() {
         final ViewService viewService = mockViewService(TEST_SEARCH_VIEW);
         when(viewService.update(any())).thenReturn(TEST_SEARCH_VIEW);
 
@@ -661,8 +801,8 @@ public class ViewsResourceTest {
         assertThat(savedFilter.title()).isNull();
         assertThat(savedFilter.description()).isNull();
         assertThat(savedFilter.queryString()).isNull();
-        assertThat(savedFilter.negation()).isNull();
-        assertThat(savedFilter.disabled()).isNull();
+        assertThat(savedFilter.negation()).isTrue();
+        assertThat(savedFilter.disabled()).isTrue();
     }
 
     @Test

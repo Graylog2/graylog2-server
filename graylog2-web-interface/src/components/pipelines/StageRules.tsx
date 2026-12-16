@@ -126,9 +126,7 @@ const StageRules = ({
           );
         }
 
-        const queryParam = 'rule_builder' in rule && rule.rule_builder ? '?rule_builder=true' : '';
-
-        return <Link to={`${Routes.SYSTEM.PIPELINES.RULE(rule.id)}${queryParam}`}>{rule.title}</Link>;
+        return <Link to={Routes.SYSTEM.PIPELINES.RULE(rule.id)}>{rule.title}</Link>;
       })();
 
       return (

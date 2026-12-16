@@ -41,10 +41,11 @@ import {
   pluggableValidationPayload,
 } from 'views/logic/searchbar/pluggableSearchBarControlsHandler';
 import type { SearchBarControl, HandlerContext } from 'views/types';
-import usePluginEntities from 'hooks/usePluginEntities';
+import usePluggableSearchBarControls from 'views/hooks/usePluggableSearchBarControls';
 import useUserDateTime from 'hooks/useUserDateTime';
 import {
   SEARCH_BAR_GAP,
+  SEARCH_BAR_CONTAINER_NAME,
   SearchBarContainer,
   SearchQueryRow,
   SearchButtonAndQuery,
@@ -78,7 +79,7 @@ const TimeRangeRow = styled.div(
     justify-content: space-between;
     gap: ${SEARCH_BAR_GAP};
 
-    @media (max-width: ${theme.breakpoints.max.sm}) {
+    @container ${SEARCH_BAR_CONTAINER_NAME} (max-width: ${theme.breakpoints.max.sm}) {
       flex-direction: column;
     }
   `,
@@ -89,7 +90,7 @@ const StyledTimeRangeFilter = styled(TimeRangeFilter)(
     flex: 0.2;
     flex-basis: 380px;
 
-    @media (max-width: ${theme.breakpoints.max.sm}) {
+    @container ${SEARCH_BAR_CONTAINER_NAME} (max-width: ${theme.breakpoints.max.sm}) {
       flex: 1;
       flex-basis: auto;
     }
@@ -100,7 +101,7 @@ const debouncedValidateQuery = debounceWithPromise(validateQuery, 350);
 
 const _validateQueryString = (
   values: DashboardFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   userTimezone: string,
   context: HandlerContext,
 ) => {
@@ -133,7 +134,7 @@ const DashboardSearchBar = ({ scrollContainer }: Props) => {
   const { config } = useSearchConfiguration();
   const results = useViewsSelector(selectCurrentQueryResults);
   const { timerange, query: { query_string: queryString = '' } = {} } = useGlobalOverride() ?? {};
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar');
+  const pluggableSearchBarControls = usePluggableSearchBarControls();
   const dispatch = useViewsDispatch();
   const handlerContext = useHandlerContext();
   const { restartAutoRefresh } = useAutoRefresh();

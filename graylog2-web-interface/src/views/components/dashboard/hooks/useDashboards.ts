@@ -16,12 +16,10 @@
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import type { ViewJson } from 'views/logic/views/View';
+import { Dashboards } from '@graylog/server-api';
+
 import View from 'views/logic/views/View';
-import type { SearchParams, PaginatedListJSON, Attribute } from 'stores/PaginationTypes';
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
-import PaginationURL from 'util/PaginationURL';
+import type { SearchParams, Attribute } from 'stores/PaginationTypes';
 import { defaultOnError } from 'util/conditional/onError';
 import FiltersForQueryParams from 'components/common/EntityFilters/FiltersForQueryParams';
 import type { SearchParamsForDashboards } from 'views/components/dashboard/SearchParamsForDashboards';
@@ -35,33 +33,24 @@ const INITIAL_DATA = {
 export const KEY_PREFIX = ['dashboards', 'overview'];
 export const keyFn = (searchParams: SearchParams) => [...KEY_PREFIX, searchParams];
 
-const dashboardsUrl = qualifyUrl('/dashboards');
-
-type PaginatedDashboardsResponse = PaginatedListJSON & {
-  elements: Array<ViewJson>;
-  attributes: Array<Attribute>;
-};
-
 type Options = {
   enabled?: boolean;
 };
 
-export const fetchDashboards = (searchParams: SearchParamsForDashboards) => {
-  const url = PaginationURL(dashboardsUrl, searchParams.page, searchParams.pageSize, searchParams.query, {
-    sort: searchParams.sort.attributeId,
-    order: searchParams.sort.direction,
-    scope: searchParams.scope,
-    filters: FiltersForQueryParams(searchParams.filters),
-  });
-
-  return fetch<PaginatedDashboardsResponse>('GET', qualifyUrl(url)).then(
-    ({ elements, total, count, page, per_page: perPage, attributes }) => ({
-      list: elements.map((item) => View.fromJSON(item)),
-      pagination: { total, count, page, perPage },
-      attributes,
-    }),
-  );
-};
+export const fetchDashboards = (searchParams: SearchParamsForDashboards) =>
+  Dashboards.views(
+    searchParams.sort.attributeId as Parameters<typeof Dashboards.views>[0],
+    searchParams.scope,
+    searchParams.page,
+    searchParams.pageSize,
+    searchParams.sort.direction,
+    searchParams.query || undefined,
+    FiltersForQueryParams(searchParams.filters),
+  ).then(({ elements, pagination: { total, count, page, per_page: perPage }, attributes }) => ({
+    list: elements.map((item) => View.fromJSON(item)),
+    pagination: { total, count, page, perPage },
+    attributes,
+  }));
 
 const useDashboards = (
   searchParams: SearchParamsForDashboards,

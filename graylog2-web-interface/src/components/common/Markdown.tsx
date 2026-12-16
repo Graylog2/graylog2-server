@@ -16,9 +16,11 @@
  */
 import * as React from 'react';
 import { useMemo } from 'react';
-import { marked } from 'marked';
+import styled, { css } from 'styled-components';
+import { Marked } from 'marked';
 import DOMPurify from 'dompurify';
-import parse, { domToReact, Element } from 'html-react-parser';
+import escape from 'lodash/escape';
+import parse, { attributesToProps, domToReact, Element } from 'html-react-parser';
 import type { DOMNode, HTMLReactParserOptions } from 'html-react-parser';
 
 import usePluginEntities from 'hooks/usePluginEntities';
@@ -27,6 +29,10 @@ import Spinner from 'components/common/Spinner';
 import { Link } from 'components/common';
 import Routes from 'routing/Routes';
 import MarkdownLink from 'components/common/markdown/MarkdownLink';
+import Table from 'components/bootstrap/Table';
+import MermaidDiagram from 'components/common/markdown/MermaidDiagram';
+import MediaPreview, { PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH } from 'components/common/MediaPreview';
+import { useTrackMarkdownRender } from 'components/common/markdown/MarkdownRenderTracker';
 
 type Props = {
   text: string;
@@ -35,10 +41,15 @@ type Props = {
 
 const ALLOWED_URI_REGEXP = /^(?:https?:|graylog:|[^a-z])/i;
 
+const markdownParser = new Marked({
+  async: false,
+  renderer: {
+    html: ({ text }) => escape(text),
+  },
+});
+
 type Transformer = Parameters<typeof parse>[1]['replace'];
 type Renderer = ({ html, transformer }: { html: string; transformer?: Transformer }) => ReturnType<typeof parse>;
-
-const HTML: Renderer = ({ html, transformer }) => parse(html, { replace: transformer });
 
 const useMarkdownTransformer = (): HTMLReactParserOptions['replace'] => {
   const components = usePluginEntities('markdown.augment.components');
@@ -90,6 +101,40 @@ const mergeTransformer =
     return undefined;
   };
 
+// Narrow tables are centered; a table wider than its container scrolls instead of squeezing its columns.
+const SpacedTable = styled(Table)(
+  ({ theme }) => css`
+    margin: ${theme.spacings.xs} auto;
+    width: auto;
+  `,
+);
+
+// The content of links and tables is transformed like everything else, e.g. its augmented values.
+const parseHtml = (html: string, transformer: Transformer) => {
+  const options: HTMLReactParserOptions = {};
+  const tableTransformer: Transformer = (domNode) =>
+    domNode instanceof Element && domNode.name === 'table' ? (
+      <SpacedTable responsive condensed striped={false} hover={false}>
+        {domToReact(domNode.children as DOMNode[], options)}
+      </SpacedTable>
+    ) : undefined;
+  const linkTransformer: Transformer = (domNode) => {
+    if (!(domNode instanceof Element) || domNode.name !== 'a' || !domNode.attribs?.href) {
+      return undefined;
+    }
+
+    return (
+      <MarkdownLink href={domNode.attribs.href}>{domToReact(domNode.children as DOMNode[], options)}</MarkdownLink>
+    );
+  };
+  const builtInTransformers = [linkTransformer, tableTransformer];
+  options.replace = mergeTransformer(transformer ? [transformer, ...builtInTransformers] : builtInTransformers);
+
+  return parse(html, options);
+};
+
+const HTML: Renderer = ({ html, transformer }) => parseHtml(html, transformer);
+
 const Augment: Renderer = ({ html, transformer }) => {
   const markdownTransformer = useMarkdownTransformer();
   const replace = useMemo(
@@ -97,7 +142,7 @@ const Augment: Renderer = ({ html, transformer }) => {
     [markdownTransformer, transformer],
   );
 
-  return parse(html, { replace });
+  return parseHtml(html, replace);
 };
 
 const UnsupportedImageWarning = () => (
@@ -115,41 +160,69 @@ const imageWarningTransformer: Transformer = (domNode) => {
   return undefined;
 };
 
-const anchorTransformer: Transformer = (domNode) => {
-  if (!(domNode instanceof Element) || domNode.name !== 'a') {
+const EnlargedImage = styled.img`
+  max-width: ${PREVIEW_MAX_WIDTH};
+  max-height: ${PREVIEW_MAX_HEIGHT};
+`;
+
+// Images in links keep navigating on click.
+const imagePreviewTransformer: Transformer = (domNode) => {
+  if (!(domNode instanceof Element) || domNode.name !== 'img' || (domNode.parent as Element | null)?.name === 'a') {
     return undefined;
   }
 
-  const href = domNode.attribs?.href;
+  const { alt = '', ...attributes } = domNode.attribs;
+  const props = attributesToProps(attributes);
 
-  if (!href) {
+  return (
+    <MediaPreview title={alt || 'image'} preview={<EnlargedImage alt={alt} {...props} />}>
+      <img alt={alt} {...props} />
+    </MediaPreview>
+  );
+};
+
+const textOf = (nodes: Element['children']): string =>
+  nodes
+    .map((node) => {
+      if ('data' in node) {
+        return node.data;
+      }
+
+      return 'children' in node ? textOf(node.children) : '';
+    })
+    .join('');
+
+// Code blocks in the language "mermaid" are shown as diagrams.
+const mermaidTransformer: Transformer = (domNode) => {
+  if (!(domNode instanceof Element) || domNode.name !== 'pre') {
     return undefined;
   }
 
-  return <MarkdownLink href={href}>{domToReact(domNode.children as DOMNode[])}</MarkdownLink>;
+  const code = domNode.children.find((child): child is Element => child instanceof Element && child.name === 'code');
+
+  if (!code?.attribs?.class?.split(' ').includes('language-mermaid')) {
+    return undefined;
+  }
+
+  return <MermaidDiagram source={textOf(code.children)} />;
 };
 
 const Markdown = ({ augment = false, text }: Props) => {
   const { isInitialLoading, data: markdownConfig } = useMarkdownConfig();
+  useTrackMarkdownRender(isInitialLoading);
 
-  // Remove dangerous HTML
-  const sanitizedText = DOMPurify.sanitize(text ?? '', { USE_PROFILES: { html: false } });
-
-  // Remove dangerous markdown
+  // Raw HTML is escaped by the parser, sanitizing the output is a safety net
   const html = useMemo(
-    () => DOMPurify.sanitize(marked.parse(sanitizedText, { async: false }), { ALLOWED_URI_REGEXP }),
-    [sanitizedText],
+    () => DOMPurify.sanitize(markdownParser.parse(text ?? '', { async: false }), { ALLOWED_URI_REGEXP }),
+    [text],
   );
 
   const imageTransformer: Transformer =
     markdownConfig?.allow_all_image_sources == true || markdownConfig?.allowed_image_sources
-      ? undefined
+      ? imagePreviewTransformer
       : imageWarningTransformer;
 
-  const transformer = useMemo(
-    () => (imageTransformer ? mergeTransformer([anchorTransformer, imageTransformer]) : anchorTransformer),
-    [imageTransformer],
-  );
+  const transformer = useMemo(() => mergeTransformer([mermaidTransformer, imageTransformer]), [imageTransformer]);
 
   const RendererComponent = augment ? Augment : HTML;
 

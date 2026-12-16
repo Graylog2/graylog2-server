@@ -46,8 +46,15 @@ import {
   valuePath,
 } from 'fixtures/createEventDefinitionFromValue';
 import ParameterBinding from 'views/logic/parameters/ParameterBinding';
+import FieldType, { FieldTypes } from 'views/logic/fieldtypes/FieldType';
+import Widget from 'views/logic/widgets/Widget';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 
 describe('useMappedData helper function', () => {
+  beforeEach(() => {
+    Widget.registerSubtype(AggregationWidget.type, AggregationWidget);
+  });
+
   describe('transformValuePathToQuery', () => {
     it('return query string', () => {
       const result = transformValuePathToQuery(valuePath);
@@ -103,6 +110,7 @@ describe('useMappedData helper function', () => {
       valuePath: testWidgetMetricValuePath,
       field: 'count(field5)',
       value: 999,
+      type: FieldTypes.LONG(),
     });
 
     expect(result).toEqual({
@@ -122,6 +130,7 @@ describe('useMappedData helper function', () => {
       valuePath: testWidgetValueValuePath,
       field: 'field4',
       value: 'value4',
+      type: FieldTypes.STRING(),
     });
 
     expect(result).toEqual({
@@ -130,10 +139,26 @@ describe('useMappedData helper function', () => {
     });
   });
 
+  it('aggregationValueHandler formats array values as a field scoped OR clause', async () => {
+    const result = aggregationValueHandler({
+      widget: testAggregationWidget,
+      valuePath: testWidgetValueValuePath,
+      field: 'associated_assets',
+      value: ['id1', 'id2', 'id3'],
+      type: new FieldType('associated-assets', [], []),
+    });
+
+    expect(result).toEqual({
+      searchFromValue: '(associated_assets:(id1 OR id2 OR id3))',
+      rowValuePath: 'field3:value3 AND field4:value4',
+    });
+  });
+
   it('messagesValueHandler return correct data', async () => {
     const result = messagesValueHandler({
       field: 'field4',
       value: 'value4',
+      type: FieldTypes.STRING(),
     });
 
     expect(result).toEqual({
@@ -141,10 +166,23 @@ describe('useMappedData helper function', () => {
     });
   });
 
+  it('messagesValueHandler formats array values as a field scoped OR clause', async () => {
+    const result = messagesValueHandler({
+      field: 'associated_assets',
+      value: ['id1', 'id2', 'id3'],
+      type: new FieldType('associated-assets', [], []),
+    });
+
+    expect(result).toEqual({
+      searchFromValue: '(associated_assets:(id1 OR id2 OR id3))',
+    });
+  });
+
   it('logsValueHandler return correct data', async () => {
     const result = logsValueHandler({
       field: 'field4',
       value: 'value4',
+      type: FieldTypes.STRING(),
     });
 
     expect(result).toEqual({
@@ -163,6 +201,12 @@ describe('useMappedData helper function', () => {
       const result = getAggregationHandler({ widget: testAggregationWidget, field: 'field4' });
 
       expect(result).toEqual(aggregationValueHandler);
+    });
+
+    it('return aggregation handler for an aggregation widget which is not an instance of AggregationWidget', () => {
+      const widget = new Widget(testAggregationWidget.id, AggregationWidget.type, testAggregationWidget.config);
+
+      expect(getAggregationHandler({ widget, field: 'count(field5)' })).toEqual(aggregationMetricValueHandler);
     });
 
     it('return message handler', () => {

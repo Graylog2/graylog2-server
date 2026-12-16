@@ -27,6 +27,7 @@ import {
   fetchLookupTable,
   createLookupTable,
   updateLookupTable,
+  validateLookupTable,
   purgeLookupTableKey,
   purgeAllLookupTableKey,
   testLookupTableKey,
@@ -117,6 +118,15 @@ export function useUpdateLookupTable() {
   };
 }
 
+export function useValidateLookupTable() {
+  const { mutateAsync } = useMutation({
+    mutationFn: validateLookupTable,
+    onError: (error: Error) => UserNotification.error(error.message),
+  });
+
+  return { validateLookupTable: mutateAsync };
+}
+
 export function usePurgeLookupTableKey() {
   const { mutateAsync, isPending } = useMutation({
     mutationFn: purgeLookupTableKey,
@@ -168,7 +178,7 @@ export function useFetchLookupPreview(idOrName: string, enabled: boolean = false
   });
 
   return {
-    lookupPreview: data ?? { results: [], total: 0, supported: true },
+    lookupPreview: data ?? { results: {}, total: 0, supported: true },
     loadingLookupPreview: isLoading,
   };
 }

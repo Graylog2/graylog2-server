@@ -15,16 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import moment from 'moment';
 import Immutable from 'immutable';
 
-import { useStore } from 'stores/connect';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
-import { getConfig } from 'components/configurations/helpers';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 import { Button, Row, Col, BootstrapModalForm, Input } from 'components/bootstrap';
-import { IfPermitted, ISODurationInput } from 'components/common';
+import { FetchErrorAlert, IfPermitted, ISODurationInput } from 'components/common';
 import Spinner from 'components/common/Spinner';
 import type { SearchesConfig as SearchConfig } from 'components/search/SearchConfig';
 import Select from 'components/common/Select/Select';
@@ -84,9 +82,9 @@ const SearchesConfig = () => {
     useMinimumRefreshInterval();
   const minimumRefreshIntervalMS = moment.duration(minimumRefreshInterval).asMilliseconds();
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
-  const [viewConfig, setViewConfig] = useState<SearchConfig | undefined>(undefined);
+  const { data: viewConfig, error, isLoading } = useClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
+  const { mutate: updateConfig } = useUpdateClusterConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG);
   const [formConfig, setFormConfig] = useState<SearchConfig | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
   const [relativeTimeRangeOptionsUpdate, setRelativeTimeRangeOptionsUpdate] = useState<Array<Option> | undefined>(
     undefined,
   );
@@ -102,15 +100,6 @@ const SearchesConfig = () => {
   const [timeRangePresetsUpdated, setTimeRangePresetsUpdated] = useState<Immutable.List<TimeRangePreset>>(undefined);
   const [showCancelAfterSeconds, setShowCancelAfterSeconds] = useState(false);
   const sendTelemetry = useSendTelemetry('search');
-
-  useEffect(() => {
-    ConfigurationsActions.list(ConfigurationType.SEARCHES_CLUSTER_CONFIG).then(() => {
-      const config = getConfig(ConfigurationType.SEARCHES_CLUSTER_CONFIG, configuration);
-      setViewConfig(config);
-      setFormConfig(config);
-      setShowCancelAfterSeconds(!!config?.cancel_after_seconds);
-    });
-  }, [configuration]);
 
   const onUpdate = (field: keyof SearchConfig) => (newOptions) => {
     setFormConfig({ ...formConfig, [field]: newOptions });
@@ -172,6 +161,8 @@ const SearchesConfig = () => {
   };
 
   const openModal = () => {
+    setFormConfig(viewConfig);
+    setShowCancelAfterSeconds(!!viewConfig?.cancel_after_seconds);
     setShowConfigModal(true);
   };
 
@@ -187,7 +178,6 @@ const SearchesConfig = () => {
 
   const handleModalCancel = () => {
     setShowConfigModal(false);
-    setFormConfig(viewConfig);
     resetFormUpdates();
   };
 
@@ -204,8 +194,6 @@ const SearchesConfig = () => {
       relativeTimeRangeOptionsUpdate.forEach((entry) => {
         update.relative_timerange_options[entry.period] = entry.description;
       });
-
-      setRelativeTimeRangeOptionsUpdate(undefined);
     }
 
     if (timeRangePresetsUpdated) {
@@ -216,8 +204,6 @@ const SearchesConfig = () => {
           timerange: normalizeFromSearchBarForBackend(timerange, userTimezone),
           id,
         }));
-
-      setTimeRangePresetsUpdated(undefined);
     }
 
     if (surroundingTimeRangeOptionsUpdate) {
@@ -226,46 +212,39 @@ const SearchesConfig = () => {
       surroundingTimeRangeOptionsUpdate.forEach((entry) => {
         update.surrounding_timerange_options[entry.period] = entry.description;
       });
-
-      setSurroundingTimeRangeOptionsUpdate(undefined);
     }
 
     if (surroundingFilterFieldsUpdate) {
       update.surrounding_filter_fields = splitStringList(surroundingFilterFieldsUpdate);
-      setSurroundingFilterFieldsUpdate(undefined);
     }
 
     if (analysisDisabledFieldsUpdate) {
       update.analysis_disabled_fields = splitStringList(analysisDisabledFieldsUpdate);
-      setAnalysisDisabledFieldsUpdate(undefined);
     }
 
     if (autoRefreshTimeRangeOptionsUpdate) {
       update.auto_refresh_timerange_options = Object.fromEntries(
         autoRefreshTimeRangeOptionsUpdate.map((entry) => [entry.period, entry.description]),
       );
-      setAutoRefreshTimeRangeOptionsUpdate(undefined);
     }
 
-    const defaultAutoRefreshOption = defaultAutoRefreshOptionUpdate
-      ? (update.auto_refresh_timerange_options[defaultAutoRefreshOptionUpdate] ??
-        Object.keys(update.auto_refresh_timerange_options)[0])
-      : (update.auto_refresh_timerange_options[update.default_auto_refresh_option] ??
-        Object.keys(update.auto_refresh_timerange_options)[0]);
-
-    if (update.default_auto_refresh_option !== defaultAutoRefreshOption) {
-      update.default_auto_refresh_option = defaultAutoRefreshOptionUpdate;
-      setDefaultAutoRefreshOptionUpdate(undefined);
-    }
+    const selectedDefaultAutoRefreshOption = defaultAutoRefreshOptionUpdate ?? update.default_auto_refresh_option;
+    update.default_auto_refresh_option =
+      selectedDefaultAutoRefreshOption in update.auto_refresh_timerange_options
+        ? selectedDefaultAutoRefreshOption
+        : Object.keys(update.auto_refresh_timerange_options)[0];
 
     const newFormConfig = { ...formConfig, ...update };
 
-    ConfigurationsActions.update(ConfigurationType.SEARCHES_CLUSTER_CONFIG, newFormConfig).then(() => {
-      setShowConfigModal(false);
-      resetFormUpdates();
+    updateConfig(newFormConfig, {
+      onSuccess: () => {
+        setShowConfigModal(false);
+        resetFormUpdates();
+      },
     });
   };
 
+  const savedTimeRangePresets = mapQuickAccessBEData(viewConfig?.quick_access_timerange_presets ?? [], formatTime);
   const timeRangePresetsFromBE = useMemo(
     () => mapQuickAccessBEData(formConfig?.quick_access_timerange_presets ?? [], formatTime),
     [formConfig?.quick_access_timerange_presets, formatTime],
@@ -274,6 +253,10 @@ const SearchesConfig = () => {
     () => timeRangePresetsUpdated ?? timeRangePresetsFromBE,
     [timeRangePresetsFromBE, timeRangePresetsUpdated],
   );
+
+  if (!viewConfig && error && !isLoading) {
+    return <FetchErrorAlert message="Could not load the Search configuration" error={error} />;
+  }
 
   if (!viewConfig) {
     return <Spinner />;
@@ -289,7 +272,7 @@ const SearchesConfig = () => {
   const defaultAutoRefreshOption = (config) =>
     autoRefreshOptions(config).find((option) => option.period === formDefaultAutoRefreshOptionUpdate(config))
       ? formDefaultAutoRefreshOptionUpdate(config)
-      : autoRefreshOptions[0]?.period;
+      : autoRefreshOptions(config)[0]?.period;
 
   const cancellationTimeout = (config) =>
     config.cancel_after_seconds ? `${config.cancel_after_seconds} seconds` : 'disabled';
@@ -302,8 +285,9 @@ const SearchesConfig = () => {
         <dt>Query time range limit</dt>
         <dd>{limit(viewConfig)}</dd>
         <dd>
-          The maximum time users can query data in the past. This prevents users from accidentally creating queries
-          which span a lot of data and would need a long time and many resources to complete (if at all).
+          The maximum length of a search&apos;s time range. Searches can start at any point in the past, but can&apos;t
+          cover more than this duration. This prevents users from accidentally creating queries which span a lot of data
+          and would need a long time and many resources to complete.
         </dd>
       </dl>
 
@@ -319,7 +303,7 @@ const SearchesConfig = () => {
       <Row>
         <Col md={4}>
           <strong>Search Time Range Presets</strong>
-          <TimeRangePresetOptionsSummary options={timeRangePresetsFromBE.toArray()} />
+          <TimeRangePresetOptionsSummary options={savedTimeRangePresets.toArray()} />
           <strong>Surrounding time range options</strong>
           <TimeRangeOptionsSummary options={viewConfig.surrounding_timerange_options} />
         </Col>

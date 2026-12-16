@@ -21,7 +21,7 @@ import com.floreysoft.jmte.Renderer;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
-import org.apache.commons.lang.StringEscapeUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.graylog2.jmte.NamedDateRenderer;
 
 import java.util.Collection;
@@ -52,12 +52,7 @@ public class JsonSafeEngineProvider implements Provider<Engine> {
 
         @Override
         public String render(String s, Locale locale, Map<String, Object> map) {
-            // Current version of Apache Commons does not have native support for escapeJson. However,
-            // https://commons.apache.org/proper/commons-text/javadocs/api-release/org/apache/commons/text/StringEscapeUtils.html#escapeJson(java.lang.String)
-            // current Apache Commons docs states:
-            // 'The only difference between Java strings and Json strings is that in Json, forward-slash (/) is escaped.'
-            // So we use escapeJava and tack on an extra String.replace() call to escape forward slashes.
-            return StringEscapeUtils.escapeJava(s).replace("/", "\\/");
+            return StringEscapeUtils.escapeJson(s);
         }
     }
 
@@ -75,7 +70,7 @@ public class JsonSafeEngineProvider implements Provider<Engine> {
             } else {
                 renderedResult = map.toString();
             }
-            return StringEscapeUtils.escapeJava(renderedResult).replace("/", "\\/");
+            return StringEscapeUtils.escapeJson(renderedResult);
         }
     }
 
@@ -87,7 +82,7 @@ public class JsonSafeEngineProvider implements Provider<Engine> {
 
             final Iterator<?> iterator = iterable.iterator();
             renderedResult = iterator.hasNext() ? iterator.next().toString() : "";
-            return StringEscapeUtils.escapeJava(renderedResult).replace("/", "\\/");
+            return StringEscapeUtils.escapeJson(renderedResult);
 
         }
 
@@ -106,7 +101,7 @@ public class JsonSafeEngineProvider implements Provider<Engine> {
             } else {
                 renderedResult = collection.toString();
             }
-            return StringEscapeUtils.escapeJava(renderedResult).replace("/", "\\/");
+            return StringEscapeUtils.escapeJson(renderedResult);
 
         }
 

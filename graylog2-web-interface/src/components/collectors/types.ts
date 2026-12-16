@@ -37,9 +37,8 @@ export type ComponentHealth = {
 };
 
 export type CollectorHealth = {
-  // Server-clocked timestamp of the last root-`healthy` transition. All health timestamps
-  // (`healthy_changed_at`, `start_time`, `status_time`) are backend-rendered with a
-  // `+0000`-style offset, unlike the instance-level timestamps' `Z` — fine for RelativeTime,
+  // Server-clocked timestamp of the last root-`healthy` transition. Like all backend timestamps,
+  // health timestamps are ISO 8601 strings with a variable number of fraction digits —
   // never string-compare timestamps.
   healthy_changed_at: string;
   component_health: ComponentHealth;
@@ -128,9 +127,9 @@ export type EnrollmentTokenMetadata = {
   fleet_id: string;
   created_by: EnrollmentTokenCreator;
   created_at: string;
-  expires_at: string | null;
+  expires_at?: string | null;
   usage_count: number;
-  last_used_at: string | null;
+  last_used_at?: string | null;
 };
 
 export type CollectorStats = {
@@ -154,10 +153,10 @@ export type TokenSigningKey = {
 };
 
 export type CollectorsConfig = {
-  ca_cert_id: string | null;
-  signing_cert_id: string | null;
-  token_signing_key: TokenSigningKey | null;
-  otlp_server_cert_id: string | null;
+  ca_cert_id?: string | null;
+  signing_cert_id?: string | null;
+  token_signing_key?: TokenSigningKey | null;
+  otlp_server_cert_id?: string | null;
   http: IngestEndpointConfig;
   collector_heartbeat_interval: string;
   collector_offline_threshold: string;

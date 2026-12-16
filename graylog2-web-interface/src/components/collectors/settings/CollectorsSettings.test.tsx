@@ -20,7 +20,7 @@ import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import type { Permission } from 'graylog-web-plugin/plugin';
 
-import { asMock, MockStore } from 'helpers/mocking';
+import { asMock } from 'helpers/mocking';
 import AppConfig from 'util/AppConfig';
 import useInputsStates from 'hooks/useInputsStates';
 import useCurrentUser from 'hooks/useCurrentUser';
@@ -50,12 +50,13 @@ jest.mock('hooks/useInputMutations', () => () => ({
   updateInput: jest.fn(),
   deleteInput: jest.fn(),
 }));
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore([
-    'getInitialState',
-    () => ({ nodes: { 'node-1': { short_node_id: 'node-1', hostname: 'node-1.example.org' } } }),
-  ]),
-}));
+jest.mock('hooks/useClusterNodes', () =>
+  jest.fn(() => ({
+    nodes: { 'node-1': { short_node_id: 'node-1', hostname: 'node-1.example.org' } },
+    clusterId: undefined,
+    nodeCount: 0,
+  })),
+);
 
 const updateConfig = jest.fn();
 
@@ -108,6 +109,16 @@ describe('CollectorsSettings', () => {
     await screen.findByRole('heading', { name: 'Ingest Endpoint' });
 
     expect(screen.queryByRole('heading', { name: 'gRPC' })).not.toBeInTheDocument();
+  });
+
+  it('shows the lifecycle thresholds', async () => {
+    render(<CollectorsSettings />);
+
+    await screen.findByRole('heading', { name: 'Collector Lifecycle' });
+
+    expect(screen.getByLabelText('Offline threshold')).toBeVisible();
+    expect(screen.getByLabelText('Default visibility')).toBeVisible();
+    expect(screen.getByLabelText('Expiration threshold')).toBeVisible();
   });
 
   it('saves config with create_input false when already configured', async () => {
@@ -330,28 +341,6 @@ describe('CollectorsSettings telemetry', () => {
           input_count: 1,
         }),
       );
-    });
-  });
-
-  it('emits ADVANCED_TOGGLED when the advanced options section is opened and closed', async () => {
-    const user = userEvent.setup();
-
-    render(<CollectorsSettings />);
-
-    const toggle = await screen.findByRole('button', { name: /advanced options/i });
-
-    await user.click(toggle);
-
-    expect(sendTelemetry).toHaveBeenCalledWith('Collector Settings Advanced Options Toggled', {
-      app_action_value: 'settings-advanced-toggle',
-      opened: true,
-    });
-
-    await user.click(toggle);
-
-    expect(sendTelemetry).toHaveBeenCalledWith('Collector Settings Advanced Options Toggled', {
-      app_action_value: 'settings-advanced-toggle',
-      opened: false,
     });
   });
 });

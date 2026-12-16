@@ -19,6 +19,7 @@ import { render, screen } from 'wrappedTestingLibrary';
 
 import asMock from 'helpers/mocking/AsMock';
 import useFetchEntities from 'components/common/PaginatedEntityTable/useFetchEntities';
+import { AssistantPageContextProvider, useAssistantPageSelector } from 'components/assistant';
 
 import PaginatedEntityTable from './PaginatedEntityTable';
 
@@ -35,7 +36,7 @@ const tableLayout = {
   defaultColumnOrder: ['title'],
 };
 
-const renderTable = () =>
+const renderTable = (props: Partial<React.ComponentProps<typeof PaginatedEntityTable<TestEntity>>> = {}) =>
   render(
     <PaginatedEntityTable<TestEntity>
       humanName="things"
@@ -45,8 +46,11 @@ const renderTable = () =>
       columnRenderers={{}}
       entityAttributesAreCamelCase={false}
       withoutURLParams
+      {...props}
     />,
   );
+
+const AssistantPage = () => <pre>{useAssistantPageSelector(({ page }) => JSON.stringify(page))}</pre>;
 
 describe('PaginatedEntityTable', () => {
   it('renders an error message when fetching entities fails', async () => {
@@ -94,5 +98,90 @@ describe('PaginatedEntityTable', () => {
     renderTable();
 
     await screen.findByText(/No things have been found/);
+  });
+
+  describe('pagination', () => {
+    beforeEach(() => {
+      asMock(useFetchEntities).mockReturnValue({
+        isInitialLoading: false,
+        refetch: jest.fn(),
+        data: {
+          list: [{ id: 'thing-1', title: 'Thing 1' }],
+          pagination: { total: 120 },
+          attributes: [],
+        },
+        isError: false,
+        error: undefined,
+      });
+    });
+
+    it('renders the regular pagination by default', async () => {
+      renderTable();
+
+      await screen.findByTestId('graylog-pagination');
+
+      expect(screen.queryByTestId('graylog-compact-pagination')).not.toBeInTheDocument();
+    });
+
+    it('renders the compact pagination in compact view', async () => {
+      renderTable({ compactView: true });
+
+      await screen.findByTestId('graylog-compact-pagination');
+
+      expect(screen.queryByTestId('graylog-pagination')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('assistant page context', () => {
+    beforeEach(() => {
+      asMock(useFetchEntities).mockReturnValue({
+        isInitialLoading: false,
+        refetch: jest.fn(),
+        data: {
+          list: [{ id: 'thing-1', title: 'Thing 1' }],
+          pagination: { total: 120 },
+          attributes: [],
+        },
+        isError: false,
+        error: undefined,
+      });
+    });
+
+    const renderWithAssistant = (props: Partial<React.ComponentProps<typeof PaginatedEntityTable<TestEntity>>>) =>
+      render(
+        <AssistantPageContextProvider>
+          <PaginatedEntityTable<TestEntity>
+            humanName="things"
+            tableLayout={tableLayout}
+            fetchEntities={() => Promise.resolve({ list: [], pagination: { total: 0 }, attributes: [] })}
+            keyFn={(params) => ['test', params]}
+            columnRenderers={{}}
+            entityAttributesAreCamelCase={false}
+            {...props}
+          />
+          <AssistantPage />
+        </AssistantPageContextProvider>,
+      );
+
+    it('tells the Assistant which entities the list shows', async () => {
+      renderWithAssistant({});
+
+      await screen.findByText(
+        JSON.stringify({
+          type: 'entity_list',
+          entity_type: 'test-table',
+          total: 120,
+          shown: [{ id: 'thing-1', title: 'Thing 1' }],
+        }),
+      );
+    });
+
+    it('leaves the page context alone for a list with local state, e.g. in a modal', async () => {
+      renderWithAssistant({ withoutURLParams: true });
+
+      await screen.findByTestId('graylog-pagination');
+
+      expect(screen.getByText(JSON.stringify({ type: 'generic' }))).toBeInTheDocument();
+    });
   });
 });

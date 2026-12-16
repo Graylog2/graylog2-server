@@ -16,44 +16,27 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { qualifyUrl } from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
+import { SystemIndexSetsFieldTypeProfiles } from '@graylog/server-api';
+
 import UserNotification from 'util/UserNotification';
-import type {
-  IndexSetFieldTypeProfileForm,
-  IndexSetFieldTypeProfileRequestJson,
-} from 'components/indices/IndexSetFieldTypeProfiles/types';
+import type { IndexSetFieldTypeProfileForm } from 'components/indices/IndexSetFieldTypeProfiles/types';
 
-export const urlPrefix = '/system/indices/index_sets/profiles';
-
-const putProfile = async ({ profile, id }: { profile: IndexSetFieldTypeProfileForm; id: string }) => {
-  const url = qualifyUrl(urlPrefix);
-  const body: IndexSetFieldTypeProfileRequestJson = {
+const putProfile = async ({ profile, id }: { profile: IndexSetFieldTypeProfileForm; id: string }) =>
+  SystemIndexSetsFieldTypeProfiles.update({
     id,
     name: profile.name,
     description: profile.description,
     custom_field_mappings: profile.customFieldMappings,
-  };
+  });
 
-  return fetch('PUT', url, body);
-};
-
-const postProfile = async (profile: IndexSetFieldTypeProfileForm) => {
-  const url = qualifyUrl(urlPrefix);
-  const body: IndexSetFieldTypeProfileRequestJson = {
+const postProfile = async (profile: IndexSetFieldTypeProfileForm) =>
+  SystemIndexSetsFieldTypeProfiles.create({
     name: profile.name,
     description: profile.description,
     custom_field_mappings: profile.customFieldMappings,
-  };
+  });
 
-  return fetch('POST', url, body);
-};
-
-const deleteProfile = async (id: string) => {
-  const url = qualifyUrl(`${urlPrefix}/${id}`);
-
-  return fetch('DELETE', url);
-};
+const deleteProfile = async (id: string) => SystemIndexSetsFieldTypeProfiles.remove(id);
 
 const useProfileMutation = () => {
   const queryClient = useQueryClient();

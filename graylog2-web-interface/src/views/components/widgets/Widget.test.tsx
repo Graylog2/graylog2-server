@@ -29,6 +29,8 @@ import TestStoreProvider from 'views/test/TestStoreProvider';
 import { duplicateWidget, updateWidgetConfig, updateWidget } from 'views/logic/slices/widgetActions';
 import { setGlobalOverrideQuery, setGlobalOverrideTimerange } from 'views/logic/slices/searchExecutionSlice';
 import useViewsPlugin from 'views/test/testViewsPlugin';
+import TestWidget from 'views/test/TestWidget';
+import generateId from 'logic/generateId';
 import { usePlugin } from 'views/test/testPlugins';
 import SearchExplainContext from 'views/components/contexts/SearchExplainContext';
 import TestFieldTypesContextProvider from 'views/components/contexts/TestFieldTypesContextProvider';
@@ -101,7 +103,7 @@ const pluginManifest: PluginRegistration = {
   exports: {
     enterpriseWidgets: [
       {
-        type: 'dummy',
+        type: TestWidget.type,
         displayName: 'Some Dummy Visualization',
         visualizationComponent: () => <>dummy-visualization</>,
 
@@ -128,7 +130,7 @@ describe('<Widget />', () => {
   usePlugin(pluginManifest);
   useViewsPlugin();
 
-  const widget = WidgetModel.builder().newId().type('dummy').config({ queryId: 'query-id-1' }).build();
+  const widget = new TestWidget(generateId(), { queryId: 'query-id-1' });
 
   type DummyWidgetProps = Partial<WidgetComponentProps> & {
     focusedWidget?: WidgetFocusContextType['focusedWidget'];
@@ -201,7 +203,7 @@ describe('<Widget />', () => {
     asMock(useWidgetResults).mockReturnValue({ widgetData: undefined, error: undefined });
     render(<DummyWidget />);
 
-    await screen.findByTestId('loading-widget');
+    await screen.findByRole('status', { name: 'Loading widget content' });
   });
 
   it('should render error widget for widget with one error', async () => {
@@ -256,7 +258,7 @@ describe('<Widget />', () => {
 
     await screen.findByTitle('Widget Title');
 
-    expect(screen.queryAllByTestId('loading-widget')).toHaveLength(0);
+    expect(screen.queryAllByRole('status', { name: 'Loading widget content' })).toHaveLength(0);
   });
 
   it('renders placeholder if widget type is unknown', async () => {
@@ -357,7 +359,7 @@ describe('<Widget />', () => {
   });
 
   it('restores original state of widget config when clicking cancel after changes were made', async () => {
-    const widgetWithConfig = WidgetModel.builder().id('widgetId').type('dummy').config({ foo: 42 }).build();
+    const widgetWithConfig = new TestWidget('widgetId', { foo: 42 });
     render(<DummyWidget editing widget={widgetWithConfig} />);
 
     const onChangeBtn = screen.getByText('Click me');
@@ -375,7 +377,7 @@ describe('<Widget />', () => {
 
   it('restores original global override when clicking cancel after changes were made', async () => {
     asMock(useGlobalOverride).mockReturnValue(GlobalOverride.create(globalTimerange, globalSearch));
-    const widgetWithConfig = WidgetModel.builder().id('widgetId').type('dummy').config({ foo: 42 }).build();
+    const widgetWithConfig = new TestWidget('widgetId', { foo: 42 });
     const { rerender } = render(<DummyWidget editing widget={widgetWithConfig} />);
 
     const cancelButton = screen.getByText('Cancel');
@@ -393,7 +395,7 @@ describe('<Widget />', () => {
   });
 
   it('does not restore original state of widget config when clicking "Update widget"', async () => {
-    const widgetWithConfig = WidgetModel.builder().id('widgetId').type('dummy').config({ foo: 42 }).build();
+    const widgetWithConfig = new TestWidget('widgetId', { foo: 42 });
     render(<DummyWidget editing widget={widgetWithConfig} />);
 
     const onChangeBtn = screen.getByText('Click me');
@@ -407,6 +409,10 @@ describe('<Widget />', () => {
 
     await waitFor(() => expect(updateWidgetButton).not.toBeDisabled());
 
-    expect(updateWidget).not.toHaveBeenCalledWith('widgetId', { config: { foo: 42 }, id: 'widgetId', type: 'dummy' });
+    expect(updateWidget).not.toHaveBeenCalledWith('widgetId', {
+      config: { foo: 42 },
+      id: 'widgetId',
+      type: TestWidget.type,
+    });
   });
 });

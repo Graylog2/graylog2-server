@@ -16,10 +16,9 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
+import { SystemInputs } from '@graylog/server-api';
+
 import type FetchError from 'logic/errors/FetchError';
-import { qualifyUrl } from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
-import ApiRoutes from 'routing/ApiRoutes';
 import UserNotification from 'util/UserNotification';
 import { onError } from 'util/conditional/onError';
 
@@ -32,28 +31,24 @@ const DEFAULT_DATA = {
 
 type ResponseData = {
   input_id: string;
-  stream_refs: Array<{ id: string; name: string }>;
-  pipeline_refs: Array<{ id: string; name: string }>;
+  stream_refs: Array<{ id: string; name?: string }>;
+  pipeline_refs: Array<{ id: string; name?: string }>;
 };
 
-const fetchInputReferences = async (inputId: string): Promise<ResponseData> => {
-  const url = qualifyUrl(ApiRoutes.InputsApiController.references(inputId).url);
-
-  return fetch('GET', url);
-};
+const fetchInputReferences = async (inputId: string): Promise<ResponseData> => SystemInputs.getReferences(inputId);
 
 const useInputReferences = (
   inputId?: string,
 ): {
   data: {
-    stream_refs: Array<{ id: string; name: string }>;
-    pipeline_refs: Array<{ id: string; name: string }>;
+    stream_refs: Array<{ id: string; name?: string }>;
+    pipeline_refs: Array<{ id: string; name?: string }>;
     isInputAlreadyInUse: boolean;
   };
   isLoading: boolean;
 } => {
   const { data, isLoading } = useQuery({
-    queryKey: [INPUT_REFERENCES],
+    queryKey: [INPUT_REFERENCES, inputId],
 
     queryFn: () =>
       onError(fetchInputReferences(inputId), (errorThrown: FetchError) => {

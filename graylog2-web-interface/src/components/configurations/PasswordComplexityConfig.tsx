@@ -15,19 +15,17 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import { Form, Formik } from 'formik';
 
 import { Button, Col, Modal, Row } from 'components/bootstrap';
 import FormikInput from 'components/common/FormikInput';
 import Spinner from 'components/common/Spinner';
-import { ModalSubmit, IfPermitted } from 'components/common';
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsActions, ConfigurationsStore } from 'stores/configurations/ConfigurationsStore';
+import { FetchErrorAlert, ModalSubmit, IfPermitted } from 'components/common';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import { getConfig } from 'components/configurations/helpers';
-import { useStore } from 'stores/connect';
+import useClusterConfig, { useUpdateClusterConfig } from 'hooks/useClusterConfig';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import { DEFAULT_PASSWORD_COMPLEXITY_CONFIG, PASSWORD_SPECIAL_CHARACTERS } from 'logic/users/passwordComplexity';
@@ -54,20 +52,12 @@ const configType = ConfigurationType.PASSWORD_COMPLEXITY_CONFIG;
 
 const PasswordComplexityConfig = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  const [viewConfig, setViewConfig] = useState<PasswordComplexityConfigType | undefined>(undefined);
-  const [formConfig, setFormConfig] = useState<PasswordComplexityConfigType | undefined>(undefined);
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration);
+  const { data, error, isLoading } = useClusterConfig(configType);
+  const { mutateAsync: updateConfig } = useUpdateClusterConfig(configType);
+  const loadError = !isLoading && data === undefined ? error : null;
+  const viewConfig = isLoading || loadError ? undefined : (data ?? DEFAULT_PASSWORD_COMPLEXITY_CONFIG);
 
   const sendTelemetry = useSendTelemetry('password-complexity');
-
-  useEffect(() => {
-    ConfigurationsActions.listPasswordComplexityConfig(configType).then(() => {
-      const config = getConfig(configType, configuration) ?? DEFAULT_PASSWORD_COMPLEXITY_CONFIG;
-
-      setViewConfig(config);
-      setFormConfig(config);
-    });
-  }, [configuration]);
 
   const saveConfig = (values: PasswordComplexityConfigType) => {
     sendTelemetry(TELEMETRY_EVENT_TYPE.CONFIGURATIONS.PASSWORD_COMPLEXITY_UPDATED, {
@@ -76,14 +66,14 @@ const PasswordComplexityConfig = () => {
 
     const payload = { ...values, min_length: Number(values.min_length) };
 
-    ConfigurationsActions.update(configType, payload).then(() => {
-      setShowModal(false);
-    });
+    return updateConfig(payload).then(
+      () => setShowModal(false),
+      () => {},
+    );
   };
 
   const resetConfig = () => {
     setShowModal(false);
-    setFormConfig(viewConfig);
   };
 
   const validate = (
@@ -112,9 +102,11 @@ const PasswordComplexityConfig = () => {
       <h2>Password Complexity</h2>
       <p>Configure the minimum password length and character requirements enforced for local users.</p>
 
-      {!viewConfig ? (
-        <Spinner />
-      ) : (
+      {loadError && (
+        <FetchErrorAlert message="Could not load the Password Complexity configuration" error={loadError} />
+      )}
+      {!viewConfig && !loadError && <Spinner />}
+      {viewConfig && (
         <>
           <StyledDefList>
             {renderRequirement('Minimum length:', viewConfig.min_length)}
@@ -136,8 +128,8 @@ const PasswordComplexityConfig = () => {
             </Button>
           </IfPermitted>
 
-          <Modal show={showModal && !!formConfig} onHide={resetConfig}>
-            <Formik onSubmit={saveConfig} initialValues={formConfig} validate={validate}>
+          <Modal show={showModal} onHide={resetConfig}>
+            <Formik onSubmit={saveConfig} initialValues={viewConfig} validate={validate}>
               {({ isSubmitting }) => (
                 <Form>
                   <Modal.Header>

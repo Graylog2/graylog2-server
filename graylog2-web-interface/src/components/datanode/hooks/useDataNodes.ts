@@ -16,20 +16,20 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { qualifyUrl } from 'util/URLUtils';
-import PaginationURL from 'util/PaginationURL';
+import { CertificateRenewal, Datanode, SystemDatanodes } from '@graylog/server-api';
+
 import UserNotification from 'util/UserNotification';
-import fetch from 'logic/rest/FetchProvider';
-import type { Attribute, SearchParams, PaginatedResponseType } from 'stores/PaginationTypes';
+import type { Attribute, SearchParams } from 'stores/PaginationTypes';
 import type { DataNodes } from 'components/datanode/Types';
 import { defaultOnError } from 'util/conditional/onError';
+import type { StubResponse } from 'util/UtilityTypes';
 
 export const bulkRemoveDataNode = async (
   entity_ids: string[],
   selectBackFailedEntities: (entity_ids: string[]) => void,
 ) => {
   try {
-    const { failures, successfully_performed } = await fetch('POST', qualifyUrl('/datanode/bulk_remove'), {
+    const { failures, successfully_performed } = await Datanode.bulkRemove({
       entity_ids,
     });
 
@@ -61,7 +61,7 @@ export const bulkStartDataNode = async (
   selectBackFailedEntities: (entity_ids: string[]) => void,
 ) => {
   try {
-    const { failures, successfully_performed } = await fetch('POST', qualifyUrl('/datanode/bulk_start'), {
+    const { failures, successfully_performed } = await Datanode.bulkStart({
       entity_ids,
     });
 
@@ -93,7 +93,7 @@ export const bulkStopDataNode = async (
   selectBackFailedEntities: (entity_ids: string[]) => void,
 ) => {
   try {
-    const { failures, successfully_performed } = await fetch('POST', qualifyUrl('/datanode/bulk_stop'), { entity_ids });
+    const { failures, successfully_performed } = await Datanode.bulkStop({ entity_ids });
 
     selectBackFailedEntities([]);
 
@@ -120,7 +120,7 @@ export const bulkStopDataNode = async (
 
 export const removeDataNode = async (datanodeId: string) => {
   try {
-    await fetch('DELETE', qualifyUrl(`/datanode/${datanodeId}`));
+    await Datanode.removeNode(datanodeId);
 
     UserNotification.success(`Data Node "${datanodeId}" removed successfully.`);
   } catch (errorThrown) {
@@ -130,7 +130,7 @@ export const removeDataNode = async (datanodeId: string) => {
 
 export const startDataNode = async (datanodeId: string) => {
   try {
-    await fetch('POST', qualifyUrl(`/datanode/${datanodeId}/start`));
+    await Datanode.startNode(datanodeId);
 
     UserNotification.success(`Data Node "${datanodeId}" started successfully.`);
   } catch (errorThrown) {
@@ -140,7 +140,7 @@ export const startDataNode = async (datanodeId: string) => {
 
 export const stopDataNode = async (datanodeId: string) => {
   try {
-    await fetch('POST', qualifyUrl(`/datanode/${datanodeId}/stop`));
+    await Datanode.stopNode(datanodeId);
 
     UserNotification.success(`Data Node "${datanodeId}" stopped successfully.`);
   } catch (errorThrown) {
@@ -150,7 +150,7 @@ export const stopDataNode = async (datanodeId: string) => {
 
 export const rejoinDataNode = async (datanodeId: string) => {
   try {
-    await fetch('POST', qualifyUrl(`/datanode/${datanodeId}/reset`));
+    await Datanode.resetNode(datanodeId);
 
     UserNotification.success(`Data Node "${datanodeId}" rejoined successfully.`);
   } catch (errorThrown) {
@@ -163,7 +163,7 @@ export type UseDataNodesOptions = {
 };
 
 export const renewDatanodeCertificate = (nodeId: string) =>
-  fetch('POST', qualifyUrl(`/certrenewal/${nodeId}`))
+  CertificateRenewal.initiateCertRenewalForNode(nodeId)
     .then(() => {
       UserNotification.success('Certificate renewed successfully.');
     })
@@ -171,24 +171,24 @@ export const renewDatanodeCertificate = (nodeId: string) =>
       UserNotification.error(`Certificate renewal failed with error: ${error}`);
     });
 
-export const fetchDataNodes = async (params: SearchParams): Promise<DataNodeResponse> => {
-  const url = PaginationURL('/system/cluster/datanodes', params.page, params.pageSize, params.query, {
-    sort: params.sort?.attributeId,
-    order: params.sort?.direction,
-  });
-
-  return fetch('GET', qualifyUrl(url)).then(({ attributes, pagination, elements }) => ({
+export const fetchDataNodes = async (params: SearchParams): Promise<DataNodeResponse> =>
+  SystemDatanodes.dataNodes(
+    params.sort?.attributeId as Parameters<typeof SystemDatanodes.dataNodes>[0],
+    params.page,
+    params.pageSize,
+    params.query || undefined,
+    params.sort?.direction,
+  ).then(({ attributes, pagination, elements }) => ({
     attributes,
     list: elements,
     pagination,
   }));
-};
 
 export const keyFn = (searchParams: SearchParams) => ['datanodes', searchParams];
 
 export type DataNodeResponse = {
   list: DataNodes;
-  pagination: PaginatedResponseType;
+  pagination: StubResponse<typeof SystemDatanodes.dataNodes>['pagination'];
   attributes: Array<Attribute>;
 };
 

@@ -48,6 +48,8 @@ export type StreamRule = {
   description: string;
 };
 
+export type StreamRuleData = Pick<StreamRule, 'field' | 'type' | 'value' | 'inverted' | 'description'>;
+
 export type StreamRuleType = {
   id: number;
   short_desc: string;
@@ -111,5 +113,5 @@ export type StreamResponse = {
 
 export type MatchData = {
   matches: boolean;
-  rules: { [id: string]: false };
+  rules: { [id: string]: boolean };
 };

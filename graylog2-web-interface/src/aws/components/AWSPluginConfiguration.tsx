@@ -16,16 +16,17 @@
  */
 import React, { useState } from 'react';
 import omit from 'lodash/omit';
+import { useQueryClient } from '@tanstack/react-query';
 
-import URLUtils from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
+import { AWSConfig } from '@graylog/server-api';
+
 import { BootstrapModalForm, Button, Input } from 'components/bootstrap';
 import { IfPermitted } from 'components/common';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
+import { CLUSTER_CONFIG_QUERY_KEY } from 'hooks/useClusterConfig';
 import { getValueFromInput } from 'util/FormsUtils';
 import useProductName from 'brand-customization/useProductName';
 
-import { PLUGIN_API_ENDPOINT, PLUGIN_CONFIG_CLASS_NAME } from '../Constants';
+import { PLUGIN_CONFIG_CLASS_NAME } from '../Constants';
 import UserNotification from '../../util/UserNotification';
 
 type Props = {
@@ -41,11 +42,7 @@ type Props = {
 
 const _initialState = (config) => omit(config, ['secret_key', 'secret_key_salt']);
 
-const postConfigUpdate = (update) => {
-  const url = URLUtils.qualifyUrl(PLUGIN_API_ENDPOINT);
-
-  return fetch('PUT', url, update);
-};
+const postConfigUpdate = (update) => AWSConfig.updateConfig(update);
 const AWSPluginConfiguration = ({
   config = {
     lookups_enabled: false,
@@ -56,6 +53,7 @@ const AWSPluginConfiguration = ({
   },
 }: Props) => {
   const productName = useProductName();
+  const queryClient = useQueryClient();
   const [updateConfig, setUpdateConfig] = useState(_initialState(config));
   const [showAwsConfigModal, setShowAwsConfigModal] = useState(false);
 
@@ -91,7 +89,7 @@ const AWSPluginConfiguration = ({
   const saveConfig = () => {
     postConfigUpdate(updateConfig).then(
       () => {
-        ConfigurationsActions.list(PLUGIN_CONFIG_CLASS_NAME);
+        queryClient.invalidateQueries({ queryKey: [...CLUSTER_CONFIG_QUERY_KEY, PLUGIN_CONFIG_CLASS_NAME] });
         closeModal();
       },
       (error) => {

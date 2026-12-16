@@ -15,10 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useMemo } from 'react';
+import { useState } from 'react';
 import type { QueryClientConfig } from '@tanstack/react-query';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import merge from 'lodash/merge';
+
+import defaultQueryOptions from 'contexts/defaultQueryOptions';
 
 type Props = {
   children: React.ReactNode;
@@ -28,8 +30,7 @@ type Props = {
 const defaultOptions = {
   defaultOptions: {
     queries: {
-      refetchOnWindowFocus: false,
-      networkMode: 'always' as const,
+      ...defaultQueryOptions,
       retry: (failureCount, error) => {
         if (error.status >= 400 && error.status < 500) return false;
 
@@ -39,9 +40,8 @@ const defaultOptions = {
   },
 };
 
-const DefaultQueryClientProvider = ({ children, options: optionsProp = undefined }: Props) => {
-  const options = optionsProp ? merge({}, defaultOptions, optionsProp) : defaultOptions;
-  const queryClient = useMemo(() => new QueryClient(options), [options]);
+const DefaultQueryClientProvider = ({ children, options = undefined }: Props) => {
+  const [queryClient] = useState(() => new QueryClient(options ? merge({}, defaultOptions, options) : defaultOptions));
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };

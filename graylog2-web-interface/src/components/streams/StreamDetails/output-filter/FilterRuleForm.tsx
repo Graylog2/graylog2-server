@@ -23,17 +23,15 @@ import { formHasErrors, getValueFromInput } from 'util/FormsUtils';
 import type { StreamOutputFilterRule } from 'components/streams/StreamDetails/output-filter/Types';
 import FilterRulesFields from 'components/streams/StreamDetails/output-filter/FilterRulesFields';
 
-type StreamOutputFilterRuleValues = Partial<StreamOutputFilterRule>;
 type Props = {
   title: string;
-  filterRule: Partial<StreamOutputFilterRule>;
+  filterRule: StreamOutputFilterRule;
   onCancel: () => void;
-  handleSubmit: (values: Partial<StreamOutputFilterRule>) => void;
-  destinationType: string;
+  handleSubmit: (values: StreamOutputFilterRule) => void;
 };
 
-const FilterRuleForm = ({ title, filterRule, onCancel, handleSubmit, destinationType }: Props) => {
-  const validate = (values: Partial<StreamOutputFilterRule>) => {
+const FilterRuleForm = ({ title, filterRule, onCancel, handleSubmit }: Props) => {
+  const validate = (values: StreamOutputFilterRule) => {
     const { title: currentTitle, rule } = values;
     let errors = {};
 
@@ -50,19 +48,8 @@ const FilterRuleForm = ({ title, filterRule, onCancel, handleSubmit, destination
 
   return (
     <BootstrapModalWrapper showModal bsSize="lg" onHide={onCancel}>
-      <Formik<StreamOutputFilterRuleValues>
-        initialValues={{
-          ...filterRule,
-          destination_type: destinationType,
-          ...(!filterRule?.id && {
-            status: 'enabled',
-            rule: {
-              operator: 'AND',
-              conditions: [],
-              actions: [],
-            },
-          }),
-        }}
+      <Formik<StreamOutputFilterRule>
+        initialValues={filterRule}
         validate={validate}
         validateOnBlur
         validateOnChange

@@ -47,7 +47,9 @@ const TitleField = ({ typeName, helpText = '', value = '', onChange = () => {} }
       title="title"
       field={titleField}
       value={value}
-      onChange={onChange}
+      onChange={(title, newValue) => {
+        if (typeof newValue === 'string') onChange(title, newValue);
+      }}
       autoFocus
     />
   );
