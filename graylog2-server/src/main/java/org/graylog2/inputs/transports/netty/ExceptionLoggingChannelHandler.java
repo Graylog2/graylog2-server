@@ -61,10 +61,10 @@ public class ExceptionLoggingChannelHandler extends ChannelInboundHandlerAdapter
         ctx.close();
     }
 
-    // The epoll transport reports "readAddress(..) failed: Connection reset by peer", NIO only the bare message.
+    // epoll reports "recvAddress(..) failed with error(-104): Connection reset by peer", NIO on Java 21 "Connection reset".
     private static boolean isConnectionReset(Throwable cause) {
         return cause instanceof IOException
                 && cause.getMessage() != null
-                && cause.getMessage().contains("Connection reset by peer");
+                && cause.getMessage().contains("Connection reset");
     }
 }
