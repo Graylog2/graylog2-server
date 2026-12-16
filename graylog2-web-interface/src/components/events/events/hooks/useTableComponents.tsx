@@ -22,15 +22,11 @@ import EventActions from 'components/events/events/EventActions';
 import type { Event } from 'components/events/events/types';
 import ExpandedSection from 'components/events/ExpandedSection';
 import BulkActions from 'components/events/events/BulkActions';
-import type { DefaultLayout } from 'components/common/EntityDataTable/types';
 
-const useTableElements = ({ defaultLayout }: { defaultLayout: DefaultLayout }) => {
+const useTableElements = () => {
   const entityActions = useCallback((event: Event) => <EventActions event={event} />, []);
 
-  const renderExpandedRules = useCallback(
-    (event: Event) => <ExpandedSection defaultLayout={defaultLayout} event={event} />,
-    [defaultLayout],
-  );
+  const renderExpandedRules = useCallback((event: Event) => <ExpandedSection event={event} />, []);
 
   const expandedSections = useMemo(
     () => ({
@@ -45,7 +41,7 @@ const useTableElements = ({ defaultLayout }: { defaultLayout: DefaultLayout }) =
   const [selectedEntitiesData, setSelectedEntitiesData] = useState<{ [eventId: string]: Event }>({});
   const bulkSelection = useMemo(
     () => ({
-      onChangeSelection: (selectedItemsIds: Array<string>, list: Array<Event>) => {
+      onChangeSelection: (selectedItemsIds: Array<string>, list: ReadonlyArray<Event>) => {
         setSelectedEntitiesData((cur) => {
           const selectedItemsIdsSet = new Set(selectedItemsIds);
           const filtratedCurrentItems: { [eventId: string]: Event } = pickBy(cur, (_, eventId) =>

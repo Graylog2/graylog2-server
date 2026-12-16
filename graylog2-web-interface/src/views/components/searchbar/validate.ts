@@ -17,10 +17,10 @@
 import isEmpty from 'lodash/isEmpty';
 
 import type { QueryValidationState } from 'views/components/searchbar/queryvalidation/types';
+import type { Warnings } from 'contexts/FormWarningsContext';
 import validateTimeRange from 'views/components/TimeRangeValidation';
 import type { TimeRange, NoTimeRangeOverride } from 'views/logic/queries/Query';
 import type { SearchBarControl, HandlerContext } from 'views/types';
-import type { DateTime } from 'util/DateTime';
 import { validatePluggableValues } from 'views/logic/searchbar/pluggableSearchBarControlsHandler';
 
 type FormValues = {
@@ -31,17 +31,16 @@ type FormValues = {
 const validate = async <T extends FormValues>(
   values: T,
   limitDuration: number,
-  setFieldWarning: (fieldName: string, warning: unknown) => void,
+  setFieldWarning: <R extends keyof Warnings>(fieldName: R, warning: Warnings[R]) => void,
   validateQueryString: (values: T) => Promise<QueryValidationState>,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
-  formatTime: (dateTime: DateTime, format: string) => string,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   context: HandlerContext,
   userTimezone: string,
 ) => {
   const { timerange: nextTimeRange } = values;
   let errors = {};
 
-  const timeRangeErrors = await validateTimeRange(nextTimeRange, limitDuration, formatTime, userTimezone, false);
+  const timeRangeErrors = await validateTimeRange(nextTimeRange, limitDuration, userTimezone, false);
 
   if (!isEmpty(timeRangeErrors)) {
     errors = { ...errors, timerange: timeRangeErrors };

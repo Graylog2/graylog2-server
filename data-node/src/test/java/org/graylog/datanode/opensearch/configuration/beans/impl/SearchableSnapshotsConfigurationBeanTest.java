@@ -30,6 +30,9 @@ import org.graylog.datanode.configuration.snapshots.AzureRepositoryConfiguration
 import org.graylog.datanode.configuration.snapshots.FsRepositoryConfiguration;
 import org.graylog.datanode.configuration.snapshots.GCSRepositoryConfiguration;
 import org.graylog.datanode.configuration.snapshots.HdfsRepositoryConfiguration;
+import org.graylog.datanode.configuration.snapshots.LocalRepositoryConfigurationProvider;
+import org.graylog.datanode.configuration.snapshots.RepositoryConfiguration;
+import org.graylog.datanode.configuration.snapshots.RepositoryConfigurationProvider;
 import org.graylog.datanode.configuration.snapshots.S3RepositoryConfiguration;
 import org.graylog.datanode.opensearch.configuration.OpensearchConfigurationParams;
 import org.graylog.datanode.opensearch.configuration.OpensearchUsableSpace;
@@ -42,7 +45,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -63,7 +68,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration,
-                Set.of(config),
+                repositories(config),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -99,7 +104,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration,
-                Set.of(gcsRepositoryConfiguration),
+                repositories(gcsRepositoryConfiguration),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -128,7 +133,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration,
-                Set.of(hdfsConfiguration),
+                repositories(hdfsConfiguration),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -154,7 +159,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration,
-                Set.of(azureConfiguration),
+                repositories(azureConfiguration),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -189,7 +194,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration,
-                Set.of(config),
+                repositories(config),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -215,7 +220,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration(tempDir),
-                Collections.emptySet(),
+                repositories(),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -244,13 +249,91 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration(tempDir),
-                Set.of(config),
+                repositories(config),
                 () -> new OpensearchUsableSpace(tempDir, 8L * 1024 * 1024 * 1024));
 
         // 10GB cache requested on 8GB of free space, needs to throw an exception!
         Assertions.assertThatThrownBy(() -> bean.buildConfigurationPart(emptyBuildParams(tempDir)))
                 .isInstanceOf(OpensearchConfigurationException.class)
                 .hasMessageContaining("There is not enough usable space for the node search cache. Your system has only 8gb available");
+    }
+
+    @Test
+    void testOptionalRepositoriesAreSkippedWhenTheCacheDoesNotFit(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final SearchableSnapshotsConfigurationBean bean = smallDiskBean(tempDir, Map.of(), Set.of(optional(s3Configuration(s3Settings()))));
+
+        // Optional repositories must not prevent opensearch from starting
+        final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
+
+        Assertions.assertThat(configurationPart.nodeRoles()).isEmpty();
+        Assertions.assertThat(configurationPart.properties()).isEmpty();
+        Assertions.assertThat(configurationPart.keystoreItems()).isEmpty();
+    }
+
+    @Test
+    void testRequiredRepositoriesFailWhenTheCacheDoesNotFitEvenWithOptionalOnes(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final SearchableSnapshotsConfigurationBean bean = smallDiskBean(tempDir, Map.of(), Set.of(
+                optional(s3Configuration(s3Settings())),
+                new LocalRepositoryConfigurationProvider(List.of(azureConfiguration(Map.of(
+                        "azure_client_default_account", "account",
+                        "azure_client_default_key", "key"
+                ))))));
+
+        Assertions.assertThatThrownBy(() -> bean.buildConfigurationPart(emptyBuildParams(tempDir)))
+                .isInstanceOf(OpensearchConfigurationException.class)
+                .hasMessageContaining("There is not enough usable space for the node search cache");
+    }
+
+    @Test
+    void testOptionalRepositoriesFailWhenTheCacheDoesNotFitAndTheSearchRoleIsConfigured(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final SearchableSnapshotsConfigurationBean bean = smallDiskBean(tempDir, Map.of("node_roles", "cluster_manager,data,search"),
+                Set.of(optional(s3Configuration(s3Settings()))));
+
+        // The search role was requested explicitly, opensearch can't run as configured
+        Assertions.assertThatThrownBy(() -> bean.buildConfigurationPart(emptyBuildParams(tempDir)))
+                .isInstanceOf(OpensearchConfigurationException.class)
+                .hasMessageContaining("There is not enough usable space for the node search cache");
+    }
+
+    @Test
+    void testOptionalRepositoriesWithEnoughSpace(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final SearchableSnapshotsConfigurationBean bean = snapshotsBean(tempDir, Set.of(optional(s3Configuration(s3Settings()))));
+
+        final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
+
+        Assertions.assertThat(configurationPart.nodeRoles()).containsExactly("search");
+        Assertions.assertThat(configurationPart.properties()).containsEntry("s3.client.default.endpoint", "http://localhost:9000");
+    }
+
+    private SearchableSnapshotsConfigurationBean smallDiskBean(Path tempDir, Map<String, String> settings, Set<RepositoryConfigurationProvider> providers) throws ValidationException, RepositoryException {
+        final Map<String, String> configuration = new HashMap<>(settings);
+        configuration.put("node_search_cache_size", "10gb");
+        return new SearchableSnapshotsConfigurationBean(
+                DatanodeTestUtils.datanodeConfiguration(configuration, tempDir),
+                datanodeConfiguration(tempDir),
+                providers,
+                () -> new OpensearchUsableSpace(tempDir, 8L * 1024 * 1024 * 1024));
+    }
+
+    private static Map<String, String> s3Settings() {
+        return Map.of(
+                "s3_client_default_access_key", "user",
+                "s3_client_default_secret_key", "password",
+                "s3_client_default_endpoint", "http://localhost:9000");
+    }
+
+    private static RepositoryConfigurationProvider optional(RepositoryConfiguration... repositories) {
+        return new RepositoryConfigurationProvider() {
+            @Override
+            public Collection<RepositoryConfiguration> get() {
+                return List.of(repositories);
+            }
+
+            @Override
+            public boolean isOptional() {
+                return true;
+            }
+        };
     }
 
     @Test
@@ -267,7 +350,7 @@ class SearchableSnapshotsConfigurationBeanTest {
                         "node_search_cache_size", "10gb"
                 ), tempDir),
                 datanodeConfiguration(tempDir),
-                Set.of(fsRepo),
+                repositories(fsRepo),
                 () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
 
         final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
@@ -278,6 +361,77 @@ class SearchableSnapshotsConfigurationBeanTest {
         Assertions.assertThat(configurationPart.properties())
                 .containsEntry("path.repo", snapshotsPath)
                 .doesNotContainEntry("node.search.cache.size", "10gb");
+    }
+
+    @Test
+    void testMultipleFilesystemRepositories(@TempDir Path tempDir) throws ValidationException, RepositoryException, IOException {
+        final Path first = Files.createDirectory(tempDir.resolve("first"));
+        final Path second = Files.createDirectory(tempDir.resolve("second"));
+        final Path third = Files.createDirectory(tempDir.resolve("third"));
+
+        final RepositoryConfigurationProvider localProvider = new LocalRepositoryConfigurationProvider(List.of(fsConfiguration(first.toString())));
+        final RepositoryConfigurationProvider otherProvider = () -> List.of(
+                new FsRepositoryConfiguration(List.of(second, third)),
+                new FsRepositoryConfiguration(List.of(first)) // duplicate path, should be listed only once
+        );
+        final SearchableSnapshotsConfigurationBean bean = snapshotsBean(tempDir, Set.of(localProvider, otherProvider));
+
+        final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
+
+        Assertions.assertThat(((String) configurationPart.properties().get("path.repo")).split(","))
+                .containsExactlyInAnyOrder(first.toString(), second.toString(), third.toString());
+    }
+
+    @Test
+    void testMultipleS3Clients(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final S3RepositoryConfiguration defaultClient = s3Configuration(Map.of(
+                "s3_client_default_access_key", "user",
+                "s3_client_default_secret_key", "password",
+                "s3_client_default_endpoint", "http://localhost:9000"
+        ));
+        final S3RepositoryConfiguration otherClient = new S3RepositoryConfiguration("other", "other-user", "other-password", "https", "https://s3.example.com", "eu-west-1", false);
+
+        final SearchableSnapshotsConfigurationBean bean = snapshotsBean(tempDir, repositories(defaultClient, otherClient));
+
+        final DatanodeConfigurationPart configurationPart = bean.buildConfigurationPart(emptyBuildParams(tempDir));
+
+        Assertions.assertThat(configurationPart.properties())
+                .containsEntry("s3.client.default.endpoint", "http://localhost:9000")
+                .containsEntry("s3.client.other.endpoint", "https://s3.example.com")
+                .containsEntry("s3.client.other.region", "eu-west-1")
+                .containsEntry("s3.client.other.path_style_access", "false");
+
+        Assertions.assertThat(configurationPart.keystoreItems())
+                .extracting(OpensearchKeystoreItem::key)
+                .containsExactlyInAnyOrder(
+                        "s3.client.default.access_key", "s3.client.default.secret_key",
+                        "s3.client.other.access_key", "s3.client.other.secret_key");
+    }
+
+    @Test
+    void testConflictingClientNames(@TempDir Path tempDir) throws ValidationException, RepositoryException {
+        final S3RepositoryConfiguration first = new S3RepositoryConfiguration("same", "user", "password", "http", "http://localhost:9000", "us-east-2", true);
+        final S3RepositoryConfiguration second = new S3RepositoryConfiguration("same", "user", "password", "http", "http://localhost:9001", "us-east-2", true);
+
+        final SearchableSnapshotsConfigurationBean bean = snapshotsBean(tempDir, repositories(first, second));
+
+        Assertions.assertThatThrownBy(() -> bean.buildConfigurationPart(emptyBuildParams(tempDir)))
+                .isInstanceOf(OpensearchConfigurationException.class)
+                .hasMessageContaining("s3.client.same.endpoint");
+    }
+
+    private SearchableSnapshotsConfigurationBean snapshotsBean(Path tempDir, Set<RepositoryConfigurationProvider> providers) throws ValidationException, RepositoryException {
+        return new SearchableSnapshotsConfigurationBean(
+                DatanodeTestUtils.datanodeConfiguration(Map.of(
+                        "node_search_cache_size", "10gb"
+                ), tempDir),
+                datanodeConfiguration(tempDir),
+                providers,
+                () -> new OpensearchUsableSpace(tempDir, 20L * 1024 * 1024 * 1024));
+    }
+
+    private Set<RepositoryConfigurationProvider> repositories(RepositoryConfiguration... repositories) {
+        return Set.of(new LocalRepositoryConfigurationProvider(List.of(repositories)));
     }
 
     private AzureRepositoryConfiguration azureConfiguration(Map<String, String> properties) throws ValidationException, RepositoryException {

@@ -34,6 +34,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 class IndicesDirectoryParserTest {
 
@@ -150,6 +151,63 @@ class IndicesDirectoryParserTest {
         Files.createDirectory(tempDir.resolve("nodes"));
         final IndicesDirectoryParseResult parseResult = parser.parse(tempDir);
         Assertions.assertThat(parseResult.info().nodes()).isEmpty();
+    }
+
+    @Test
+    void testNodeWithoutIndicesDirectoryIsReportedFromItsStateFile(@TempDir Path tempDir) throws Exception {
+        // Layout of a dedicated cluster manager: node state, but no indices directory at all
+        final Path stateDir = Files.createDirectories(tempDir.resolve("nodes/0/_state"));
+        final Path fixtureState = Path.of(getClass().getResource("/indices/opensearch2/nodes/0/_state/node-1.st").toURI());
+        Files.copy(fixtureState, stateDir.resolve("node-1.st"));
+
+        final IndicesDirectoryParseResult parseResult = parser.parse(tempDir);
+        Assertions.assertThat(parseResult.info().nodes())
+                .singleElement()
+                .satisfies(node -> {
+                    Assertions.assertThat(node.nodeVersion()).isEqualTo("2.10.0");
+                    Assertions.assertThat(node.indices()).isEmpty();
+                    Assertions.assertThat(node.isEmpty()).isTrue();
+                    Assertions.assertThat(node.isInitialized()).isTrue();
+                });
+    }
+
+    @Test
+    void testUncommittedShardIsSkipped(@TempDir Path tempDir) throws Exception {
+        final Path fixture = Path.of(getClass().getResource("/indices/opensearch2").toURI());
+        copyDirectory(fixture, tempDir);
+        // A shard created but never committed: the index directory holds only a write.lock, no segments_N file
+        final Path uncommittedShard = Files.createDirectories(tempDir.resolve("nodes/0/indices/7z16oEKPTjivI0qd4tv36Q/1/index"));
+        Files.createFile(uncommittedShard.resolve("write.lock"));
+
+        final IndexInformation graylog = parser.parse(tempDir).info().nodes().getFirst().indices().stream()
+                .filter(i -> "graylog_0".equals(i.indexName()))
+                .findFirst()
+                .orElseThrow();
+        Assertions.assertThat(graylog.shards())
+                .singleElement()
+                .satisfies(shard -> {
+                    Assertions.assertThat(shard.name()).isEqualTo("S0");
+                    Assertions.assertThat(shard.documentsCount()).isEqualTo(1);
+                });
+    }
+
+    private static void copyDirectory(Path source, Path target) throws IOException {
+        try (Stream<Path> paths = Files.walk(source)) {
+            for (Path path : paths.toList()) {
+                final Path destination = target.resolve(source.relativize(path).toString());
+                if (Files.isDirectory(path)) {
+                    Files.createDirectories(destination);
+                } else {
+                    Files.copy(path, destination);
+                }
+            }
+        }
+    }
+
+    @Test
+    void testNodeDirectoryWithoutStateIsIgnored(@TempDir Path tempDir) throws IOException {
+        Files.createDirectories(tempDir.resolve("nodes/0"));
+        Assertions.assertThat(parser.parse(tempDir).info().nodes()).isEmpty();
     }
 
     @Test

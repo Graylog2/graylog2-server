@@ -35,14 +35,17 @@ import UserNotification from 'util/UserNotification';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useSelectedEntities from 'components/common/EntityDataTable/hooks/useSelectedEntities';
-import useCurrentUser from 'hooks/useCurrentUser';
-import { isPermitted } from 'util/PermissionsMixin';
+import usePermissions from 'hooks/usePermissions';
 import { MoreActions } from 'components/common/EntityDataTable';
 import usePluggableEntitySharedActions from 'hooks/usePluggableEntitySharedActions';
 import EventDefinitionReplaySearchLink from 'components/event-definitions/replay-search/EventDefinitionReplaySearchLink';
 
 import type { EventDefinition } from '../event-definitions-types';
-import { isAggregationEventDefinition, isSystemEventDefinition } from '../event-definitions-types';
+import {
+  isAggregationEventDefinition,
+  isIlluminateEventDefinition,
+  isSystemEventDefinition,
+} from '../event-definitions-types';
 
 type Props = {
   eventDefinition: EventDefinition;
@@ -84,9 +87,10 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
   const [showDialog, setShowDialog] = useState(false);
   const [dialogType, setDialogType] = useState<DialogType | null>(null);
   const [showEntityShareModal, setShowEntityShareModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const sendTelemetry = useSendTelemetry();
   const { push } = useHistory();
-  const { permissions } = useCurrentUser();
+  const { isPermitted } = usePermissions();
   const { actions: pluggableActions, actionModals: pluggableActionModals } =
     usePluggableEntitySharedActions<EventDefinition>(eventDefinition, 'event_definition');
   const moreActions = [pluggableActions.length ? pluggableActions : null].filter(Boolean);
@@ -96,9 +100,9 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
   // Every entry of the "more actions" menu is permission gated, so without any of them the menu would
   // render as an empty dropdown box.
   const hasMoreActions =
-    isPermitted(permissions, `eventdefinitions:edit:${eventDefinition.id}`) ||
-    isPermitted(permissions, 'eventdefinitions:create') ||
-    (showActions() && isPermitted(permissions, `eventdefinitions:delete:${eventDefinition.id}`)) ||
+    isPermitted(`eventdefinitions:edit:${eventDefinition.id}`) ||
+    isPermitted('eventdefinitions:create') ||
+    (showActions() && isPermitted(`eventdefinitions:delete:${eventDefinition.id}`)) ||
     isAggregationEventDefinition(eventDefinition) ||
     pluggableActions.length > 0;
 
@@ -178,13 +182,24 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
   };
 
   const handleClearState = () => {
+    setIsSubmitting(false);
     updateState({ show: false, type: null, definition: null });
     queryClient.invalidateQueries({ queryKey: EVENT_DEFINITIONS_QUERY_KEY });
   };
 
   const handleConfirm = () => {
+    setIsSubmitting(true);
+
     switch (dialogType) {
       case 'copy':
+        if (isIlluminateEventDefinition(currentDefinition)) {
+          sendTelemetry(TELEMETRY_EVENT_TYPE.ILLUMINATE_EVENTDEFINITION_CLONED, {
+            app_section: 'event-definition-row',
+            app_action_value: 'illuminate-event-definition-clone',
+            event_details: { event_definition_title: currentDefinition.title },
+          });
+        }
+
         copyEventDefinition(currentDefinition)
           .catch(() => {
             // Error feedback is handled by `copyEventDefinition` itself.
@@ -320,8 +335,11 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
         <ConfirmDialog
           title={DIALOG_TEXT[dialogType].dialogTitle}
           show
+          isAsyncSubmit
+          isSubmitting={isSubmitting}
+          submitLoadingText="Submitting..."
           onConfirm={handleConfirm}
-          onCancel={handleClearState}>
+          onCancel={isSubmitting ? undefined : handleClearState}>
           {DIALOG_TEXT[dialogType].dialogBody(currentDefinition.title)}
         </ConfirmDialog>
       )}

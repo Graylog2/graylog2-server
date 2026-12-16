@@ -21,39 +21,29 @@ import type { LayoutAxis } from 'plotly.js';
 import useMapKeys from 'views/components/visualizations/useMapKeys';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { ChartDefinition } from 'views/components/visualizations/ChartData';
-import { keySeparator, humanSeparator } from 'views/Constants';
-import useQueryFieldTypes from 'views/hooks/useQueryFieldTypes';
-import fieldTypeFor from 'views/logic/fieldtypes/FieldTypeFor';
+import { humanSeparator } from 'views/Constants';
+import { splitCompositeKey } from 'views/logic/compositeKey';
 
+// The axis type follows the pivot type. Left unset, Plotly guesses it from the values,
+// e.g. a number line for ports, which squeezes the bars into hairlines.
 const useXAxisTicksAndType = (
   config: AggregationWidgetConfig,
   chartData: Array<ChartDefinition>,
 ): Partial<LayoutAxis> => {
   const mapKeys = useMapKeys();
-  const fieldTypes = useQueryFieldTypes();
 
-  if (config.isTimeline) return {};
+  if (config.isTimeline) return { type: 'date' };
   const tickvals = compact(flatMap(chartData, 'x'));
   const rowPivotFields = config?.rowPivots?.flatMap((pivot) => pivot.fields) ?? [];
-
-  const isCategoryType =
-    rowPivotFields.length === 1 &&
-    (!fieldTypeFor(rowPivotFields[0], fieldTypes).isNumeric() ||
-      tickvals.some((v) => {
-        const convertedValue = Number(v);
-
-        return Number.isNaN(convertedValue) || !Number.isInteger(convertedValue);
-      }));
 
   return {
     tickvals,
     ticktext: tickvals.map((label) =>
-      label
-        .split(keySeparator)
+      splitCompositeKey(label)
         .map((l, i) => mapKeys(l, rowPivotFields[i]))
         .join(humanSeparator),
     ),
-    type: isCategoryType ? 'category' : undefined,
+    type: 'category',
   };
 };
 

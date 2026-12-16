@@ -39,6 +39,7 @@ import org.graylog.grn.GRNTypeProvider;
 import org.graylog.mcp.server.ResourceProvider;
 import org.graylog.mcp.server.Tool;
 import org.graylog.plugins.views.search.export.ExportFormat;
+import org.graylog.plugins.views.visualizations.VisualizationDescriptor;
 import org.graylog.scheduler.Job;
 import org.graylog.scheduler.JobDefinitionConfig;
 import org.graylog.scheduler.JobSchedule;
@@ -62,7 +63,6 @@ import org.graylog2.database.DbEntity;
 import org.graylog2.database.entities.EntityScope;
 import org.graylog2.jersey.HttpServerExtension;
 import org.graylog2.migrations.Migration;
-import org.graylog2.plugin.alarms.AlertCondition;
 import org.graylog2.plugin.alarms.callbacks.AlarmCallback;
 import org.graylog2.plugin.filters.MessageFilter;
 import org.graylog2.plugin.indexer.retention.RetentionStrategy;
@@ -236,12 +236,6 @@ public abstract class PluginModule extends Graylog2Module {
 
     protected void addAuditEventFormatter(AuditEventType auditEventType, Class<? extends AuditEventFormatter> auditEventFormatterClass) {
         installAuditEventFormatter(auditEventFormatterMapBinder(), auditEventType, auditEventFormatterClass);
-    }
-
-    protected void addAlertCondition(String name,
-                                     Class<? extends AlertCondition> alertConditionClass,
-                                     Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        installAlertConditionWithCustomName(alertConditionBinder(), name, alertConditionClass, alertConditionFactoryClass);
     }
 
     protected void addMigration(Class<? extends Migration> migrationClass) {
@@ -551,6 +545,21 @@ public abstract class PluginModule extends Graylog2Module {
 
     protected void addSchemaModule(Class<? extends com.github.victools.jsonschema.generator.Module> moduleClass) {
         schemaModuleBinder().addBinding().to(moduleClass);
+    }
+
+    protected MapBinder<String, VisualizationDescriptor> visualizationBinder() {
+        return MapBinder.newMapBinder(binder(), String.class, VisualizationDescriptor.class);
+    }
+
+    /**
+     * Registers a visualization of aggregation widgets, and its config class for deserialization. Every visualization
+     * the web interface offers needs one, so tools like the Assistant can create and change widgets showing it.
+     */
+    protected void addVisualization(VisualizationDescriptor visualization) {
+        visualizationBinder().addBinding(visualization.name()).toInstance(visualization);
+        if (visualization.configClass() != null) {
+            registerJacksonSubtype(visualization.configClass(), visualization.name());
+        }
     }
 
     protected Multibinder<QuickJumpProvider> quickJumpProviderBinder() {

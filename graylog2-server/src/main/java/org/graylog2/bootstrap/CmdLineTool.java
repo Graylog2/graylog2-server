@@ -25,6 +25,7 @@ import com.github.joschi.jadconfig.Repository;
 import com.github.joschi.jadconfig.RepositoryException;
 import com.github.joschi.jadconfig.ValidationException;
 import com.github.joschi.jadconfig.guava.GuavaConverterFactory;
+import com.github.joschi.jadconfig.info.ParameterInfoCollector;
 import com.github.joschi.jadconfig.jodatime.JodaTimeConverterFactory;
 import com.github.joschi.jadconfig.repositories.EnvironmentRepository;
 import com.github.joschi.jadconfig.repositories.PropertiesRepository;
@@ -58,8 +59,10 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.graylog2.GraylogNodeConfiguration;
 import org.graylog2.bindings.NamedConfigParametersOverrideModule;
 import org.graylog2.bootstrap.commands.MigrateCmd;
+import org.graylog2.configuration.ConfigurationInfoService;
 import org.graylog2.configuration.NativeLibPathConfiguration;
 import org.graylog2.configuration.TLSProtocolsConfiguration;
+import org.graylog2.configuration.managed.ConfigurationReprocessor;
 import org.graylog2.featureflag.FeatureFlags;
 import org.graylog2.featureflag.FeatureFlagsFactory;
 import org.graylog2.plugin.DocsHelper;
@@ -117,6 +120,7 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
     protected static final String TMPDIR = System.getProperty("java.io.tmpdir", "/tmp");
 
     protected final JadConfig jadConfig;
+    private final ParameterInfoCollector parameterInfoCollector = new ParameterInfoCollector();
     protected final NodeConfiguration configuration;
     protected final ChainingClassLoader chainingClassLoader;
 
@@ -152,6 +156,7 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
 
         jadConfig = new JadConfig();
         addConverters(jadConfig);
+        jadConfig.addParameterListener(parameterInfoCollector);
 
         if (commandName == null) {
             if (this.getClass().isAnnotationPresent(Command.class)) {
@@ -204,9 +209,9 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
         // because it sets up the default SSLAlgorithmConstraints
         applySecuritySettings(parseAndGetTLSConfiguration(configFile));
 
-        // Set these early in the startup because netty's NativeLibraryUtil uses a static initializer
+        // Set these early in the startup because the native library loaders (e.g., netty) read them in static initializers
         if (configuration instanceof NativeLibPathConfiguration) {
-            setNettyNativeDefaults(parseAndGetNativeLibPathConfiguration(configFile));
+            setNativeLibraryDefaults(parseAndGetNativeLibPathConfiguration(configFile));
         }
     }
 
@@ -224,6 +229,11 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
         // Prevent attacks like LOGJAM, LUCKY13, et al.
         setSystemPropertyIfEmpty("jdk.tls.ephemeralDHKeySize", "2048");
         setSystemPropertyIfEmpty("jdk.tls.rejectClientInitiatedRenegotiation", "true");
+
+        // Instruct the BouncyCastle TLS provider to hand handshake work, such as certificate checks, to the code
+        // driving the TLS engine as delegated tasks. The collector ingest endpoint relies on it to keep its client
+        // certificate checks, which can query the database, off the network threads.
+        setSystemPropertyIfEmpty("org.bouncycastle.jsse.server.enableDelegatedTasks", "true");
 
         final Set<String> tlsProtocols = configuration.getConfiguredTlsProtocols();
         final List<String> disabledAlgorithms = Stream.of(Security.getProperty("jdk.tls.disabledAlgorithms").split(",")).map(String::trim).collect(Collectors.toList());
@@ -258,19 +268,25 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
     }
 
 
-    private void setNettyNativeDefaults(NativeLibPathConfiguration pathConfiguration) {
+    private void setNativeLibraryDefaults(NativeLibPathConfiguration pathConfiguration) {
+        final Path nativeLibDir = pathConfiguration.getNativeLibDir().toAbsolutePath();
+
         // Give netty a better spot than /tmp to unpack its tcnative libraries
-        if (System.getProperty("io.netty.native.workdir") == null) {
-            System.setProperty("io.netty.native.workdir", pathConfiguration.getNativeLibDir().toAbsolutePath().toString());
-        }
+        setSystemPropertyIfEmpty("io.netty.native.workdir", nativeLibDir.toString());
         // The jna.tmpdir should reside in the native lib dir. (See: https://github.com/Graylog2/graylog2-server/issues/21223)
-        if (System.getProperty("jna.tmpdir") == null) {
-            System.setProperty("jna.tmpdir", pathConfiguration.getNativeLibDir().toAbsolutePath().resolve("jna").toString());
-        }
+        setSystemPropertyIfEmpty("jna.tmpdir", nativeLibDir.resolve("jna").toString());
         // Don't delete the native lib after unpacking, as this confuses needrestart(1) on some distributions
-        if (System.getProperty("io.netty.native.deleteLibAfterLoading") == null) {
-            System.setProperty("io.netty.native.deleteLibAfterLoading", "false");
-        }
+        setSystemPropertyIfEmpty("io.netty.native.deleteLibAfterLoading", "false");
+
+        // The Netty copy shaded into grpc-netty-shaded (used by the Google Cloud client libraries) reads relocated
+        // property names and ignores the ones above. Without these, it unpacks its natives into java.io.tmpdir and
+        // silently falls back to JDK TLS and NIO on hosts that mount /tmp with noexec.
+        setSystemPropertyIfEmpty("io.grpc.netty.shaded.io.netty.native.workdir", nativeLibDir.toString());
+        setSystemPropertyIfEmpty("io.grpc.netty.shaded.io.netty.native.deleteLibAfterLoading", "false");
+
+        // Conscrypt (a transitive dependency of the gRPC and Google Cloud libraries) has its own native loader.
+        setSystemPropertyIfEmpty("org.conscrypt.native.workdir", nativeLibDir.toString());
+        setSystemPropertyIfEmpty("org.conscrypt.native.deleteLibAfterLoading", "false");
     }
 
     private static void setSystemPropertyIfEmpty(String key, String value) {
@@ -586,6 +602,11 @@ public abstract class CmdLineTool<NodeConfiguration extends GraylogNodeConfigura
         builder.addAll(Arrays.asList(modules));
         builder.add(binder -> {
             binder.bind(ChainingClassLoader.class).toInstance(chainingClassLoader);
+            final ConfigurationInfoService configurationInfoService =
+                    new ConfigurationInfoService(parameterInfoCollector.getParameterInfos());
+            binder.bind(ConfigurationInfoService.class).toInstance(configurationInfoService);
+            binder.bind(ConfigurationReprocessor.class).toInstance(
+                    new ConfigurationReprocessor(jadConfig, parameterInfoCollector, configurationInfoService));
             featureFlagsBinding(binder);
             binder.bind(String.class).annotatedWith(Names.named("BootstrapCommand")).toInstance(commandName);
         });

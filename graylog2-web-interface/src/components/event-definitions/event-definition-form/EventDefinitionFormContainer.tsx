@@ -20,7 +20,7 @@ import cloneDeep from 'lodash/cloneDeep';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmLeaveDialog, Spinner } from 'components/common';
-import { CurrentUserStore } from 'stores/users/CurrentUserStore';
+import CurrentUser from 'logic/users/CurrentUser';
 import type {
   EventDefinition,
   EventDefinitionFormControlsProps,
@@ -31,6 +31,8 @@ import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useScopePermissions from 'hooks/useScopePermissions';
 import { useEventNotifications } from 'components/event-notifications/hooks/useEventNotifications';
+import useClusterConfig from 'hooks/useClusterConfig';
+import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 
 import useEventDefinitionSteps, { INITIAL_EVENT_DEFINITION } from './useEventDefinitionCommonSteps';
 import EventDetailsForm from './EventDetailsForm';
@@ -38,12 +40,7 @@ import EventConditionForm from './EventConditionForm';
 import EventDefinitionForm, { getStepKeys } from './EventDefinitionForm';
 
 import useEventDefinitionMutations from '../hooks/useEventDefinitionMutations';
-import {
-  updateEventDefinition,
-  useGetEntityTypes,
-  useGetListEventsClusterConfig,
-  EVENT_DEFINITIONS_QUERY_KEY,
-} from '../hooks/useEventDefinitions';
+import { updateEventDefinition, useGetEntityTypes, EVENT_DEFINITIONS_QUERY_KEY } from '../hooks/useEventDefinitions';
 
 const STEP_KEYS = {
   EVENT_DETAILS: 'event-details',
@@ -81,7 +78,8 @@ const EventDefinitionFormContainer = ({
   onSubmit = undefined,
 }: Props) => {
   const [activeStep, setActiveStep] = useState(initialStep);
-  const { configFromLocalStorage, hasLocalStorageConfig } = useEventDefinitionConfigFromLocalStorage();
+  const { configFromLocalStorage, detailsFromLocalStorage, hasLocalStorageConfig } =
+    useEventDefinitionConfigFromLocalStorage();
   // Merge the optional localStorage-stored config into the initial event definition once, at
   // first render. Previously this happened in a useEffect that called setEventDefinition,
   // which trips the react-hooks/set-state-in-effect rule.
@@ -94,6 +92,7 @@ const EventDefinitionFormContainer = ({
 
     return {
       ...cloned,
+      ...detailsFromLocalStorage,
       config: {
         ...defaultConfig,
         ...cloned.config,
@@ -108,7 +107,9 @@ const EventDefinitionFormContainer = ({
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(eventDefinition);
   const { createEventDefinition } = useEventDefinitionMutations();
   const { entityTypes, loadingEntityTypes } = useGetEntityTypes();
-  const { eventsClusterConfig, loadingEventsClusterConfig } = useGetListEventsClusterConfig();
+  const { data: eventsClusterConfig, isLoading: loadingEventsClusterConfig } = useClusterConfig(
+    ConfigurationType.EVENTS_CONFIG,
+  );
   const { data: eventNotificationsData, isLoading: loadingEventNotifications } = useEventNotifications();
   const notifications = eventNotificationsData?.notifications ?? [];
   const currentUser = useCurrentUser();
@@ -120,7 +121,7 @@ const EventDefinitionFormContainer = ({
 
   const isLoading = !entityTypes || loadingEntityTypes || loadingEventNotifications || loadingEventsClusterConfig;
   const defaults = {
-    default_backlog_size: eventsClusterConfig?.events_notification_default_backlog as number,
+    default_backlog_size: eventsClusterConfig?.events_notification_default_backlog,
   };
 
   const handleChange = useCallback(
@@ -184,7 +185,7 @@ const EventDefinitionFormContainer = ({
   const handleSubmitSuccessResponse = () => {
     setIsDirty(false);
     queryClient.invalidateQueries({ queryKey: EVENT_DEFINITIONS_QUERY_KEY });
-    CurrentUserStore.update(currentUser.username);
+    CurrentUser.reload();
 
     onSubmit();
   };

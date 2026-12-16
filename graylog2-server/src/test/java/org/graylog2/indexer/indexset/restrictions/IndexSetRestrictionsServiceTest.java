@@ -17,6 +17,7 @@
 package org.graylog2.indexer.indexset.restrictions;
 
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import org.graylog2.indexer.indexset.IndexSetConfig;
 import org.graylog2.indexer.indexset.template.IndexSetDefaultTemplateService;
 import org.graylog2.indexer.indexset.template.IndexSetTemplate;
@@ -65,11 +66,16 @@ public class IndexSetRestrictionsServiceTest {
 
     @BeforeEach
     void setUp() {
-        underTest = new IndexSetRestrictionsService(
+        underTest = service(false);
+    }
+
+    private IndexSetRestrictionsService service(boolean isCloud) {
+        return new IndexSetRestrictionsService(
                 templateService,
                 indexSetDefaultTemplateService,
                 new DefaultIndexSetConfigTransformer(),
-                new FieldRestrictionService(new ObjectMapperProvider().get()));
+                new FieldRestrictionService(new ObjectMapperProvider().get()),
+                isCloud);
     }
 
     @Test
@@ -192,6 +198,39 @@ public class IndexSetRestrictionsServiceTest {
                 .build());
     }
 
+    @Test
+    void onCloudCreatesIndexSetWithTheTemplatesFieldLimitWithoutPermission() {
+        final IndexSetConfig indexSetConfig = createIndexSetConfig(null, "title").toBuilder().fieldLimit(1500).build();
+        final IndexSetTemplate indexSetTemplate = createIndexSetTemplate(indexSetConfig);
+        final IndexSetCreationRequest request = toCreationRequest(indexSetConfig).toBuilder()
+                .indexSetTemplateId(indexSetTemplate.id())
+                .build();
+        when(templateService.get(indexSetTemplate.id())).thenReturn(Optional.of(indexSetTemplate));
+
+        assertThat(service(true).createIndexSetConfig(request, false).fieldLimit()).isEqualTo(1500);
+    }
+
+    @Test
+    void onCloudCannotChangeFieldLimitWithoutPermission() {
+        assertThatThrownBy(() -> changeFieldLimit(service(true), false)).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void onCloudCanChangeFieldLimitWithPermission() {
+        assertThat(changeFieldLimit(service(true), true).fieldLimit()).isEqualTo(1500);
+    }
+
+    @Test
+    void outsideCloudCanChangeFieldLimitWithoutPermission() {
+        assertThat(changeFieldLimit(underTest, false).fieldLimit()).isEqualTo(1500);
+    }
+
+    private static IndexSetConfig changeFieldLimit(IndexSetRestrictionsService service, boolean skipRestrictionCheck) {
+        final IndexSetConfig oldConfig = createIndexSetConfig("1", "title");
+        final IndexSetUpdateRequest request = toUpdateRequest(oldConfig.toBuilder().fieldLimit(1500).build());
+        return service.updateIndexSetConfig(request, oldConfig, skipRestrictionCheck);
+    }
+
     public static IndexSetTemplate createIndexSetTemplate(IndexSetConfig indexSetConfig) {
         return new IndexSetTemplate("1", "", "", false, IndexSetTemplateConfig.builder()
                 .shards(indexSetConfig.shards())
@@ -207,6 +246,7 @@ public class IndexSetRestrictionsServiceTest {
                 .useLegacyRotation(indexSetConfig.dataTieringConfig() == null)
                 .fieldRestrictions(indexSetConfig.fieldRestrictions())
                 .dataTieringConfig(indexSetConfig.dataTieringConfig())
+                .fieldLimit(indexSetConfig.fieldLimit())
                 .build());
     }
 

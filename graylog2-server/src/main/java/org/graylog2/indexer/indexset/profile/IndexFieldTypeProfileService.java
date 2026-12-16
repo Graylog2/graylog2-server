@@ -17,11 +17,13 @@
 package org.graylog2.indexer.indexset.profile;
 
 import com.google.common.primitives.Ints;
+import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.Sorts;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
 import org.graylog2.database.MongoCollection;
@@ -47,15 +49,18 @@ import java.util.stream.Collectors;
 
 import static org.graylog2.database.utils.MongoUtils.idEq;
 import static org.graylog2.database.utils.MongoUtils.insertedIdAsString;
+import static org.graylog2.indexer.indexset.fields.DynamicMappingDisabledField.FIELD_DYNAMIC_MAPPING_DISABLED;
+import static org.graylog2.indexer.indexset.fields.FieldTypeProfileField.FIELD_PROFILE_ID;
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.CUSTOM_MAPPINGS_FIELD_NAME;
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.DESCRIPTION_FIELD_NAME;
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.ID_FIELD_NAME;
 import static org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile.NAME_FIELD_NAME;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 
 public class IndexFieldTypeProfileService {
 
-    static final String INDEX_FIELD_TYPE_PROFILE_MONGO_COLLECTION_NAME = "index_field_type_profiles";
+    public static final String INDEX_FIELD_TYPE_PROFILE_MONGO_COLLECTION_NAME = "index_field_type_profiles";
 
     private static final List<EntityAttribute> ATTRIBUTES = List.of(
             EntityAttribute.builder().id(ID_FIELD_NAME).title("Profile Id").hidden(true).sortable(true).build(),
@@ -138,9 +143,20 @@ public class IndexFieldTypeProfileService {
         if (!ObjectId.isValid(id)) {
             return 0;
         }
+        checkNoIndexSetNeedsProfile(id);
         int numRemoved = mongoUtils.deleteById(id) ? 1 : 0;
         indexSetService.removeReferencesToProfile(id);
         return numRemoved;
+    }
+
+    private void checkNoIndexSetNeedsProfile(final String profileId) {
+        final long indexSetsWithoutDynamicMapping = indexSetService.findMany(Filters.and(
+                        Filters.eq(FIELD_PROFILE_ID, profileId),
+                        Filters.eq(FIELD_DYNAMIC_MAPPING_DISABLED, true)))
+                .size();
+        if (indexSetsWithoutDynamicMapping > 0) {
+            throw new BadRequestException(f("Unable to delete the profile, dynamic mapping is disabled in index sets that use it: %d", indexSetsWithoutDynamicMapping));
+        }
     }
 
     public boolean update(final String profileId, final IndexFieldTypeProfile updatedProfile) {

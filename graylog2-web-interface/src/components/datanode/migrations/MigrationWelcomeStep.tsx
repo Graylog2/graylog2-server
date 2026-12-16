@@ -15,15 +15,16 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
-import { Col, Row, Panel, Alert } from 'components/bootstrap';
+import { Col, Row, Alert } from 'components/bootstrap';
 import { DocumentationLink } from 'components/support';
 import MigrationDatanodeList from 'components/datanode/migrations/MigrationDatanodeList';
 import MigrationStepTriggerButtonToolbar from 'components/datanode/migrations/common/MigrationStepTriggerButtonToolbar';
 import type { MigrationStepComponentProps } from 'components/datanode/Types';
 import MigrationError from 'components/datanode/migrations/common/MigrationError';
 import useProductName from 'brand-customization/useProductName';
+import useDataNodes from 'components/datanode/hooks/useDataNodes';
 
 import useIsElasticsearch from '../hooks/useIsElasticsearch';
 
@@ -32,21 +33,10 @@ const Headline = styled.h2`
   margin-bottom: 10px;
 `;
 
-export const StyledPanel = styled(Panel)<{ bsStyle: string }>(
-  ({ bsStyle = 'default', theme }) => css`
-    &.panel {
-      background-color: ${theme.colors.global.contentBackground};
-
-      .panel-heading {
-        color: ${theme.colors.variant.darker[bsStyle]};
-      }
-    }
-  `,
-);
-
 const MigrationWelcomeStep = ({ currentStep, onTriggerStep, hideActions }: MigrationStepComponentProps) => {
   const isElasticsearch = useIsElasticsearch();
   const productName = useProductName();
+  const { data: dataNodes } = useDataNodes();
 
   return (
     <Row>
@@ -84,6 +74,7 @@ const MigrationWelcomeStep = ({ currentStep, onTriggerStep, hideActions }: Migra
         {!isElasticsearch && (
           <MigrationStepTriggerButtonToolbar
             hidden={hideActions}
+            disabled={dataNodes.list.length === 0}
             nextSteps={currentStep.next_steps}
             onTriggerStep={onTriggerStep}
           />

@@ -15,62 +15,26 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import ReactDom from 'react-dom';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
-import { Button } from 'components/bootstrap';
-import { Icon } from 'components/common';
+import { Modal } from 'components/bootstrap';
+import { ElementDimensions, ModalSubmit } from 'components/common';
+import MediaPreviewContext from 'components/common/media-preview/MediaPreviewContext';
 
 import MDBaseEditor from './BaseEditor';
 import Preview from './Preview';
 
-const Backdrop = styled.div`
-  position: fixed;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  inset: 0;
-  z-index: 1051;
+// The editor needs a height in pixels, so the panes get a fixed height to measure.
+const Panes = styled(ElementDimensions)(
+  ({ theme }) => css`
+    display: flex;
+    gap: ${theme.spacings.md};
+    height: 60vh;
+  `,
+);
 
-  background-color: rgb(0 0 0 / 50%);
-`;
-
-const Content = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 75vw;
-  max-width: 1000px;
-  height: 65vh;
-  top: 10vh;
-  padding: 16px;
-
-  background-color: ${({ theme }) => theme.colors.global.contentBackground};
-  border: 1px solid ${({ theme }) => theme.colors.input.border};
-  border-radius: 8px;
-`;
-
-const CloseIcon = styled(Icon)`
-  margin-left: auto;
-  cursor: pointer;
-  color: ${({ theme }) => theme.colors.input.placeholder};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.text.primary};
-  }
-`;
-
-const Row = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  justify-content: stretch;
-  gap: 1rem;
-
-  &#editor-body {
-    flex-grow: 1;
-  }
+const Pane = styled.div`
+  width: 50%;
 `;
 
 type Props = {
@@ -92,70 +56,47 @@ function EditorModal({
   onDone = () => {},
   helpBlock = undefined,
 }: Props) {
-  const [height, setHeight] = useState<number>(0);
-  const [localValue, setLocalValue] = useState<string>(value);
-
-  useEffect(() => {
-    const contentHeight = document.getElementById('editor-body')?.scrollHeight;
-    setHeight(contentHeight);
-  }, []);
-
-  useEffect(() => setLocalValue(value), [value]);
-
-  const handleOnChange = useCallback(
-    (newValue: string) => {
-      setLocalValue(newValue);
-      onChange(newValue);
-    },
-    [onChange],
-  );
-
-  const handleOnDone = useCallback(() => {
-    if (onDone) onDone(localValue);
+  const handleOnDone = () => {
+    onDone(value);
     onClose();
-  }, [localValue, onClose, onDone]);
+  };
 
-  const Component = useMemo(
-    () =>
-      show ? (
-        <Backdrop onClick={() => onClose()}>
-          <Content onClick={(e: React.BaseSyntheticEvent) => e.stopPropagation()}>
-            <Row>
-              <h2 style={{ marginBottom: '1rem' }}>Markdown Editor</h2>
-              <CloseIcon name="close" onClick={() => onClose()} />
-            </Row>
-            {helpBlock && <Row>{helpBlock}</Row>}
-            <Row id="editor-body">
-              {height > 0 && (
-                <>
-                  <div style={{ width: '50%' }}>
-                    <MDBaseEditor
-                      onChange={handleOnChange}
-                      value={localValue}
-                      readOnly={readOnly}
-                      height={height}
-                      onBlur={handleOnChange}
-                    />
-                  </div>
-                  <div style={{ width: '50%' }}>
-                    <Preview show value={localValue} height={height} />
-                  </div>
-                </>
-              )}
-            </Row>
-            <Row style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
-              <Button onClick={() => onClose()}>Cancel</Button>
-              <Button bsStyle="primary" onClick={handleOnDone}>
-                Done
-              </Button>
-            </Row>
-          </Content>
-        </Backdrop>
-      ) : null,
-    [show, height, localValue, readOnly, onClose, handleOnDone, handleOnChange, helpBlock],
+  return (
+    <Modal show={show} onHide={onClose} bsSize="xlarge">
+      <Modal.Header>
+        <Modal.Title>Markdown Editor</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        {helpBlock}
+        <Panes>
+          {({ height }) =>
+            height > 0 && (
+              <>
+                <Pane>
+                  <MDBaseEditor
+                    onChange={onChange}
+                    value={value}
+                    readOnly={readOnly}
+                    height={height}
+                    onBlur={onChange}
+                  />
+                </Pane>
+                <Pane>
+                  {/* The overlay of enlarged images and diagrams would open behind this modal. */}
+                  <MediaPreviewContext.Provider value={false}>
+                    <Preview show value={value} height={height} />
+                  </MediaPreviewContext.Provider>
+                </Pane>
+              </>
+            )
+          }
+        </Panes>
+      </Modal.Body>
+      <Modal.Footer>
+        <ModalSubmit submitButtonText="Done" submitButtonType="button" onSubmit={handleOnDone} onCancel={onClose} />
+      </Modal.Footer>
+    </Modal>
   );
-
-  return <>{ReactDom.createPortal(Component, document.body)}</>;
 }
 
 export default EditorModal;

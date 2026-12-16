@@ -21,6 +21,8 @@ import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { defaultUser as mockDefaultUser } from 'defaultMockValues';
 
+import { EventsEntityTypes } from '@graylog/server-api';
+
 import selectEvent from 'helpers/selectEvent';
 import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
 import { createEntityShareState, everyone, viewer } from 'fixtures/entityShareState';
@@ -36,7 +38,6 @@ import { SYSTEM_EVENT_DEFINITION_TYPE as mockSYSTEM_EVENT_DEFINITION_TYPE } from
 import type { PermissionsByScopeReturnType } from 'hooks/useScopePermissions';
 import type { GenericEntityType } from 'logic/lookup-tables/types';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
-import fetch from 'logic/rest/FetchProvider';
 
 import EventDefinitionFormContainer from './EventDefinitionFormContainer';
 
@@ -69,42 +70,17 @@ jest.mock('react-router-dom', () => {
   };
 });
 
-jest.mock('stores/connect', () => ({
-  __esModule: true,
-  useStore: jest.fn((store) => store.getInitialState()),
-  default: jest.fn(
-    (
-      Component: React.ComponentType<React.ComponentProps<any>>,
-      stores: { [key: string]: any },
-      _mapProps: (args: { [key: string]: any }) => any,
-    ) => {
-      const storeProps = Object.fromEntries(
-        Object.entries(stores).map(([key, store]) => [key, store.getInitialState()]),
-      );
-      const componentProps = {
-        ...storeProps,
-        eventDefinition: {
-          ...mockEventDefinition,
-          config: {
-            ...mockEventDefinition.config,
-            query: 'http_response_code:400',
-          },
-        },
-      };
-
-      const ConnectStoreWrapper = () => <Component {...componentProps} />;
-
-      return ConnectStoreWrapper;
-    },
-  ),
-}));
-
 jest.mock('logic/rest/FetchProvider', () => {
   const mockFetch = jest.fn(() => Promise.resolve({}));
   const MockBuilder = () => ({ json: () => ({ build: () => Promise.resolve({}) }) });
 
   return { __esModule: true, default: mockFetch, Builder: MockBuilder };
 });
+
+jest.mock('@graylog/server-api', () => ({
+  ...jest.requireActual('@graylog/server-api'),
+  EventsEntityTypes: { all: jest.fn() },
+}));
 
 const mockEntityTypes = {
   aggregation_functions: [
@@ -166,26 +142,27 @@ jest.mock('components/event-notifications/hooks/useEventNotifications', () => ({
   })),
 }));
 
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsActions: {
-    listEventsClusterConfig: jest.fn(() =>
-      Promise.resolve({
-        events_catchup_window: 3600000,
-        events_notification_default_backlog: 50,
-        events_notification_retry_period: 300000,
-        events_notification_tcp_keepalive: false,
-        events_search_timeout: 60000,
-      }),
+jest.mock('logic/cluster-config/readClusterConfig', () =>
+  jest.fn((configClass: string) =>
+    Promise.resolve(
+      configClass === 'org.graylog.events.configuration.EventsConfiguration'
+        ? {
+            events_catchup_window: 3600000,
+            events_notification_default_backlog: 50,
+            events_notification_retry_period: 300000,
+            events_notification_tcp_keepalive: false,
+            events_search_timeout: 60000,
+          }
+        : null,
     ),
-  },
-}));
+  ),
+);
 
-jest.mock('stores/users/CurrentUserStore', () => ({
+jest.mock('logic/users/CurrentUser', () => ({
   __esModule: true,
-  CurrentUserStore: {
-    listen: () => jest.fn(),
-    getInitialState: () => ({ currentUser: mockDefaultUser.toJSON() }),
-  },
+  default: jest
+    .requireActual('helpers/mocking')
+    .ExternalStoreMock(() => ({ currentUser: mockDefaultUser.toJSON() }), { reload: jest.fn(() => Promise.resolve()) }),
 }));
 
 jest.mock('logic/telemetry/withTelemetry', () => ({
@@ -202,10 +179,7 @@ jest.mock('logic/telemetry/withTelemetry', () => ({
   ),
 }));
 
-jest.mock('domainActions/permissions/EntityShareDomain', () => ({
-  __esModule: true,
-  default: { prepare: jest.fn(() => Promise.resolve()), update: jest.fn(() => Promise.resolve()) },
-}));
+jest.mock('domainActions/permissions/EntityShareDomain');
 
 // Rendered once the form is dirty and relies on `useBlocker`, which needs a data router.
 jest.mock('components/common/ConfirmLeaveDialog', () => () => null);
@@ -219,7 +193,7 @@ jest.mock('hooks/usePluginEntities');
 
 describe('EventDefinitionFormContainer', () => {
   beforeEach(() => {
-    asMock(fetch).mockResolvedValue(mockEntityTypes);
+    asMock(EventsEntityTypes.all).mockResolvedValue(mockEntityTypes);
 
     asMock(useLocation).mockImplementation(() => ({
       pathname: '/event-definitions',
@@ -373,7 +347,7 @@ describe('EventDefinitionFormContainer', () => {
 
   it('keeps the selected collaborators when navigating away from and back to the Share step', async () => {
     // Mirrors the server: the prepared state reflects exactly the capabilities that were sent.
-    asMock(EntityShareDomain.prepare).mockImplementation((_type, _title, _grn, payload?: any) =>
+    asMock(EntityShareDomain.prepareCreate).mockImplementation((_type, _title, payload?: any) =>
       Promise.resolve(
         createEntityShareState
           .toBuilder()

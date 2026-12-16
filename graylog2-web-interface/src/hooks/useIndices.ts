@@ -16,9 +16,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { qualifyUrl } from 'util/URLUtils';
-import ApiRoutes from 'routing/ApiRoutes';
-import fetch, { fetchPeriodically } from 'logic/rest/FetchProvider';
+import { IndexerIndices } from '@graylog/server-api';
 
 export const TIME_BASED_ROTATION_STRATEGY = 'org.graylog2.indexer.rotation.strategies.TimeBasedRotationStrategy';
 export const NOOP_RETENTION_STRATEGY = 'org.graylog2.indexer.retention.strategies.NoopRetentionStrategy';
@@ -43,9 +41,9 @@ export type IndexShardRouting = {
   active: boolean;
   primary: boolean;
   node_id: string;
-  node_name: string;
-  node_hostname: string;
-  relocating_to: string | null;
+  node_name?: string;
+  node_hostname?: string;
+  relocating_to?: string | null;
 };
 
 export type IndexInfo = {
@@ -88,36 +86,22 @@ export type IndexInfo = {
 
 export type Indices = Array<IndexInfo>;
 
-type IndicesListResponse = {
-  all: {
-    indices: Indices;
-  };
-  closed: {
-    indices: Indices;
-  };
-};
+export const fetchIndices = (indexSetId: string) => IndexerIndices.indexSetList(indexSetId);
 
-export const fetchIndices = (indexSetId: string): Promise<IndicesListResponse> =>
-  fetch('GET', qualifyUrl(ApiRoutes.IndicesApiController.list(indexSetId).url));
-
-export const fetchAllIndices = (): Promise<IndicesListResponse> =>
-  fetch('GET', qualifyUrl(ApiRoutes.IndicesApiController.listAll().url));
+export const fetchAllIndices = () => IndexerIndices.all();
 
 export const fetchMultipleIndices = (indexNames: string[]): Promise<Indices> =>
-  fetchPeriodically('POST', qualifyUrl(ApiRoutes.IndicesApiController.multiple().url), { indices: indexNames });
+  IndexerIndices.multiple({ indices: indexNames }, { requestShouldExtendSession: false });
 
-export const closeIndex = (indexName: string): Promise<unknown> =>
-  fetch('POST', qualifyUrl(ApiRoutes.IndicesApiController.close(indexName).url));
+export const closeIndex = (indexName: string): Promise<unknown> => IndexerIndices.close(indexName);
 
-export const deleteIndex = (indexName: string): Promise<unknown> =>
-  fetch('DELETE', qualifyUrl(ApiRoutes.IndicesApiController.delete(indexName).url));
+export const deleteIndex = (indexName: string): Promise<unknown> => IndexerIndices.remove(indexName);
 
-export const reopenIndex = (indexName: string): Promise<unknown> =>
-  fetch('POST', qualifyUrl(ApiRoutes.IndicesApiController.reopen(indexName).url));
+export const reopenIndex = (indexName: string): Promise<unknown> => IndexerIndices.reopen(indexName);
 
 type ListResult = {
   indices: Indices | undefined;
-  closedIndices: Indices | undefined;
+  closedIndices: Array<string> | undefined;
 };
 
 export const useIndices = (indexSetId: string) =>
@@ -141,10 +125,13 @@ export const useAllIndices = () =>
     }),
   });
 
-export const useMultipleIndices = (indexNames: string[]) =>
-  useQuery({
-    queryKey: [...INDICES_QUERY_KEY, 'multiple', [...indexNames].sort()],
-    queryFn: () => fetchMultipleIndices(indexNames),
-    enabled: indexNames.length > 0,
+export const useMultipleIndices = (indexNames: string[]) => {
+  const sortedIndexNames = [...indexNames].sort();
+
+  return useQuery({
+    queryKey: [...INDICES_QUERY_KEY, 'multiple', sortedIndexNames],
+    queryFn: () => fetchMultipleIndices(sortedIndexNames),
+    enabled: sortedIndexNames.length > 0,
     refetchInterval: 5000,
   });
+};

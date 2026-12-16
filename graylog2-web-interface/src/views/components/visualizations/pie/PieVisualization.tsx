@@ -26,7 +26,8 @@ import type ColorMapper from 'views/components/visualizations/ColorMapper';
 import useMapKeys from 'views/components/visualizations/useMapKeys';
 import type { KeyMapper } from 'views/components/visualizations/TransformKeys';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
-import { keySeparator, humanSeparator } from 'views/Constants';
+import { humanSeparator } from 'views/Constants';
+import { splitCompositeKey } from 'views/logic/compositeKey';
 import type { PieChartDataSettingsWithCustomUnits } from 'views/components/visualizations/hooks/usePieChartDataSettingsWithCustomUnits';
 import usePieChartDataSettingsWithCustomUnits from 'views/components/visualizations/hooks/usePieChartDataSettingsWithCustomUnits';
 import usePlotOnClickPopover from 'views/components/visualizations/hooks/usePlotOnClickPopover';
@@ -62,14 +63,14 @@ const _generateSeries =
   ({ type, name, labels, values, idx, total, originalName, config, fullPath }): ChartDefinition => {
     const rowPivots = config?.rowPivots?.flatMap((pivot) => pivot.fields) ?? [];
     const extendedSettings = getPieChartDataSettingsWithCustomUnits({ values, name, fullPath });
+    const keepRowOrder = config?.sort?.length > 0 ? ({ sort: false, direction: 'clockwise' } as const) : {};
 
     return {
       type,
       name,
       hole: 0.4,
       labels: labels.map((label) =>
-        label
-          .split(keySeparator)
+        splitCompositeKey(label)
           .map((l, i) => mapKeys(l, rowPivots[i]))
           .join(humanSeparator),
       ),
@@ -82,6 +83,7 @@ const _generateSeries =
         y: _verticalDimensions(idx, total),
       },
       originalName,
+      ...keepRowOrder,
       ...extendedSettings,
     };
   };

@@ -21,9 +21,9 @@ import { Button, Alert, Row, Col, Table } from 'components/bootstrap';
 import { Link } from 'components/common';
 import Routes from 'routing/Routes';
 import InputStateBadge from 'components/inputs/InputStateBadge';
-import useCurrentUser from 'hooks/useCurrentUser';
-import { isPermitted } from 'util/PermissionsMixin';
+import usePermissions from 'hooks/usePermissions';
 import useInputsStates from 'hooks/useInputsStates';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
 import { useCollectorInputDetails, useCollectorInputMutations } from '../hooks';
@@ -41,15 +41,18 @@ type Props = {
 };
 
 const IngestEndpointStatus = ({ isInitialSetup }: Props) => {
-  const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
   const { createCollectorInput } = useCollectorInputMutations();
   const { collectorInputIds, loadedInputs, unreadableCount, isLoading } = useCollectorInputDetails();
   const { data: inputStates, isLoading: isLoadingInputStates } = useInputsStates({
     enabled: collectorInputIds.length > 0,
   });
+  const { nodes, isError: isNodesError } = useClusterNodes({
+    refetchInterval: collectorInputIds.length > 0 ? NODES_REFETCH_INTERVAL : undefined,
+  });
   const sendTelemetry = useSendCollectorsTelemetry();
 
-  const canCreateInputs = isPermitted(currentUser?.permissions, [
+  const canCreateInputs = isPermitted([
     'inputs:create',
     'input_types:create:org.graylog.collectors.input.CollectorIngestHttpInput',
   ]);
@@ -117,7 +120,12 @@ const IngestEndpointStatus = ({ isInitialSetup }: Props) => {
                 <tr key={input.id}>
                   <td>{input.title}</td>
                   <td>
-                    <InputStateBadge input={input} inputStates={inputStates} />
+                    <InputStateBadge
+                      input={input}
+                      inputStates={inputStates}
+                      nodes={nodes}
+                      isNodesError={isNodesError}
+                    />
                   </td>
                   <td>{String(input.attributes?.bind_address ?? '')}</td>
                   <td>{String(input.attributes?.port ?? '')}</td>

@@ -29,11 +29,10 @@ module.exports = [
   'react',
   'react-bootstrap',
   'react-dom',
+  'react-hotkeys-hook',
   'react-redux',
   'react-router',
   'redux',
-  'reflux',
-  'reflux-core',
   'styled-components',
   'use-query-params',
 ];

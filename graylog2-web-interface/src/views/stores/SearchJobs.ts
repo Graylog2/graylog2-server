@@ -14,7 +14,9 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import fetch from 'logic/rest/FetchProvider';
+import { SearchJobs } from '@graylog/server-api';
+
+import fetch, { fetchIgnoringUnauthorized } from 'logic/rest/FetchProvider';
 import * as URLUtils from 'util/URLUtils';
 import type Search from 'views/logic/search/Search';
 import type SearchExecutionState from 'views/logic/search/SearchExecutionState';
@@ -24,9 +26,6 @@ type SearchJobId = string;
 type SearchId = string;
 
 const startJobUrl = (id: string) => URLUtils.qualifyUrl(`/views/search/${id}/execute`);
-
-const cancelJobUrl = (nodeId: string, jobId: string) =>
-  URLUtils.qualifyUrl(`/views/searchjobs/${nodeId}/${jobId}/cancel`);
 
 const pollJobUrl = (nodeId: string, jobId: string, page?: number, perPage?: number) =>
   URLUtils.qualifyUrl(
@@ -60,8 +59,19 @@ export type JobIds = {
   nodeId: string;
 };
 
-export function runStartJob(search: Search, executionState: SearchExecutionState): Promise<JobIdsJson> {
-  return fetch('POST', startJobUrl(search.id), JSON.stringify(executionState));
+/** `ignoreUnauthorized`: the caller handles 403/404 itself, so no global error page and no error notification. */
+export type StartJobOptions = { ignoreUnauthorized?: boolean };
+
+export function runStartJob(
+  search: Search,
+  executionState: SearchExecutionState,
+  { ignoreUnauthorized = false }: StartJobOptions = {},
+): Promise<JobIdsJson> {
+  const body = JSON.stringify(executionState);
+
+  return ignoreUnauthorized
+    ? fetchIgnoringUnauthorized('POST', startJobUrl(search.id), body)
+    : fetch('POST', startJobUrl(search.id), body);
 }
 
 export function runPollJob({
@@ -76,6 +86,6 @@ export function runPollJob({
   return fetch('GET', pollJobUrl(nodeId, asyncSearchId, page, perPage));
 }
 
-export function runCancelJob({ nodeId, asyncSearchId }: JobIds): Promise<null> {
-  return fetch('DELETE', cancelJobUrl(nodeId, asyncSearchId));
+export function runCancelJob({ nodeId, asyncSearchId }: JobIds): Promise<void> {
+  return SearchJobs.cancelAsyncSearchJob(asyncSearchId, nodeId);
 }

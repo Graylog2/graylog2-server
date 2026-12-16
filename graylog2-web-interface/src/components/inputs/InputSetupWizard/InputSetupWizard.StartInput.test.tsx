@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event';
 import { PipelinesPipelines, Streams, PipelinesConnections, ClusterInputState } from '@graylog/server-api';
 
 import selectEvent from 'helpers/selectEvent';
-import { asMock, StoreMock as MockStore } from 'helpers/mocking';
+import { asMock } from 'helpers/mocking';
 import usePipelinesConnectedStream from 'hooks/usePipelinesConnectedStream';
 import useFilteredStreams from 'components/inputs/InputSetupWizard/hooks/useFilteredStreams';
 import useIndexSetsList from 'components/indices/hooks/useIndexSetsList';
@@ -57,9 +57,7 @@ jest.mock('hooks/usePipelinesConnectedStream');
 jest.mock('components/indices/hooks/useIndexSetsList');
 jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore(),
-}));
+jest.mock('hooks/useClusterNodes', () => jest.fn(() => ({ nodes: undefined, clusterId: undefined, nodeCount: 0 })));
 
 const input = {
   id: 'input-test-id',
@@ -83,7 +81,7 @@ const renderWizard = () =>
   );
 
 const useStreamsResult = {
-  data: { streams, total: 1 },
+  data: { streams: streams.map((stream) => ({ ...stream, rules: [], favorite_fields: [] })), total: 1 },
   isLoading: false,
   isFetching: false,
   error: undefined,
@@ -337,6 +335,15 @@ describe('InputSetupWizard Start Input', () => {
       expect(await screen.findByText(/Stream "Wingardium" created!/i)).toBeInTheDocument();
       expect(await screen.findByText(/Routing set up!/i)).toBeInTheDocument();
       expect(await screen.findByText(/Input started successfully!/i)).toBeInTheDocument();
+    });
+
+    it('should show the progress of a pending step', async () => {
+      asMock(Streams.create).mockReturnValue(new Promise(() => {}));
+      renderWizard();
+      await createStream();
+      await startInput();
+
+      expect(await screen.findByText(/Creating Stream "Wingardium".../i)).toBeInTheDocument();
     });
 
     it('should start the input', async () => {

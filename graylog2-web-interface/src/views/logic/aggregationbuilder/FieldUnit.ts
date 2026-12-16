@@ -23,6 +23,9 @@ export type FieldUnitJson = {
   unit_type: FieldUnitType;
 };
 
+const FIELD_UNIT_TYPES: Array<string> = ['size', 'time', 'percent', 'binary_size'] satisfies Array<FieldUnitType>;
+export const isFieldUnitType = (unitType: string): unitType is FieldUnitType => FIELD_UNIT_TYPES.includes(unitType);
+
 export type FieldUnitState = {
   abbrev: string;
   unitType: FieldUnitType;

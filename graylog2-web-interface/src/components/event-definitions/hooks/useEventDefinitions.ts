@@ -21,14 +21,15 @@ import concat from 'lodash/concat';
 import pick from 'lodash/pick';
 import omit from 'lodash/omit';
 
+import { EventsDefinitions, EventsEntityTypes } from '@graylog/server-api';
+
 import { qualifyUrl } from 'util/URLUtils';
 import PaginationURL from 'util/PaginationURL';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { defaultOnError } from 'util/conditional/onError';
 import FiltersForQueryParams from 'components/common/EntityFilters/FiltersForQueryParams';
-import { CurrentUserStore } from 'stores/users/CurrentUserStore';
+import CurrentUser from 'logic/users/CurrentUser';
 import EventDefinitionTagsFilter from 'components/event-definitions/EventDefinitionTagsFilter';
 import EventDefinitionTypeFilter from 'components/event-definitions/EventDefinitionTypeFilter';
 import type { Attribute, SearchParams } from 'stores/PaginationTypes';
@@ -137,7 +138,7 @@ type EventDefinitionResult = {
 };
 
 export const fetchEventDefinitions = (searchParams: SearchParams): Promise<EventDefinitionResult> => {
-  CurrentUserStore.update(CurrentUserStore.getInitialState().currentUser.username);
+  CurrentUser.reload();
 
   const url = PaginationURL(`${sourceUrl}/paginated`, searchParams.page, searchParams.pageSize, searchParams.query, {
     sort: searchParams?.sort.attributeId,
@@ -197,33 +198,8 @@ export const getEventDefinition = (
     },
   );
 
-export const createEventDefinition = (newEventDefinition: EventDefinition): Promise<unknown> => {
-  const { eventDefinition, isScheduled } = extractSchedulerInfo(newEventDefinition);
-
-  return fetch('POST', eventDefinitionsUrl({ query: { schedule: isScheduled } }), setAlertFlag(eventDefinition)).then(
-    (response: unknown) => {
-      UserNotification.success(
-        'Event Definition created successfully',
-        `Event Definition "${eventDefinition.title}" was created successfully.`,
-      );
-
-      return response;
-    },
-    (error: SubmitError) => {
-      if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
-        UserNotification.error(
-          `Creating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
-          'Could not save Event Definition',
-        );
-      }
-
-      throw error;
-    },
-  );
-};
-
 export const copyEventDefinition = (eventDefinition: EventDefinition): Promise<EventDefinitionCopyResponse> =>
-  fetch<EventDefinitionCopyResponse>('POST', eventDefinitionsUrl({ segments: [eventDefinition.id, 'duplicate'] })).then(
+  EventsDefinitions.duplicate(encodeURIComponent(eventDefinition.id)).then(
     (response) => {
       UserNotification.success(
         'Event Definition duplicated successfully',
@@ -250,9 +226,9 @@ export const updateEventDefinition = (
 ): Promise<unknown> => {
   const { eventDefinition, isScheduled } = extractSchedulerInfo(updatedEventDefinition);
 
-  return fetch(
-    'PUT',
-    eventDefinitionsUrl({ segments: [eventDefinitionId], query: { schedule: isScheduled } }),
+  return EventsDefinitions.update(
+    encodeURIComponent(eventDefinitionId),
+    isScheduled,
     setAlertFlag(eventDefinition),
   ).then(
     (response: unknown) => {
@@ -277,10 +253,10 @@ export const updateEventDefinition = (
 };
 
 export const deleteEventDefinition = (eventDefinition: EventDefinition): Promise<unknown> =>
-  fetch('DELETE', eventDefinitionsUrl({ segments: [eventDefinition.id] }));
+  EventsDefinitions.remove(encodeURIComponent(eventDefinition.id));
 
 export const enableEventDefinition = (eventDefinition: EventDefinition): Promise<unknown> =>
-  fetch('PUT', eventDefinitionsUrl({ segments: [eventDefinition.id, 'schedule'] })).then(
+  EventsDefinitions.schedule(encodeURIComponent(eventDefinition.id)).then(
     (response: unknown) => {
       UserNotification.success(
         'Event Definition successfully enabled',
@@ -302,7 +278,7 @@ export const enableEventDefinition = (eventDefinition: EventDefinition): Promise
   );
 
 export const disableEventDefinition = (eventDefinition: EventDefinition): Promise<unknown> =>
-  fetch('PUT', eventDefinitionsUrl({ segments: [eventDefinition.id, 'unschedule'] })).then(
+  EventsDefinitions.unschedule(encodeURIComponent(eventDefinition.id)).then(
     (response: unknown) => {
       UserNotification.success(
         'Event Definition successfully disabled',
@@ -324,7 +300,7 @@ export const disableEventDefinition = (eventDefinition: EventDefinition): Promis
   );
 
 export const clearNotificationQueue = (eventDefinition: EventDefinition): Promise<unknown> =>
-  fetch('PUT', eventDefinitionsUrl({ segments: [eventDefinition.id, 'clear-notification-queue'] })).then(
+  EventsDefinitions.clearNotificationQueue(encodeURIComponent(eventDefinition.id)).then(
     (response: unknown) => {
       UserNotification.success('Queued notifications cleared.', 'Queued notifications were successfully cleared.');
 
@@ -351,9 +327,10 @@ export const keyFn = (searchParams: SearchParams) => [
   searchParams,
 ];
 
-export const useEventDefinitionWithContext = (eventDefinitionId: string) => {
+export const useEventDefinitionWithContext = (eventDefinitionId: string, enabled = true) => {
   const { data, isFetching } = useQuery({
     queryKey: [...EVENT_DEFINITIONS_QUERY_KEY, eventDefinitionId],
+    enabled,
 
     queryFn: () =>
       defaultOnError(
@@ -409,7 +386,7 @@ export function useGetEntityTypes() {
     queryKey: ['event-definition-entity-types'],
     queryFn: () =>
       defaultOnError(
-        fetch('GET', qualifyUrl('/events/entity_types')),
+        EventsEntityTypes.all(),
         'Loading event definition entity types failed with status',
         'Could not load event definition entity types',
       ),
@@ -418,27 +395,5 @@ export function useGetEntityTypes() {
   return {
     entityTypes: isLoading ? [] : data || [],
     loadingEntityTypes: isLoading,
-  };
-}
-
-export function useGetListEventsClusterConfig(): {
-  eventsClusterConfig: { [key: string]: unknown };
-  loadingEventsClusterConfig: boolean;
-} {
-  const { data, isLoading } = useQuery<{}, Error>({
-    // Deliberately not under EVENT_DEFINITIONS_QUERY_KEY: this is cluster configuration,
-    // not event definition entity data, so it should not be refetched on event definition mutations.
-    queryKey: ['events-cluster-config'],
-    queryFn: () =>
-      defaultOnError(
-        ConfigurationsActions.listEventsClusterConfig(),
-        'Loading event definition list events cluster config failed with status',
-        'Could not load event definition list events cluster config',
-      ),
-  });
-
-  return {
-    eventsClusterConfig: isLoading ? {} : data || {},
-    loadingEventsClusterConfig: isLoading,
   };
 }

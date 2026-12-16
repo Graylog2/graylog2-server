@@ -23,9 +23,10 @@ import NavItemStateIndicator, {
   hoverIndicatorStyles,
   activeIndicatorStyles,
 } from 'components/common/NavItemStateIndicator';
+import zIndices from 'theme/z-indices';
 
 const StyledMenuDropdown = styled(Menu.Dropdown)`
-  z-index: 1032 !important;
+  z-index: ${zIndices.navigationDropdown} !important;
 `;
 
 const DropdownTrigger = styled.button<{ $active: boolean }>(
@@ -55,14 +56,10 @@ const NavItem = styled.li`
   align-items: center;
   min-height: ${NAV_ITEM_HEIGHT};
   padding: 0;
-
-  @media (width <= 991px) {
-    width: 100%;
-  }
 `;
 
 type Props = {
-  Badge?: React.ComponentType<{ text: React.ReactNode }>;
+  Badge?: React.ComponentType<{ text: string }>;
   title?: React.ReactNode;
   inactiveTitle?: string;
   noCaret?: boolean;
@@ -84,7 +81,9 @@ const NavDropdown = ({
       <NavItem>
         <Menu.Target>
           <DropdownTrigger $active={isActive} title={hoverTitle}>
-            <NavItemStateIndicator>{Badge ? <Badge text={title} /> : title}</NavItemStateIndicator>{' '}
+            <NavItemStateIndicator>
+              {Badge && typeof title === 'string' ? <Badge text={title} /> : title}
+            </NavItemStateIndicator>{' '}
             {noCaret ? null : <span className="caret" />}
           </DropdownTrigger>
         </Menu.Target>

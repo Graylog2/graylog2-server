@@ -18,14 +18,18 @@ package org.graylog.testing.mongodb;
 
 import com.github.dockerjava.api.command.InspectContainerResponse;
 import com.google.common.primitives.Ints;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.WaitStrategy;
 import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
@@ -49,20 +53,40 @@ public class MongoDBContainer extends GenericContainer<MongoDBContainer> {
 
     private boolean replicaSetEnabled;
 
+    /**
+     * Creates a container on the default Docker bridge network. Use this when only the test JVM connects to
+     * MongoDB via the mapped port. Avoids creating a dedicated Docker network for every container.
+     */
+    public static MongoDBContainer create(MongoDBVersion version) {
+        return new MongoDBContainer(DEFAULT_IMAGE + ":" + version.version(), null);
+    }
+
+    /**
+     * Creates a container attached to the given network with the {@link #NETWORK_ALIAS} alias. Use this when other
+     * containers must connect to MongoDB.
+     */
     public static MongoDBContainer create(Network network) {
         return create(MongoDBVersion.DEFAULT, network);
     }
 
+    /**
+     * Creates a container attached to the given network with the {@link #NETWORK_ALIAS} alias. Use this when other
+     * containers must connect to MongoDB.
+     */
     public static MongoDBContainer create(MongoDBVersion version, Network network) {
-        return new MongoDBContainer(DEFAULT_IMAGE + ":" + version.version(), network);
+        return new MongoDBContainer(DEFAULT_IMAGE + ":" + version.version(), requireNonNull(network, "network cannot be null"));
     }
 
-    private MongoDBContainer(String dockerImageName, Network network) {
+    private MongoDBContainer(String dockerImageName, @Nullable Network network) {
         super(requireNonNull(dockerImageName, "dockerImageName cannot be null"));
         withExposedPorts(MONGODB_PORT);
-        withNetwork(requireNonNull(network, "network cannot be null"));
-        withNetworkAliases(NETWORK_ALIAS);
+        if (network != null) {
+            withNetwork(network);
+            withNetworkAliases(NETWORK_ALIAS);
+        }
         waitingFor(Wait.forListeningPort());
+        withStartupAttempts(3);
+        withStartupTimeout(Duration.ofSeconds(30));
 
         // Workaround for running MongoDB 8.x (including the "latest" tag, which currently resolves to an 8.x release)
         // on Linux kernel version >= 6.19.
@@ -89,6 +113,12 @@ public class MongoDBContainer extends GenericContainer<MongoDBContainer> {
         } catch (Exception e) {
             LOG.error("Error applying Linux kernel version workaround for MongoDB 8.x", e);
         }
+    }
+
+    @Override
+    public MongoDBContainer waitingFor(@Nonnull WaitStrategy waitStrategy) {
+        // Reduce the default startup timeout for all wait strategies. The default of 60 seconds is quite high.
+        return super.waitingFor(waitStrategy).withStartupTimeout(Duration.ofSeconds(30));
     }
 
     /**

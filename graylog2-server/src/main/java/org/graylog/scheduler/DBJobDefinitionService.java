@@ -21,7 +21,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.errorprone.annotations.MustBeClosed;
 import com.mongodb.client.model.Filters;
 import jakarta.inject.Inject;
-import one.util.streamex.StreamEx;
 import org.bson.conversions.Bson;
 import org.graylog2.bindings.providers.MongoJackObjectMapperProvider;
 import org.graylog2.database.MongoCollection;
@@ -35,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class DBJobDefinitionService {
@@ -93,7 +93,9 @@ public class DBJobDefinitionService {
     public Map<String, List<JobDefinitionDto>> getAllByConfigField(String configField, Collection<? extends Object> values) {
         final String field = String.format(Locale.US, "%s.%s", JobDefinitionDto.FIELD_CONFIG, configField);
 
-        return StreamEx.of(collection.find(Filters.in(field, values)).iterator()).groupingBy(configFieldGroup(configField));
+        try (final Stream<JobDefinitionDto> jobDefinitions = MongoUtils.stream(collection.find(Filters.in(field, values)))) {
+            return jobDefinitions.collect(Collectors.groupingBy(configFieldGroup(configField)));
+        }
     }
 
     private Function<JobDefinitionDto, String> configFieldGroup(final String key) {

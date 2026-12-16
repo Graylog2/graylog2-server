@@ -19,12 +19,10 @@ import * as React from 'react';
 import styled, { css } from 'styled-components';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
-import { useStore } from 'stores/connect';
-import useCurrentUser from 'hooks/useCurrentUser';
-import { isPermitted } from 'util/PermissionsMixin';
+import usePermissions from 'hooks/usePermissions';
 import { Col, Row } from 'components/bootstrap';
 import { Spinner } from 'components/common';
-import { NodesStore } from 'stores/nodes/NodesStore';
+import useClusterNodes, { NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import ClusterTrafficGraph from 'components/cluster/ClusterTrafficGraph';
 import GraphDaysContextProvider from 'components/common/Graph/contexts/GraphDaysContextProvider';
 
@@ -40,41 +38,36 @@ const StyledH2 = styled.h2(
 const Header = () => <StyledH2>Cluster</StyledH2>;
 
 const ClusterInfo = () => {
-  const nodes = useStore(NodesStore);
+  const { nodes, clusterId, nodeCount, isError } = useClusterNodes({ refetchInterval: NODES_REFETCH_INTERVAL });
 
-  if (!nodes?.clusterId) {
+  if (!nodes && !isError) {
     return <Spinner />;
   }
-
-  const { clusterId, nodeCount } = nodes;
 
   return (
     <StyledDl className="system-dl">
       <dt>Cluster ID:</dt>
-      <dd>{clusterId || 'Not available'}</dd>
+      <dd>{clusterId ?? 'Not available'}</dd>
       <dt>Number of nodes:</dt>
-      <dd>{nodeCount}</dd>
+      <dd>{nodes ? nodeCount : 'Not available'}</dd>
     </StyledDl>
   );
 };
 
 const LicenseGraphComponent = () => {
   const licensePlugin = PluginStore.exports('license');
-  const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
 
   return React.createElement(
-    (isPermitted(currentUser.permissions, ['licenses:read']) && licensePlugin[0]?.TrafficGraphWithLicenseMetrics) ||
-      ClusterTrafficGraph,
+    (isPermitted(['licenses:read']) && licensePlugin[0]?.TrafficGraphWithLicenseMetrics) || ClusterTrafficGraph,
   );
 };
 
 const EnterpriseGraphComponent = () => {
   const licensePlugin = PluginStore.exports('license');
-  const currentUser = useCurrentUser();
+  const { isPermitted } = usePermissions();
 
-  return React.createElement(
-    (isPermitted(currentUser.permissions, ['licenses:read']) && licensePlugin[0]?.TrafficGraph) || ClusterTrafficGraph,
-  );
+  return React.createElement((isPermitted(['licenses:read']) && licensePlugin[0]?.TrafficGraph) || ClusterTrafficGraph);
 };
 
 type Props = {

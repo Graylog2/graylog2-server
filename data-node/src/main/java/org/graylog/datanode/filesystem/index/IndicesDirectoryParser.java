@@ -20,6 +20,7 @@ import jakarta.annotation.Nullable;
 import jakarta.annotation.PreDestroy;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.apache.lucene.index.IndexFileNames;
 import org.graylog.datanode.filesystem.index.dto.IndexInformation;
 import org.graylog.datanode.filesystem.index.dto.IndexerDirectoryInformation;
 import org.graylog.datanode.filesystem.index.dto.NodeInformation;
@@ -47,6 +48,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 @Singleton
 public class IndicesDirectoryParser {
@@ -112,7 +115,7 @@ public class IndicesDirectoryParser {
             final List<NodeInformation> nodeInformation = nodes.filter(Files::isDirectory)
                     .filter(p -> NUMERIC_DIR.matcher(p.getFileName().toString()).matches())
                     .map(nodePath -> parseNode(nodePath, usedCompatibilityReader))
-                    .filter(node -> !node.isEmpty())
+                    .filter(NodeInformation::isInitialized)
                     .toList();
             return new IndexerDirectoryInformation(path, nodeInformation);
         } catch (IOException e) {
@@ -123,7 +126,12 @@ public class IndicesDirectoryParser {
     private NodeInformation parseNode(Path nodePath, AtomicBoolean usedCompatibilityReader) {
         final Path indicesDir = nodePath.resolve("indices");
         if (!Files.exists(indicesDir)) {
-            return NodeInformation.empty(nodePath);
+            // Dedicated cluster managers, and data nodes that never got a shard assigned, have no indices directory.
+            // Their node state file still tells which opensearch generation initialized this directory.
+            if (!Files.isDirectory(nodePath.resolve(STATE_DIR_NAME))) {
+                return NodeInformation.empty(nodePath);
+            }
+            return new NodeInformation(nodePath, List.of(), getState(nodePath, "node", usedCompatibilityReader));
         }
         try (Stream<Path> indicesDirs = Files.list(indicesDir)) {
             final StateFile state = getState(nodePath, "node", usedCompatibilityReader);
@@ -161,7 +169,7 @@ public class IndicesDirectoryParser {
             final List<CompletableFuture<ShardInformation>> futures = shardDirs
                     .filter(Files::isDirectory)
                     .filter(p -> NUMERIC_DIR.matcher(p.getFileName().toString()).matches())
-                    .filter(p -> Files.exists(p.resolve("index")))
+                    .filter(IndicesDirectoryParser::hasCommittedIndex)
                     .toList()
                     .stream()
                     .map(p -> CompletableFuture.supplyAsync(() -> getShardInformation(p, usedCompatibilityReader), executor))
@@ -175,6 +183,27 @@ public class IndicesDirectoryParser {
         }
     }
     
+    /**
+     * A shard that was created but never committed, e.g. because the node stopped during index creation or shard
+     * recovery, holds only a write.lock and no segments_N file. Opensearch recovers such a shard from a peer or leaves
+     * it unassigned, there is nothing to read from it, so it must not fail parsing of the whole directory.
+     */
+    private static boolean hasCommittedIndex(Path shardPath) {
+        final Path indexDir = shardPath.resolve("index");
+        if (!Files.isDirectory(indexDir)) {
+            return false;
+        }
+        try (Stream<Path> files = Files.list(indexDir)) {
+            final boolean committed = files.anyMatch(file -> file.getFileName().toString().startsWith(IndexFileNames.SEGMENTS + "_"));
+            if (!committed) {
+                LOG.warn("Shard {} contains no committed Lucene index, skipping it", shardPath);
+            }
+            return committed;
+        } catch (IOException e) {
+            throw new IndexerInformationParserException(f("Failed to list index files of shard %s", shardPath), e);
+        }
+    }
+
     private ShardStats readShardStats(Path path, AtomicBoolean usedCompatibilityReader) {
         try {
             return shardReader.read(path);

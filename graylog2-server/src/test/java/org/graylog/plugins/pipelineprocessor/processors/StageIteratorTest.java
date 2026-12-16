@@ -23,7 +23,6 @@ import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import org.graylog.plugins.pipelineprocessor.ast.Pipeline;
 import org.graylog.plugins.pipelineprocessor.ast.Stage;
-import org.jooq.lambda.Seq;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collection;
@@ -175,8 +174,8 @@ public class StageIteratorTest {
         assertEquals(5, stageSets.size(), "5 different stages to execute");
 
         for (List<Stage> stageSet : stageSets) {
-            assertEquals(1,
-                         Seq.seq(stageSet).groupBy(Stage::stage).keySet().size(),
+            assertEquals(1L,
+                         stageSet.stream().map(Stage::stage).distinct().count(),
                          "Each stage set should only contain stages with the same number");
         }
         assertArrayEquals(new int[] {-1, 0, 4, 10, 11},
