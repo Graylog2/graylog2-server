@@ -87,6 +87,7 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
   const [showDialog, setShowDialog] = useState(false);
   const [dialogType, setDialogType] = useState<DialogType | null>(null);
   const [showEntityShareModal, setShowEntityShareModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const sendTelemetry = useSendTelemetry();
   const { push } = useHistory();
   const { isPermitted } = usePermissions();
@@ -181,11 +182,14 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
   };
 
   const handleClearState = () => {
+    setIsSubmitting(false);
     updateState({ show: false, type: null, definition: null });
     queryClient.invalidateQueries({ queryKey: EVENT_DEFINITIONS_QUERY_KEY });
   };
 
   const handleConfirm = () => {
+    setIsSubmitting(true);
+
     switch (dialogType) {
       case 'copy':
         if (isIlluminateEventDefinition(currentDefinition)) {
@@ -331,8 +335,11 @@ const EventDefinitionActions = ({ eventDefinition }: Props) => {
         <ConfirmDialog
           title={DIALOG_TEXT[dialogType].dialogTitle}
           show
+          isAsyncSubmit
+          isSubmitting={isSubmitting}
+          submitLoadingText="Submitting..."
           onConfirm={handleConfirm}
-          onCancel={handleClearState}>
+          onCancel={isSubmitting ? undefined : handleClearState}>
           {DIALOG_TEXT[dialogType].dialogBody(currentDefinition.title)}
         </ConfirmDialog>
       )}

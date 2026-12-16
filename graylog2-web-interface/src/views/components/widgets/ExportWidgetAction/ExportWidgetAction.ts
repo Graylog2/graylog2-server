@@ -24,7 +24,7 @@ import EventsWidget from 'views/logic/widgets/events/EventsWidget';
 const ExportWidgetAction: WidgetActionType = {
   type: 'export-widget-action',
   position: 'menu',
-  isHidden: (w: Widget) => ![AggregationWidget.type, EventsWidget.type].includes(w.type),
+  isHidden: (w: Widget) => w.type !== AggregationWidget.type && w.type !== EventsWidget.type,
   component: ExportWidgetActionDelegate,
 };
 

@@ -43,6 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.cert.Certificate;
@@ -190,8 +191,8 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
     }
 
 
-    private Map<String, String> properties(Optional<OpensearchCertificates> opensearchCertificates) {
-        final ImmutableMap.Builder<String, String> config = ImmutableMap.builder();
+    private Map<String, Object> properties(Optional<OpensearchCertificates> opensearchCertificates) {
+        final ImmutableMap.Builder<String, Object> config = ImmutableMap.builder();
 
         if (localConfiguration.getOpensearchAuditLog() != null && !localConfiguration.getOpensearchAuditLog().isBlank()) {
             config.put("plugins.security.audit.type", localConfiguration.getOpensearchAuditLog());
@@ -203,6 +204,10 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
 
         if (opensearchCertificates.map(OpensearchCertificates::hasCertificates).orElse(false)) {
             config.putAll(commonSecurityConfig());
+
+            // DNs contain commas, they have to be written as a list. Opensearch would split a plain string by comma.
+            opensearchCertificates.map(this::adminDns)
+                    .ifPresent(adminDns -> config.put("plugins.security.authcz.admin_dn", adminDns));
 
             config.put("plugins.security.ssl.transport.keystore_type", KEYSTORE_FORMAT);
             config.put("plugins.security.ssl.transport.keystore_filepath", TARGET_DATANODE_TRANSPORT_KEYSTORE_FILENAME);
@@ -233,6 +238,21 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
         return config.build();
     }
 
+    /**
+     * Besides the short-lived admin certificates minted by Graylog, the datanode's own transport certificate
+     * is an admin as well. The datanode needs admin access to keep the security index in sync with the
+     * configuration files, and it can't rely on the Graylog CA, which doesn't exist with user-provided certificates.
+     * Admin DNs are evaluated by the node receiving the REST request, so each node registers only its own DN.
+     */
+    private List<String> adminDns(OpensearchCertificates certificates) {
+        try {
+            final String transportDn = certificates.getTransportCertificateSubjectDn();
+            return List.of(IndexerAdminCertConstants.ADMIN_DN, transportDn);
+        } catch (GeneralSecurityException e) {
+            throw new OpensearchConfigurationException("Failed to read subject of the transport certificate", e);
+        }
+    }
+
     private List<String> javaOptions(String truststorePassword) {
         final ImmutableList.Builder<String> builder = ImmutableList.builder();
         builder.add("-Djavax.net.ssl.trustStore=" + TRUSTSTORE_FILE);
@@ -249,7 +269,6 @@ public class OpensearchSecurityConfigurationBean implements DatanodeConfiguratio
 
         config.put("plugins.security.nodes_dn", "CN=*");
         config.put("plugins.security.allow_default_init_securityindex", "true");
-        config.put("plugins.security.authcz.admin_dn", IndexerAdminCertConstants.ADMIN_DN);
 
         config.put("plugins.security.enable_snapshot_restore_privilege", "true");
         config.put("plugins.security.check_snapshot_restore_write_privileges", "true");

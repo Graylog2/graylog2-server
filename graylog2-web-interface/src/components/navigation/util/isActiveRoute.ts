@@ -15,9 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-import { appPrefixed } from 'util/URLUtils';
-
 const isActiveRoute = (requestPath: string, path: string, end: boolean = false) =>
-  end ? requestPath === appPrefixed(path) : requestPath.indexOf(appPrefixed(path)) === 0;
+  end ? requestPath === path : requestPath.startsWith(path);
 
 export default isActiveRoute;

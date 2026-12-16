@@ -427,6 +427,10 @@
             <artifactId>bcpkix-jdk18on</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bctls-jdk18on</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.apache.lucene</groupId>
             <artifactId>lucene-queryparser</artifactId>
             <version>${lucene.version}</version>
@@ -498,7 +502,7 @@
         </dependency>
         <dependency>
             <groupId>io.rest-assured</groupId>
-            <artifactId>json-path</artifactId>
+            <artifactId>json-path-gpath</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -831,10 +835,6 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>one.util</groupId>
-            <artifactId>streamex</artifactId>
-        </dependency>
-        <dependency>
             <groupId>com.github.stateless4j</groupId>
             <artifactId>stateless4j</artifactId>
         </dependency>
@@ -1052,12 +1052,12 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.8.0</version>
+                    <version>3.9.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>buildnumber-maven-plugin</artifactId>
-                    <version>3.4.0</version>
+                    <version>3.4.1</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -1587,7 +1587,7 @@
                                 <phase>compile</phase>
                                 <configuration>
                                     <arguments>install</arguments>
-                                    <workingDirectory>${webInterface.path}/docs/graylog-luma</workingDirectory>
+                                    <workingDirectory>${webInterface.path}/docs</workingDirectory>
                                 </configuration>
                             </execution>
 
@@ -1599,7 +1599,7 @@
                                 <phase>compile</phase>
                                 <configuration>
                                     <arguments>tsc</arguments>
-                                    <workingDirectory>${webInterface.path}/docs/graylog-luma</workingDirectory>
+                                    <workingDirectory>${webInterface.path}/docs</workingDirectory>
                                 </configuration>
                             </execution>
 

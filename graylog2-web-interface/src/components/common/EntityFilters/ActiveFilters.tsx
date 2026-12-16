@@ -50,7 +50,7 @@ const SLICE_FILTER_CONFLICT_HELP =
 
 type Props = {
   attributes: Attributes;
-  filterValueRenderers: { [attributeId: string]: (value: unknown, title: string) => React.ReactNode } | undefined;
+  filterValueRenderers: { [attributeId: string]: (value: string, title: string) => React.ReactNode } | undefined;
   filters: Filters;
   onChangeFilter: (attributeId: string, prevValue: string, newFilter: Filter) => void;
   onDeleteFilter: (attributeId: string, filterValue: string) => void;

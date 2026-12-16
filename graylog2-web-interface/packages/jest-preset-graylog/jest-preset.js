@@ -59,7 +59,7 @@ module.exports = {
     //   files reference variables from hoisted `jest.mock` factories (TDZ-safe only with `var`).
     // - the classic React runtime extracts `key` from spread props like `React.createElement` did.
     // - `useDefineForClassFields: true` keeps babel's define semantics for class fields.
-    '^.+\\.[tj]sx?$': ['@swc/jest', {
+    '^.+\\.m?[tj]sx?$': ['@swc/jest', {
       jsc: {
         parser: { syntax: 'typescript', tsx: true, decorators: true },
         transform: {
