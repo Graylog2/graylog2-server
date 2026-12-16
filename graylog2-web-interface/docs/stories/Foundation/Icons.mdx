@@ -1,0 +1,49 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { Alert } from 'components/bootstrap';
+import { IconSizesDoc, IconsDoc } from './Icons';
+
+<Meta title="Foundation/Icons" />
+
+# Icons
+
+Icons are [Material Symbols](https://fonts.google.com/icons) in the Rounded style, outlined by default. Render them with the `Icon` component, e.g. `<Icon name="add" type="regular" />`. Icons take the text color of their parent, so they match the label next to them.
+
+Components with icon props, such as `leftIcon` and `rightIcon` on Button, Badge and Chip, set the icon size for you. Don't size those icons by hand.
+
+## Style
+
+- **Style:** Rounded
+- **Fill:** 0 (outlined) by default
+- **Font variation settings:** `font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0`
+
+## Color
+
+Icons don't have their own color tokens. By default an icon takes the text color of whatever it sits in, through `color: inherit` in the `Icon` component. That covers almost every icon:
+
+- **In a button**, the icon matches the label: `textAccents.default` on filled buttons and the variant's accent color on light and outlined buttons.
+- **In a Badge, Chip or Alert**, it uses that component's text color.
+- **In plain text**, it uses the surrounding text color, usually `text.primary` or `text.secondary`.
+- **When disabled**, it uses `text.disabled`, the same as the label next to it.
+
+There's one exception. `Icon` takes an optional `bsStyle` of `success`, `warning` or `info`, which colors it with `theme.colors.button[bsStyle].background`. That means a green, yellow or blue icon reuses the background color of the old filled button styles. A few status messages use it, for example `<Icon name="check_circle" bsStyle="success" />` in `UpgradeStatusAlert.tsx` and `PlatformPicker.tsx`, and `warning` in the Data Node upgrade alerts.
+
+## Icon Sizes
+
+<Unstyled>
+  <IconSizesDoc />
+  <Alert bsStyle="info" title="Only Use Material Symbols">
+    {'Use icons from '}
+    <a href="https://fonts.google.com/icons">Material Symbols</a>
+    {
+      ' only, and reuse the ones listed below where they fit. Never use AI-generated icons in the product. If you need an icon that Material Symbols doesn’t have, ask the design team to create it.'
+    }
+  </Alert>
+</Unstyled>
+
+## Icon Set
+
+These are the icons used in the design system so far. Reuse one of them before picking a new icon for the same meaning. Click a name to copy it.
+
+<Unstyled>
+  <IconsDoc />
+</Unstyled>

@@ -54,7 +54,9 @@ const StyledSpan = styled.span<{
   ({ $bsStyle, $size, $spin, $rotation, $flip, $fill, theme }) => css`
     font-variation-settings:
       'opsz' 48,
-      'wght' 700 ${$fill ? ", 'FILL' 1" : ''};
+      'wght' 500,
+      'GRAD' 0,
+      'FILL' ${$fill ? 1 : 0};
     font-size: ${sizeMap[$size] ?? '1.15em'};
     transform: rotate(${$rotation}deg) scaleY(${$flip === 'horizontal' || $flip === 'both' ? -1 : 1})
       scaleX(${$flip === 'vertical' || $flip === 'both' ? -1 : 1});
