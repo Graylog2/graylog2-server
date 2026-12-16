@@ -53,8 +53,6 @@ class SystemInfoToolTest {
         when(nodeId.getNodeId()).thenReturn("node-1");
         when(nodeId.toString()).thenReturn("node-1");
         when(serverStatus.getNodeId()).thenReturn(nodeId);
-        // ServerStatus#getClusterId() is always empty; the real cluster ID lives in the cluster config.
-        when(serverStatus.getClusterId()).thenReturn("");
         when(serverStatus.getStartedAt()).thenReturn(DateTime.now(DateTimeZone.UTC));
         when(serverStatus.getLifecycle()).thenReturn(Lifecycle.RUNNING);
         when(serverStatus.getTimezone()).thenReturn(DateTimeZone.UTC);

@@ -37,6 +37,11 @@ const GraphWrapper = styled.div<{
   ({ $width, $height }) => css`
     height: ${$height}px;
     width: ${$width}px;
+
+    /* Plotly shows legend items as clickable, even when clicking them is turned off. */
+    .legendtoggle {
+      pointer-events: none;
+    }
   `,
 );
 

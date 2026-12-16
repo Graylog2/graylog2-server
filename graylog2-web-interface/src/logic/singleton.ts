@@ -28,12 +28,8 @@ const singleton = <R>(key: string, supplier: () => R): R => {
   return window.singletons[key] as R;
 };
 
-const singletonActions = <R>(key: string, supplier: () => R): R => singleton(`${key}Actions`, supplier);
-
-const singletonStore = <R>(key: string, supplier: () => R): R => singleton(`${key}Store`, supplier);
-
 if (typeof window.singletons === 'undefined') {
   window.singletons = {};
 }
 
-export { singleton, singletonActions, singletonStore };
+export { singleton };
