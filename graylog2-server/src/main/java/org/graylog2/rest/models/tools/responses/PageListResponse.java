@@ -89,6 +89,39 @@ public abstract class PageListResponse<T> {
         return create(query, paginationInfo, sort, order == null ? null : SortOrder.fromString(order), elements, attributes, defaults);
     }
 
+    /**
+     * @deprecated Use {@link #create(String, PaginatedList.PaginationInfo, String, SortOrder, List, List, EntityDefaults)}, which takes {@code total} from {@code paginationInfo}.
+     */
+    @Deprecated(since = "7.3.0", forRemoval = true)
+    public static <T> PageListResponse<T> create(
+            @Nullable String query,
+            PaginatedList.PaginationInfo paginationInfo,
+            long total,
+            @Nullable String sort,
+            @Nullable SortOrder order,
+            List<T> elements,
+            List<EntityAttribute> attributes,
+            EntityDefaults defaults) {
+        return new AutoValue_PageListResponse<>(query, paginationInfo, total, sort, order, elements, attributes, defaults);
+    }
+
+    /**
+     * @deprecated Use {@link #create(String, PaginatedList.PaginationInfo, String, String, List, List, EntityDefaults)}, which takes {@code total} from {@code paginationInfo}.
+     */
+    @Deprecated(since = "7.3.0", forRemoval = true)
+    public static <T> PageListResponse<T> create(
+            @Nullable String query,
+            PaginatedList.PaginationInfo paginationInfo,
+            long total,
+            @Nullable String sort,
+            @Nullable String order,
+            List<T> elements,
+            List<EntityAttribute> attributes,
+            EntityDefaults defaults) {
+        return new AutoValue_PageListResponse<>(query, paginationInfo, total, sort,
+                order == null ? null : SortOrder.fromString(order), elements, attributes, defaults);
+    }
+
     public static <T> PageListResponse<T> create(
             @Nullable String query,
             final PaginatedList<T> paginatedList,
