@@ -185,7 +185,6 @@ const EventDefinitionFormContainer = ({
   });
 
   const handleSubmitSuccessResponse = () => {
-    setIsSubmitting(false);
     setIsDirty(false);
     queryClient.invalidateQueries({ queryKey: EVENT_DEFINITIONS_QUERY_KEY });
     CurrentUser.reload();
