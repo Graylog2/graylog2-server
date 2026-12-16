@@ -19,8 +19,6 @@ import { render, screen } from 'wrappedTestingLibrary';
 import * as Immutable from 'immutable';
 
 import suppressConsole from 'helpers/suppressConsole';
-import { MockStore } from 'helpers/mocking';
-import MockAction from 'helpers/mocking/MockAction';
 import FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import FieldType from 'views/logic/fieldtypes/FieldType';
 import MessagesWidgetConfig from 'views/logic/widgets/MessagesWidgetConfig';
@@ -30,13 +28,6 @@ import MessageTableSelectedEntitiesProvider from 'views/components/widgets/Messa
 
 import InteractiveContext from '../contexts/InteractiveContext';
 import HighlightMessageContext from '../contexts/HighlightMessageContext';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-  ConfigurationsActions: {
-    listSearchesClusterConfig: MockAction(),
-  },
-}));
 
 jest.mock('views/hooks/useAutoRefresh');
 

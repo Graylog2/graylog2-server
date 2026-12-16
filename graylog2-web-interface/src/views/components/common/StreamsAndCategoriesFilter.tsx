@@ -119,7 +119,9 @@ const StreamsAndCategoriesFilter = ({
       (o.value.type === 'category' && value?.categories?.includes(o.value.id)),
   );
 
-  const handleReactSelectChange = (selected: StreamsAndCategoriesOption | ReadonlyArray<StreamsAndCategoriesOption>) => {
+  const handleReactSelectChange = (
+    selected: StreamsAndCategoriesOption | ReadonlyArray<StreamsAndCategoriesOption>,
+  ) => {
     // eslint-disable-next-line no-nested-ternary
     const selectedArray = Array.isArray(selected) ? selected : selected ? [selected] : [];
     onChange({
