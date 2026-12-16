@@ -7772,11 +7772,6 @@ event-emitter@^0.3.5:
     d "1"
     es5-ext "~0.10.14"
 
-eventemitter3@^1.1.1:
-  version "1.2.0"
-  resolved "https://registry.yarnpkg.com/eventemitter3/-/eventemitter3-1.2.0.tgz#1c86991d816ad1e504750e73874224ecf3bec508"
-  integrity sha1-HIaZHYFq0eUEdQ5zh0Ik7PO+xQg=
-
 events@^1.0.2:
   version "1.1.1"
   resolved "https://registry.yarnpkg.com/events/-/events-1.1.1.tgz#9ebdb7635ad099c70dcc4c2a1f5004288e8bd924"
@@ -13214,21 +13209,6 @@ reflect.getprototypeof@^1.0.6, reflect.getprototypeof@^1.0.9:
     get-intrinsic "^1.2.7"
     get-proto "^1.0.1"
     which-builtin-type "^1.2.1"
-
-reflux-core@^0.2.1:
-  version "0.2.1"
-  resolved "https://registry.yarnpkg.com/reflux-core/-/reflux-core-0.2.1.tgz#ba18a130bf662408cd9021b058c3e5613dabf1c9"
-  integrity sha1-uhihML9mJAjNkCGwWMPlYT2r8ck=
-  dependencies:
-    eventemitter3 "^1.1.1"
-
-reflux@0.2.13:
-  version "0.2.13"
-  resolved "https://registry.yarnpkg.com/reflux/-/reflux-0.2.13.tgz#8d43a94ce790c94259ac27b9256f63fe97cf29f5"
-  integrity sha1-jUOpTOeQyUJZrCe5JW9j/pfPKfU=
-  dependencies:
-    eventemitter3 "^1.1.1"
-    reflux-core "^0.2.1"
 
 regenerator-runtime@^0.14.0:
   version "0.14.0"
