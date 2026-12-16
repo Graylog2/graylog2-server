@@ -36,6 +36,7 @@ import org.graylog2.database.entities.source.EntitySource;
 import org.graylog2.database.entities.source.EntitySourceService;
 import org.graylog2.events.ClusterEventBus;
 import org.graylog2.plugin.database.users.User;
+import org.graylog2.plugin.rest.ValidationResult;
 import org.joda.time.DateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,6 +65,7 @@ public class EventDefinitionHandler {
     private final DBJobTriggerService jobTriggerService;
     private final ClusterEventBus clusterEventBus;
     private final EntitySourceService entitySourceService;
+    private final EventDefinitionEnableChecks enableChecks;
 
     // Provider to avoid circular dependency
     private final Provider<EntitySharesService> entitySharesServiceProvider;
@@ -77,7 +79,8 @@ public class EventDefinitionHandler {
                                   Provider<EntitySharesService> entitySharesServiceProvider,
                                   JobSchedulerClock clock,
                                   ClusterEventBus clusterEventBus,
-                                  EntitySourceService entitySourceService) {
+                                  EntitySourceService entitySourceService,
+                                  EventDefinitionEnableChecks enableChecks) {
         this.eventDefinitionService = eventDefinitionService;
         this.jobDefinitionService = jobDefinitionService;
         this.jobTriggerService = jobTriggerService;
@@ -85,6 +88,7 @@ public class EventDefinitionHandler {
         this.clock = clock;
         this.clusterEventBus = clusterEventBus;
         this.entitySourceService = entitySourceService;
+        this.enableChecks = enableChecks;
     }
 
     /**
@@ -93,8 +97,10 @@ public class EventDefinitionHandler {
      * @param unsavedEventDefinition the event definition to save
      * @param user                   the user who created this eventDefinition. If empty, no ownership will be registered.
      * @return the created event definition
+     * @throws EventDefinitionEnableException when an enable check rejects the definition; nothing is stored then
      */
     public EventDefinitionDto create(EventDefinitionDto unsavedEventDefinition, Optional<User> user) {
+        checkEnable(unsavedEventDefinition);
         final EventDefinitionDto eventDefinition = createEventDefinition(unsavedEventDefinition, user);
 
         try {
@@ -156,6 +162,8 @@ public class EventDefinitionHandler {
      *
      * @param updatedEventDefinition the event definition to update
      * @return the updated event definition
+     * @throws EventDefinitionEnableException when {@code schedule} is set and an enable check rejects the definition;
+     *                                        nothing is stored then
      */
     public EventDefinitionDto update(EventDefinitionDto updatedEventDefinition, boolean schedule) {
         return update(updatedEventDefinition, schedule, true);
@@ -168,6 +176,9 @@ public class EventDefinitionHandler {
      * definitions in place to preserve their IDs.
      */
     public EventDefinitionDto update(EventDefinitionDto updatedEventDefinition, boolean schedule, boolean checkMutability) {
+        if (schedule) {
+            checkEnable(updatedEventDefinition);
+        }
         // Grab the old record so we can revert to it if something goes wrong
         final Optional<EventDefinitionDto> oldEventDefinition = eventDefinitionService.get(updatedEventDefinition.id());
 
@@ -267,11 +278,20 @@ public class EventDefinitionHandler {
      * Creates a job definition and a trigger to schedule the given event definition.
      *
      * @param eventDefinitionId the event definition to schedule
+     * @throws EventDefinitionEnableException when an enable check rejects the definition
      */
     public void schedule(String eventDefinitionId) {
         final EventDefinitionDto eventDefinition = getEventDefinitionOrThrowIAE(eventDefinitionId);
+        checkEnable(eventDefinition);
 
         createJobDefinitionAndTriggerIfScheduledType(eventDefinition);
+    }
+
+    private void checkEnable(EventDefinitionDto eventDefinition) {
+        final ValidationResult result = enableChecks.check(eventDefinition);
+        if (result.failed()) {
+            throw new EventDefinitionEnableException(result);
+        }
     }
 
     /**

@@ -29,7 +29,7 @@ import org.graylog.events.contentpack.entities.EventDefinitionEntity;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionDto;
-import org.graylog.events.processor.EventDefinitionEnableChecks;
+import org.graylog.events.processor.EventDefinitionEnableException;
 import org.graylog.events.processor.EventDefinitionHandler;
 import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorExecutionJob;
@@ -72,7 +72,6 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
     private final Set<PluginMetaData> pluginMetaData;
     private final UserService userService;
     private final EventDefinitionNormalizers normalizers;
-    private final EventDefinitionEnableChecks enableChecks;
 
     @Inject
     public EventDefinitionFacade(ObjectMapper objectMapper,
@@ -81,8 +80,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                                  DBJobDefinitionService jobDefinitionService,
                                  DBEventDefinitionService eventDefinitionService,
                                  UserService userService,
-                                 EventDefinitionNormalizers normalizers,
-                                 EventDefinitionEnableChecks enableChecks) {
+                                 EventDefinitionNormalizers normalizers) {
         this.objectMapper = objectMapper;
         this.pluginMetaData = pluginMetaData;
         this.eventDefinitionHandler = eventDefinitionHandler;
@@ -90,7 +88,6 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
         this.eventDefinitionService = eventDefinitionService;
         this.userService = userService;
         this.normalizers = normalizers;
-        this.enableChecks = enableChecks;
     }
 
     @VisibleForTesting
@@ -151,10 +148,8 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                 EventDefinitionEntity.class);
         final EventDefinitionDto eventDefinition = normalizers.normalize(eventDefinitionEntity.toNativeEntity(parameters, nativeEntities));
         final EventDefinitionDto savedDto;
-        final boolean schedule = eventDefinitionEntity.isScheduled().asBoolean(parameters)
-                && !enableChecks.check(eventDefinition).failed();
-        if (schedule) {
-            savedDto = eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
+        if (eventDefinitionEntity.isScheduled().asBoolean(parameters)) {
+            savedDto = createScheduledOrDisabled(eventDefinition, user);
         } else {
             savedDto = eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
         }
@@ -187,7 +182,21 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
         // Scheduling follows the user's enabled/disabled choice, not the pack's is_scheduled flag.
         final boolean schedule = existing.state() == EventDefinition.State.ENABLED;
         // checkMutability = false: installer-driven write, must rewrite immutable Illuminate content in place.
-        eventDefinitionHandler.update(updated, schedule, false);
+        try {
+            eventDefinitionHandler.update(updated, schedule, false);
+        } catch (EventDefinitionEnableException e) {
+            LOG.warn("Storing event definition <{}/{}> disabled, it cannot be enabled: {}", updated.id(), updated.title(), e.getMessage());
+            eventDefinitionHandler.update(updated.toBuilder().state(EventDefinition.State.DISABLED).build(), false, false);
+        }
+    }
+
+    private EventDefinitionDto createScheduledOrDisabled(EventDefinitionDto eventDefinition, User user) {
+        try {
+            return eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
+        } catch (EventDefinitionEnableException e) {
+            LOG.warn("Installing event definition <{}> disabled, it cannot be enabled: {}", eventDefinition.title(), e.getMessage());
+            return eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
+        }
     }
 
     @Override

@@ -172,13 +172,7 @@ public class EventDefinitionFacadeTest {
                 entityRegistrar,
                 new EntityScopeService(ENTITY_SCOPES),
                 new IgnoreSearchFilters());
-        eventDefinitionHandler = new EventDefinitionHandler(eventDefinitionService,
-                jobDefinitionService,
-                jobTriggerService,
-                mock(Provider.class),
-                jobSchedulerClock,
-                clusterEventBus,
-                entitySourceService);
+        eventDefinitionHandler = handlerWith(EventDefinitionEnableChecks.none());
         Set<PluginMetaData> pluginMetaData = new HashSet<>();
         facade = new EventDefinitionFacade(objectMapper,
                 eventDefinitionHandler,
@@ -186,8 +180,12 @@ public class EventDefinitionFacadeTest {
                 jobDefinitionService,
                 eventDefinitionService,
                 userService,
-                EventDefinitionNormalizers.none(),
-                EventDefinitionEnableChecks.none());
+                EventDefinitionNormalizers.none());
+    }
+
+    private EventDefinitionHandler handlerWith(EventDefinitionEnableChecks enableChecks) {
+        return new EventDefinitionHandler(eventDefinitionService, jobDefinitionService, jobTriggerService,
+                mock(Provider.class), jobSchedulerClock, clusterEventBus, entitySourceService, enableChecks);
     }
 
     @Test
@@ -354,9 +352,9 @@ public class EventDefinitionFacadeTest {
     }
 
     private EventDefinitionFacade facadeWithCheck(ValidationResult checkResult) {
-        return new EventDefinitionFacade(objectMapper, eventDefinitionHandler, new HashSet<>(), jobDefinitionService,
-                eventDefinitionService, userService, EventDefinitionNormalizers.none(),
-                new EventDefinitionEnableChecks(Set.of(dto -> checkResult)));
+        final EventDefinitionHandler checkingHandler = handlerWith(new EventDefinitionEnableChecks(Set.of(dto -> checkResult)));
+        return new EventDefinitionFacade(objectMapper, checkingHandler, new HashSet<>(), jobDefinitionService,
+                eventDefinitionService, userService, EventDefinitionNormalizers.none());
     }
 
     private static UserImpl user(String name) {
@@ -405,7 +403,7 @@ public class EventDefinitionFacadeTest {
     @Test
     public void listExcerptsExcludesNonContentPackExportableEventDefinitions() {
         EventDefinitionFacade testFacade = new EventDefinitionFacade(
-                objectMapper, eventDefinitionHandler, new HashSet<>(), jobDefinitionService, mockEventDefinitionService, userService, EventDefinitionNormalizers.none(), EventDefinitionEnableChecks.none());
+                objectMapper, eventDefinitionHandler, new HashSet<>(), jobDefinitionService, mockEventDefinitionService, userService, EventDefinitionNormalizers.none());
         EventDefinitionDto dto = validEventDefinitionDto(mockEventProcessorConfig);
 
         when(mockEventProcessorConfig.isContentPackExportable()).thenReturn(false);
