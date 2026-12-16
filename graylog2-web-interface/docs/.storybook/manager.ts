@@ -31,10 +31,32 @@ if (!/[?&]path=/.test(search)) {
   window.history.replaceState(window.history.state, '', `${search}${separator}path=${OVERVIEW_PATH}`);
 }
 
+const storybookUiStyles = document.createElement('style');
+
+storybookUiStyles.textContent = `
+  /* Icons use the text color of their item or button. */
+  .sidebar-container svg,
+  [data-testid='sb-preview-toolbar'] svg {
+    color: inherit !important;
+  }
+
+  div:has(> div > .sidebar-container) {
+    border-right: none !important;
+  }
+
+  .sb-bar[data-testid='sb-preview-toolbar'] {
+    box-shadow: none !important;
+  }
+
+  .sidebar-container img[alt='Graylog Design System'] {
+    height: 38px;
+    width: auto;
+    max-height: none;
+  }
+`;
+
+document.head.appendChild(storybookUiStyles);
+
 addons.register('graylog/storybook-ui-theme', (api) => {
-  api.on(STORYBOOK_UI_THEME_EVENT, (theme: ThemeVars) => {
-    api.setOptions({ theme });
-    // The dark mode styles in storybookUi.ts use this class.
-    document.body.classList.toggle('dark', theme.base === 'dark');
-  });
+  api.on(STORYBOOK_UI_THEME_EVENT, (theme: ThemeVars) => api.setOptions({ theme }));
 });

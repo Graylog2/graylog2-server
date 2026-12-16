@@ -29,7 +29,7 @@ import SpecGrid, { SpecCard, SpecPreview } from '../Foundation/SpecGrid';
 const svgDataUri = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 export const FIGMA_URL =
-  'https://www.figma.com/design/jUS7fvYlxUKgKZZQLBbh36/Graylog-Luma-Design-System?node-id=130-182&t=uuEzPIiAZOOaOHpd-1';
+  'https://www.figma.com/design/jUS7fvYlxUKgKZZQLBbh36/Graylog-Luma-Design-System?node-id=0-1&t=uuEzPIiAZOOaOHpd-1';
 
 /* Links to other sites open in a new tab. They use the theme's link colors, also once visited. */
 

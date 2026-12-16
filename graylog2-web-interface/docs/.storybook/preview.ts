@@ -24,11 +24,8 @@ import { COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT } from 'theme/sawmill';
 import { withGraylogTheme } from './withGraylogTheme';
 import { lightTheme, darkTheme } from './storybook-theme';
 import { DocsContainer } from './DocsContainer';
-import { applyStorybookUiStyles } from './storybookUi';
 import { COLOR_SCHEME_GLOBAL, colorSchemeFromGlobals } from './colorScheme';
 import STORYBOOK_UI_THEME_EVENT from './storybookUiTheme';
-
-applyStorybookUiStyles();
 
 const channel = addons.getChannel();
 const sendStorybookUiTheme = ({ globals }: { globals: Globals }) =>

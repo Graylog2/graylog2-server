@@ -23,7 +23,6 @@ import com.github.rholder.retry.StopStrategies;
 import com.github.rholder.retry.WaitStrategies;
 import io.restassured.RestAssured;
 import io.restassured.response.ValidatableResponse;
-import org.apache.http.NoHttpResponseException;
 import org.assertj.core.api.Assertions;
 import org.graylog.datanode.testinfra.DatanodeContainerizedBackend;
 import org.graylog.testing.mongodb.MongoDBTestService;
@@ -34,7 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.containers.Network;
 
-import java.net.SocketException;
+import java.io.IOException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
@@ -84,8 +83,7 @@ public class DatanodeHeapWarningIT {
             final Retryer<ValidatableResponse> retryer = RetryerBuilder.<ValidatableResponse>newBuilder()
                     .withWaitStrategy(WaitStrategies.fixedWait(1, TimeUnit.SECONDS))
                     .withStopStrategy(StopStrategies.stopAfterAttempt(120))
-                    .retryIfException(input -> input instanceof NoHttpResponseException)
-                    .retryIfException(input -> input instanceof SocketException)
+                    .retryIfException(input -> input instanceof IOException)
                     .retryIfResult(input -> !input.extract().body().path("opensearch.node.state").equals("AVAILABLE"))
                     .build();
 

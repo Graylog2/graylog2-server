@@ -21,8 +21,6 @@ import { createRequire } from 'module';
 
 import type { StorybookConfig } from '@storybook/react-webpack5';
 
-import storySort from './storySort';
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const webInterfaceRoot = path.resolve(__dirname, '../..');
@@ -33,27 +31,34 @@ const { createBootstrapLessRule, lessRule } = require(path.resolve(webInterfaceR
 // style-loader v4 (used by Storybook) dropped function support for `insert`; use a string selector instead
 const bootstrapLessRule = createBootstrapLessRule({ insert: 'head' });
 
-// Compile TypeScript in the shared web-interface src folder
-const srcSwcRule = {
-  test: /\.(tsx?|jsx?)$/,
-  include: [path.resolve(webInterfaceRoot, 'src')],
-  exclude: /node_modules/,
-  use: {
-    loader: require.resolve('swc-loader'),
-    options: {
-      jsc: {
-        parser: { syntax: 'typescript', tsx: true },
-        transform: { react: { runtime: 'automatic' } },
-      },
-    },
+// Dependencies resolve their own dependencies from nested node_modules first, like in the web interface build
+// (`nestedDependencies` in webpack/core.js). Without it, mermaid gets the wrong d3 packages and fails with
+// "Cannot find module 'd3-dsv'", e.g. on pages with the Markdown component.
+const nestedDependenciesRule = {
+  test: /\.m?js$/,
+  include: /[\\/]node_modules[\\/]/,
+  resolve: {
+    modules: ['node_modules', path.resolve(webInterfaceRoot, 'node_modules')],
   },
 };
 
 const config: StorybookConfig = {
-  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../stories/**/*.mdx'],
+  // MDX first, so a component's Docs page comes before its stories in the sidebar.
+  stories: ['../stories/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      method: 'alphabetical',
+      order: [
+        'Overview',
+        'Foundation',
+        ['Typography', 'Colors', 'Shadows', 'Icons', 'Content & Writing', 'Spacing & Radius', 'States', 'Animations'],
+        'Components',
+        'Page Components',
+        'Patterns',
+      ],
+    },
+  ],
   addons: ['@storybook/addon-webpack5-compiler-swc', '@storybook/addon-docs'],
-  // Storybook 11 sorts the sidebar here; `options.storySort` in preview.ts is no longer read.
-  storySorts: [storySort],
   framework: {
     name: '@storybook/react-webpack5',
     options: {},
@@ -62,7 +67,7 @@ const config: StorybookConfig = {
     ...sbConfig,
     module: {
       ...sbConfig.module,
-      rules: [...(sbConfig.module?.rules ?? []), bootstrapLessRule, lessRule, srcSwcRule],
+      rules: [...(sbConfig.module?.rules ?? []), bootstrapLessRule, lessRule, nestedDependenciesRule],
     },
     resolve: {
       ...sbConfig.resolve,
