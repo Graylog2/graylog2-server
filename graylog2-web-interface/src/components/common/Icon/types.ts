@@ -16,10 +16,11 @@
  */
 
 import type ICONS from './icons';
+import type ICON_SIZES from './sizes';
 
 export type IconName = keyof typeof ICONS;
 
-export type SizeProp = 'xs' | 'sm' | 'lg' | 'xl' | '2x' | '3x' | '4x' | '5x' | 'huge';
+export type SizeProp = keyof typeof ICON_SIZES;
 export type RotateProp = 0 | 90 | 180 | 270;
 export type FlipProp = 'horizontal' | 'vertical' | 'both';
 export type IconType = 'regular' | 'solid';

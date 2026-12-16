@@ -18,21 +18,18 @@ import React from 'react';
 import styled, { css } from 'styled-components';
 
 import { Icon } from 'components/common';
-import type { IconName } from 'components/common/Icon/types';
+import type { IconName, SizeProp } from 'components/common/Icon/types';
 import ICONS from 'components/common/Icon/icons';
+import ICON_SIZES, { DEFAULT_ICON_SIZE } from 'components/common/Icon/sizes';
 
 import { StoryContainer, Token } from './shared';
 import SpecGrid, { SpecCard, SpecPreview } from './SpecGrid';
 
 const ICON_NAMES = Object.keys(ICONS) as Array<IconName>;
 
-// Icon sizes of the design system. 1rem is 16px.
-const ICON_SIZES: Array<{ size: string; rem: number }> = [
-  { size: 'xs', rem: 0.875 },
-  { size: 'sm', rem: 1 },
-  { size: 'md', rem: 1.125 },
-  { size: 'lg', rem: 1.25 },
-  { size: 'xl', rem: 1.5 },
+const ICON_SIZE_ROWS: Array<{ size: SizeProp | undefined; value: string }> = [
+  { size: undefined, value: DEFAULT_ICON_SIZE },
+  ...(Object.entries(ICON_SIZES) as Array<[SizeProp, string]>).map(([size, value]) => ({ size, value })),
 ];
 
 const IconSample = styled(Icon)(
@@ -61,20 +58,27 @@ export const IconsDoc = () => (
   </StoryContainer>
 );
 
+// The sizes are relative to the surrounding text, so the previews sit in body text.
+const SizePreview = styled(SpecPreview)(
+  ({ theme }) => css`
+    font-size: ${theme.fonts.size.body};
+    color: ${theme.colors.text.primary};
+  `,
+);
+
 export const IconSizesDoc = () => (
   <StoryContainer>
     <SpecGrid>
-      {ICON_SIZES.map(({ size, rem }) => (
+      {ICON_SIZE_ROWS.map(({ size, value }) => (
         <SpecCard
-          key={size}
-          label={<Token>{size}</Token>}
+          key={size ?? 'default'}
+          label={<Token>{size ? `size="${size}"` : 'no size'}</Token>}
           preview={
-            <SpecPreview $centered $height={48}>
-              <IconSample name="circle" type="regular" style={{ fontSize: `${rem}rem` }} />
-            </SpecPreview>
+            <SizePreview $centered $height={48}>
+              <Icon name="circle" type="regular" size={size} />
+            </SizePreview>
           }
-          title={`${rem * 16} px`}
-          meta={`${rem} rem`}
+          meta={value}
         />
       ))}
     </SpecGrid>

@@ -20,18 +20,7 @@ import styled, { css, keyframes } from 'styled-components';
 
 import type { SizeProp, RotateProp, IconName, FlipProp, IconType } from './types';
 import ICONS from './icons';
-
-const sizeMap = {
-  xs: '.938em',
-  sm: '1.094em',
-  lg: '1.438em',
-  xl: '1.725em',
-  '2x': '2.30em',
-  '3x': '3.45em',
-  '4x': '4.60em',
-  '5x': '5.75em',
-  'huge': '10.35em',
-};
+import ICON_SIZES, { DEFAULT_ICON_SIZE } from './sizes';
 
 const spinAnimation = keyframes`
   0% {
@@ -45,7 +34,7 @@ const spinAnimation = keyframes`
 type ColorVariants = 'success' | 'warning' | 'info';
 
 const StyledSpan = styled.span<{
-  $size: string;
+  $size: SizeProp | undefined;
   $spin: boolean;
   $rotation: RotateProp;
   $flip: FlipProp;
@@ -58,7 +47,7 @@ const StyledSpan = styled.span<{
       'wght' 500,
       'GRAD' 0,
       'FILL' ${$fill ? 1 : 0};
-    font-size: ${sizeMap[$size] ?? '1.15em'};
+    font-size: ${$size ? ICON_SIZES[$size] : DEFAULT_ICON_SIZE};
     transform: rotate(${$rotation}deg) scaleY(${$flip === 'horizontal' || $flip === 'both' ? -1 : 1})
       scaleX(${$flip === 'vertical' || $flip === 'both' ? -1 : 1});
     animation: ${
