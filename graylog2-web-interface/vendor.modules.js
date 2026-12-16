@@ -33,8 +33,6 @@ module.exports = [
   'react-redux',
   'react-router',
   'redux',
-  'reflux',
-  'reflux-core',
   'styled-components',
   'use-query-params',
 ];

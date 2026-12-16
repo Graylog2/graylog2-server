@@ -64,10 +64,9 @@ public class ServerStatus {
     private final EventBus eventBus;
     private final NodeId nodeId;
     private final Provider<AuditEventSender> auditEventSenderProvider;
-    private final String clusterId;
     private final DateTime startedAt;
     private final Set<Capability> capabilitySet;
-    private MessageDetailRecordingStrategy messageDetailRecordingStrategy = MessageDetailRecordingStrategy.NEVER;
+    private final MessageDetailRecordingStrategy messageDetailRecordingStrategy;
 
     private final AtomicBoolean isProcessing = new AtomicBoolean(false);
     private final AtomicBoolean processingPauseLocked = new AtomicBoolean(false);
@@ -80,7 +79,6 @@ public class ServerStatus {
         this.eventBus = eventBus;
         this.nodeId = nodeId;
         this.auditEventSenderProvider = auditEventSenderProvider;
-        this.clusterId = "";
         this.startedAt = Tools.nowUTC();
         this.capabilitySet = Sets.newHashSet(capabilities); // copy, because we support adding more capabilities later
         this.messageDetailRecordingStrategy = configuration.isMessageRecordingsEnabled()
@@ -90,10 +88,6 @@ public class ServerStatus {
 
     public NodeId getNodeId() {
         return nodeId;
-    }
-
-    public String getClusterId() {
-        return clusterId;
     }
 
     public Lifecycle getLifecycle() {

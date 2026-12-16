@@ -14,19 +14,19 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import ace from 'ace-builds';
 
-import type { ListenableAction, PromiseProvider } from 'stores/StoreTypes';
+import './webpack-resolver';
 
-const listenable = () => ({ listen: jest.fn(() => jest.fn()) });
-
-const noop: PromiseProvider = jest.fn(() => Promise.resolve());
-
-function mockAction<R extends PromiseProvider>(fn: R = noop as R): ListenableAction<R> {
-  return Object.assign(fn, listenable(), {
-    triggerPromise: fn,
-    completed: Object.assign(fn, listenable()),
-    promise: jest.fn(),
+const loadModule = (name: string) =>
+  new Promise((resolve) => {
+    ace.config.loadModule(name, resolve);
   });
-}
 
-export default mockAction;
+describe('webpack-resolver', () => {
+  it.each(['ace/ext/error_marker', 'ace/ext/prompt', 'ace/ext/searchbox'])('loads %s', async (name) => {
+    const module = await loadModule(name);
+
+    expect(module).toEqual(expect.any(Object));
+  });
+});

@@ -17,7 +17,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 
-import { dividerColor } from './lumaTokens';
+import { dataTableColors, dividerColor } from './lumaTokens';
 
 export const COL_WIDTH_STYLE = '200px';
 export const COL_WIDTH_VARIABLE = '220px';
@@ -119,10 +119,29 @@ export const StoryContainer = styled.div`
 
 // ─── Foundation Table ──────────────────────────────────────────────────────
 
-const StyledTable = styled.table`
+// In the DataTable colors, see dataTableColors, with the same rounded border as the other docs tables.
+const StyledTable = styled.table<{ $striped: boolean }>`
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid ${({ theme }) => theme.colors.table.row.divider};
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
   font-size: ${({ theme }) => theme.fonts.size.body};
+  ${({ theme }) => dataTableColors(theme)}
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Like the striped Table: every even row uses the striped row background. */
+  ${({ theme, $striped }) =>
+    $striped &&
+    `
+    tbody tr:nth-of-type(even) {
+      background-color: ${theme.colors.table.row.backgroundStriped};
+    }
+  `}
 `;
 
 const Th = styled.th<{ $width?: string }>`
@@ -133,14 +152,14 @@ const Th = styled.th<{ $width?: string }>`
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: ${({ theme }) => theme.colors.text.secondary};
-  border-bottom: 1px solid ${({ theme }) => dividerColor(theme)};
+  border-bottom: 1px solid;
   ${({ $width }) => $width && `width: ${$width};`}
 `;
 
 const Td = styled.td`
   padding: ${({ theme }) => theme.spacings.sm};
   vertical-align: top;
-  border-bottom: 1px solid ${({ theme }) => dividerColor(theme)};
+  border-bottom: 1px solid;
   line-height: 1.5;
 `;
 
@@ -154,11 +173,12 @@ type FoundationTableProps<Row> = {
   columns: Column<Row>[];
   rows: Row[];
   keyBy: (row: Row) => string;
+  striped?: boolean;
 };
 
-export function FoundationTable<Row>({ columns, rows, keyBy }: FoundationTableProps<Row>) {
+export function FoundationTable<Row>({ columns, rows, keyBy, striped = false }: FoundationTableProps<Row>) {
   return (
-    <StyledTable>
+    <StyledTable $striped={striped}>
       <thead>
         <tr>
           {columns.map((col) => (
