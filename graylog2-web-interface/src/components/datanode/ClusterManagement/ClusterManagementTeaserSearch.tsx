@@ -19,11 +19,12 @@ import styled from 'styled-components';
 
 import TeaserSearch from 'components/security/teaser/TeaserSearch';
 import { Alert } from 'components/bootstrap';
+import { Spinner } from 'components/common';
 import type { SearchJson } from 'views/logic/search/Search';
 
 import viewJson from './sample-dashboards/overview_view.json';
 import searchJson from './sample-dashboards/overview_search.json';
-import resultJson from './sample-dashboards/overview_results.json';
+import useSampleSearchResult from './useSampleSearchResult';
 
 const StyledAlert = styled(Alert)`
   margin-top: 0;
@@ -37,19 +38,26 @@ const hotspots = [
   },
 ];
 
-const ClusterManagementTeaserSearch = () => (
-  <>
-    <StyledAlert bsStyle="warning">
-      Please make sure you have a valid license and Data Node configured to see the performance metrics of your Data
-      Node and your managed OpenSearch cluster.
-    </StyledAlert>
-    <TeaserSearch
-      viewJson={viewJson}
-      searchJson={searchJson as SearchJson}
-      searchJobResult={resultJson}
-      hotspots={hotspots}
-    />
-  </>
-);
+const ClusterManagementTeaserSearch = () => {
+  const { data: searchJobResult, isLoading } = useSampleSearchResult();
+
+  return (
+    <>
+      <StyledAlert bsStyle="warning">
+        Please make sure you have a valid license and Data Node configured to see the performance metrics of your Data
+        Node and your managed OpenSearch cluster.
+      </StyledAlert>
+      {isLoading && <Spinner />}
+      {searchJobResult && (
+        <TeaserSearch
+          viewJson={viewJson}
+          searchJson={searchJson as SearchJson}
+          searchJobResult={searchJobResult}
+          hotspots={hotspots}
+        />
+      )}
+    </>
+  );
+};
 
 export default ClusterManagementTeaserSearch;
