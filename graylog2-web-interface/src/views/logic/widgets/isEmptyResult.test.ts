@@ -43,9 +43,7 @@ describe('isEmptyAggregationResult', () => {
   });
 
   it('is not empty when only one of two results is empty', () => {
-    expect(
-      isEmptyAggregationResult({ first: { total: 0, rows: [] }, second: { total: 5, rows: [row] } }),
-    ).toBe(false);
+    expect(isEmptyAggregationResult({ first: { total: 0, rows: [] }, second: { total: 5, rows: [row] } })).toBe(false);
   });
 
   it('is empty when both results are empty', () => {
