@@ -17,9 +17,12 @@
 import * as Immutable from 'immutable';
 import flatten from 'lodash/flatten';
 
+import type { Dashboards } from '@graylog/server-api';
+
 import type Widget from 'views/logic/widgets/Widget';
 import defaultTitle from 'views/components/defaultTitle';
 import generateObjectId from 'logic/generateObjectId';
+import type { StubResponse } from 'util/UtilityTypes';
 
 import type { ViewStateJson } from './ViewState';
 import ViewState from './ViewState';
@@ -29,7 +32,7 @@ import type Search from '../search/Search';
 import type { SearchType as QuerySearchType } from '../queries/SearchType';
 import type { QueryId } from '../queries/Query';
 
-export type Properties = Immutable.List<any>;
+export type Properties = Array<string>;
 
 export type PluginMetadata = {
   name: string;
@@ -60,11 +63,8 @@ type InternalState = {
   scope?: string;
 };
 
-type EntitySource = {
-  source: string;
-  entityType: string;
-  parentId?: string;
-};
+type ViewSummaryJson = StubResponse<typeof Dashboards.views>['elements'][number];
+type EntitySource = ViewSummaryJson['_entity_source'];
 
 export type ViewJson = {
   id: string;
@@ -80,7 +80,7 @@ export type ViewJson = {
   requires: Requirements;
   favorite: boolean;
   last_updated_at: string;
-  _entity_source?: string;
+  _entity_source?: EntitySource;
   _scope?: string;
 };
 
@@ -278,7 +278,7 @@ export default class View {
     } as unknown as ViewJson;
   }
 
-  static fromJSON(value: ViewJson): View {
+  static fromJSON(value: ViewJson | ViewSummaryJson): View {
     const {
       id,
       type,
@@ -286,7 +286,6 @@ export default class View {
       summary,
       description,
       properties,
-      state,
       created_at,
       owner,
       requires,
@@ -295,6 +294,7 @@ export default class View {
       _entity_source,
       _scope,
     } = value;
+    const state = 'state' in value ? value.state : undefined;
     const viewState: ViewStateMap = Immutable.Map(state).map(ViewState.fromJSON).toMap();
     const createdAtDate = new Date(created_at);
     const lastUpdatedAtDate = last_updated_at ? new Date(last_updated_at) : undefined;
@@ -381,7 +381,7 @@ class Builder {
     return new Builder(this.value.set('lastUpdatedAt', value));
   }
 
-  entitySource(value: string): Builder {
+  entitySource(value: EntitySource): Builder {
     return new Builder(this.value.set('entitySource', value));
   }
 

@@ -1,0 +1,10 @@
+type = "a"
+message = "Add a \"Skip TLS verification?\" option to AMQP inputs. Disable it to verify the broker's certificate and hostname when TLS is enabled. [GHSA-5m9f-rphj-c435](https://github.com/advisories/GHSA-5m9f-rphj-c435)"
+
+details.user = """
+The option is enabled by default to keep existing inputs working. AMQP inputs with TLS enabled accept any broker
+certificate until the option is disabled. The option will be disabled by default in Graylog 8.0. See the upgrade
+notes for details.
+"""
+
+pulls = ["28414"]

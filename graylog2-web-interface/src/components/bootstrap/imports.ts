@@ -21,8 +21,7 @@ import {
   Collapse,
   Dropdown,
   Form,
-  PanelGroup,
   /* 👆 no custom theme colors needed 👆 */
 } from 'react-bootstrap';
 
-export { Collapse, Dropdown, Form, PanelGroup };
+export { Collapse, Dropdown, Form };

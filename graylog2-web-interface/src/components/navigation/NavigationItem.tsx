@@ -16,7 +16,7 @@
  */
 
 import * as React from 'react';
-import type { PluginNavigation } from 'graylog-web-plugin';
+import type { PluginNavigation } from 'graylog-web-plugin/plugin';
 import styled, { css } from 'styled-components';
 
 import usePermissions from 'hooks/usePermissions';

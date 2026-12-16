@@ -23,6 +23,7 @@ import { qualifyUrl } from 'util/URLUtils';
 import fetch from 'logic/rest/FetchProvider';
 import ApiRoutes from 'routing/ApiRoutes';
 import type { RuleBuilderRule } from 'components/rules/rule-builder/types';
+import { useRule } from 'components/rules/hooks/useRules';
 import useParams from 'routing/useParams';
 import { defaultOnError } from 'util/conditional/onError';
 
@@ -75,7 +76,6 @@ const fetchValidateRule = async (rule: RuleBuilderRule): Promise<RuleBuilderRule
   return fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.validate().url), ruleToValidate);
 };
 
-const fetchRule = async (ruleId: string = '') => fetch('GET', qualifyUrl(ApiRoutes.RulesController.get(ruleId).url));
 const fetchConditionsDict = async () =>
   fetch('GET', qualifyUrl(ApiRoutes.RuleBuilderController.listConditionsDict().url));
 const fetchActionsDict = async () => fetch('GET', qualifyUrl(ApiRoutes.RuleBuilderController.listActionsDict().url));
@@ -84,22 +84,7 @@ const useRuleBuilder = () => {
   const { ruleId } = useParams();
   const enabled = !(ruleId === 'new');
 
-  const {
-    data: rule,
-    refetch: refetchRule,
-    isFetching: isLoadingRule,
-  } = useQuery({
-    queryKey: ['rule', ruleId],
-
-    queryFn: () =>
-      defaultOnError(
-        fetchRule(ruleId),
-        'Loading Rule Builder Rule failed with status',
-        'Could not load Rule Builder Rule.',
-      ),
-
-    enabled,
-  });
+  const { data: rule, refetch: refetchRule, isFetching: isLoadingRule } = useRule(ruleId, { enabled });
   const {
     data: conditionsDict,
     refetch: refetchConditionsDict,

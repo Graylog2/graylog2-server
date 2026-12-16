@@ -27,7 +27,7 @@ import GenerateNextPosition from './GenerateNextPosition';
 describe('GenerateNextPosition', () => {
   PluginStore.exports = (key: keyof PluginExports) =>
     ({
-      enterpriseWidgets: [{ ...createWidget('MESSAGES'), defaultHeight: 5, defaultWidth: 6 }],
+      enterpriseWidgets: [{ ...createWidget('messages'), defaultHeight: 5, defaultWidth: 6 }],
     })[key];
 
   it('should add a new widget to the first row and column', () => {

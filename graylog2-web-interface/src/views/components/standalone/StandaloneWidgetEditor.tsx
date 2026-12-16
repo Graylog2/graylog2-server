@@ -67,10 +67,9 @@ const Editor = ({ initialTitle, onSave, onCancel }: EditorProps) => {
       <WidgetEditWrapper
         editing
         showQueryControls
-        config={widget.config}
         fields={fieldTypes?.all}
         id={widget.id}
-        type={widget.type}
+        widget={widget}
         onCancelEdit={onCancel}
         onWidgetConfigChange={onWidgetConfigChange}
         onSubmit={(newWidget) => onSave(newWidget, title)}>

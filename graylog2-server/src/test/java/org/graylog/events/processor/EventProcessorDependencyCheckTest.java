@@ -114,4 +114,24 @@ public class EventProcessorDependencyCheckTest {
 
         assertThat(dependencyCheck.hasMessagesIndexedUpTo(any)).isTrue();
     }
+
+    @Test
+    public void hasMessagesIndexedUpToHoldsUnlessSomeNodeIsUpToDate() {
+        TimeRange any = AbsoluteRange.create("2019-01-01T00:00:00.000Z", "2019-01-01T00:00:30.000Z");
+
+        for (ProcessingNodesState held : new ProcessingNodesState[]{ProcessingNodesState.ALL_IDLE, ProcessingNodesState.SOME_OVERLOADED, ProcessingNodesState.NONE_ACTIVE}) {
+            when(dbProcessingStatusService.calculateProcessingState(any)).thenReturn(held);
+            assertThat(dependencyCheck.hasMessagesIndexedUpTo(any)).as(held.name()).isFalse();
+        }
+    }
+
+    @Test
+    public void getProcessingStateReturnsCalculatedState() {
+        TimeRange any = AbsoluteRange.create("2019-01-01T00:00:00.000Z", "2019-01-01T00:00:30.000Z");
+
+        for (ProcessingNodesState state : ProcessingNodesState.values()) {
+            when(dbProcessingStatusService.calculateProcessingState(any)).thenReturn(state);
+            assertThat(dependencyCheck.getProcessingState(any)).isEqualTo(state);
+        }
+    }
 }

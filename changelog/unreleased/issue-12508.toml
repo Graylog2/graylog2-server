@@ -1,0 +1,5 @@
+type = "f"
+message = "Clarify in the stream selector placeholder that system streams are excluded when no stream is selected."
+
+issues = ["Graylog2/graylog-plugin-enterprise#12508"]
+pulls = ["28428"]

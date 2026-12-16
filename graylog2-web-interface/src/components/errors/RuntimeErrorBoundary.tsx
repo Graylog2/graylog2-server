@@ -18,7 +18,7 @@ import * as React from 'react';
 import type { ErrorInfo } from 'react';
 
 import { createReactError } from 'logic/errors/ReportedErrors';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import TelemetryContext from 'logic/telemetry/TelemetryContext';
 
 type Props = {
@@ -27,7 +27,7 @@ type Props = {
 
 class RuntimeErrorBoundary extends React.Component<Props> {
   componentDidCatch(error: Error, info: ErrorInfo) {
-    ErrorsActions.report(createReactError(error, { componentStack: info?.componentStack }));
+    ErrorReporter.report(createReactError(error, { componentStack: info?.componentStack }));
     this.context.sendErrorReport(error);
   }
 

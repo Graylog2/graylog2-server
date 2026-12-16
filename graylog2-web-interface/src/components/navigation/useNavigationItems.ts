@@ -16,7 +16,7 @@
  */
 
 import { useMemo } from 'react';
-import type { PluginNavigation } from 'graylog-web-plugin';
+import type { PluginNavigation } from 'graylog-web-plugin/plugin';
 
 import usePermissions from 'hooks/usePermissions';
 import usePluginEntities from 'hooks/usePluginEntities';

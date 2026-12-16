@@ -19,8 +19,14 @@ import { useQuery } from '@tanstack/react-query';
 import { ClusterPlugins } from '@graylog/server-api';
 
 import { defaultOnError } from 'util/conditional/onError';
+import type { StubResponse } from 'util/UtilityTypes';
 
-const usePluginList = (nodeId: string) => {
+type PluginList = {
+  pluginList: StubResponse<typeof ClusterPlugins.list> | undefined;
+  isLoading: boolean;
+};
+
+const usePluginList = (nodeId: string | undefined): PluginList => {
   const { data, isInitialLoading } = useQuery({
     queryKey: ['plugins', 'list', nodeId],
     queryFn: () =>
@@ -29,6 +35,7 @@ const usePluginList = (nodeId: string) => {
         `Getting plugins on node "${nodeId}" failed`,
         'Could not get plugins',
       ),
+    enabled: nodeId !== undefined,
   });
 
   return { pluginList: data, isLoading: isInitialLoading };

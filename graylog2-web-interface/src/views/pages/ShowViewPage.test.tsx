@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { List } from 'immutable';
 import { render, screen } from 'wrappedTestingLibrary';
 
 import useParams from 'routing/useParams';
@@ -32,7 +31,7 @@ import type { Stream } from 'logic/streams/types';
 
 import ShowViewPage from './ShowViewPage';
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 
@@ -52,7 +51,7 @@ describe('ShowViewPage', () => {
     summary: 'summary',
     description: 'Foo',
     search_id: 'foosearch',
-    properties: List<any>(),
+    properties: [],
     state: {},
     created_at: '2022-01-01 00:00:00',
     last_updated_at: '2022-01-01 00:00:00',

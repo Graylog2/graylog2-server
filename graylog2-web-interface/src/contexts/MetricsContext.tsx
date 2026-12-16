@@ -22,6 +22,9 @@ import type { ClusterMetric } from 'types/metrics';
 export type MetricsContextType = {
   metrics: ClusterMetric;
   isLoading: boolean;
+  isComplete: boolean;
+  isError: boolean;
+  fetchedNames: Array<string>;
   subscribe: (names: string[]) => void;
   unsubscribe: (names: string[]) => void;
 };

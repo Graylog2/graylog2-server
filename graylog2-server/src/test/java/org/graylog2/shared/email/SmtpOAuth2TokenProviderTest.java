@@ -34,6 +34,7 @@ import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
 import org.graylog2.configuration.EmailConfiguration;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
+import org.graylog2.shared.email.GoogleServiceAccountAssertionTest.ServiceAccount;
 import org.graylog2.shared.email.OAuth2ClientAssertionTest.ClientCertificate;
 import org.graylog2.shared.email.SmtpOAuth2TokenProvider.AccessToken;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +52,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -132,6 +134,33 @@ class SmtpOAuth2TokenProviderTest {
                 .satisfies(event -> assertThat(event.getMessage().getFormattedMessage())
                         .startsWith("Failed to read OAuth 2.0 client private key <" + notAKey + ">"));
         assertThat(server.getRequestCount()).isZero();
+    }
+
+    @Test
+    void requestsTokenForGoogleServiceAccount(@TempDir Path tempDir) throws Exception {
+        final ServiceAccount serviceAccount = ServiceAccount.write(tempDir);
+        final HttpUrl tokenUrl = server.url("/token");
+        final Map<String, String> settings = oauth2Settings(tokenUrl);
+        settings.remove("transport_email_auth_oauth2_client_id");
+        settings.remove("transport_email_auth_oauth2_client_secret");
+        settings.remove("transport_email_auth_oauth2_scope");
+        settings.put("transport_email_auth_oauth2_service_account_file", serviceAccount.keyFile().toString());
+        server.enqueue(tokenResponse("token-1", 3599));
+
+        final SmtpOAuth2TokenProvider provider = new SmtpOAuth2TokenProvider(emailConfiguration(settings),
+                new OkHttpClient(), new ObjectMapperProvider().get(), clock);
+        assertThat(provider.getAccessToken()).isEqualTo(new AccessToken("token-1", false));
+
+        final Map<String, String> params = formParams(server.takeRequest());
+        assertThat(params).containsOnlyKeys("grant_type", "assertion");
+        assertThat(params).containsEntry("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer");
+        final Claims claims = Jwts.parser().verifyWith(serviceAccount.keyPair().getPublic())
+                .clock(() -> Date.from(NOW)).build()
+                .parseSignedClaims(params.get("assertion")).getPayload();
+        assertThat(claims.getIssuer()).isEqualTo(ServiceAccount.CLIENT_EMAIL);
+        assertThat(claims.getSubject()).isEqualTo("graylog@example.com");
+        assertThat(claims.get("scope", String.class)).isEqualTo("https://mail.google.com/");
+        assertThat(claims.getAudience()).containsExactly(tokenUrl.toString());
     }
 
     @Test
