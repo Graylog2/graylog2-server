@@ -17,11 +17,7 @@
 package org.graylog2.datanode.restart;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import jakarta.annotation.Nullable;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 
 import java.time.Instant;
 
@@ -30,12 +26,8 @@ public record RollingRestartNodeEntry(
         @JsonProperty(FIELD_DATANODE_ID) String datanodeId,
         @JsonProperty(FIELD_STATUS) RollingRestartNodeStatus status,
         @Nullable
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_STARTED_AT) Instant startedAt,
         @Nullable
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_FINISHED_AT) Instant finishedAt,
         @JsonProperty(FIELD_ATTEMPTS) int attempts,
         @Nullable @JsonProperty(FIELD_LAST_ERROR) String lastError

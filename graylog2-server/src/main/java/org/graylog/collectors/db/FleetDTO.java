@@ -17,6 +17,7 @@
 package org.graylog.collectors.db;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
@@ -49,9 +50,13 @@ public abstract class FleetDTO implements BuildableMongoEntity<FleetDTO, FleetDT
     @JsonProperty(FIELD_DESCRIPTION)
     public abstract String description();
 
+    // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @JsonProperty(FIELD_CREATED_AT)
     public abstract Instant createdAt();
 
+    // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @JsonProperty(FIELD_UPDATED_AT)
     public abstract Instant updatedAt();
 
