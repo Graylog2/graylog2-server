@@ -20,11 +20,11 @@ const path = require('path');
 const webpack = require('webpack');
 const { merge } = require('webpack-merge');
 const { EsbuildPlugin } = require('esbuild-loader');
-const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
 const { CycloneDxWebpackPlugin } = require('@cyclonedx/webpack-plugin');
 const { defineReactCompilerLoaderOption, reactCompilerLoader } = require('react-compiler-webpack');
 
 const UniqueChunkIdPlugin = require('./UniqueChunkIdPlugin');
+const TsgoCheckPlugin = require('./TsgoCheckPlugin');
 
 const disableTsc = process.env.disable_tsc === 'true';
 
@@ -175,6 +175,10 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
     return merge(baseConfig, {
       mode: 'development',
       devtool: 'cheap-module-source-map',
+      cache: {
+        type: 'memory',
+        maxGenerations: 1,
+      },
       output: {
         filename: '[name].js',
         publicPath: '/',
@@ -186,10 +190,10 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
         ...(disableTsc
           ? []
           : [
-              new ForkTsCheckerWebpackPlugin({
-                typescript: {
-                  memoryLimit: 4096,
-                },
+              new TsgoCheckPlugin({
+                tsconfig: path.resolve(rootPath, 'tsconfig.json'),
+                webInterfaceRoot,
+                label: path.basename(rootPath),
               }),
             ]),
       ],

@@ -27,6 +27,7 @@ const BUILD_PATH = path.resolve(ROOT_PATH, 'target/web/build');
 const MANIFESTS_PATH = path.resolve(ROOT_PATH, 'manifests');
 
 const vendorModules = require('./vendor.modules');
+const TsgoCheckPlugin = require('./webpack/TsgoCheckPlugin');
 const supportedBrowsers = require('./supportedBrowsers');
 
 const TARGET = process.env.npm_lifecycle_event || 'build';
@@ -108,6 +109,11 @@ if (TARGET === 'start') {
       compress: true,
       historyApiFallback: {
         disableDotRule: true,
+      },
+      setupMiddlewares: (middlewares, devServer) => {
+        TsgoCheckPlugin.setDevServer(devServer);
+
+        return middlewares;
       },
       proxy: [
         {
