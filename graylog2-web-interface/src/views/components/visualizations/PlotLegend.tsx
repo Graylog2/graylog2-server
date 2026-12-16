@@ -20,6 +20,7 @@ import styled, { css } from 'styled-components';
 
 import ChartLegend from 'components/common/ChartLegend';
 import type { ChartLegendItem } from 'components/common/ChartLegend';
+import { ToggleDropdown } from 'components/common/OverlayDropdown';
 import Value from 'views/components/Value';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import ChartColorContext from 'views/components/visualizations/ChartColorContext';
@@ -51,6 +52,24 @@ const VariableContainer = styled.div<{ $height: number; $width: number }>(
     grid-template-rows: ${$height}px auto;
     gap: 0;
     justify-content: center;
+  `,
+);
+
+const LegendText = styled.span``;
+
+const InteractiveLabels = styled.div(
+  ({ theme }) => css`
+    display: flex;
+    gap: ${theme.spacings.xxs};
+
+    & > ${ToggleDropdown},
+    & > ${LegendText} {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: max-content;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   `,
 );
 
@@ -122,14 +141,19 @@ const PlotLegend = ({
   const fields = labelFields(config);
   const items: Array<ChartLegendItem> = (interactive ? labels.sort(stringLenSort) : labels).map((value) => {
     const labelsWithField = labelsWithFields(value, fields, fieldTypes);
+    const parts = labelsWithField.map(({ label, field, type }) => {
+      if (field) {
+        return <Value key={`${field}:${label}`} type={type} value={label} field={field} />;
+      }
+
+      return interactive ? <LegendText key={label}>{label}</LegendText> : label;
+    });
 
     return {
       key: value,
       color: colors.get(value, value === eventsDisplayName ? EVENT_COLOR : undefined),
       title: labelsWithField.map(({ label, field }) => mapKeys(label, field)).join(humanSeparator),
-      label: labelsWithField.map(({ label, field, type }) =>
-        field ? <Value key={`${field}:${label}`} type={type} value={label} field={field} /> : label,
-      ),
+      label: interactive ? <InteractiveLabels>{parts}</InteractiveLabels> : parts,
     };
   });
 

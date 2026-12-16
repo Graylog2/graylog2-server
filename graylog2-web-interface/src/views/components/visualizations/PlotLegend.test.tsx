@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import { render, screen, waitFor, within } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import PlotLegend from 'views/components/visualizations/PlotLegend';
@@ -113,6 +113,42 @@ describe('PlotLegend', () => {
     await userEvent.click(value);
 
     await screen.findByText('Actions');
+  });
+
+  it('anchors a long value’s action menu to the element that truncates it', async () => {
+    const host = 'fw-edge-frankfurt-02.corp.example.net';
+    render(<SUT chartDataProp={[{ name: host }]} />);
+
+    const trigger = await screen.findByText(host);
+
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger).toHaveStyle({ overflow: 'hidden', textOverflow: 'ellipsis' });
+
+    await userEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await within(await screen.findByRole('menu')).findByText('Actions');
+  });
+
+  it('keeps both value action menus reachable in a grouped legend entry', async () => {
+    const host = 'fw-edge-frankfurt-02.corp.example.net';
+    const port = '8443';
+    const plotConfig = config
+      .toBuilder()
+      .columnPivots([Pivot.create(['src_host', 'dst_port'], 'unknown')])
+      .build();
+    render(<SUT chartDataProp={[{ name: `${host}${keySeparator}${port}` }]} plotConfig={plotConfig} />);
+
+    const hostTrigger = await screen.findByText(host);
+    const portTrigger = await screen.findByText(port);
+
+    expect(hostTrigger).toHaveStyle({ flex: '1 1 0px', minWidth: '0', textOverflow: 'ellipsis' });
+    expect(portTrigger).toHaveStyle({ flex: '1 1 0px', minWidth: '0', textOverflow: 'ellipsis' });
+
+    await userEvent.click(hostTrigger);
+    await within(await screen.findByRole('menu')).findByText(/src_host =/);
+    await userEvent.click(portTrigger);
+    await within(await screen.findByRole('menu')).findByText(/dst_port =/);
   });
 
   it('should render with a lot of values', async () => {

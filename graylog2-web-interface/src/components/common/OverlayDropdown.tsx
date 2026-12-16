@@ -21,7 +21,7 @@ import Menu from 'components/bootstrap/Menu';
 
 type Placement = 'top' | 'right' | 'bottom' | 'left' | 'bottom-start';
 
-const ToggleDropdown = styled.span<{ $alwaysShowCaret: boolean }>(
+export const ToggleDropdown = styled.span<{ $alwaysShowCaret: boolean }>(
   ({ $alwaysShowCaret }) => css`
     cursor: pointer;
 
