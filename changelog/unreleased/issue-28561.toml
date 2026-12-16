@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed issue where changing an existing notification's type blocked saving and testing it."
+
+issues = ["28561"]
+pulls = ["28614"]
