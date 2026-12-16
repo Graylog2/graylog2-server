@@ -28,7 +28,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -66,5 +68,34 @@ class JobExecutionEngineTest {
         underTest.updateLockedJobs();
 
         verify(jobTriggerService, times(1)).updateLockedJobTriggers();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void overdueGaugesReportDatabaseCountsAndZeroForJobTypesWithoutOverdueTriggers() {
+        final Map<String, Job.Factory<? extends Job>> jobFactories = Map.of(
+                "notification", mock(Job.Factory.class),
+                "event-processor", mock(Job.Factory.class),
+                "report", mock(Job.Factory.class));
+        // The database only returns counts for job types that have overdue triggers, possibly also unknown ones.
+        given(jobTriggerService.numberOfOverdueTriggers()).willReturn(Map.of("event-processor", 5L, "unknown", 2L));
+
+        new JobExecutionEngine(jobTriggerService, jobDefinitionLookup, eventBus, scheduleStrategies, jobTriggerUpdatesFactory,
+                refreshingLockServiceFactory, jobFactories, workerPool, "test", jobSchedulerConfig, metricRegistry);
+
+        assertThat(overdueGauge("notification")).isEqualTo(0L);
+        assertThat(overdueGauge("event-processor")).isEqualTo(5L);
+        assertThat(overdueGauge("report")).isEqualTo(0L);
+        assertThat(metricRegistry.getGauges().size()).isEqualTo(3); //unknown is not present
+        // All gauges are served from one cached database query.
+        verify(jobTriggerService, times(1)).numberOfOverdueTriggers();
+    }
+
+    private static String overdueGaugeName(final String jobType) {
+        return MetricRegistry.name(JobExecutionEngine.class, "test", "executions", "overdue", "type", jobType);
+    }
+
+    private Object overdueGauge(final String jobType) {
+        return metricRegistry.getGauges().get(overdueGaugeName(jobType)).getValue();
     }
 }

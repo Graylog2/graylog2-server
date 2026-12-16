@@ -18,20 +18,11 @@ import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 import * as Immutable from 'immutable';
 
-import MockStore from 'helpers/mocking/StoreMock';
-import MockAction from 'helpers/mocking/MockAction';
 import MessagesWidgetConfig from 'views/logic/widgets/MessagesWidgetConfig';
 import MessageTableSelectedEntitiesProvider from 'views/components/widgets/MessageTableSelectedEntitiesProvider';
 import SelectableMessageTableMessagesProvider from 'views/components/widgets/SelectableMessageTableMessagesProvider';
 
 import MessageTableEntry from './MessageTableEntry';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-  ConfigurationsActions: {
-    listSearchesClusterConfig: MockAction(),
-  },
-}));
 
 describe('MessageTableEntry', () => {
   it('renders message for unknown selected fields', () => {

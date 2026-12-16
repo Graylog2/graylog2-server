@@ -23,6 +23,7 @@ export type MantineColors = Record<
 export type FontSizes = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl', string>;
 export type Breakpoints = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string>;
 export type Spacing = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string>;
+export type Shadows = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string>;
 export type Headings = {
   sizes: {
     h1: { fontSize: string };
@@ -50,5 +51,6 @@ export interface MantineTheme {
   other: OtherAttributes;
   primaryColor: ColorVariant;
   primaryShade: Record<ColorScheme, 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>;
+  shadows: Shadows;
   spacing: Spacing;
 }

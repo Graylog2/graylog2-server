@@ -14,23 +14,14 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-type MockMethod = string | [string, Function];
+import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
+import type Widget from 'views/logic/widgets/Widget';
 
-export default function MockStore(...args: Array<MockMethod>) {
-  const store = {
-    // eslint-disable-next-line func-call-spacing,no-spaced-func
-    listen: jest.fn(() => () => {}),
-    getInitialState: jest.fn(),
-  };
+/**
+ * The visualization which the loading placeholder of a widget is shaped like. Only aggregations have visualizations,
+ * other widget types use the default.
+ */
+const skeletonVisualization = (widget: Pick<Widget, 'config'>): string | undefined =>
+  widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined;
 
-  Array.from(args).forEach((method) => {
-    if (Array.isArray(method)) {
-      const [name, fn] = method;
-      store[name] = fn;
-    } else {
-      store[method] = jest.fn();
-    }
-  });
-
-  return store;
-}
+export default skeletonVisualization;
