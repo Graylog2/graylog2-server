@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useContext , useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import mermaid from 'mermaid';
 
@@ -60,9 +60,11 @@ describe('EmptyWidgetState', () => {
   });
 
   it('renders markdown links as links', async () => {
-    render(<EmptyWidgetState widget={widget.withEmptyState('[Read the docs](https://example.org/docs)')}>
+    render(
+      <EmptyWidgetState widget={widget.withEmptyState('[Read the docs](https://example.org/docs)')}>
         {content}
-      </EmptyWidgetState>);
+      </EmptyWidgetState>,
+    );
 
     const link = await screen.findByRole('link', { name: /read the docs/i });
 
@@ -140,7 +142,9 @@ describe('EmptyWidgetState', () => {
       );
 
       render(
-        <EmptyWidgetState widget={widget.withEmptyState('```mermaid\ngraph TD\nA-->B\n```')}>{content}</EmptyWidgetState>,
+        <EmptyWidgetState widget={widget.withEmptyState('```mermaid\ngraph TD\nA-->B\n```')}>
+          {content}
+        </EmptyWidgetState>,
       );
 
       await waitFor(() => expect(mermaid.render).toHaveBeenCalled());
