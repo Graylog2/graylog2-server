@@ -21,6 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmLeaveDialog, Spinner } from 'components/common';
 import CurrentUser from 'logic/users/CurrentUser';
+import UserNotification from 'util/UserNotification';
 import type {
   EventDefinition,
   EventDefinitionFormControlsProps,
@@ -255,14 +256,24 @@ const EventDefinitionFormContainer = ({
         ...tacticsTechniquesTelemetry,
       });
 
-      updateEventDefinition(eventDefinition.id, eventDefinition).then(
-        handleSubmitSuccessResponse,
-        handleSubmitFailureResponse,
-      );
+      try {
+        updateEventDefinition(eventDefinition.id, eventDefinition).then(
+          handleSubmitSuccessResponse,
+          handleSubmitFailureResponse,
+        );
+      } catch (error) {
+        // A synchronous throw never reaches the promise handlers, so reset the form here.
+        setIsSubmitting(false);
+        UserNotification.error(`Updating event definition failed: ${error}`, 'Could not update event definition');
+      }
     }
   };
 
   const handleCancel = () => {
+    if (isSubmitting) {
+      return;
+    }
+
     sendTelemetry(TELEMETRY_EVENT_TYPE.EVENTDEFINITION_SUMMARY.CANCEL_CLICKED, {
       app_action_value: 'cancel-button',
     });
@@ -271,6 +282,10 @@ const EventDefinitionFormContainer = ({
   };
 
   const changeStep = (step: string) => {
+    if (isSubmitting) {
+      return;
+    }
+
     onChangeStep?.(step);
     setActiveStep(step);
   };

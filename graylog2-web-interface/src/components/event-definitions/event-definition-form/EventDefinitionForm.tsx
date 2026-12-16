@@ -133,7 +133,7 @@ const EventDefinitionForm = ({
       <Col md={12}>
         <WizardContainer>
           <Wizard
-            steps={steps}
+            steps={isSubmitting ? steps.map((step) => ({ ...step, disabled: true })) : steps}
             activeStep={activeStep}
             onStepChange={handleStepChange}
             horizontal
