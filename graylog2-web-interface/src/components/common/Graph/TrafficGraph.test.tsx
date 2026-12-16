@@ -89,6 +89,14 @@ describe('TrafficGraph', () => {
     expect(screen.getByRole('figure', { name: 'Traffic graph' })).toHaveStyleRule('height', '230px');
   });
 
+  it('does not show the traffic limit legend as clickable', () => {
+    render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
+
+    expect(screen.getByRole('figure', { name: 'Traffic graph' })).toHaveStyleRule('pointer-events', 'none', {
+      modifier: '.legendtoggle',
+    });
+  });
+
   it('shows the Zoom/Reset button when the traffic stays below the traffic limit', () => {
     render(<TrafficGraph traffic={sampleTraffic} width={600} trafficLimit={8192} />);
 
