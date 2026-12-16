@@ -35,6 +35,38 @@ describe('ChartLegend', () => {
     expect(await screen.findAllByLabelText('Color Hint')).toHaveLength(2);
   });
 
+  it('keeps grid labels on one line and truncates them within responsive columns', () => {
+    render(
+      <ChartLegend
+        layout="grid"
+        items={[
+          {
+            key: '3389',
+            label: (
+              <span>
+                3389
+                <span className="caret" />
+              </span>
+            ),
+            color: '#4478b3',
+          },
+          { key: 'host', label: 'a-very-long-host-name.example.com', color: '#fd9e48' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('a-very-long-host-name.example.com')).toHaveStyle({
+      minWidth: '0',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    });
+    expect(screen.getByRole('group', { name: 'Chart legend' })).toHaveStyleRule(
+      'grid-template-columns',
+      /^repeat\(\s*auto-fill,\s*minmax\(min\(100%,\s*max\(72px/,
+    );
+  });
+
   it('does not offer to change colors without a color picker', async () => {
     render(<ChartLegend items={items} />);
 
