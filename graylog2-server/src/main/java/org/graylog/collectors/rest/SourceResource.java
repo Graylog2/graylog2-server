@@ -114,7 +114,6 @@ public class SourceResource extends RestResource {
         return PageListResponse.create(
                 query,
                 result.pagination(),
-                result.pagination().total(),
                 sort,
                 order,
                 result.stream().map(SourceResponse::fromDTO).toList(),

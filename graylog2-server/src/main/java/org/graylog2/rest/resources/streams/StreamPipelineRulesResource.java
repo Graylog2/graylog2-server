@@ -127,7 +127,6 @@ public class StreamPipelineRulesResource extends RestResource {
                         streamId, dbQuery, pipelineFilter, streamFilter, sort, order, page, perPage);
 
         return PageListResponse.create(
-                query, result.pagination(),
-                result.pagination().total(), sort, order, result.delegate(), attributes, settings);
+                query, result.pagination(), sort, order, result.delegate(), attributes, settings);
     }
 }

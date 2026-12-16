@@ -152,8 +152,7 @@ public class MongodbClusterResource extends RestResource {
     ) throws QueryNodeException, IOException {
         final SearchQuery parsedQuery = searchQueryParser.parse(query);
         final PaginatedList<MongodbNode> result = mongodbNodesSearchService.search(parsedQuery, sort, order, page, perPage);
-        return PageListResponse.create(query, result.pagination(),
-                result.pagination().total(), sort, order, result.stream().toList(), attributes, settings);
+        return PageListResponse.create(query, result.pagination(), sort, order, result.stream().toList(), attributes, settings);
     }
 
     @PUT

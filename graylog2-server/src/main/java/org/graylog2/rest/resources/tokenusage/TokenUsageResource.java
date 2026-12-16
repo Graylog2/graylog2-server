@@ -125,7 +125,7 @@ public class TokenUsageResource extends RestResource {
         final PaginatedList<TokenUsageDTO> tokenUsages = tokenUsageService.loadTokenUsage(page, perPage, searchQuery, sort, order);
         LOG.debug("Found {} token usages for incoming request. Converting to response.", tokenUsages.size());
         final PaginatedList.PaginationInfo pagination = tokenUsages.pagination();
-        return PageListResponse.create(query, pagination, pagination.total(), sort, order, tokenUsages, ATTRIBUTES, SETTINGS);
+        return PageListResponse.create(query, pagination, sort, order, tokenUsages, ATTRIBUTES, SETTINGS);
     }
 
 }

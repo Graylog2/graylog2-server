@@ -17,7 +17,6 @@
 package org.graylog2.rest.models.tools.responses;
 
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.auto.value.AutoValue;
 import org.graylog2.database.PaginatedList;
@@ -68,30 +67,26 @@ public abstract class PageListResponse<T> {
     @JsonProperty(DEFAULTS_FIELD_NAME)
     public abstract EntityDefaults defaults();
 
-    @JsonCreator
     public static <T> PageListResponse<T> create(
-            @JsonProperty(QUERY_FIELD_NAME) @Nullable String query,
-            @JsonProperty(PAGINATION_FIELD_NAME) PaginatedList.PaginationInfo paginationInfo,
-            @JsonProperty(TOTAL_FIELD_NAME) long total,
-            @JsonProperty(SORT_FIELD_NAME) @Nullable String sort,
-            @JsonProperty(ORDER_FIELD_NAME) @Nullable SortOrder order,
-            @JsonProperty(ELEMENTS_FIELD_NAME) List<T> elements,
-            @JsonProperty(ATTRIBUTES_FIELD_NAME) List<EntityAttribute> attributes,
-            @JsonProperty(DEFAULTS_FIELD_NAME) EntityDefaults defaults) {
-        return new AutoValue_PageListResponse<>(query, paginationInfo, total, sort, order, elements, attributes, defaults);
+            @Nullable String query,
+            PaginatedList.PaginationInfo paginationInfo,
+            @Nullable String sort,
+            @Nullable SortOrder order,
+            List<T> elements,
+            List<EntityAttribute> attributes,
+            EntityDefaults defaults) {
+        return new AutoValue_PageListResponse<>(query, paginationInfo, paginationInfo.total(), sort, order, elements, attributes, defaults);
     }
 
     public static <T> PageListResponse<T> create(
-            @JsonProperty(QUERY_FIELD_NAME) @Nullable String query,
-            @JsonProperty(PAGINATION_FIELD_NAME) PaginatedList.PaginationInfo paginationInfo,
-            @JsonProperty(TOTAL_FIELD_NAME) long total,
-            @JsonProperty(SORT_FIELD_NAME) @Nullable String sort,
-            @JsonProperty(ORDER_FIELD_NAME) @Nullable String order,
-            @JsonProperty(ELEMENTS_FIELD_NAME) List<T> elements,
-            @JsonProperty(ATTRIBUTES_FIELD_NAME) List<EntityAttribute> attributes,
-            @JsonProperty(DEFAULTS_FIELD_NAME) EntityDefaults defaults) {
-        return new AutoValue_PageListResponse<>(query, paginationInfo, total, sort,
-                order == null ? null : SortOrder.fromString(order), elements, attributes, defaults);
+            @Nullable String query,
+            PaginatedList.PaginationInfo paginationInfo,
+            @Nullable String sort,
+            @Nullable String order,
+            List<T> elements,
+            List<EntityAttribute> attributes,
+            EntityDefaults defaults) {
+        return create(query, paginationInfo, sort, order == null ? null : SortOrder.fromString(order), elements, attributes, defaults);
     }
 
     public static <T> PageListResponse<T> create(
@@ -101,8 +96,7 @@ public abstract class PageListResponse<T> {
             @Nullable String order,
             List<EntityAttribute> attributes,
             EntityDefaults defaults) {
-        return new AutoValue_PageListResponse<>(query, paginatedList.pagination(), paginatedList.pagination().total(),
-                sort, order == null ? null : SortOrder.fromString(order), paginatedList, attributes, defaults);
+        return create(query, paginatedList.pagination(), sort, order, paginatedList, attributes, defaults);
     }
 
 }
