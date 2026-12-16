@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed the error shown when a field type profile or custom field mappings are set on an index set that cannot have them. It now names the index set's type, such as Illuminate content, instead of always saying events and failures index sets."
+
+issues = ["Graylog2/graylog-plugin-enterprise#14505"]
+pulls = ["28564"]

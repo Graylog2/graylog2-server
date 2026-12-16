@@ -31,6 +31,8 @@ import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useScopePermissions from 'hooks/useScopePermissions';
 import { useEventNotifications } from 'components/event-notifications/hooks/useEventNotifications';
+import useClusterConfig from 'hooks/useClusterConfig';
+import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 
 import useEventDefinitionSteps, { INITIAL_EVENT_DEFINITION } from './useEventDefinitionCommonSteps';
 import EventDetailsForm from './EventDetailsForm';
@@ -39,12 +41,7 @@ import EventDefinitionForm, { getStepKeys } from './EventDefinitionForm';
 import changedKeys from './changedKeys';
 
 import useEventDefinitionMutations from '../hooks/useEventDefinitionMutations';
-import {
-  updateEventDefinition,
-  useGetEntityTypes,
-  useGetListEventsClusterConfig,
-  EVENT_DEFINITIONS_QUERY_KEY,
-} from '../hooks/useEventDefinitions';
+import { updateEventDefinition, useGetEntityTypes, EVENT_DEFINITIONS_QUERY_KEY } from '../hooks/useEventDefinitions';
 
 const STEP_KEYS = {
   EVENT_DETAILS: 'event-details',
@@ -111,7 +108,9 @@ const EventDefinitionFormContainer = ({
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(eventDefinition);
   const { createEventDefinition } = useEventDefinitionMutations();
   const { entityTypes, loadingEntityTypes } = useGetEntityTypes();
-  const { eventsClusterConfig, loadingEventsClusterConfig } = useGetListEventsClusterConfig();
+  const { data: eventsClusterConfig, isLoading: loadingEventsClusterConfig } = useClusterConfig(
+    ConfigurationType.EVENTS_CONFIG,
+  );
   const { data: eventNotificationsData, isLoading: loadingEventNotifications } = useEventNotifications();
   const notifications = eventNotificationsData?.notifications ?? [];
   const currentUser = useCurrentUser();
@@ -123,7 +122,7 @@ const EventDefinitionFormContainer = ({
 
   const isLoading = !entityTypes || loadingEntityTypes || loadingEventNotifications || loadingEventsClusterConfig;
   const defaults = {
-    default_backlog_size: eventsClusterConfig?.events_notification_default_backlog as number,
+    default_backlog_size: eventsClusterConfig?.events_notification_default_backlog,
   };
 
   const handleChange = useCallback(

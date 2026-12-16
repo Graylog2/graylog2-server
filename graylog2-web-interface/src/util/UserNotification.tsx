@@ -31,10 +31,11 @@ const UserNotification = {
       icon: <Icon name="exclamation" type="regular" />,
     });
   },
-  warning(message: string, title = 'Attention') {
+  warning(message: React.ReactNode, title = 'Attention', { autoClose }: { autoClose?: boolean } = {}) {
     notifications.show({
       message,
       title,
+      autoClose,
       color: 'blue',
       'data-testid': 'user-notification-warning',
       icon: <Icon name="exclamation" type="regular" rotation={180} />,
