@@ -122,7 +122,7 @@ const THEME_BASE: ThemeBase = {
     // Scale, the root font size and the font power will be used to calculate font sizes.
     /* Scaled 1.067 Minor Second - https://type-scale.com/ */
     rootSize: 16,
-    rootLineHeight: '1.24px',
+    rootLineHeight: '1.24',
     scale: 1.067,
     sizes: {
       navigation: -1,

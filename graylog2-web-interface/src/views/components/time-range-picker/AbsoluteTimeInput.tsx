@@ -15,13 +15,13 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useRef } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import moment from 'moment';
 import type { Moment } from 'moment';
 
-import { Icon } from 'components/common';
-import { Button, FormGroup, InputGroup, FormControl } from 'components/bootstrap';
+import { Icon, TextInput } from 'components/common';
+import { Button, FormGroup, InputGroup } from 'components/bootstrap';
 import type { IconName } from 'components/common/Icon';
 import { DATE_TIME_FORMATS } from 'util/DateTime';
 import useUserDateTime from 'hooks/useUserDateTime';
@@ -44,9 +44,7 @@ const SetTimeOption = styled.div`
   }
 `;
 
-const StyledFormControl = styled(FormControl)`
-  padding: 0 6px 0 9px;
-
+const TimeField = styled(TextInput)`
   &:nth-of-type(1) {
     grid-area: 2 / 2 / 2 / 2;
   }
@@ -208,7 +206,7 @@ const AbsoluteTimeInput = ({
   disableMinute = false,
   disableSecond = false,
 }: AbsoluteTimeInputProps) => {
-  const hourIcon = useRef<IconName>(TIME_ICON_MID);
+  const [hourIcon, setHourIcon] = useState<IconName>(TIME_ICON_MID);
   const { toUserTimezone } = useUserDateTime();
 
   const { initialDateTime, handleChangeSetTime, handleClickTimeNow, handleTimeToggle } = fieldUpdate(
@@ -217,7 +215,7 @@ const AbsoluteTimeInput = ({
   );
 
   const onChangeSetTime = (event) => {
-    hourIcon.current = TIME_ICON_MID;
+    setHourIcon(TIME_ICON_MID);
 
     if (onChange) {
       onChange(handleChangeSetTime(event));
@@ -225,12 +223,12 @@ const AbsoluteTimeInput = ({
   };
 
   const onClickHourToggle = () => {
-    const endOfDay = hourIcon.current === TIME_ICON_BOD;
+    const endOfDay = hourIcon === TIME_ICON_BOD;
 
     if (endOfDay) {
-      hourIcon.current = TIME_ICON_EOD;
+      setHourIcon(TIME_ICON_EOD);
     } else {
-      hourIcon.current = TIME_ICON_BOD;
+      setHourIcon(TIME_ICON_BOD);
     }
 
     if (onChange) {
@@ -239,7 +237,7 @@ const AbsoluteTimeInput = ({
   };
 
   const onClickTimeNow = () => {
-    hourIcon.current = TIME_ICON_MID;
+    setHourIcon(TIME_ICON_MID);
 
     if (onChange) {
       onChange(handleClickTimeNow(disableMinute, disableSecond));
@@ -265,10 +263,10 @@ const AbsoluteTimeInput = ({
               bsSize="small"
               onClick={onClickHourToggle}
               title="Toggle between beginning and end of day">
-              <Icon name={hourIcon.current} />
+              <Icon name={hourIcon} />
             </StyledButton>
           </StyledInputAddon>
-          <StyledFormControl
+          <TimeField
             type="number"
             id={`${range}-time-hours`}
             title={`${range} hour`}
@@ -277,7 +275,7 @@ const AbsoluteTimeInput = ({
             onFocus={onFocusSelect}
           />
           <StyledInputAddon>:</StyledInputAddon>
-          <StyledFormControl
+          <TimeField
             type="number"
             id={`${range}-time-minutes`}
             title={`${range} minutes`}
@@ -287,7 +285,7 @@ const AbsoluteTimeInput = ({
             onFocus={onFocusSelect}
           />
           <StyledInputAddon>:</StyledInputAddon>
-          <StyledFormControl
+          <TimeField
             type="number"
             id={`${range}-time-seconds`}
             title={`${range} seconds`}
