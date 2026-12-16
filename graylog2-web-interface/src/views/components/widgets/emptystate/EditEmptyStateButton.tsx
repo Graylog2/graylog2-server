@@ -43,9 +43,7 @@ const EditEmptyStateButton = ({ widget, onSave }: Props) => {
   return (
     <>
       <IconButton name="edit_note" title="Edit empty state" onClick={() => setShowModal(true)} />
-      {showModal && (
-        <EmptyStateModal widget={widget} onSave={onSave} onClose={() => setShowModal(false)} />
-      )}
+      {showModal && <EmptyStateModal widget={widget} onSave={onSave} onClose={() => setShowModal(false)} />}
     </>
   );
 };

@@ -32,7 +32,20 @@ const { createBootstrapLessRule, lessRule } = require(path.resolve(webInterfaceR
 const bootstrapLessRule = createBootstrapLessRule({ insert: 'head' });
 
 const config: StorybookConfig = {
-  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)', '../stories/**/*.mdx'],
+  // MDX first, so a component's Docs page comes before its stories in the sidebar.
+  stories: ['../stories/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  storySorts: [
+    {
+      method: 'alphabetical',
+      order: [
+        'Foundation',
+        ['Typography', 'Colors', 'Shadows', 'Icons', 'Content & Writing', 'Spacing & Radius', 'States', 'Animations'],
+        'Components',
+        'Page Components',
+        'Patterns',
+      ],
+    },
+  ],
   addons: ['@storybook/addon-webpack5-compiler-swc', '@storybook/addon-docs'],
   framework: {
     name: '@storybook/react-webpack5',
