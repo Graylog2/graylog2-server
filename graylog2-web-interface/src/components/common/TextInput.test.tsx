@@ -14,19 +14,23 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import * as React from 'react';
+import { render, screen } from 'wrappedTestingLibrary';
 
-import type { ListenableAction, PromiseProvider } from 'stores/StoreTypes';
+import TextInput from './TextInput';
 
-const listenable = () => ({ listen: jest.fn(() => jest.fn()) });
+describe('TextInput', () => {
+  it('keeps a passed aria-describedby and aria-invalid', async () => {
+    render(
+      <>
+        <TextInput aria-label="Name" aria-describedby="name-help" aria-invalid />
+        <span id="name-help">Help text</span>
+      </>,
+    );
 
-const noop: PromiseProvider = jest.fn(() => Promise.resolve());
+    const field = await screen.findByRole('textbox', { name: 'Name' });
 
-function mockAction<R extends PromiseProvider>(fn: R = noop as R): ListenableAction<R> {
-  return Object.assign(fn, listenable(), {
-    triggerPromise: fn,
-    completed: Object.assign(fn, listenable()),
-    promise: jest.fn(),
+    expect(field).toHaveAccessibleDescription('Help text');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
   });
-}
-
-export default mockAction;
+});
