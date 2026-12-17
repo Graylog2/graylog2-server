@@ -2,4 +2,4 @@ type = "f"
 message = "Fix erroneous unknown field warning in the dashboard search bar when no time range override is set."
 
 issues = ["26753"]
-pulls = []
+pulls = ["28691"]
