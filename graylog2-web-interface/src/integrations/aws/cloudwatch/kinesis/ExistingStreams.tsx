@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect } from 'react';
 import styled from 'styled-components';
 
 import { Alert, Button, Modal } from 'components/bootstrap';
@@ -61,7 +61,6 @@ type KinesisStreamsProps = {
 
 const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisStreamsProps) => {
   const { formData } = useContext(FormDataContext);
-  const [formError, setFormError] = useState(null);
   const { availableStreams, setLogData } = useContext(ApiContext);
   const { clearSidebar, setSidebar } = useContext(SidebarContext);
   const productName = useProductName();
@@ -109,15 +108,17 @@ const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisS
   useEffect(() => {
     if (logDataStatus.error) {
       setLogDataUrl(null);
+    }
+  }, [logDataStatus.error, setLogDataUrl]);
 
-      setFormError({
+  const formError = logDataStatus.error
+    ? {
         full_message: logDataStatus.error,
         nice_message: (
           <span>We were unable to find any logs in this Kinesis stream. Please select a different Kinesis stream.</span>
         ),
-      });
-    }
-  }, [logDataStatus.error, setLogDataUrl]);
+      }
+    : null;
 
   const handleSubmit = () => {
     setLogDataUrl(ApiRoutes.INTEGRATIONS.AWS.KINESIS.HEALTH_CHECK);
