@@ -17,6 +17,7 @@
 import * as React from 'react';
 import { Input } from '@mantine/core';
 import styled, { css } from 'styled-components';
+import type { DefaultTheme } from 'styled-components';
 
 // Sized like the Bootstrap fields, so Mantine and Bootstrap fields line up in the same form.
 const sizeStyles = (fontSize: string, paddingY: string, paddingX: string) => css`
@@ -26,31 +27,36 @@ const sizeStyles = (fontSize: string, paddingY: string, paddingX: string) => css
   font-size: ${fontSize};
 `;
 
+// Shared with `TextArea`.
+export const fieldStyles = (theme: DefaultTheme) => css`
+  ${sizeStyles(theme.fonts.size.body, `${theme.spacings.px.xs}px`, '12px')}
+  line-height: ${theme.fonts.lineHeight.body};
+  color: ${theme.colors.input.color};
+  background-color: ${theme.colors.input.background};
+  border-color: ${theme.colors.input.border};
+
+  &::placeholder {
+    color: ${theme.colors.input.placeholder};
+  }
+
+  &:focus {
+    border-color: ${theme.colors.input.borderFocus};
+    box-shadow: ${theme.colors.input.boxShadow};
+  }
+
+  &:disabled,
+  &[readonly] {
+    opacity: 1;
+    background-color: ${theme.colors.input.backgroundDisabled};
+    color: ${theme.colors.input.colorDisabled};
+  }
+`;
+
 // Exported for the validation styles of `FormGroup`.
 export const StyledTextInput = styled(Input)(
   ({ theme }) => css`
     > input {
-      ${sizeStyles(theme.fonts.size.body, `${theme.spacings.px.xs}px`, '12px')}
-      line-height: ${theme.fonts.lineHeight.body};
-      color: ${theme.colors.input.color};
-      background-color: ${theme.colors.input.background};
-      border-color: ${theme.colors.input.border};
-
-      &::placeholder {
-        color: ${theme.colors.input.placeholder};
-      }
-
-      &:focus {
-        border-color: ${theme.colors.input.borderFocus};
-        box-shadow: ${theme.colors.input.boxShadow};
-      }
-
-      &:disabled,
-      &[readonly] {
-        opacity: 1;
-        background-color: ${theme.colors.input.backgroundDisabled};
-        color: ${theme.colors.input.colorDisabled};
-      }
+      ${fieldStyles(theme)}
     }
 
     &[data-size='xs'] > input {
@@ -71,15 +77,30 @@ export const textInputSize = (bsSize: string) => {
   return 'sm';
 };
 
+type AriaAttributes = Pick<React.AriaAttributes, 'aria-describedby' | 'aria-invalid'>;
+
+// Mantine overwrites a passed `aria-describedby` and `aria-invalid`, but applies `attributes` after them. Shared with `TextArea`.
+export const fieldAttributes = (ariaAttributes: AriaAttributes) => {
+  const passed = Object.fromEntries(Object.entries(ariaAttributes).filter(([, value]) => value !== undefined));
+
+  return Object.keys(passed).length > 0 ? { input: passed } : undefined;
+};
+
 type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'size'> & {
   error?: boolean;
   size?: 'xs' | 'sm' | 'lg';
 };
 
 // `className` and `style` apply to the wrapper, so use them for layout only and style the field through props.
-
 const TextInput = (
-  { error = false, size = 'sm', type = 'text', 'aria-describedby': ariaDescribedBy, ...props }: Props,
+  {
+    error = false,
+    size = 'sm',
+    type = 'text',
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
+    ...props
+  }: Props,
   ref: React.ForwardedRef<HTMLInputElement>,
 ) => (
   <StyledTextInput
@@ -88,8 +109,7 @@ const TextInput = (
     type={type}
     size={size}
     error={error}
-    // Mantine overwrites a passed `aria-describedby`, but applies `attributes` after it.
-    attributes={ariaDescribedBy ? { input: { 'aria-describedby': ariaDescribedBy } } : undefined}
+    attributes={fieldAttributes({ 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid })}
   />
 );
 
