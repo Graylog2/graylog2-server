@@ -26,8 +26,8 @@ import { Logo } from 'components/navigation/NavigationBrand';
 
 const baseConfiguration = {
   brandTitle: 'Graylog Design System',
-  // The logo always leads to the Overview page. Relative, so it also works where Storybook is hosted in a subfolder.
-  brandUrl: './?path=/docs/overview--docs',
+  // Relative, so it also works where Storybook is hosted in a subfolder.
+  brandUrl: './',
   brandTarget: '_self',
 
   appBorderRadius: 4,
