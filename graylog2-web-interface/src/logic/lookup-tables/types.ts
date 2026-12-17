@@ -81,8 +81,6 @@ export type LookupTableAdapter = Omit<Parameters<typeof SystemLookup.createAdapt
 
 export type LookupTable = Parameters<typeof SystemLookup.createTable>[0];
 
-export type validationErrorsType = { name?: string; message?: string };
-
 export type PaginationType = {
   count: number;
   total: number;

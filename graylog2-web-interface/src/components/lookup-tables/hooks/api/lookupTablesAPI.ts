@@ -16,15 +16,11 @@
  */
 import { ClusterLookupTable, SystemLookup } from '@graylog/server-api';
 
-import { qualifyUrl } from 'util/URLUtils';
-import fetch from 'logic/rest/FetchProvider';
 import deserializeLookupTables from 'components/lookup-tables/lookup-table-list/utils';
 import deserializeCaches from 'components/lookup-tables/cache-list/utils';
 import deserializeDataAdapters from 'components/lookup-tables/adapter-list/utils';
 import type { SearchParams } from 'stores/PaginationTypes';
 import type { LookupTable, LookupTableAdapter, LookupTableCache } from 'logic/lookup-tables/types';
-
-const _url = (path: string) => qualifyUrl(`/system/lookup/${path}`);
 
 // Lookup Tables
 
@@ -69,10 +65,9 @@ export const fetchPaginatedLookupTables = async (searchParams: SearchParams) => 
 export const fetchLookupTable = async (idOrName: string): Promise<{ lookup_tables: Array<LookupTable> }> =>
   SystemLookup.get(idOrName, true);
 
-export const createLookupTable = async (payload: LookupTable) => fetch('POST', _url('tables'), payload);
+export const createLookupTable = async (payload: LookupTable) => SystemLookup.createTable(payload);
 
-export const updateLookupTable = async (payload: LookupTable) =>
-  fetch('PUT', _url(`tables/${(payload as any).id}`), payload);
+export const updateLookupTable = async (payload: LookupTable) => SystemLookup.updateTable(payload, payload.id);
 
 // The server builds the request body with required fields, so unset ones are sent empty and reported as such.
 export const validateLookupTable = async (table: LookupTable) =>
@@ -122,12 +117,11 @@ export const fetchCache = async (idOrName: string): Promise<LookupTableCache> =>
 
 export const fetchCacheTypes = async () => SystemLookup.availableCacheTypes();
 
-export const validateCache = async (cache: LookupTableCache) => fetch('POST', _url('caches/validate'), cache);
+export const validateCache = async (cache: LookupTableCache) => SystemLookup.validateCache(cache);
 
-export const createCache = async (payload: LookupTableCache) => fetch('POST', _url('caches'), payload);
+export const createCache = async (payload: LookupTableCache) => SystemLookup.createCache(payload);
 
-export const updateCache = async (payload: LookupTableCache) =>
-  fetch('PUT', _url(`caches/${(payload as any).id}`), payload);
+export const updateCache = async (payload: LookupTableCache) => SystemLookup.updateCache(payload, payload.id);
 
 export const deleteCache = async (cacheId: string) => SystemLookup.deleteCache(cacheId);
 
@@ -152,13 +146,11 @@ export const fetchDataAdapter = async (idOrName: string): Promise<LookupTableAda
 
 export const fetchDataAdapterTypes = async () => SystemLookup.availableAdapterTypes();
 
-export const createDataAdapter = async (payload: LookupTableAdapter) => fetch('POST', _url('adapters'), payload);
+export const createDataAdapter = async (payload: LookupTableAdapter) => SystemLookup.createAdapter(payload);
 
-export const updateDataAdapter = async (payload: LookupTableAdapter) =>
-  fetch('PUT', _url(`adapters/${(payload as any).id}`), payload);
+export const updateDataAdapter = async (payload: LookupTableAdapter) => SystemLookup.updateAdapter(payload, payload.id);
 
-export const validateDataAdapter = async (adapter: LookupTableAdapter) =>
-  fetch('POST', _url('adapters/validate'), adapter);
+export const validateDataAdapter = async (adapter: LookupTableAdapter) => SystemLookup.validateAdapter(adapter);
 
 export const deleteDataAdapter = async (adapterId: string) => SystemLookup.deleteAdapter(adapterId);
 
