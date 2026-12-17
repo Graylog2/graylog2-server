@@ -126,6 +126,7 @@ public class EventDefinitionHandler {
                 .remediationSteps(eventDefinition.remediationSteps())
                 .scope(DefaultEntityScope.NAME)
                 .state(EventDefinition.State.DISABLED)
+                .matchedAt(null)
                 .build();
 
         EventDefinitionDto copyDto = createWithoutSchedule(copy, Optional.of(user));

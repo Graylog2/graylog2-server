@@ -154,6 +154,7 @@ export { default as TimeUnitInput } from './TimeUnitInput';
 export { default as Timestamp } from './Timestamp';
 export { default as TimezoneSelect } from './TimezoneSelect';
 export { default as Text } from './Text';
+export { default as TextInput } from './TextInput';
 export { default as Title } from './Title';
 export { default as Tooltip } from './Tooltip';
 export { default as ViewerBadges } from './ViewerBadges/ViewerBadges';
