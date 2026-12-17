@@ -16,6 +16,7 @@
  */
 package org.graylog.mcp.config;
 
+import org.graylog.mcp.oauth.RedirectUriPolicy;
 import org.graylog2.plugin.validate.ClusterConfigValidator;
 import org.graylog2.plugin.validate.ConfigValidationException;
 
@@ -29,6 +30,11 @@ public class McpConfigurationValidator implements ClusterConfigValidator {
         if (configObject instanceof McpConfiguration config) {
             requirePositive("access", config.oauthAccessTokenTtl());
             requirePositive("refresh", config.oauthRefreshTokenTtl());
+            for (String uri : config.oauthAllowedRedirectUris()) {
+                if (RedirectUriPolicy.hasForbiddenScheme(uri)) {
+                    throw new ConfigValidationException(f("The redirect URI <%s> uses a scheme that is not allowed.", uri));
+                }
+            }
         }
     }
 

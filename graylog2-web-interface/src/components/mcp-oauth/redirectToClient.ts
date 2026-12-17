@@ -14,6 +14,18 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-const redirectToClient = (redirectUri: string) => window.location.assign(redirectUri);
+const UNSAFE_SCHEMES = ['javascript', 'data', 'vbscript'];
+
+export const isSafeRedirectUri = (redirectUri: string) =>
+  // eslint-disable-next-line compat/compat
+  !UNSAFE_SCHEMES.includes(new URL(redirectUri).protocol.slice(0, -1));
+
+const redirectToClient = (redirectUri: string) => {
+  if (!isSafeRedirectUri(redirectUri)) {
+    throw new Error(`Refusing to redirect to ${redirectUri}`);
+  }
+
+  window.location.assign(redirectUri);
+};
 
 export default redirectToClient;

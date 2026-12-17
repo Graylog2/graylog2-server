@@ -17,10 +17,12 @@
 package org.graylog.mcp.config;
 
 import org.graylog2.plugin.validate.ConfigValidationException;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,5 +49,23 @@ class McpConfigurationValidatorTest {
     @ValueSource(strings = {"PT1S", "P30D"})
     void acceptsPositiveTokenLifetimes(String ttl) {
         assertThatCode(() -> validator.validate(config(Duration.parse(ttl), Duration.parse(ttl)))).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"javascript:alert(1)//", "JavaScript:", " javascript:alert(1)", "java\tscript:alert(1)", "data:text/html,hi"})
+    void rejectsAllowedRedirectUrisWithForbiddenSchemes(String uri) {
+        final McpConfiguration config = McpConfiguration.create(true, false, false, true, null, null, List.of(uri));
+
+        assertThatThrownBy(() -> validator.validate(config))
+                .isInstanceOf(ConfigValidationException.class)
+                .hasMessageContaining("redirect URI");
+    }
+
+    @Test
+    void acceptsAllowedRedirectUrisWithOtherSchemes() {
+        final McpConfiguration config = McpConfiguration.create(true, false, false, true, null, null,
+                List.of("https://claude.ai/api/mcp/auth_callback", "vscode:", "com.example.app:/callback"));
+
+        assertThatCode(() -> validator.validate(config)).doesNotThrowAnyException();
     }
 }

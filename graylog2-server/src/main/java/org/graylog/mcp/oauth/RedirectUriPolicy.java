@@ -49,17 +49,32 @@ public final class RedirectUriPolicy {
         }
         final URI uri = parsed.get();
         final String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+        if (FORBIDDEN_SCHEMES.contains(scheme)) {
+            return false;
+        }
         if (isLoopback(uri)) {
             return true;
         }
         if (allowedUris.contains(redirectUri)) {
             return true;
         }
-        if (scheme.equals("http") || scheme.equals("https") || FORBIDDEN_SCHEMES.contains(scheme)) {
+        if (scheme.equals("http") || scheme.equals("https")) {
             return false;
         }
         // Schemes without a dot may be browser handlers (e.g. "microsoft-edge:https://...") that would bypass the allowlist
         return scheme.contains(".") || allowedUris.contains(f("%s:", scheme));
+    }
+
+    /**
+     * Ignores whitespace and control characters, as browsers do when parsing the scheme.
+     */
+    public static boolean hasForbiddenScheme(String uri) {
+        final String normalized = uri.codePoints()
+                .filter(c -> c > ' ')
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+                .toString();
+        final int colon = normalized.indexOf(':');
+        return colon > 0 && FORBIDDEN_SCHEMES.contains(normalized.substring(0, colon).toLowerCase(Locale.ROOT));
     }
 
     /**

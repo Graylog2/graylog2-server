@@ -66,6 +66,12 @@ class RedirectUriPolicyTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"javascript:alert(1)//", "JAVASCRIPT:alert(1)//", "data:text/html,hi", "javascript:"})
+    void rejectsForbiddenSchemesEvenWhenAllowlisted(String uri) {
+        assertThat(RedirectUriPolicy.isAllowed(uri, List.of(uri, "javascript:", "data:"))).isFalse();
+    }
+
+    @ParameterizedTest
     @CsvSource({
             "http://127.0.0.1:1234/callback, http://127.0.0.1:5678/callback, http://127.0.0.1:5678/callback",
             "http://127.0.0.1/callback, http://127.0.0.1:5678/callback, http://127.0.0.1:5678/callback",
