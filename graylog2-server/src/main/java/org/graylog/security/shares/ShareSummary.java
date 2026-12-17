@@ -41,8 +41,4 @@ public record ShareSummary(@JsonProperty("own") int own,
         }
         return new ShareSummary(own, manage, view);
     }
-
-    public int total() {
-        return own + manage + view;
-    }
 }
