@@ -85,6 +85,13 @@ export type EventDefinitionCopyResponse = {
 
 type SubmitError = { status?: number; additional?: { body?: { failed?: boolean } } };
 
+// A refused save whose validation result the form shows inline, so it needs no extra toast.
+export const isValidationFailure = (error: unknown) => {
+  const { status, additional } = (error ?? {}) as SubmitError;
+
+  return status === 400 && !!additional?.body?.failed;
+};
+
 const eventDefinitionsUrl = ({
   segments = [],
   query = {},
@@ -240,7 +247,7 @@ export const updateEventDefinition = (
       return response;
     },
     (error: SubmitError) => {
-      if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
+      if (!isValidationFailure(error)) {
         UserNotification.error(
           `Updating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
           'Could not update Event Definition',

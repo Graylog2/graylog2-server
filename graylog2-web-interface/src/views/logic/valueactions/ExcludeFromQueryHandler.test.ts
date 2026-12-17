@@ -16,7 +16,7 @@
  */
 import * as Immutable from 'immutable';
 
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
 import { createSearch } from 'fixtures/searches';
 import SearchExecutionState from 'views/logic/search/SearchExecutionState';
 import type { RootState } from 'views/types';
@@ -76,6 +76,42 @@ describe('ExcludeFromQueryHandler', () => {
     );
 
     expect(updateQueryString).toHaveBeenCalledWith('queryId', 'NOT something:other');
+  });
+
+  it('formats a single Graylog-managed timestamp value in the Graylog indexer format', async () => {
+    const query = createQuery('');
+    const view = createViewWithQuery(query);
+    const state = { ...mockRootState, view: { view } } as RootState;
+    const dispatch = mockDispatch(state);
+
+    await dispatch(
+      ExcludeFromQueryHandler({
+        queryId: 'queryId',
+        field: TIMESTAMP_FIELD,
+        value: '2019-01-17T11:00:09.025Z',
+        type: new FieldType('date', [], []),
+      }),
+    );
+
+    expect(updateQueryString).toHaveBeenCalledWith('queryId', 'NOT timestamp:"2019-01-17 11:00:09.025"');
+  });
+
+  it('keeps the ISO 8601 format when excluding a dynamically mapped date value', async () => {
+    const query = createQuery('');
+    const view = createViewWithQuery(query);
+    const state = { ...mockRootState, view: { view } } as RootState;
+    const dispatch = mockDispatch(state);
+
+    await dispatch(
+      ExcludeFromQueryHandler({
+        queryId: 'queryId',
+        field: 'custom_date',
+        value: '2019-01-17T11:00:09.025Z',
+        type: new FieldType('date', [], []),
+      }),
+    );
+
+    expect(updateQueryString).toHaveBeenCalledWith('queryId', 'NOT custom_date:"2019-01-17T11:00:09.025Z"');
   });
 
   it('replaces `*` query completely', async () => {

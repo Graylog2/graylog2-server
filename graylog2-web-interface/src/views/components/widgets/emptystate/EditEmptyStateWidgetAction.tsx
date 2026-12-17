@@ -25,7 +25,10 @@ import EditEmptyStateButton from './EditEmptyStateButton';
 
 const EditEmptyStateComponent = ({ widget }: WidgetMenuActionComponentProps) => {
   const dispatch = useViewsDispatch();
-  const onSave = useCallback((text: string | undefined) => dispatch(updateEmptyState(widget, text)), [dispatch, widget]);
+  const onSave = useCallback(
+    (text: string | undefined) => dispatch(updateEmptyState(widget, text)),
+    [dispatch, widget],
+  );
 
   return <EditEmptyStateButton widget={widget} onSave={onSave} />;
 };

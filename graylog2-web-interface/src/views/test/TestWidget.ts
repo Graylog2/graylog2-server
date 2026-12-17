@@ -28,7 +28,20 @@ export default class TestWidget extends Widget<'test-widget', TestWidgetConfig> 
   static type = 'test-widget' as const;
 
   constructor(id: string, config: TestWidgetConfig = {}, emptyState?: string) {
-    super(id, TestWidget.type, config, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, emptyState);
+    super(
+      id,
+      TestWidget.type,
+      config,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      emptyState,
+    );
   }
 
   static fromJSON({ id, config, empty_state }: WidgetState) {
