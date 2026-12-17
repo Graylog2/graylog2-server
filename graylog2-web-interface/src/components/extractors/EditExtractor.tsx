@@ -15,9 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 import { Col, ControlLabel, FormGroup, Row, Button, Input } from 'components/bootstrap';
+import Radio from 'components/common/Radio';
+import TextInput from 'components/common/TextInput';
 import ExtractorUtils from 'util/ExtractorUtils';
 import { getValueFromInput } from 'util/FormsUtils';
 import { testContainsString, testRegex } from 'api/tools';
@@ -31,6 +33,13 @@ import ExtractorExampleMessage from './ExtractorExampleMessage';
 const StaticValue = styled.p`
   padding-top: 7px;
 `;
+
+const InlineRadios = styled.div(
+  ({ theme }) => css`
+    display: flex;
+    gap: ${theme.spacings.md};
+  `,
+);
 
 const StaticField = ({ label, text }: { label: string; text: string }) => (
   <FormGroup>
@@ -192,10 +201,8 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
           help={conditionInputHelp}>
           <Row className="row-sm">
             <Col md={11}>
-              <input
-                type="text"
+              <TextInput
                 id="condition_value"
-                className="form-control"
                 defaultValue={updatedExtractor.condition_value}
                 onChange={this._onFieldChange('condition_value')}
                 required
@@ -305,47 +312,30 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
                     wrapperClassName="col-md-10"
                     help={conditionTypeHelpMessage}>
                     <span>
-                      <div className="radio">
-                        <label htmlFor="condition_type_none">
-                          <input
-                            type="radio"
-                            name="condition_type"
-                            id="condition_type_none"
-                            value="none"
-                            onChange={this._onFieldChange('condition_type')}
-                            defaultChecked={
-                              !updatedExtractor.condition_type || updatedExtractor.condition_type === 'none'
-                            }
-                          />
-                          Always try to extract
-                        </label>
-                      </div>
-                      <div className="radio">
-                        <label htmlFor="condition_type_string">
-                          <input
-                            type="radio"
-                            name="condition_type"
-                            id="condition_type_string"
-                            value="string"
-                            onChange={this._onFieldChange('condition_type')}
-                            defaultChecked={updatedExtractor.condition_type === 'string'}
-                          />
-                          Only attempt extraction if field contains string
-                        </label>
-                      </div>
-                      <div className="radio">
-                        <label htmlFor="condition_type_regex">
-                          <input
-                            type="radio"
-                            name="condition_type"
-                            id="condition_type_regex"
-                            value="regex"
-                            onChange={this._onFieldChange('condition_type')}
-                            defaultChecked={updatedExtractor.condition_type === 'regex'}
-                          />
-                          Only attempt extraction if field matches regular expression
-                        </label>
-                      </div>
+                      <Radio
+                        name="condition_type"
+                        id="condition_type_none"
+                        value="none"
+                        onChange={this._onFieldChange('condition_type')}
+                        defaultChecked={!updatedExtractor.condition_type || updatedExtractor.condition_type === 'none'}>
+                        Always try to extract
+                      </Radio>
+                      <Radio
+                        name="condition_type"
+                        id="condition_type_string"
+                        value="string"
+                        onChange={this._onFieldChange('condition_type')}
+                        defaultChecked={updatedExtractor.condition_type === 'string'}>
+                        Only attempt extraction if field contains string
+                      </Radio>
+                      <Radio
+                        name="condition_type"
+                        id="condition_type_regex"
+                        value="regex"
+                        onChange={this._onFieldChange('condition_type')}
+                        defaultChecked={updatedExtractor.condition_type === 'regex'}>
+                        Only attempt extraction if field matches regular expression
+                      </Radio>
                     </span>
                   </Input>
                   {this._getExtractorConditionControls()}
@@ -358,32 +348,26 @@ class EditExtractor extends React.Component<EditExtractorProps, EditExtractorSta
                     labelClassName="col-md-2"
                     wrapperClassName="col-md-10"
                     help={cursorStrategyHelpMessage}>
-                    <span>
-                      <label className="radio-inline" htmlFor="cursor_strategy_copy">
-                        <input
-                          type="radio"
-                          name="cursor_strategy"
-                          id="cursor_strategy_copy"
-                          value="copy"
-                          onChange={this._onFieldChange('cursor_strategy')}
-                          defaultChecked={
-                            !updatedExtractor.cursor_strategy || updatedExtractor.cursor_strategy === 'copy'
-                          }
-                        />
+                    <InlineRadios>
+                      <Radio
+                        name="cursor_strategy"
+                        id="cursor_strategy_copy"
+                        value="copy"
+                        onChange={this._onFieldChange('cursor_strategy')}
+                        defaultChecked={
+                          !updatedExtractor.cursor_strategy || updatedExtractor.cursor_strategy === 'copy'
+                        }>
                         Copy
-                      </label>
-                      <label className="radio-inline" htmlFor="cursor_strategy_cut">
-                        <input
-                          type="radio"
-                          name="cursor_strategy"
-                          id="cursor_strategy_cut"
-                          value="cut"
-                          onChange={this._onFieldChange('cursor_strategy')}
-                          defaultChecked={updatedExtractor.cursor_strategy === 'cut'}
-                        />
+                      </Radio>
+                      <Radio
+                        name="cursor_strategy"
+                        id="cursor_strategy_cut"
+                        value="cut"
+                        onChange={this._onFieldChange('cursor_strategy')}
+                        defaultChecked={updatedExtractor.cursor_strategy === 'cut'}>
                         Cut
-                      </label>
-                    </span>
+                      </Radio>
+                    </InlineRadios>
                   </Input>
 
                   <Input
