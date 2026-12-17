@@ -49,7 +49,7 @@ public class UserJobSchedulerService extends JobSchedulerService {
                                    @Named("shutdown_timeout") int shutdownTimeoutMs,
                                    @Named(JobSchedulerConfiguration.LOOP_SLEEP_DURATION) Duration loopSleepDuration) {
         super(LOG,
-                (workerPool) -> engineFactory.create(NAME, jobFactories, workerPool, jobDefinitionService::get, jobTriggerService),
+                (workerPool, eventBus) -> engineFactory.create(NAME, jobFactories, workerPool, jobDefinitionService::get, jobTriggerService, eventBus),
                 workerPoolFactory.create(NAME, schedulerConfig.numberOfWorkerThreads()),
                 schedulerConfig::canExecute,
                 clock,

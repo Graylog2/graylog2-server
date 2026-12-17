@@ -26,6 +26,8 @@ import GlobalThemeStyles from 'theme/GlobalThemeStyles';
 import { darkTheme, lightTheme } from './storybook-theme';
 import { colorSchemeFromChannel } from './colorScheme';
 
+import { dataTableColors, dividerBorder, dividerColor } from '../stories/Foundation/lumaTokens';
+
 const DocsOverride = createGlobalStyle(
   ({ theme }) => css`
     p:not(.sb-anchor):not(.sb-unstyled),
@@ -33,12 +35,68 @@ const DocsOverride = createGlobalStyle(
       font-size: 1rem;
     }
 
-    h2 {
+    /* Section headers: H2 without a divider line. Only the headings of the page itself (direct children), not
+       headings inside examples, e.g. modal titles. */
+    .sbdocs.sbdocs-content > h2 {
+      padding-bottom: 0;
       border-bottom: none;
     }
 
+    /* Page titles */
+    .sbdocs.sbdocs-content > h1 {
+      font-size: ${theme.fonts.size.huge};
+      font-weight: 400;
+    }
+
+    /* Space between sections on docs pages */
+    .sbdocs.sbdocs-content > h2 {
+      margin-top: ${theme.spacings.xl};
+    }
+
+    .sbdocs.sbdocs-content > h2:first-child {
+      margin-top: 0;
+    }
+
+    /* Example canvas: no background or shadow, just a divider-colored border around the examples */
+    .sbdocs.sbdocs-preview {
+      background-color: transparent;
+      border: ${dividerBorder(theme)};
+      box-shadow: none;
+    }
+
     .docs-story {
-      background-color: ${theme.colors.global.background};
+      background-color: transparent;
+    }
+
+    /* Inline code and the type chips of the props tables use border 1, like every other border in the docs. */
+    .sbdocs.sbdocs code,
+    .sbdocs.sbdocs .docblock-argstable span {
+      border-color: ${dividerColor(theme)};
+    }
+
+    /* Storybook's props tables and Markdown tables use the DataTable colors too, like every table in the docs. */
+    .sbdocs.sbdocs table:not(.docs-story table) {
+      ${dataTableColors(theme)}
+    }
+
+    /* The props and playground tables have no header fill. */
+    .sbdocs.sbdocs table.docblock-argstable thead,
+    .sbdocs.sbdocs table.docblock-argstable thead tr,
+    .sbdocs.sbdocs table.docblock-argstable thead tr th {
+      background-color: transparent;
+    }
+
+    .sbdocs.sbdocs .docblock-argstable tbody {
+      box-shadow: 0 0 0 1px ${theme.colors.table.row.divider};
+    }
+
+    .sbdocs.sbdocs .docblock-argstable tbody tr,
+    .sbdocs.sbdocs .docblock-argstable tbody td {
+      background-color: ${theme.colors.global.contentBackground};
+    }
+
+    .sbdocs.sbdocs .docblock-argstable tbody tr:not(:first-child) {
+      border-top-color: ${theme.colors.table.row.divider};
     }
 
     /* Storybook's DocsContent :where(a) rule resets margin to 0, overriding OcticonAnchor's margin-left: -24px in dark mode */

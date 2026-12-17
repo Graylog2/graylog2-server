@@ -16,6 +16,7 @@
  */
 import type { MantineTheme } from './types';
 import colorShades from './utils/colorShades';
+import shadows from './utils/shadows';
 import Theme from './generated/theme.json';
 import { PRIMARY_SHADES } from './Constants';
 
@@ -46,6 +47,7 @@ const Sawmill = ({
   primaryColor: PRIMARY_COLOR,
   primaryShade: PRIMARY_SHADES,
   spacing: Theme.spacing,
+  shadows: shadows(colorScheme),
 });
 
 export type { MantineTheme } from './types';

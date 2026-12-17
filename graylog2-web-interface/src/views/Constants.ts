@@ -35,6 +35,16 @@ export const SOURCE_FIELD = 'source';
 
 export const STREAMS_FIELD = 'streams';
 
+export const GRAYLOG_MANAGED_DATE_FIELDS = new Set([
+  TIMESTAMP_FIELD,
+  'gl2_receive_timestamp',
+  'gl2_original_timestamp',
+  'gl2_processing_timestamp',
+  'timestamp_processing',
+  'timerange_start',
+  'timerange_end',
+]);
+
 export const GL2_SECOND_SORT_FIELD = 'gl2_second_sort_field';
 export const FILTERED_FIELDS = [
   // ElasticSearch fields.

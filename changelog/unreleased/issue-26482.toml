@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed the time field of a correlation event's \"Not occur in the next\" option, which stayed disabled until the form was reloaded with Next and Back."
+
+issues = ["26482"]
+pulls = ["28565"]

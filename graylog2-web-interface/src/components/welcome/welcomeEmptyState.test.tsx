@@ -78,9 +78,6 @@ describe('Open welcome empty state', () => {
     expect(await screen.findByText('No data available')).toBeInTheDocument();
     expect(screen.queryByText('No data found')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Input' })).toHaveAttribute('href', Routes.SYSTEM.INPUTS);
-    expect(screen.getByRole('link', { name: 'Collector' })).toHaveAttribute(
-      'href',
-      Routes.SYSTEM.COLLECTORS.OVERVIEW,
-    );
+    expect(screen.getByRole('link', { name: 'Collector' })).toHaveAttribute('href', Routes.SYSTEM.COLLECTORS.OVERVIEW);
   });
 });

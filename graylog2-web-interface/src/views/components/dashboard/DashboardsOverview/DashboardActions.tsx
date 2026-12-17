@@ -125,7 +125,7 @@ const DashboardActions = ({ dashboard, hideDelete = false, hideShare = false }: 
   const moreActions = [
     pluggableActions.length ? pluggableActions : null,
     pluggableActions.length && !hideDeleteAction ? <MenuItem divider key="divider" /> : null,
-    scopePermissions?.is_mutable && isAnyPermitted([`view:edit:${dashboard.id}`, 'view:edit']) ? (
+    scopePermissions?.is_mutable && isAnyPermitted([`view:delete:${dashboard.id}`, 'view:delete']) ? (
       <DashboardDeleteAction
         dashboard={dashboard}
         refetchDashboards={refetch}

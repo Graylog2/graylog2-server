@@ -34,7 +34,7 @@ import hasMultipleValueForActions from 'views/components/visualizations/utils/ha
 import { fieldValueOrClause } from 'views/logic/valueactions/ValueActionQueryHelper';
 
 const toPredicate = (field: string, value: string | number, type: FieldType) =>
-  predicate(field, formatValueForQuery(value, type));
+  predicate(field, formatValueForQuery(value, type, field));
 
 const formatNewQuery = (oldQuery: string, field: string, value: string | number, type: FieldType) =>
   addToQuery(oldQuery, toPredicate(field, value, type));
