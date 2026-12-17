@@ -17,7 +17,8 @@
 import * as React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
-import { useQuery } from '@tanstack/react-query';
+
+import { SearchDecorators } from '@graylog/server-api';
 
 import asMock from 'helpers/mocking/AsMock';
 import type { Decorator } from 'views/components/messagelist/decorators/Types';
@@ -25,9 +26,14 @@ import type { Decorator } from 'views/components/messagelist/decorators/Types';
 import DecoratorsConfig from './DecoratorsConfig';
 import DecoratorsUpdater from './decorators/DecoratorsUpdater';
 
-jest.mock('@tanstack/react-query', () => ({
-  ...jest.requireActual('@tanstack/react-query'),
-  useQuery: jest.fn(),
+jest.mock('@graylog/server-api', () => ({
+  SearchDecorators: {
+    get: jest.fn(),
+    getAvailable: jest.fn(() => Promise.resolve({})),
+  },
+}));
+jest.mock('api/streams', () => ({
+  fetchStreams: jest.fn(() => Promise.resolve([])),
 }));
 
 jest.mock('./decorators/DecoratorsUpdater', () => jest.fn(() => Promise.resolve()));
@@ -40,16 +46,6 @@ jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn()
 const decorator = (id: string, order: number): Decorator => ({ id, type: 'dummy', order, stream: null, config: {} });
 
 describe('DecoratorsConfig', () => {
-  let decorators: Array<Decorator>;
-
-  beforeEach(() => {
-    asMock(useQuery).mockImplementation((({ queryKey }) => {
-      const data = { streamsMap: [], types: {}, list: decorators }[queryKey[1] ?? queryKey[0]];
-
-      return { data, isLoading: false, refetch: () => Promise.resolve() };
-    }) as typeof useQuery);
-  });
-
   const saveConfiguration = async () => {
     await userEvent.click(await screen.findByRole('button', { name: /edit configuration/i }));
     await userEvent.click(await screen.findByRole('button', { name: /update configuration/i }));
@@ -62,15 +58,12 @@ describe('DecoratorsConfig', () => {
     const initial = [decorator('a', 0)];
     const refetched = [decorator('a', 0), decorator('b', 1)];
 
-    decorators = initial;
-    const { rerender } = render(<DecoratorsConfig />);
+    asMock(SearchDecorators.get).mockResolvedValueOnce(initial).mockResolvedValue(refetched);
+    render(<DecoratorsConfig />);
 
     await saveConfiguration();
 
     expect(DecoratorsUpdater).toHaveBeenLastCalledWith(initial, initial);
-
-    decorators = refetched;
-    rerender(<DecoratorsConfig />);
 
     await saveConfiguration();
 
