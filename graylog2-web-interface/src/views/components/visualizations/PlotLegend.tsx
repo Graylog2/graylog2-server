@@ -20,7 +20,6 @@ import styled, { css } from 'styled-components';
 
 import ChartLegend from 'components/common/ChartLegend';
 import type { ChartLegendItem } from 'components/common/ChartLegend';
-import { ToggleDropdown } from 'components/common/OverlayDropdown';
 import Value from 'views/components/Value';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import ChartColorContext from 'views/components/visualizations/ChartColorContext';
@@ -55,21 +54,26 @@ const VariableContainer = styled.div<{ $height: number; $width: number }>(
   `,
 );
 
-const LegendText = styled.span``;
+const truncatedPart = css`
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+const LegendValue = styled(Value)`
+  ${truncatedPart}
+`;
+
+const LegendText = styled.span`
+  ${truncatedPart}
+`;
 
 const InteractiveLabels = styled.div(
   ({ theme }) => css`
     display: flex;
     gap: ${theme.spacings.xxs};
-
-    & > ${ToggleDropdown},
-    & > ${LegendText} {
-      flex: 1 1 0;
-      min-width: 0;
-      max-width: max-content;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
   `,
 );
 
@@ -143,7 +147,9 @@ const PlotLegend = ({
     const labelsWithField = labelsWithFields(value, fields, fieldTypes);
     const parts = labelsWithField.map(({ label, field, type }) => {
       if (field) {
-        return <Value key={`${field}:${label}`} type={type} value={label} field={field} />;
+        const PartValue = interactive ? LegendValue : Value;
+
+        return <PartValue key={`${field}:${label}`} type={type} value={label} field={field} />;
       }
 
       return interactive ? <LegendText key={label}>{label}</LegendText> : label;
