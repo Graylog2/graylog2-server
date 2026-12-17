@@ -20,6 +20,7 @@ import styled, { css } from 'styled-components';
 
 import ColorPicker from 'components/common/ColorPicker';
 import Popover from 'components/common/Popover';
+import TextOverflowEllipsis from 'components/common/TextOverflowEllipsis';
 
 const ColorHint = styled.div<{ $color: string; $clickable: boolean }>(
   ({ $color, $clickable }) => css`
@@ -59,16 +60,18 @@ const Entry = styled.div`
   align-items: center;
 `;
 
-const Label = styled.div`
+const labelStyles = css`
   margin-left: 5px;
   line-height: 1;
 `;
 
-const GridLabel = styled(Label)`
+const Label = styled.div`
+  ${labelStyles}
+`;
+
+const GridLabel = styled(TextOverflowEllipsis)`
+  ${labelStyles}
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 `;
 
 export type ChartLegendItem = {
@@ -94,13 +97,13 @@ type EntryProps = {
 
 const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = undefined, layout }: EntryProps) => {
   const [showPopover, setShowPopover] = useState(false);
-  const EntryLabel = layout === 'grid' ? GridLabel : Label;
+  const entryLabel = layout === 'grid' ? <GridLabel fullText={title}>{label}</GridLabel> : <Label>{label}</Label>;
 
   if (!colorPicker) {
     return (
       <Entry>
         <ColorHint aria-label="Color Hint" $color={color} $clickable={false} />
-        <EntryLabel>{label}</EntryLabel>
+        {entryLabel}
       </Entry>
     );
   }
@@ -125,7 +128,7 @@ const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = u
           <ColorPicker color={color} colors={colorPicker.colors} onChange={onColorSelect} />
         </Popover.Dropdown>
       </Popover>
-      <EntryLabel>{label}</EntryLabel>
+      {entryLabel}
     </Entry>
   );
 };
