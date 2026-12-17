@@ -19,18 +19,6 @@ import type { ThemeVars } from 'storybook/theming';
 
 import STORYBOOK_UI_THEME_EVENT from './storybookUiTheme';
 
-const OVERVIEW_PATH = '/docs/overview--docs';
-
-// Storybook opens the first story when the URL has no page. Open the Overview page instead.
-// This runs before the manager reads the URL, so replacing it is enough.
-const { search } = window.location;
-
-if (!/[?&]path=/.test(search)) {
-  const separator = search ? '&' : '?';
-
-  window.history.replaceState(window.history.state, '', `${search}${separator}path=${OVERVIEW_PATH}`);
-}
-
 const storybookUiStyles = document.createElement('style');
 
 storybookUiStyles.textContent = `
