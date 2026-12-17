@@ -55,7 +55,7 @@ const ShareableEntityURL = ({ entityGRN }: Props) => {
             <StyledClipboardButton
               text={entityUrl}
               buttonTitle="Copy parameter to clipboard"
-              title={<Icon name="content_copy" />}
+              title={<Icon size="md" name="content_copy" />}
             />
           </InputGroupAddon>
         </InputGroup>

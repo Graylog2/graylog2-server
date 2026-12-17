@@ -131,9 +131,9 @@ const NodeStatusCell = ({
     <Label bsStyle={NODE_STATUS_STYLE[node.status]}>
       {restartOnly && node.status === 'COMPLETED' ? 'Restarted' : NODE_STATUS_LABELS[node.status]}
       &nbsp;
-      {node.status === 'COMPLETED' && <Icon name="check" />}
+      {node.status === 'COMPLETED' && <Icon size="md" name="check" />}
       {showProgress && IN_FLIGHT_NODE_STATUSES.includes(node.status) && (
-        <Icon name="progress_activity" spin data-testid="node-upgrade-progress" />
+        <Icon size="md" name="progress_activity" spin data-testid="node-upgrade-progress" />
       )}
     </Label>
   </td>

@@ -111,7 +111,7 @@ const TimeRangePresetFormItem = ({ idx, id, timerange, description, onChange, on
           formGroupClassName=""
         />
         <IconWrapper className="input-group-addon" onClick={handleOnRemove} title="Remove preset">
-          <Icon name="delete" style={{ cursor: 'pointer' }} />
+          <Icon size="md" name="delete" style={{ cursor: 'pointer' }} />
         </IconWrapper>
       </Description>
     </ItemWrapper>

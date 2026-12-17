@@ -247,20 +247,21 @@ const Scratchpad = () => {
               </>
             }>
             <Button bsStyle="link">
-              <Icon name="help" />
+              <Icon size="md" name="help" />
             </Button>
           </OverlayTrigger>
 
           <StatusMessage $visible={showStatusMessage}>
-            <Icon name={statusMessage === STATUS_COPIED ? 'content_copy' : 'save'} type="regular" /> {statusMessage}
+            <Icon size="md" name={statusMessage === STATUS_COPIED ? 'content_copy' : 'save'} type="regular" />{' '}
+            {statusMessage}
           </StatusMessage>
 
           <ButtonGroup>
             <Button id="scratchpad-actions" onClick={copyCallback} title="Copy">
-              <Icon name="content_copy" />
+              <Icon size="md" name="content_copy" />
             </Button>
             <Button onClick={openConfirmClear} title="Clear">
-              <Icon name="delete" />
+              <Icon size="md" name="delete" />
             </Button>
           </ButtonGroup>
         </Footer>

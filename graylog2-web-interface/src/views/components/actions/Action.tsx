@@ -41,7 +41,7 @@ const Action = ({ type, handlerArgs, menuContainer, element: Element, children }
   const element = (
     <>
       <Element active={open} />
-      <Icon name="arrow_drop_down" className="caret" />
+      <Icon size="md" name="arrow_drop_down" className="caret" />
     </>
   );
 

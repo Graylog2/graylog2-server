@@ -114,14 +114,14 @@ class IndexSummary extends React.Component<Props, { showDetails: boolean }> {
     if (this.state.showDetails) {
       return (
         <span className="index-more-actions">
-          <Icon name="arrow_drop_down" /> Hide Details / Actions
+          <Icon size="md" name="arrow_drop_down" /> Hide Details / Actions
         </span>
       );
     }
 
     return (
       <span className="index-more-actions">
-        <Icon name="arrow_right" /> Show Details / Actions
+        <Icon size="md" name="arrow_right" /> Show Details / Actions
       </span>
     );
   };

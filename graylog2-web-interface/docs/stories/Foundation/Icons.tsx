@@ -20,17 +20,27 @@ import styled, { css } from 'styled-components';
 import { Icon } from 'components/common';
 import type { IconName, SizeProp } from 'components/common/Icon/types';
 import ICONS from 'components/common/Icon/icons';
-import ICON_SIZES, { DEFAULT_ICON_SIZE } from 'components/common/Icon/sizes';
+import { ICON_SCALE, ICON_SCALE_SECONDARY } from 'components/common/Icon/sizes';
 
 import { StoryContainer, Token } from './shared';
 import SpecGrid, { SpecCard, SpecPreview } from './SpecGrid';
 
-const ICON_NAMES = Object.keys(ICONS) as Array<IconName>;
+// Icons the product still uses but that aren't part of the icon set anymore. They stay in `icons.ts` until the
+// product stops using them, but aren't shown here, so nobody picks them for new work.
+const ICONS_NOT_IN_SET: Array<IconName> = ['add_circle'];
 
-const ICON_SIZE_ROWS: Array<{ size: SizeProp | undefined; value: string }> = [
-  { size: undefined, value: DEFAULT_ICON_SIZE },
-  ...(Object.entries(ICON_SIZES) as Array<[SizeProp, string]>).map(([size, value]) => ({ size, value })),
-];
+const ICON_NAMES = (Object.keys(ICONS) as Array<IconName>).filter((name) => !ICONS_NOT_IN_SET.includes(name));
+
+const ROOT_FONT_SIZE = 16;
+const toSizeRows = (scale: Record<string, string>) =>
+  (Object.entries(scale) as Array<[SizeProp, string]>).map(([size, value]) => ({
+    size,
+    rem: parseFloat(value),
+  }));
+
+const ICON_SIZE_ROWS = toSizeRows(ICON_SCALE);
+const SECONDARY_ICON_SIZE_ROWS = toSizeRows(ICON_SCALE_SECONDARY);
+const SECONDARY_PREVIEW_HEIGHT = Math.max(...SECONDARY_ICON_SIZE_ROWS.map(({ rem }) => rem * ROOT_FONT_SIZE)) + 24;
 
 const IconSample = styled(Icon)(
   ({ theme }) => css`
@@ -48,20 +58,17 @@ export const IconsDoc = () => (
           label={<Token>{name}</Token>}
           preview={
             <SpecPreview $centered $height={48}>
-              <IconSample name={name} />
+              <IconSample size="md" name={name} />
             </SpecPreview>
           }
-          meta={ICONS[name]}
         />
       ))}
     </SpecGrid>
   </StoryContainer>
 );
 
-// The sizes are relative to the surrounding text, so the previews sit in body text.
 const SizePreview = styled(SpecPreview)(
   ({ theme }) => css`
-    font-size: ${theme.fonts.size.body};
     color: ${theme.colors.text.primary};
   `,
 );
@@ -69,16 +76,37 @@ const SizePreview = styled(SpecPreview)(
 export const IconSizesDoc = () => (
   <StoryContainer>
     <SpecGrid>
-      {ICON_SIZE_ROWS.map(({ size, value }) => (
+      {ICON_SIZE_ROWS.map(({ size, rem }) => (
         <SpecCard
-          key={size ?? 'default'}
-          label={<Token>{size ? `size="${size}"` : 'no size'}</Token>}
+          key={size}
+          label={<Token>{size === 'xl' ? `${size} (default)` : size}</Token>}
           preview={
             <SizePreview $centered $height={48}>
               <Icon name="circle" type="regular" size={size} />
             </SizePreview>
           }
-          meta={value}
+          title={`${rem * ROOT_FONT_SIZE} px`}
+          meta={`${rem} rem`}
+        />
+      ))}
+    </SpecGrid>
+  </StoryContainer>
+);
+
+export const SecondaryIconSizesDoc = () => (
+  <StoryContainer>
+    <SpecGrid>
+      {SECONDARY_ICON_SIZE_ROWS.map(({ size, rem }) => (
+        <SpecCard
+          key={size}
+          label={<Token>{size}</Token>}
+          preview={
+            <SizePreview $centered $height={SECONDARY_PREVIEW_HEIGHT}>
+              <Icon name="circle" type="regular" size={size} />
+            </SizePreview>
+          }
+          title={`${rem * ROOT_FONT_SIZE} px`}
+          meta={`${rem} rem`}
         />
       ))}
     </SpecGrid>

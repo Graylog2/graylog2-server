@@ -35,7 +35,7 @@ type NodeTitleProps = {
 
 const NodeTitle = ({ shortNodeId, hostname }: NodeTitleProps) => (
   <>
-    <Icon name="lan" />
+    <Icon size="md" name="lan" />
     &nbsp;
     <BreakWord>{shortNodeId}</BreakWord>&nbsp;/&nbsp;
     <BreakWord>{hostname}</BreakWord>

@@ -64,7 +64,7 @@ const UnauthorizedErrorPage = ({
           <pre className="content">
             <div className="pull-right">
               <ClipboardButton
-                title={<Icon name="content_copy" />}
+                title={<Icon size="md" name="content_copy" />}
                 bsSize="sm"
                 text={errorMessageString}
                 buttonTitle="Copy error details to clipboard"

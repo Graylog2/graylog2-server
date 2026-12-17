@@ -77,7 +77,7 @@ const NodeLoggers = ({ nodeId, subsystems }: Props) => {
                     event_details: { showing: !showDetails },
                   });
                 }}>
-                <Icon name="speed" /> {showDetails ? 'Hide' : 'Show'} log level metrics
+                <Icon size="md" name="speed" /> {showDetails ? 'Hide' : 'Show'} log level metrics
               </Button>
             </div>
             <h2>

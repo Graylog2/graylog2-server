@@ -66,7 +66,7 @@ const NavIcon = ({ type, title = undefined }: Props) => {
     );
   }
 
-  return <Icon name={DEFAULT_ICONS[type]} size="lg" title={title} />;
+  return <Icon name={DEFAULT_ICONS[type]} size="xl" title={title} />;
 };
 
 export default NavIcon;

@@ -67,7 +67,7 @@ const AbsoluteDateInput = ({
         value={value}
         buttonAfter={
           <Button disabled={disabled} onClick={_onSetTimeToNow} title="Insert current date">
-            <Icon name="calendar_clock" />
+            <Icon size="md" name="calendar_clock" />
           </Button>
         }
         className="mousetrap"

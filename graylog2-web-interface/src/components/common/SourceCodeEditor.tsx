@@ -253,7 +253,7 @@ class SourceCodeEditor extends React.Component<Props, State> {
             <ButtonToolbar>
               <ButtonGroup ref={this.overlayContainerRef}>
                 <ClipboardButton
-                  title={<Icon name="content_copy" />}
+                  title={<Icon size="md" name="content_copy" />}
                   bsStyle="link"
                   bsSize="sm"
                   onSuccess={this.focusEditor}
@@ -267,7 +267,7 @@ class SourceCodeEditor extends React.Component<Props, State> {
                     bsSize="sm"
                     title="Paste (Ctrl+V / &#8984;V)"
                     disabled={this.isPasteDisabled()}>
-                    <Icon name="content_copy" />
+                    <Icon size="md" name="content_copy" />
                   </Button>
                 </OverlayTrigger>
               </ButtonGroup>
@@ -278,7 +278,7 @@ class SourceCodeEditor extends React.Component<Props, State> {
                   onClick={this.handleUndo}
                   title="Undo (Ctrl+Z / &#8984;Z)"
                   disabled={this.isUndoDisabled()}>
-                  <Icon name="undo" />
+                  <Icon size="md" name="undo" />
                 </Button>
                 <Button
                   bsStyle="link"
@@ -286,7 +286,7 @@ class SourceCodeEditor extends React.Component<Props, State> {
                   onClick={this.handleRedo}
                   title="Redo (Ctrl+Shift+Z / &#8984;&#8679;Z)"
                   disabled={this.isRedoDisabled()}>
-                  <Icon name="redo" />
+                  <Icon size="md" name="redo" />
                 </Button>
               </ButtonGroup>
             </ButtonToolbar>

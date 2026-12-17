@@ -43,7 +43,7 @@ const renderPlatformIcon = (icon: PlatformIcon) => {
     return <BrandIcon name={icon.name} />;
   }
 
-  return <MaterialIcon name={icon.name} />;
+  return <MaterialIcon size="md" name={icon.name} />;
 };
 
 // Static, non-interactive list of the supported collector platform icons.

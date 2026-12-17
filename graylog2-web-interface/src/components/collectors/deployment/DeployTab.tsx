@@ -42,7 +42,7 @@ const StepBody = styled.div(
   `,
 );
 
-const CheckBullet = () => <Icon name="check" size="sm" />;
+const CheckBullet = () => <Icon name="check" size="md" />;
 
 const DeployTab = () => {
   // The selected fleet lives in the URL (?fleet=<id>) so other pages can deep-link into the

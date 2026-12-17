@@ -140,7 +140,7 @@ const TimeRangePicker = ({
       <span>Search Time Range</span>
       {limitDuration > 0 && (
         <LimitLabel>
-          <Icon name="warning" />
+          <Icon size="md" name="warning" />
           <span>Admin has limited the search time range to {moment.duration(limitDuration, 'seconds').humanize()}</span>
         </LimitLabel>
       )}

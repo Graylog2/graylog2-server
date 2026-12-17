@@ -143,7 +143,7 @@ const SearchQueryExecutionInfoHelper = ({ currentWidgetMapping, children }: Prop
         <TargetContainer role="presentation" onClick={onToggle}>
           <>
             {children}
-            <StyledIcon name="help" />
+            <StyledIcon size="md" name="help" />
           </>
         </TargetContainer>
       </Popover.Target>

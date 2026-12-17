@@ -113,7 +113,7 @@ const MediaPreview = ({
         </Trigger>
         <Corner>
           {actions}
-          <Icon name="open_in_full" size="sm" />
+          <Icon name="open_in_full" size="md" />
         </Corner>
       </Container>
       {/* Mantine skips its own portal in tests, which would put the overlay into e.g. a Markdown paragraph. */}

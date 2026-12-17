@@ -197,8 +197,6 @@ const ICONS = {
   thumb_up: 'outlined',
   toggle_on: 'outlined',
   undo: 'outlined',
-  unfold_less: 'outlined',
-  unfold_more: 'outlined',
   unknown_med: 'outlined',
   update: 'outlined',
   verified: 'outlined',

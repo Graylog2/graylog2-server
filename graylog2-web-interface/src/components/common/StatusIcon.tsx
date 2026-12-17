@@ -25,6 +25,7 @@ type Props = {
 
 const StatusIcon = ({ active, className = undefined }: Props, ref: React.ForwardedRef<HTMLSpanElement>) => (
   <Icon
+    size="md"
     ref={ref}
     name={active ? 'check_circle' : 'cancel'}
     bsStyle={active ? 'success' : undefined}

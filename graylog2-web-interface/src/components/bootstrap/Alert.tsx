@@ -95,7 +95,7 @@ const Alert = ({
       style={style}
       onClose={onDismiss}
       title={title}
-      icon={noIcon ? null : <Icon name={iconName} />}
+      icon={noIcon ? null : <Icon size="md" name={iconName} />}
       closeButtonLabel={displayCloseButton && 'Close alert'}
       withCloseButton={displayCloseButton}>
       {children}

@@ -90,7 +90,7 @@ const TimerangeInfo = ({
   if (returnsAllRecords) {
     return (
       <Wrapper className={className}>
-        <StyledIcon name="warning" title="The result of this widget is independent of the current search." />
+        <StyledIcon size="md" name="warning" title="The result of this widget is independent of the current search." />
         <TextOverflowEllipsis titleOverride={effectiveTimerangeString}>All Time</TextOverflowEllipsis>
       </Wrapper>
     );

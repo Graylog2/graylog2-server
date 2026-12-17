@@ -79,7 +79,7 @@ const FilterRuleCreateButton = ({ streamId, destinationType }: Props) => {
   return (
     <>
       <Button bsStyle="default" bsSize="sm" onClick={onClick} title="Create rule">
-        <Icon name="add" size="sm" /> Create rule
+        <Icon name="add" size="md" /> Create rule
       </Button>
       {showForm && (
         <FilterRuleForm

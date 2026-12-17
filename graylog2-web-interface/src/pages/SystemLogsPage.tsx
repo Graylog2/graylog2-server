@@ -72,7 +72,7 @@ const SystemLogsPage = () => {
       <div className="pull-left">
         <Button onClick={() => refetch()} disabled={isReloadingResults}>
           <small>Reload&nbsp;</small>
-          <Icon name="sync" spin={isReloadingResults} />
+          <Icon size="md" name="sync" spin={isReloadingResults} />
         </Button>
         <StyledButton onClick={onCancel}>Back</StyledButton>
       </div>

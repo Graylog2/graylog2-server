@@ -150,7 +150,7 @@ const ModalSubmit = ({ ...props }: Props) => {
           onClick={onSubmit}>
           {submitIcon && !submittingAsync && (
             <>
-              <Icon name={submitIcon} />{' '}
+              <Icon size="md" name={submitIcon} />{' '}
             </>
           )}
           {submittingAsync ? <Spinner text={props.submitLoadingText} delay={0} /> : submitButtonText}

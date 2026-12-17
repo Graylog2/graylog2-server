@@ -63,7 +63,7 @@ const StatusIndicator = ({ message: messageProp = '', status = -1, lastSeen = un
     return (
       <OverlayTrigger placement="top" overlay={message} rootClose trigger="hover">
         <span className={`${className} ${style.indicator}`}>
-          <Icon name={icon} /> {text}
+          <Icon size="md" name={icon} /> {text}
         </span>
       </OverlayTrigger>
     );
@@ -71,7 +71,7 @@ const StatusIndicator = ({ message: messageProp = '', status = -1, lastSeen = un
 
   return (
     <span className={`${className} ${style.indicator}`}>
-      <Icon name={icon} /> {text}
+      <Icon size="md" name={icon} /> {text}
     </span>
   );
 };

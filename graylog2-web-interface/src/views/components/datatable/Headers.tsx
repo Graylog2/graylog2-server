@@ -127,7 +127,7 @@ const HeaderField = ({
           type="button"
           onClick={_togglePin}
           className={isPinned ? 'active' : ''}>
-          <Icon name="keep" />
+          <Icon size="md" name="keep" />
         </PinIcon>
       )}
       {sortable && sortType && (

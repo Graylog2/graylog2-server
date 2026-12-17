@@ -71,7 +71,7 @@ const TabRelativeTimeRange = ({ disabled = false, limitDuration = 0 }: Props) =>
             title="From:"
             unsetRangeLabel="All Time"
           />
-          <StyledIcon name="arrow_right_alt" />
+          <StyledIcon size="md" name="arrow_right_alt" />
 
           <RelativeRangeSelect
             defaultRange={classifyToRange(DEFAULT_RELATIVE_TO)}

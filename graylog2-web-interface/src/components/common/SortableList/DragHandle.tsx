@@ -57,7 +57,7 @@ const DragHandle = (
       title={dragHandleTitle}
       aria-label={dragHandleTitle}
       data-sortable-index={index}>
-      <Icon name="drag_indicator" />
+      <Icon size="md" name="drag_indicator" />
     </Container>
   );
 };

@@ -51,7 +51,7 @@ const SplitButton = (
       </Button>
       <Menu.Target>
         <Button ref={ref} aria-label="More Actions" {...props}>
-          <Icon name="arrow_drop_down" />
+          <Icon size="md" name="arrow_drop_down" />
         </Button>
       </Menu.Target>
       <Menu.Dropdown>{children}</Menu.Dropdown>

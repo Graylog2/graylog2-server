@@ -265,7 +265,7 @@ const AbsoluteTimeInput = ({
               bsSize="small"
               onClick={onClickHourToggle}
               title="Toggle between beginning and end of day">
-              <Icon name={hourIcon.current} />
+              <Icon size="md" name={hourIcon.current} />
             </StyledButton>
           </StyledInputAddon>
           <StyledFormControl
@@ -298,7 +298,7 @@ const AbsoluteTimeInput = ({
           />
           <StyledInputAddon>
             <StyledButton bsStyle="link" bsSize="small" onClick={onClickTimeNow} title="Set to current local time">
-              <Icon name="calendar_clock" />
+              <Icon size="md" name="calendar_clock" />
             </StyledButton>
           </StyledInputAddon>
         </GridInputGroup>

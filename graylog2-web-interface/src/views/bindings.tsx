@@ -434,27 +434,27 @@ const exports: PluginExports = {
     {
       title: 'Message Count',
       func: CreateMessageCount,
-      icon: () => <Icon name="tag" />,
+      icon: () => <Icon size="md" name="tag" />,
     },
     {
       title: 'Message Table',
       func: CreateMessagesWidget,
-      icon: () => <Icon name="list" />,
+      icon: () => <Icon size="md" name="list" />,
     },
     {
       title: 'Custom Aggregation',
       func: CreateCustomAggregation,
-      icon: () => <Icon name="monitoring" />,
+      icon: () => <Icon size="md" name="monitoring" />,
     },
     {
       title: 'Events Overview',
       func: CreateEventsWidget,
-      icon: () => <Icon name="report" type="regular" />,
+      icon: () => <Icon size="md" name="report" type="regular" />,
     },
     {
       title: 'Text/Markdown',
       func: CreateTextWidget,
-      icon: () => <Icon name="description" />,
+      icon: () => <Icon size="md" name="description" />,
     },
   ],
   creators: [

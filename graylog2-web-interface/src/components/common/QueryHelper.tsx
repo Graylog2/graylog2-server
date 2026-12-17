@@ -108,7 +108,7 @@ const QueryHelper = ({
     title="Search Syntax Help"
     width={500}>
     <QueryHelpButton bsStyle="link" title="Show search syntax help">
-      <Icon name="help" />
+      <Icon size="md" name="help" />
     </QueryHelpButton>
   </OverlayTrigger>
 );

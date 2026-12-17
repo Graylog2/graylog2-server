@@ -42,7 +42,7 @@ type EventsMetricsProps = React.PropsWithChildren<{
 const EventsMetrics = ({ children = undefined, expanded: initialExpanded, onExpandToggle }: EventsMetricsProps) => {
   const [expanded, setExpanded] = useState<boolean>(initialExpanded);
   const expandTitle = `${expanded ? 'Collapse' : 'Expand'} Metrics`;
-  const expandIcon = expanded ? 'unfold_less' : 'unfold_more';
+  const expandIcon = expanded ? 'keyboard_arrow_up' : 'keyboard_arrow_down';
   const onClick = useCallback(
     () =>
       setExpanded((_expanded) => {

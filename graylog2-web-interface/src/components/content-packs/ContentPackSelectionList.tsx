@@ -40,14 +40,14 @@ const _entityItemHeader = (entity) => {
   if (entity instanceof Entity) {
     return (
       <>
-        <HeaderIcon name="archive" className={style.contentPackEntity} /> <span>{entity.title}</span>
+        <HeaderIcon size="md" name="archive" className={style.contentPackEntity} /> <span>{entity.title}</span>
       </>
     );
   }
 
   return (
     <>
-      <HeaderIcon name="dns" /> <HeaderText>{entity.title}</HeaderText>
+      <HeaderIcon size="md" name="dns" /> <HeaderText>{entity.title}</HeaderText>
     </>
   );
 };

@@ -117,7 +117,7 @@ const IconButton = (
       rel={rel}
       allowClickWhenDisabled={allowClickWhenDisabled}
       disabled={disabled}>
-      <StyledIcon type={iconType} size={bsStyle === 'transparent' ? 'lg' : undefined} {...rest} />
+      <StyledIcon type={iconType} size={bsStyle === 'transparent' ? 'xl' : 'md'} {...rest} />
       {showTitle && ` ${title}`}
     </Wrapper>
   );

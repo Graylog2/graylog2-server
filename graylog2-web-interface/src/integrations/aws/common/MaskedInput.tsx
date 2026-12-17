@@ -44,7 +44,7 @@ const MaskedInput = ({ className = undefined, label, ...props }: MaskedInputProp
     <LabelWrapper>
       {label}
       <ToggleMask onClick={() => setMasked(!masked)} aria-description={`Toggle ${label} field input`}>
-        <Icon name={masked ? 'visibility_off' : 'visibility'} />
+        <Icon size="md" name={masked ? 'visibility_off' : 'visibility'} />
       </ToggleMask>
     </LabelWrapper>
   );

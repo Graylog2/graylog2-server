@@ -145,7 +145,7 @@ const SearchResultEntry = ({ item, itemProps, isActive, lastOpened, favorite }: 
 
         <div>
           {item.title}
-          {item.type === LINK_TYPE && <ExternalIcon name="open_in_new" />}
+          {item.type === LINK_TYPE && <ExternalIcon size="md" name="open_in_new" />}
           {favorite ? <FavIcon name="star" type="solid" size="xs" /> : null}
         </div>
         {item.disabledReason && <DisabledReason>{item.disabledReason}</DisabledReason>}

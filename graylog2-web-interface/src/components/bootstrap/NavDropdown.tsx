@@ -85,7 +85,7 @@ const NavDropdown = ({
             <NavItemStateIndicator>
               {Badge && typeof title === 'string' ? <Badge text={title} /> : title}
             </NavItemStateIndicator>{' '}
-            {noCaret ? null : <Icon name="arrow_drop_down" />}
+            {noCaret ? null : <Icon size="md" name="arrow_drop_down" />}
           </DropdownTrigger>
         </Menu.Target>
       </NavItem>

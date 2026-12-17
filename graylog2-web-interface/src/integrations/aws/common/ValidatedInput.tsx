@@ -39,7 +39,7 @@ const Label = ({ label, error }) => {
       <ErrorContainer>
         {label}
         <Error>
-          <Icon name="warning" /> {error}
+          <Icon size="md" name="warning" /> {error}
         </Error>
       </ErrorContainer>
     );

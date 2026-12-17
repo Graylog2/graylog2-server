@@ -239,12 +239,12 @@ const InteractableModal = ({
         bounds="window">
         <Header ref={dragHandleRef}>
           <Title>
-            <DragBars name="drag_indicator" />
+            <DragBars size="md" name="drag_indicator" />
             {title}
           </Title>
 
           <CloseButton bsStyle="link" onClick={onClose} bsSize="small" title="Close">
-            <Icon name="close" size="lg" />
+            <Icon name="close" size="xl" />
           </CloseButton>
         </Header>
 

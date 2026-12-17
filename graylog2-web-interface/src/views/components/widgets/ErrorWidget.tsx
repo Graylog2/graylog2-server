@@ -56,7 +56,7 @@ const ErrorWidget = ({
 
   return (
     <Center>
-      <Icon name="warning" size="3x" className={styles.iconMargin} />
+      <Icon name="warning" size="2x" className={styles.iconMargin} />
       <Description>
         <Row>
           <strong>{title}</strong>

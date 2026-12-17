@@ -109,7 +109,7 @@ class RegexExtractorConfiguration extends React.Component<Props, { trying: boole
             </Col>
             <Col md={1} className="text-right">
               <Button bsStyle="info" onClick={this._onTryClick} disabled={this._isTryButtonDisabled()}>
-                {this.state.trying ? <Icon name="progress_activity" spin /> : 'Try'}
+                {this.state.trying ? <Icon size="md" name="progress_activity" spin /> : 'Try'}
               </Button>
             </Col>
           </Row>

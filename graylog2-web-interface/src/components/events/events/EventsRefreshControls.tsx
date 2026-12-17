@@ -89,7 +89,7 @@ const EventsRefreshControls = () => {
       onToggle={onToggle}
       onSelectInterval={onSelectInterval}>
       {isSlicingEnabled && (
-        <HoverForHelp title="Auto refresh unavailable" placement="left" pullRight={false} iconSize="sm">
+        <HoverForHelp title="Auto refresh unavailable" placement="left" pullRight={false} iconSize="md">
           Auto refresh is turned off during slicing to avoid performance issues.
         </HoverForHelp>
       )}

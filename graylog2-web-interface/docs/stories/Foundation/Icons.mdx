@@ -1,6 +1,7 @@
 import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
 import { Alert } from 'components/bootstrap';
-import { IconSizesDoc, IconsDoc } from './Icons';
+import { IconSizesDoc, IconsDoc, SecondaryIconSizesDoc } from './Icons';
+import { AddCreateIconsDoc, CloseDeleteIconsDoc, DropdownExpandCollapseIconsDoc } from './IconGroups';
 
 <Meta title="Foundation/Icons" />
 
@@ -31,22 +32,48 @@ There's one exception. `Icon` takes an optional `bsStyle` of `success`, `warning
 
 ## Icon Sizes
 
-Set a size with the `size` prop of `Icon`. Sizes are relative to the surrounding text; the previews below sit in body text.
+Set a size with the `size` prop of `Icon`. Without one, icons are `xl`. Sizes are fixed and don't change with the surrounding text, so pick the size that fits the design.
 
 <Unstyled>
   <IconSizesDoc />
-  <Alert bsStyle="info" title="Only Use Material Symbols">
-    {'Use icons from '}
-    <a href="https://fonts.google.com/icons">Material Symbols</a>
+  <Alert bsStyle="info" title="Only Use Icons From This Page">
     {
-      ' only, and reuse the ones listed below where they fit. Never use AI-generated icons in the product. If you need an icon that Material Symbols doesn’t have, ask the design team to create it.'
+      'Use only the icons in the icon set below. Don’t add other icons, and never use AI-generated icons in the product. If the icon you need isn’t here, ask product, and they will provide it.'
     }
   </Alert>
 </Unstyled>
 
+### Secondary Sizes
+
+Use the secondary sizes only for special cases, such as illustrations, upload dropzones, error states and empty states, or where a component builds them in. Never use them for icons next to text, in buttons or in menus.
+
+<Unstyled>
+  <SecondaryIconSizesDoc />
+</Unstyled>
+
 ## Icon Set
 
-These are all icons `Icon` accepts, each in its default fill. Reuse one of them before adding a new icon for the same meaning to `icons.ts`. Click a name to copy it.
+The icon set holds every icon `Icon` accepts, each in its default fill, and the only icons we use. The groups show which icon to use for an action, and All Icons lists the full set. If none of them fits, ask product for a new one instead of adding it to `icons.ts` yourself. Click a name to copy it.
+
+### Dropdown, Expand and Collapse
+
+<Unstyled>
+  <DropdownExpandCollapseIconsDoc />
+</Unstyled>
+
+### Close and Delete
+
+<Unstyled>
+  <CloseDeleteIconsDoc />
+</Unstyled>
+
+### Add and Create
+
+<Unstyled>
+  <AddCreateIconsDoc />
+</Unstyled>
+
+### All Icons
 
 <Unstyled>
   <IconsDoc />

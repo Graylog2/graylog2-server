@@ -145,7 +145,7 @@ class Output extends React.Component<
     const { output } = this.props;
     const contentPack = output.content_pack ? (
       <span title="Created from content pack">
-        <Icon name="redeem" />
+        <Icon size="md" name="redeem" />
       </span>
     ) : null;
 

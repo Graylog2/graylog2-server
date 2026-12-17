@@ -82,7 +82,7 @@ const NewWidgetPlaceholder = (
   return (
     <div style={containerStyle} ref={ref}>
       <PlaceholderBox onClick={onClick}>
-        <HugeIcon name="add_circle" />
+        <HugeIcon size="md" name="add_circle" />
         Create a new widget here
       </PlaceholderBox>
       {show && <Component onCancel={onCancel} position={position} />}

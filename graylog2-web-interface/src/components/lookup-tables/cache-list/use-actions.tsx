@@ -57,7 +57,7 @@ function Actions({ cache }: ActionsProps) {
 
   return (
     <>
-      <MoreActionsMenu id={cache.id} size="lg" pullRight title={`More Actions for ${cache.name}`}>
+      <MoreActionsMenu id={cache.id} size="xl" pullRight title={`More Actions for ${cache.name}`}>
         <MenuItem onSelect={handleEdit}>Edit</MenuItem>
         <MenuItem divider />
         <DeleteMenuItem onSelect={() => setShowDeleteModal(true)}>Delete</DeleteMenuItem>

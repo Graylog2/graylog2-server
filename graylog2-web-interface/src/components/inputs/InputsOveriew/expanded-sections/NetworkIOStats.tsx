@@ -33,20 +33,20 @@ const NetworkIOStats = ({
   <span>
     <span>Network IO: </span>
     <span>
-      <Icon name="arrow_drop_down" />
+      <Icon size="md" name="arrow_drop_down" />
       <span>{NumberUtils.formatBytes(readBytes1Sec)} </span>
 
-      <Icon name="arrow_drop_up" />
+      <Icon size="md" name="arrow_drop_up" />
 
       <span>{NumberUtils.formatBytes(writtenBytes1Sec)}</span>
     </span>
 
     <span>
       <span> (total: </span>
-      <Icon name="arrow_drop_down" />
+      <Icon size="md" name="arrow_drop_down" />
       <span>{NumberUtils.formatBytes(readBytesTotal)} </span>
 
-      <Icon name="arrow_drop_up" />
+      <Icon size="md" name="arrow_drop_up" />
       <span>{NumberUtils.formatBytes(writtenBytesTotal)}</span>
       <span> )</span>
     </span>

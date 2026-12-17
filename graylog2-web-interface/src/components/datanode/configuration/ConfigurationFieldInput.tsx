@@ -235,7 +235,7 @@ const ConfigurationFieldInput = ({ parameter, canEdit, canDelete, selectedUnit, 
                     bsStyle="transparent"
                     bsSize="xsmall"
                     aria-label={`About the value for ${label}`}>
-                    <Icon name="help" type="regular" />
+                    <Icon size="md" name="help" type="regular" />
                   </Button>
                 </Tooltip>
                 {source === 'database' && set_by && (

@@ -66,7 +66,7 @@ const FilterRuleEditButton = ({ streamId, filterRule, destinationType }: Props) 
   return (
     <>
       <Button bsStyle="default" bsSize="xs" onClick={onClick} title="Edit">
-        <Icon name="edit_square" />
+        <Icon size="md" name="edit_square" />
       </Button>
       {showForm && (
         <FilterRuleForm

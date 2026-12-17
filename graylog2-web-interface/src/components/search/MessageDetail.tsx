@@ -118,7 +118,7 @@ const MessageDetail = ({
             <ButtonGroup className="pull-right" />
           )}
           <MessageDetailsTitle>
-            <Icon name="mail" />
+            <Icon size="md" name="mail" />
             &nbsp;
             {message.index ? (
               <Link to={Routes.message_show(message.index, message.id)}>{message.id}</Link>

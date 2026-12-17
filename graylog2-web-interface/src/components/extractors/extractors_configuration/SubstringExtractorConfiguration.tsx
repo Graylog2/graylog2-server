@@ -161,7 +161,7 @@ const SubstringExtractorConfiguration = ({
       <Row>
         <Col mdOffset={2} md={10}>
           <Button bsStyle="info" onClick={_onTryClick} disabled={_isTryButtonDisabled}>
-            {trying ? <Icon name="progress_activity" spin /> : 'Try'}
+            {trying ? <Icon size="md" name="progress_activity" spin /> : 'Try'}
           </Button>
         </Col>
       </Row>

@@ -137,7 +137,7 @@ const ScrollToHint = ({
           aria-label={title}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}>
-          <Icon name={iconName} />
+          <Icon size="md" name={iconName} />
         </ScrollHint>
       )}
     </>

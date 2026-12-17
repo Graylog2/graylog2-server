@@ -63,7 +63,7 @@ const getTimeRange = (scheduler: Scheduler) => {
     <>
       <DetailTitle>Next time range:</DetailTitle>
       <DetailValue>
-        <Timestamp dateTime={from} /> <Icon name="arrow_circle_right" /> <Timestamp dateTime={to} />
+        <Timestamp dateTime={from} /> <Icon size="md" name="arrow_circle_right" /> <Timestamp dateTime={to} />
       </DetailValue>
     </>
   );
@@ -151,7 +151,7 @@ const SchedulingInfo = ({
         title={`${title} details.`}
         overlay={detailsPopover(scheduler, clearNotifications)}
         width={500}>
-        <Icon name="info" title={`${title} details.`} bsStyle={'info'} />
+        <Icon size="md" name="info" title={`${title} details.`} bsStyle={'info'} />
       </DetailsOverlayTrigger>
     </>
   );

@@ -191,7 +191,7 @@ const NavItem = ({
       $sidebarIsPinned={sidebarIsPinned}
       $disabled={disabled}>
       <IconWrap $isLink={isLink} $isSelected={isSelected} $sidebarIsPinned={sidebarIsPinned} $disabled={disabled}>
-        <Icon name={icon} type="regular" />
+        <Icon size="md" name={icon} type="regular" />
       </IconWrap>
       {(isLink ? true : !isSelected) && (
         <Title>

@@ -141,7 +141,7 @@ const MessageDetail = ({
               <Col md={12}>
                 <Header>
                   <MessageDetailsTitle>
-                    <Icon name="mail" />
+                    <Icon size="md" name="mail" />
                     &nbsp;{messageTitle}
                   </MessageDetailsTitle>
                   <MessageActions

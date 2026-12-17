@@ -55,7 +55,7 @@ const LinkToNode = ({ nodeId }: LinkToNodeProps) => {
 
     const content = (
       <>
-        <Icon name={iconName} className={iconClass} title={iconTitle} /> {node.short_node_id}
+        <Icon size="md" name={iconName} className={iconClass} title={iconTitle} /> {node.short_node_id}
         <HideOnCloud> / {node.hostname}</HideOnCloud>
       </>
     );

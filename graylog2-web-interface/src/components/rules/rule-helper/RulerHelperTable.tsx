@@ -37,7 +37,7 @@ const RuleHelperTable = ({ entries, expanded = {}, onFunctionClick = undefined }
         <td className={RuleHelperStyle.adjustedTableCellWidth}>{p.name}</td>
         <td className={RuleHelperStyle.adjustedTableCellWidth}>{niceType(p.type)}</td>
         <td className={`${RuleHelperStyle.adjustedTableCellWidth} text-centered`}>
-          {p.optional ? null : <Icon name="check" />}
+          {p.optional ? null : <Icon size="md" name="check" />}
         </td>
         <td>{p.description}</td>
       </tr>

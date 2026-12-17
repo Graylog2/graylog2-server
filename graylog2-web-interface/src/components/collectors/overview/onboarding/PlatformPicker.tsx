@@ -118,7 +118,7 @@ const renderPlatformIcon = (icon: PlatformIcon) => {
     return <BrandIcon name={icon.name} />;
   }
 
-  return <MaterialIcon name={icon.name} />;
+  return <MaterialIcon size="md" name={icon.name} />;
 };
 
 const PlatformPicker = ({ onSelect, selectedPlatform, disabled }: Props) => {
@@ -137,7 +137,7 @@ const PlatformPicker = ({ onSelect, selectedPlatform, disabled }: Props) => {
             onClick={disabled ? undefined : () => onSelect(platform.id)}>
             {selectedPlatform === platform.id && (
               <CheckMark>
-                <Icon name="check_circle" bsStyle="success" />
+                <Icon size="md" name="check_circle" bsStyle="success" />
               </CheckMark>
             )}
             <PlatformIconContainer>{renderPlatformIcon(platform.icon)}</PlatformIconContainer>

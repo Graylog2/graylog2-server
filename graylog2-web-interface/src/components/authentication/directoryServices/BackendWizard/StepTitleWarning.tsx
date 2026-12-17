@@ -27,7 +27,7 @@ const StepTitleWarning = ({ invalidStepKeys, stepKey }: Props) => {
   if (invalidStepKeys?.includes(stepKey)) {
     return (
       <>
-        <Icon name="warning" />{' '}
+        <Icon size="md" name="warning" />{' '}
       </>
     );
   }

@@ -57,14 +57,14 @@ class SystemOverviewDetails extends React.Component<
     if (information.is_processing) {
       processingStatus = (
         <span>
-          <Icon name="info" />
+          <Icon size="md" name="info" />
           &nbsp; <NodeThroughput nodeId={this.props.node.node_id} longFormat />
         </span>
       );
     } else {
       processingStatus = (
         <span>
-          <Icon name="warning" />
+          <Icon size="md" name="warning" />
           &nbsp; Node is <strong>not</strong> processing messages
         </span>
       );

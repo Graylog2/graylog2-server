@@ -195,7 +195,7 @@ const TimeRangePresetDropdown = ({
       <IfPermitted permissions="clusterconfigentry:edit">
         <MenuItem divider />
         <AdminMenuItem href={Routes.SYSTEM.CONFIGURATIONS} target="_blank">
-          Configure presets <ExternalIcon name="open_in_new" />
+          Configure presets <ExternalIcon size="md" name="open_in_new" />
         </AdminMenuItem>
       </IfPermitted>
     </DropdownButton>

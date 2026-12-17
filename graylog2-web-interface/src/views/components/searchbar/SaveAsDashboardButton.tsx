@@ -39,7 +39,7 @@ const SaveAsDashboardButton = ({ onClick, openSaveAsModal }: Props) => {
 
   return (
     <Button onClick={onClick} disabled={hasUndeclaredParameters} title="Save as new dashboard">
-      <Icon name="content_copy" /> Save as
+      <Icon size="md" name="content_copy" /> Save as
     </Button>
   );
 };

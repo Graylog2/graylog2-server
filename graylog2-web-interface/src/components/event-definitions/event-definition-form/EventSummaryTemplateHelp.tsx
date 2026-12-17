@@ -114,7 +114,7 @@ function EventSummaryTemplateHelp() {
       width={500}
       overlay={<Overlay />}>
       <QueryHelpButton bsStyle="link" title="Summary Template Help" aria-label="Show event summary template help">
-        <Icon name="help" />
+        <Icon size="md" name="help" />
       </QueryHelpButton>
     </OverlayTrigger>
   );

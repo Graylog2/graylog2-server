@@ -66,7 +66,7 @@ const AdditionalFields = ({
   return (
     <Container className={className}>
       <ToggleAdditionalFields bsStyle="link" bsSize="xsmall" onClick={handleToggle} type="button">
-        {title} <Icon name={fieldsVisible ? 'keyboard_arrow_down' : 'chevron_right'} />
+        {title} <Icon size="md" name={fieldsVisible ? 'keyboard_arrow_down' : 'chevron_right'} />
       </ToggleAdditionalFields>
 
       <AdditionalFieldsContent $visible={fieldsVisible}>{children}</AdditionalFieldsContent>

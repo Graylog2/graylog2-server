@@ -45,10 +45,10 @@ type Props = {
 /**
  * Simple spinner to use while waiting for something to load.
  */
-const Spinner = ({ name = 'progress_activity', text = 'Loading...', delay = 200, ...rest }: Props) => (
+const Spinner = ({ name = 'progress_activity', text = 'Loading...', delay = 200, size = 'md', ...rest }: Props) => (
   <Delayed delay={delay}>
     <Container>
-      <StyledIcon {...rest} name={name} $displayMargin={!!text?.trim()} spin />
+      <StyledIcon {...rest} size={size} name={name} $displayMargin={!!text?.trim()} spin />
       {text}
     </Container>
   </Delayed>

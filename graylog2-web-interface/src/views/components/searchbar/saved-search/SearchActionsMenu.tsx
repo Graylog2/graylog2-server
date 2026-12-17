@@ -237,7 +237,7 @@ const SearchActionsMenu = () => {
         <SaveViewButton title={title} ref={formTarget} onClick={toggleFormModal} />
       </SavedSearchForm>
       <Button title="Load a previously saved search" onClick={toggleListModal}>
-        <Icon name="folder" type="regular" /> Load
+        <Icon size="md" name="folder" type="regular" /> Load
       </Button>
       {showList && (
         <SavedSearchesModal

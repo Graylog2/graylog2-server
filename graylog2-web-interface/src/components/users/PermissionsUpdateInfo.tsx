@@ -27,7 +27,7 @@ const PermissionsUpdateInfo = () => (
       <Alert bsStyle="info" title="Granting Permissions">
         Granting permissions for an entity like streams and dashboards can be configured using the{' '}
         <b>
-          <Icon name="person_add" /> Share
+          <Icon size="md" name="person_add" /> Share
         </b>{' '}
         button of an entity. You can find the button e.g. on the entities overview page. Learn more in the{' '}
         <DocumentationLink page={DocsHelper.PAGES.PERMISSIONS} text="documentation" />.

@@ -103,7 +103,7 @@ const ColumnsVisibilitySelect = <Entity extends EntityBase>({
       ))}
     <MenuItem divider />
     <DeleteMenuItem disabled={!hasColumnLayoutPreferences} onSelect={onResetLayoutPreferences} closeMenuOnClick>
-      <Icon name="reopen_window" /> Reset all columns
+      <Icon size="md" name="reopen_window" /> Reset all columns
     </DeleteMenuItem>
   </StyledDropdownButton>
 );

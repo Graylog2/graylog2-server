@@ -112,7 +112,7 @@ class TimeRangeOptionsForm extends React.Component<Props> {
                   onChange={this._onChange(idx, 'description')}
                 />
                 <span className="input-group-addon">
-                  <Icon name="delete" style={{ cursor: 'pointer' }} onClick={this._onRemove(idx)} />
+                  <Icon size="md" name="delete" style={{ cursor: 'pointer' }} onClick={this._onRemove(idx)} />
                 </span>
               </div>
             </Col>

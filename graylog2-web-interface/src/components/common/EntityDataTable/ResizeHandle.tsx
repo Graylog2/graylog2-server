@@ -56,7 +56,7 @@ const ResizeHandle = ({ onMouseDown = undefined, onTouchStart = undefined, colTi
       role="separator"
       aria-label={`Resize ${colTitle} column`}
       title={`Resize ${colTitle} column`}>
-      <Icon name="arrows_outward" />
+      <Icon size="md" name="arrows_outward" />
     </Container>
   );
 };

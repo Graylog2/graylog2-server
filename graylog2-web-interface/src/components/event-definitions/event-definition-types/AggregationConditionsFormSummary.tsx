@@ -46,12 +46,12 @@ const AggregationConditionsFormSummary = ({
     <Section title="Condition summary" titleAs="h3">
       {expressionValidation.isValid ? (
         <p className="text-success">
-          <Icon name="check_box" />
+          <Icon size="md" name="check_box" />
           &nbsp;Condition is valid
         </p>
       ) : (
         <p className="text-danger">
-          <Icon name="warning" />
+          <Icon size="md" name="warning" />
           &nbsp;Condition is not valid
           <StyledButton bsSize="xsmall" onClick={toggleShowValidation}>
             {showInlineValidation ? 'Hide errors' : 'Show errors'}

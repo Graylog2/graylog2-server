@@ -15,19 +15,24 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 
-// Font sizes of the Icon `size` prop. They are relative to the surrounding text.
-const ICON_SIZES = {
-  xs: '.938em',
-  sm: '1.094em',
-  lg: '1.438em',
-  xl: '1.725em',
-  '2x': '2.30em',
-  '3x': '3.45em',
-  '4x': '4.60em',
-  '5x': '5.75em',
-  'huge': '10.35em',
+// Fixed font sizes of the Icon `size` prop. They don't change with the surrounding text.
+export const ICON_SCALE = {
+  xs: '0.875rem',
+  sm: '1rem',
+  md: '1.125rem',
+  lg: '1.25rem',
+  xl: '1.5rem',
 } as const;
 
-export const DEFAULT_ICON_SIZE = '1.15em';
+// Secondary fixed sizes for special cases, like illustrations, dropzones and empty states,
+// or components that build them in. Don't use them for regular icons.
+export const ICON_SCALE_SECONDARY = {
+  '2x': '2.25rem',
+  'huge': '10rem',
+} as const;
+
+const ICON_SIZES = { ...ICON_SCALE, ...ICON_SCALE_SECONDARY } as const;
+
+export const DEFAULT_ICON_SIZE = ICON_SCALE.xl;
 
 export default ICON_SIZES;

@@ -76,7 +76,7 @@ const Automatic = () => (
               href="https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html"
               target="_blank"
               rel="noopener noreferrer">
-              AWS Credential Configuration Documentation <Icon name="open_in_new" />
+              AWS Credential Configuration Documentation <Icon size="md" name="open_in_new" />
             </a>
           </SectionNote>
         </td>

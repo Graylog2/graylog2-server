@@ -297,7 +297,7 @@ const InstanceDetailDrawer = ({ instance: instanceProp, sources, onClose }: Prop
               <ActionList>
                 {actions.map((action) => (
                   <IconRow key={action.key}>
-                    <Icon name={action.icon} />
+                    <Icon size="md" name={action.icon} />
                     <span>{action.description}</span>
                   </IconRow>
                 ))}

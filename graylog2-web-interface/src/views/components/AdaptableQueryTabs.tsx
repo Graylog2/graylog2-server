@@ -201,7 +201,7 @@ const QueryTab = ({ active, className = undefined, onClick, children, ...rest }:
 const NewTabLi = ({ onClick }: { onClick: () => void }) => (
   <li className={NEW_TAB_BUTTON_CLASS}>
     <Button bsStyle="transparent" title="Create New Page" onClick={onClick}>
-      <Icon name="add" />
+      <Icon size="md" name="add" />
     </Button>
   </li>
 );
@@ -493,7 +493,7 @@ const AdaptableQueryTabs = ({
 
           setShowConfigurationModal(true);
         }}>
-        <Icon name="settings" />
+        <Icon size="md" name="settings" />
       </Button>
       {showConfigurationModal && (
         <AdaptableQueryTabsConfiguration

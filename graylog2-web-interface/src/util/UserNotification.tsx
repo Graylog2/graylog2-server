@@ -28,7 +28,7 @@ const UserNotification = {
       autoClose: 10000,
       color: 'red',
       'data-testid': 'user-notification-error',
-      icon: <Icon name="exclamation" type="regular" />,
+      icon: <Icon size="md" name="exclamation" type="regular" />,
     });
   },
   warning(message: React.ReactNode, title = 'Attention', { autoClose }: { autoClose?: boolean } = {}) {
@@ -38,7 +38,7 @@ const UserNotification = {
       autoClose,
       color: 'blue',
       'data-testid': 'user-notification-warning',
-      icon: <Icon name="exclamation" type="regular" rotation={180} />,
+      icon: <Icon size="md" name="exclamation" type="regular" rotation={180} />,
     });
   },
   success(message: string, title = 'Success') {
@@ -47,7 +47,7 @@ const UserNotification = {
       title,
       color: 'green',
       'data-testid': 'user-notification-success',
-      icon: <Icon name="check" type="regular" />,
+      icon: <Icon size="md" name="check" type="regular" />,
     });
   },
 };

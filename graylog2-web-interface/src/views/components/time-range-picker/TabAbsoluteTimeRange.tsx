@@ -95,7 +95,7 @@ const TabAbsoluteTimeRange = ({ disabled = false }: Props) => {
             </RangeWrapper>
 
             <IconWrap>
-              <Icon name="arrow_right_alt" />
+              <Icon size="md" name="arrow_right_alt" />
             </IconWrap>
 
             <RangeWrapper>
@@ -120,7 +120,7 @@ const TabAbsoluteTimeRange = ({ disabled = false }: Props) => {
               </RangeWrapper>
 
               <IconWrap>
-                <Icon name="arrow_right_alt" />
+                <Icon size="md" name="arrow_right_alt" />
               </IconWrap>
 
               <RangeWrapper>

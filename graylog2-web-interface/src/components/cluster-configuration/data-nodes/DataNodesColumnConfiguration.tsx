@@ -181,7 +181,7 @@ export const createColumnRenderers = (
         return (
           <SecondaryText title={showWarning ? warningMessage : undefined}>
             <span>{versionLabel}</span>
-            {showWarning && <VersionWarningIcon name="warning" bsStyle="warning" size="sm" />}
+            {showWarning && <VersionWarningIcon name="warning" bsStyle="warning" size="md" />}
           </SecondaryText>
         );
       },

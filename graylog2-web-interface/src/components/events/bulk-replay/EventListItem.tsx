@@ -106,7 +106,7 @@ const EventListItem = ({
       />
       <Summary $done={done}>{event?.message ?? <i>Unknown</i>}</Summary>
       {isDropdown ? (
-        <Icon name="arrow_drop_down" />
+        <Icon size="md" name="arrow_drop_down" />
       ) : (
         <IconButton onClick={_removeItem} title={`Remove event "${event?.id}" from list`} name="delete" />
       )}
