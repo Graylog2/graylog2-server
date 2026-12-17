@@ -308,26 +308,6 @@ public class InputServiceImpl implements InputService {
     }
 
     @Override
-    public Input findForThisNodeOrGlobal(String nodeId, String id) {
-        final Bson forThisNodeOrGlobal = or(eq(MessageInput.FIELD_NODE_ID, nodeId), eq(MessageInput.FIELD_GLOBAL, true));
-        final Bson query = and(eq(InputImpl.FIELD_ID, new ObjectId(id)), forThisNodeOrGlobal);
-
-        return collection.find(query).first();
-    }
-
-    @Override
-    public Input findForThisNode(String nodeId, String id) throws NotFoundException, IllegalArgumentException {
-        final Bson forThisNodeOrGlobal = or(eq(MessageInput.FIELD_NODE_ID, nodeId), eq(MessageInput.FIELD_GLOBAL, false));
-        final Bson query = and(eq(InputImpl.FIELD_ID, new ObjectId(id)), forThisNodeOrGlobal);
-        final InputImpl input = collection.find(query).first();
-        if (input == null) {
-            throw new NotFoundException("Couldn't find input " + id + " on node " + nodeId);
-        } else {
-            return input;
-        }
-    }
-
-    @Override
     public void addExtractor(Input input, Extractor extractor) throws ValidationException {
         validateExtractor(extractor);
         final Document embeddedDoc = new Document(extractor.getPersistedFields());
@@ -643,14 +623,6 @@ public class InputServiceImpl implements InputService {
         return collection.countDocuments(and(
                 eq(MessageInput.FIELD_NODE_ID, nodeId),
                 eq(MessageInput.FIELD_GLOBAL, false)
-        ));
-    }
-
-    @Override
-    public long totalCountForNode(String nodeId) {
-        return collection.countDocuments(or(
-                eq(MessageInput.FIELD_NODE_ID, nodeId),
-                eq(MessageInput.FIELD_GLOBAL, true)
         ));
     }
 

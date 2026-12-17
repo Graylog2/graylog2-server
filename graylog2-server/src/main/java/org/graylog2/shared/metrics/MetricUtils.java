@@ -35,43 +35,10 @@ import org.slf4j.LoggerFactory;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class MetricUtils {
     private static final Logger log = LoggerFactory.getLogger(MetricUtils.class);
-
-    public static Map<String, Object> mapAll(Map<String, Metric> metrics) {
-        return mapAllFiltered(metrics, null);
-    }
-
-    public static Map<String, Object> mapAllFiltered(Map<String, Metric> metrics, Set<String> blacklist) {
-        Map<String, Object> result = Maps.newHashMap();
-
-        if (metrics == null) {
-            return result;
-        }
-
-        for (Map.Entry<String, Metric> metric : metrics.entrySet()) {
-            boolean filtered = false;
-            if (blacklist != null) {
-                for(String x : blacklist) {
-                    if (metric.getKey().startsWith(x)) {
-                        filtered = true;
-                        break;
-                    }
-                }
-            }
-
-            if (filtered) {
-                continue;
-            }
-
-            result.put(metric.getKey(), map(metric.getKey(), metric.getValue()));
-        }
-
-        return result;
-    }
 
     public static Map<String, Object> map(String metricName, Metric metric) {
         final Map<String, Object> metricMap = Maps.newHashMap();
