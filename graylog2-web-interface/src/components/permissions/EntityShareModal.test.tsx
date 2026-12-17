@@ -20,6 +20,10 @@ import { render, waitFor, screen, within } from 'wrappedTestingLibrary';
 import { act } from 'react';
 import userEvent from '@testing-library/user-event';
 
+import * as ServerApi from '@graylog/server-api';
+
+import ExpandedSectionsProvider from 'components/common/EntityDataTable/contexts/ExpandedSectionsProvider';
+import CurrentUser from 'logic/users/CurrentUser';
 import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
 import selectEvent from 'helpers/selectEvent';
 import asMock from 'helpers/mocking/AsMock';
@@ -38,12 +42,23 @@ import useWindowConfirmMock from 'helpers/mocking/useWindowConfirmMock';
 import useEntityShareState, { useSetEntityShareState } from 'hooks/useEntityShareState';
 
 import EntityShareModal from './EntityShareModal';
+import SharedWithOthersCell from './SharedWithOthers/SharedWithOthersCell';
+import SharedWithOthersSection from './SharedWithOthers/SharedWithOthersSection';
 
 const mockEmptyResult = { data: undefined };
 const mockFailedResult = { data: failedEntityShareState };
+const { AuthorizationShares } = ServerApi;
 
 jest.mock('domainActions/permissions/EntityShareDomain');
 jest.mock('hooks/useEntityShareState');
+jest.mock('@graylog/server-api', () => {
+  const api = jest.requireActual<typeof ServerApi>('@graylog/server-api');
+
+  return {
+    ...api,
+    AuthorizationShares: { ...api.AuthorizationShares, getSummaries: jest.fn(), getGrantees: jest.fn() },
+  };
+});
 
 jest.setTimeout(10000);
 
@@ -92,6 +107,95 @@ describe('EntityShareModal', () => {
 
     expect(EntityShareDomain.update).toHaveBeenCalledWith('dashboard', 'The title', mockEntityShareState.entity, {
       selected_grantee_capabilities: mockEntityShareState.selectedGranteeCapabilities,
+    });
+  });
+
+  it('reloads ownership only after a successful share update', async () => {
+    const reload = jest.spyOn(CurrentUser, 'reload').mockResolvedValue(undefined);
+    const onClose = jest.fn();
+    asMock(EntityShareDomain.update)
+      .mockRejectedValueOnce(new Error('Could not update sharing'))
+      .mockResolvedValueOnce(mockEntityShareState);
+    render(<SimpleEntityShareModal onClose={onClose} />);
+
+    const submit = await screen.findByRole('button', { name: /update sharing/i });
+    await setupUser().click(submit);
+
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+
+    await setupUser().click(submit);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(reload).toHaveBeenCalledTimes(1);
+    reload.mockRestore();
+  });
+
+  describe('refreshes sharing information after saving', () => {
+    const grn = mockEntityShareState.entity;
+    const updatedSummary = { summaries: { [grn]: { own: 0, manage: 1, view: 0 } } };
+    const updatedGrantees = { grantees: [{ grantee: jane.toJSON(), capability: 'manage' as const }] };
+
+    const renderSharing = () => {
+      render(
+        <>
+          <section aria-label="Current sharing">
+            <ExpandedSectionsProvider>
+              <SharedWithOthersCell entityId="dashboard-id" grn={grn} />
+            </ExpandedSectionsProvider>
+            <SharedWithOthersSection grn={grn} entityTypeTitle="dashboard" />
+          </section>
+          <SimpleEntityShareModal />
+        </>,
+      );
+
+      return within(screen.getByRole('region', { name: 'Current sharing' }));
+    };
+
+    beforeEach(() => {
+      asMock(AuthorizationShares.getSummaries).mockReset();
+      asMock(AuthorizationShares.getGrantees).mockReset();
+      asMock(EntityShareDomain.update).mockResolvedValueOnce(mockEntityShareState);
+    });
+
+    it('updates the visible count and grantee list', async () => {
+      asMock(AuthorizationShares.getSummaries)
+        .mockResolvedValueOnce({ summaries: { [grn]: { own: 0, manage: 0, view: 2 } } })
+        .mockResolvedValueOnce(updatedSummary);
+      asMock(AuthorizationShares.getGrantees)
+        .mockResolvedValueOnce({
+          grantees: [
+            { grantee: john.toJSON(), capability: 'view' },
+            { grantee: jane.toJSON(), capability: 'view' },
+          ],
+        })
+        .mockResolvedValueOnce(updatedGrantees);
+      const sharing = renderSharing();
+
+      await sharing.findByRole('button', { name: /2 Viewers/ });
+      await sharing.findByText(john.title);
+
+      await setupUser().click(await screen.findByRole('button', { name: /update sharing/i }));
+
+      await sharing.findByRole('button', { name: /1 Manager/ });
+      await sharing.findByText('Manager');
+
+      expect(sharing.queryByText(john.title)).not.toBeInTheDocument();
+    });
+
+    it('refetches the count when its first request is still in flight', async () => {
+      asMock(AuthorizationShares.getSummaries)
+        .mockReturnValueOnce(new Promise(() => {}))
+        .mockResolvedValueOnce(updatedSummary);
+      asMock(AuthorizationShares.getGrantees).mockResolvedValue(updatedGrantees);
+      const sharing = renderSharing();
+
+      await waitFor(() => expect(AuthorizationShares.getSummaries).toHaveBeenCalledTimes(1));
+
+      await setupUser().click(await screen.findByRole('button', { name: /update sharing/i }));
+
+      await sharing.findByRole('button', { name: /1 Manager/ });
     });
   });
 

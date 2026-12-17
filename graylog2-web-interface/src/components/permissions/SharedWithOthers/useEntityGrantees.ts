@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { AuthorizationShares } from '@graylog/server-api';
 
+import { entityShareDetailsQueryKey } from 'hooks/useEntityShareState';
 import { defaultOnError } from 'util/conditional/onError';
 
 import type { GranteeShare } from './shareCounts';
@@ -30,7 +31,7 @@ const useEntityGrantees = (
   isError: boolean;
 } => {
   const { data, isInitialLoading, isError } = useQuery({
-    queryKey: ['authz', 'shares', 'grantees', grn],
+    queryKey: [...entityShareDetailsQueryKey(grn), 'grantees'],
     queryFn: () =>
       defaultOnError(
         AuthorizationShares.getGrantees(grn),
