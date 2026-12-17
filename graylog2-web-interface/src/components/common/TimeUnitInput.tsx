@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import last from 'lodash/last';
 import isInteger from 'lodash/isInteger';
 import moment from 'moment';
@@ -23,13 +23,13 @@ import styled from 'styled-components';
 import {
   ControlLabel,
   InputWrapper,
-  FormControl,
   DropdownButton,
   HelpBlock,
   FormGroup,
   MenuItem,
   InputGroup,
 } from 'components/bootstrap';
+import TextInput from 'components/common/TextInput';
 import { getValueFromInput } from 'util/FormsUtils';
 
 /**
@@ -63,6 +63,11 @@ export const extractDurationAndUnit = (duration, timeUnits) => {
 
 const StyledInputGroup = styled(InputGroup)`
   display: flex;
+`;
+
+const ValueInput = styled(TextInput)`
+  flex: 1;
+  min-width: 0;
 `;
 
 const InputGroupAddon = styled(InputGroup.Addon)`
@@ -141,8 +146,13 @@ const TimeUnitInput = ({
   wrapperClassName = '',
   labelClassName = '',
 }: Props) => {
-  const [unitOptions, setUnitOptions] = useState<UnitOption[]>([]);
   const [checked, setChecked] = useState<boolean>(enabled ?? defaultEnabled);
+  const [previousEnabled, setPreviousEnabled] = useState(enabled);
+
+  if (enabled !== previousEnabled) {
+    setPreviousEnabled(enabled);
+    if (enabled !== undefined) setChecked(enabled);
+  }
 
   const getEffectiveValue = () => (clearable ? value : (value ?? defaultValue));
 
@@ -171,15 +181,9 @@ const TimeUnitInput = ({
     propagateChange({ checked: e.target.checked });
   };
 
-  const parseUnitOptions = useCallback(() => {
-    setUnitOptions(
-      unitValues
-        .filter((option) => units.includes(option))
-        .map((option) => ({ value: option, label: option.toLowerCase() })),
-    );
-  }, [units]);
-
-  useEffect(() => parseUnitOptions(), [parseUnitOptions]);
+  const unitOptions: UnitOption[] = unitValues
+    .filter((option) => units.includes(option))
+    .map((option) => ({ value: option, label: option.toLowerCase() }));
 
   return (
     <FormGroup>
@@ -188,11 +192,17 @@ const TimeUnitInput = ({
         <StyledInputGroup>
           {!required && !hideCheckbox && !disabled && (
             <InputGroupAddon>
-              <input type="checkbox" checked={getCheckedValue()} onChange={handleCheckedChange} title="Toggle time" />
+              <input
+                type="checkbox"
+                checked={getCheckedValue()}
+                onChange={handleCheckedChange}
+                title="Toggle time"
+                aria-label="Toggle time"
+              />
             </InputGroupAddon>
           )}
-          <FormControl
-            type={typeof value === 'string' ? 'string' : 'number'}
+          <ValueInput
+            type={typeof value === 'string' ? 'text' : 'number'}
             name={name}
             disabled={!getCheckedValue() || disabled}
             aria-label={label || 'Time unit input'}

@@ -20,7 +20,7 @@ import { PipelinesSimulator } from '@graylog/server-api';
 
 import { defaultCompare as naturalSort } from 'logic/DefaultCompare';
 import { Link, Select } from 'components/common';
-import { Col, ControlLabel, FormGroup, HelpBlock, Panel, Row } from 'components/bootstrap';
+import { Alert, Col, ControlLabel, FormGroup, HelpBlock, Row } from 'components/bootstrap';
 import RawMessageLoader from 'components/messageloaders/RawMessageLoader';
 import Routes from 'routing/Routes';
 import MessageFormatter from 'logic/message/MessageFormatter';
@@ -96,11 +96,11 @@ const ProcessorSimulator = ({ streams }: ProcessorSimulatorProps) => {
       <div>
         <Row className="row-sm">
           <Col md={8} mdOffset={2}>
-            <Panel bsStyle="danger" header="No streams found">
+            <Alert bsStyle="danger" title="No streams found">
               Pipelines operate on streams, but your system currently has no streams. Please{' '}
               <Link to={Routes.STREAMS}>create a stream</Link> and come back here later to test pipelines processing
               messages in your new stream.
-            </Panel>
+            </Alert>
           </Col>
         </Row>
       </div>
