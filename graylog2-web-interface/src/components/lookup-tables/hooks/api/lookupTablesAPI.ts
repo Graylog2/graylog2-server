@@ -69,9 +69,9 @@ export const fetchPaginatedLookupTables = async (searchParams: SearchParams) => 
 export const fetchLookupTable = async (idOrName: string): Promise<{ lookup_tables: Array<LookupTable> }> =>
   SystemLookup.get(idOrName, true);
 
-export const createLookupTable = async (payload: LookupTableCache) => fetch('POST', _url('tables'), payload);
+export const createLookupTable = async (payload: LookupTable) => fetch('POST', _url('tables'), payload);
 
-export const updateLookupTable = async (payload: LookupTableCache) =>
+export const updateLookupTable = async (payload: LookupTable) =>
   fetch('PUT', _url(`tables/${(payload as any).id}`), payload);
 
 // The server builds the request body with required fields, so unset ones are sent empty and reported as such.
@@ -152,9 +152,9 @@ export const fetchDataAdapter = async (idOrName: string): Promise<LookupTableAda
 
 export const fetchDataAdapterTypes = async () => SystemLookup.availableAdapterTypes();
 
-export const createDataAdapter = async (payload: LookupTableCache) => fetch('POST', _url('adapters'), payload);
+export const createDataAdapter = async (payload: LookupTableAdapter) => fetch('POST', _url('adapters'), payload);
 
-export const updateDataAdapter = async (payload: LookupTableCache) =>
+export const updateDataAdapter = async (payload: LookupTableAdapter) =>
   fetch('PUT', _url(`adapters/${(payload as any).id}`), payload);
 
 export const validateDataAdapter = async (adapter: LookupTableAdapter) =>

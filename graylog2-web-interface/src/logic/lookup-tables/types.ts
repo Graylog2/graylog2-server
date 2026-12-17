@@ -14,6 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import type { SystemLookup } from '@graylog/server-api';
+
 export type GenericEntityType = {
   id?: string | null;
   title: string;
@@ -24,7 +26,7 @@ export type GenericEntityType = {
 };
 
 export type LookupTableCacheConfig = {
-  type?: string;
+  type: string;
   max_size?: number;
   expire_after_access?: number;
   expire_after_access_unit?:
@@ -51,12 +53,12 @@ export type LookupTableCacheConfig = {
   ttl_empty_unit?: 'NANOSECONDS' | 'MICROSECONDS' | 'MILLISECONDS' | 'SECONDS' | 'MINUTES' | 'HOURS' | 'DAYS' | null;
 };
 
-export type LookupTableCache = GenericEntityType & {
-  config?: LookupTableCacheConfig;
+export type LookupTableCache = Omit<Parameters<typeof SystemLookup.createCache>[0], 'config'> & {
+  config: LookupTableCacheConfig;
 };
 
 export type LookupTableDataAdapterConfig = {
-  type?: string;
+  type: string;
   path?: string;
   override_type?: string;
   separator?: string;
@@ -73,29 +75,11 @@ export type LookupTableDataAdapterConfig = {
   };
 };
 
-export type LookupTableAdapter = GenericEntityType & {
-  config?: LookupTableDataAdapterConfig;
-  custom_error_ttl?: number | null;
-  custom_error_ttl_unit?:
-    | 'NANOSECONDS'
-    | 'MICROSECONDS'
-    | 'MILLISECONDS'
-    | 'SECONDS'
-    | 'MINUTES'
-    | 'HOURS'
-    | 'DAYS'
-    | null;
-  custom_error_ttl_enabled?: boolean;
+export type LookupTableAdapter = Omit<Parameters<typeof SystemLookup.createAdapter>[0], 'config'> & {
+  config: LookupTableDataAdapterConfig;
 };
 
-export type LookupTable = GenericEntityType & {
-  cache_id?: string;
-  default_multi_value_type?: 'STRING' | 'NUMBER' | 'OBJECT' | 'BOOLEAN' | 'NULL';
-  default_single_value_type?: 'STRING' | 'NUMBER' | 'OBJECT' | 'BOOLEAN' | 'NULL';
-  data_adapter_id?: string;
-  default_multi_value?: string | null;
-  default_single_value?: string | null;
-};
+export type LookupTable = Parameters<typeof SystemLookup.createTable>[0];
 
 export type validationErrorsType = { name?: string; message?: string };
 
