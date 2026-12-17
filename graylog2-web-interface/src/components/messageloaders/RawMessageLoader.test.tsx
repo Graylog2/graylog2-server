@@ -162,6 +162,7 @@ describe('<RawMessageLoader.test>', () => {
 
     it('orders fields by position including 0 and defaults absent positions to 100', async () => {
       asMock(useCodecTypes).mockReturnValue({
+        isInitialLoading: false,
         data: {
           'test-codec': {
             type: 'test-codec',
