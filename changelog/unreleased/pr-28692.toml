@@ -1,0 +1,4 @@
+type = "c"
+message = "Data Node certificates are issued by the shared PKI core. They gain random serial numbers, key identifiers, key usage and extended key usage. Node keys must be RSA with at least 3072 bits or ECDSA P-384, client certificate requests are limited to lifetimes from 1 hour to 5 years, and the name `graylog-admin` is reserved."
+
+pulls = ["28692", "Graylog2/graylog-plugin-enterprise#16758"]
