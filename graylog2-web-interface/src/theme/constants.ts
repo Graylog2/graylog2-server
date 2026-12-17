@@ -33,9 +33,6 @@ const LEGACY_DEFAULT_THEME_MODE: LegacyColorScheme = prefersDarkMode
   : LEGACY_COLOR_SCHEME_LIGHT;
 const COLOR_SCHEMES: Array<ColorScheme> = [COLOR_SCHEME_LIGHT, COLOR_SCHEME_DARK];
 const INPUT_BORDER_RADIUS = 0;
-// Duration and easing of the animated change between the default and the hover state. Every element with a hover
-// state uses it, for its background, border and text color.
-const HOVER_TRANSITION = '250ms ease';
 const NAV_ITEM_HEIGHT = '50px';
 const NAV_ITEM_LINE_HEIGHT = '20px';
 
@@ -58,7 +55,6 @@ export {
   COLOR_SCHEME_DARK,
   COLOR_SCHEMES,
   INPUT_BORDER_RADIUS,
-  HOVER_TRANSITION,
   NAV_ITEM_HEIGHT,
   NAV_ITEM_LINE_HEIGHT,
   NAV_LOGO_HEIGHT,

@@ -17,8 +17,6 @@
 import * as React from 'react';
 import styled, { css } from 'styled-components';
 
-import { HOVER_TRANSITION } from 'theme/constants';
-
 import brainSvg from './illustrations/brain.svg?raw';
 import rocketSvg from './illustrations/rocket.svg?raw';
 import sproutSvg from './illustrations/sprout.svg?raw';
@@ -30,35 +28,6 @@ const svgDataUri = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeUR
 
 export const FIGMA_URL =
   'https://www.figma.com/design/jUS7fvYlxUKgKZZQLBbh36/Graylog-Luma-Design-System?node-id=0-1&t=uuEzPIiAZOOaOHpd-1';
-
-/* Links to other sites open in a new tab. They use the theme's link colors, also once visited. */
-
-const Link = styled.a(
-  ({ theme }) => css`
-    color: ${theme.colors.global.link};
-    text-decoration: underline;
-    transition: color ${HOVER_TRANSITION};
-
-    &:visited {
-      color: ${theme.colors.global.link};
-    }
-
-    &:hover,
-    &:focus {
-      color: ${theme.colors.global.linkHover};
-    }
-  `,
-);
-
-type ExternalLinkProps = React.PropsWithChildren<{
-  href: string;
-}>;
-
-export const ExternalLink = ({ href, children = null }: ExternalLinkProps) => (
-  <Link href={href} target="_blank" rel="noopener noreferrer">
-    {children}
-  </Link>
-);
 
 /* Objectives & Benefits and Our Principles use the card grid of the other docs pages. */
 
