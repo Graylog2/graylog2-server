@@ -24,6 +24,8 @@ import { EventsDefinitions } from '@graylog/server-api';
 import UserNotification from 'util/UserNotification';
 import type { EntityShare } from 'actions/permissions/EntityShareActions';
 
+import { isValidationFailure } from './useEventDefinitions';
+
 import type { EventDefinition } from '../event-definitions-types';
 
 const extractSchedulerInfo = (eventDefinition: EventDefinition) => {
@@ -50,10 +52,19 @@ const createEventDefinition = async (newEventDefinition: EventDefinition & Entit
   }) as Promise<EventDefinition>;
 };
 
-const useEventDefinitionMutations = () => {
+type Options = {
+  // Set when the caller shows validation failures inline, so they don't also show up as a toast.
+  showsValidationErrors?: boolean;
+};
+
+const useEventDefinitionMutations = ({ showsValidationErrors = false }: Options = {}) => {
   const createMutation = useMutation({
     mutationFn: createEventDefinition,
     onError: (errorThrown) => {
+      if (showsValidationErrors && isValidationFailure(errorThrown)) {
+        return;
+      }
+
       UserNotification.error(
         `Saving EventDefinition failed with status: ${errorThrown}`,
         'Could not save EventDefinition',
