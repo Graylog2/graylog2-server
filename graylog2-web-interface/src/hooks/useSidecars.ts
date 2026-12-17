@@ -18,13 +18,10 @@ import { useQuery } from '@tanstack/react-query';
 
 import { Sidecar } from '@graylog/server-api';
 
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
 import type { SidecarSummary, SidecarCollectorPairType, ConfigurationSummary } from 'components/sidecars/types';
 import type { StubResponse } from 'util/UtilityTypes';
 
-const SOURCE_URL = '/sidecars';
 const QUERY_KEY = ['sidecars', 'list'] as const;
 
 export type PaginationOptions = {
@@ -66,33 +63,6 @@ export const fetchSidecar = (sidecarId: string): Promise<SidecarSummary> => {
     }
 
     UserNotification.error(errorMessage, 'Could not retrieve Sidecar');
-  });
-
-  return promise;
-};
-
-export const fetchSidecarActions = (sidecarId: string): Promise<unknown> => {
-  const promise = fetch('GET', qualifyUrl(`${SOURCE_URL}/${sidecarId}/action`));
-
-  promise.catch((error) => {
-    UserNotification.error(
-      `Fetching Sidecar actions failed with status: ${error}`,
-      'Could not retrieve Sidecar actions',
-    );
-  });
-
-  return promise;
-};
-
-export const restartCollector = (sidecarId: string, collector: string): Promise<unknown> => {
-  const action = {
-    collector,
-    properties: { restart: true },
-  };
-  const promise = fetch('PUT', qualifyUrl(`${SOURCE_URL}/${sidecarId}/action`), [action]);
-
-  promise.catch((error) => {
-    UserNotification.error(`Restarting Sidecar failed with status: ${error}`, 'Could not restart Sidecar');
   });
 
   return promise;
