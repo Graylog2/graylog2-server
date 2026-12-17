@@ -149,6 +149,7 @@ const EventDefinitionFormContainer = ({
       const localStorageConditionPlugin = getConditionPlugin(configFromLocalStorage.type);
       const defaultConfig = localStorageConditionPlugin?.defaultConfig || ({} as EventDefinition['config']);
 
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEventDefinition((cur) => {
         const cloned = cloneDeep(cur);
 
