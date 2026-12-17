@@ -18,57 +18,11 @@ import React, { useState } from 'react';
 import { useField } from 'formik';
 
 import { FormikFormGroup, InputOptionalInfo } from 'components/common';
-import Select from 'components/common/Select';
-import { Button, ControlLabel, Input } from 'components/bootstrap';
+import SelectFormik from 'components/common/Select/SelectFormik';
+import { Button, ControlLabel } from 'components/bootstrap';
 
 import { RuleBuilderTypes } from './types';
 import type { OutputVariables, BlockFieldDict, BlockType, RuleBuilderTypeName } from './types';
-
-type OutputVariableSelectProps = {
-  name: string;
-  label: React.ReactElement | string;
-  options: Array<{ label: string; value: string }>;
-  required: boolean;
-  buttonAfter?: React.ReactElement;
-  help?: string;
-  error?: string;
-};
-
-const OutputVariableSelect = ({
-  name,
-  label,
-  options,
-  required,
-  buttonAfter = undefined,
-  help = undefined,
-  error = undefined,
-}: OutputVariableSelectProps) => {
-  const [field, , { setValue, setTouched }] = useField<string>(name);
-
-  return (
-    <Input
-      id={name}
-      label={label}
-      labelClassName="col-sm-3"
-      wrapperClassName="col-sm-9"
-      buttonAfter={buttonAfter}
-      help={help}
-      error={error}>
-      <Select
-        inputId={name}
-        aria-label={name}
-        name={name}
-        options={options}
-        value={field.value}
-        onChange={(newValue: string) => setValue(newValue)}
-        onBlur={() => setTouched(true)}
-        placeholder="Select output from list"
-        clearable={false}
-        required={required}
-      />
-    </Input>
-  );
-};
 
 type Props = {
   param: BlockFieldDict;
@@ -183,11 +137,15 @@ const RuleBlockFormField = ({
 
   if (showOutputVariableSelect()) {
     return (
-      <OutputVariableSelect
+      <SelectFormik
         key={`${functionName}_${param.name}`}
         name={param.name}
         label={labelText(param)}
+        labelClassName="col-sm-3"
+        wrapperClassName="col-sm-9"
         options={outputVariableOptions()}
+        placeholder="Select output from list"
+        clearable={false}
         required={!param.optional}
         buttonAfter={<Button onClick={() => onPrimaryInputToggle('custom')}>{`Set custom ${param.name}`}</Button>}
         help={param.description}
@@ -245,11 +203,15 @@ const RuleBlockFormField = ({
     default:
       if (blockType === 'action') {
         return (
-          <OutputVariableSelect
+          <SelectFormik
             key={`${functionName}_${param.name}`}
             name={param.name}
             label={labelText(param)}
+            labelClassName="col-sm-3"
+            wrapperClassName="col-sm-9"
             options={outputVariableOptions()}
+            placeholder="Select output from list"
+            clearable={false}
             required={!param.optional}
             help={!filteredOutputVariableList().length && param.optional ? typeNotFoundErrorMessage : param.description}
             error={!filteredOutputVariableList().length && !param.optional ? typeNotFoundErrorMessage : undefined}
