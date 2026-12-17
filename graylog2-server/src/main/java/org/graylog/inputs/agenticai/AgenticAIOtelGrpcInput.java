@@ -58,6 +58,7 @@ public class AgenticAIOtelGrpcInput extends MessageInput {
     @Override
     public void checkConfiguration() throws ConfigurationException {
         super.checkConfiguration();
+        AgenticAIOtelCodec.checkConfiguration(getConfiguration());
         OTelGrpcTransport.checkTlsConfiguration(getConfiguration());
     }
 

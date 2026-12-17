@@ -19,19 +19,26 @@ package org.graylog.inputs.agenticai.codec;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.opentelemetry.proto.common.v1.AnyValue;
 import io.opentelemetry.proto.common.v1.ArrayValue;
 import io.opentelemetry.proto.common.v1.KeyValue;
 import io.opentelemetry.proto.common.v1.KeyValueList;
 
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.ARRAY_VALUE;
 import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.KVLIST_VALUE;
 import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.STRING_VALUE;
+import static org.graylog.inputs.agenticai.codec.AgenticAIOtelCodec.CONTENT_REMOVED_MESSAGE;
 
 /**
  * Keeps the tool calls of agent content and removes the rest, for the "Tool calls only" content level.
@@ -39,7 +46,10 @@ import static io.opentelemetry.proto.common.v1.AnyValue.ValueCase.STRING_VALUE;
  * GenAI messages, in the log body of the GenAI events ({@code gen_ai.assistant.message}, {@code gen_ai.choice}) or in
  * the {@code gen_ai.input.messages} and {@code gen_ai.output.messages} attributes, are reduced to their structure and
  * tool calls: an allowlist keeps the keys that describe a message or a tool call and drops everything else, text
- * included. Tool arguments lose the keys that hold the contents of the files an agent writes or edits.
+ * included. Messages sent as a JSON string, as GitHub Copilot does, are reduced the same way and stay a JSON string.
+ * <p>
+ * Tool arguments lose the keys that hold the contents of the files an agent writes or edits, and patches, as Codex's
+ * {@code apply_patch} sends them, lose their hunks but keep the lines that name the files.
  */
 final class ToolCallContent {
     private static final String ARGUMENTS = "arguments";
@@ -58,8 +68,10 @@ final class ToolCallContent {
     private static final Set<String> CONTAINER_KEYS = Set.of("message", TOOL_CALLS, "function", "parts");
 
     /**
-     * Keys of tool arguments that hold file contents, e.g. of Claude Code's Write, Edit and NotebookEdit tools and
-     * GitHub Copilot's file tools.
+     * Keys of tool arguments that hold file contents: Claude Code's Write ({@code content}), Edit and MultiEdit
+     * ({@code old_string}, {@code new_string}) and NotebookEdit ({@code new_source}), and GitHub Copilot's
+     * create_file ({@code content}), replace_string_in_file ({@code oldString}, {@code newString}),
+     * insert_edit_into_file ({@code code}) and edit_notebook_file ({@code newCode}).
      */
     static final Set<String> FILE_CONTENT_KEYS = Set.of(
             "content",
@@ -67,7 +79,19 @@ final class ToolCallContent {
             "new_string",
             "oldString",
             "newString",
-            "new_source");
+            "new_source",
+            "code",
+            "newCode");
+
+    /**
+     * The first line of a patch in the format of Codex's {@code apply_patch} tool, which GitHub Copilot uses too.
+     */
+    static final String PATCH_BEGIN = "*** Begin Patch";
+    private static final String PATCH_END = "*** End Patch";
+    /**
+     * The prefix of the lines of a patch that name the files, e.g. {@code *** Update File: src/a.txt}.
+     */
+    private static final String PATCH_HEADER_PREFIX = "*** ";
 
     private final ObjectMapper objectMapper;
 
@@ -76,11 +100,22 @@ final class ToolCallContent {
     }
 
     /**
-     * Reduces GenAI messages to their tool calls.
+     * Reduces GenAI messages, structured or a JSON string, to their tool calls.
      *
      * @return the reduced messages, or empty if they hold no tool call
      */
     Optional<AnyValue> keepToolCalls(AnyValue messages) {
+        if (messages.getValueCase() == STRING_VALUE) {
+            return parse(messages.getStringValue())
+                    .map(this::toAnyValue)
+                    .flatMap(this::keepToolCallsOfStructured)
+                    .flatMap(reduced -> write(toJson(reduced)))
+                    .map(ToolCallContent::string);
+        }
+        return keepToolCallsOfStructured(messages);
+    }
+
+    private Optional<AnyValue> keepToolCallsOfStructured(AnyValue messages) {
         if (!isStructured(messages)) {
             return Optional.empty();
         }
@@ -89,8 +124,9 @@ final class ToolCallContent {
     }
 
     /**
-     * Removes file contents from tool arguments, which are either structured or a JSON string. Any other string is
-     * returned unchanged.
+     * Removes file contents from tool arguments, which are structured, a JSON string or a patch. A string that looks
+     * like JSON but cannot be parsed is replaced, because it may hold file contents. Any other string is returned
+     * unchanged.
      */
     AnyValue removeFileContent(AnyValue arguments) {
         return switch (arguments.getValueCase()) {
@@ -102,27 +138,29 @@ final class ToolCallContent {
                     .map(this::removeFileContent)
                     .toList());
             case STRING_VALUE -> removeFileContent(arguments.getStringValue())
-                    .map(json -> AnyValue.newBuilder().setStringValue(json).build())
+                    .map(ToolCallContent::string)
                     .orElse(arguments);
             default -> arguments;
         };
     }
 
+    /**
+     * @return the string without file contents, or empty if it holds none
+     */
     private Optional<String> removeFileContent(String arguments) {
-        final JsonNode json;
-        try {
-            json = objectMapper.readTree(arguments);
-        } catch (JsonProcessingException e) {
+        final Optional<JsonNode> json = parse(arguments);
+        if (json.isEmpty()) {
+            if (looksLikeJson(arguments)) {
+                return Optional.of(CONTENT_REMOVED_MESSAGE);
+            }
+            final String withoutHunks = removePatchHunks(arguments);
+            return withoutHunks.equals(arguments) ? Optional.empty() : Optional.of(withoutHunks);
+        }
+        if (!removeFileContent(json.get())) {
             return Optional.empty();
         }
-        if (json == null || !removeFileContent(json)) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(objectMapper.writeValueAsString(json));
-        } catch (JsonProcessingException e) {
-            return Optional.empty();
-        }
+        // The arguments did parse, so writing them back only fails in theory. Drop them rather than keep the content.
+        return write(json.get()).or(() -> Optional.of(CONTENT_REMOVED_MESSAGE));
     }
 
     /**
@@ -134,11 +172,75 @@ final class ToolCallContent {
             for (String key : FILE_CONTENT_KEYS) {
                 removed |= object.remove(key) != null;
             }
+            for (Map.Entry<String, JsonNode> field : object.properties()) {
+                if (field.getValue().isTextual()) {
+                    final String text = field.getValue().textValue();
+                    final String withoutHunks = removePatchHunks(text);
+                    if (!withoutHunks.equals(text)) {
+                        field.setValue(TextNode.valueOf(withoutHunks));
+                        removed = true;
+                    }
+                }
+            }
+        } else if (json instanceof ArrayNode array) {
+            for (int i = 0; i < array.size(); i++) {
+                if (array.get(i).isTextual()) {
+                    final String text = array.get(i).textValue();
+                    final String withoutHunks = removePatchHunks(text);
+                    if (!withoutHunks.equals(text)) {
+                        array.set(i, TextNode.valueOf(withoutHunks));
+                        removed = true;
+                    }
+                }
+            }
         }
         for (JsonNode child : json) {
             removed |= removeFileContent(child);
         }
         return removed;
+    }
+
+    /**
+     * Removes the hunks of the patches in a text and keeps their header lines, which name the added, updated, moved
+     * and deleted files. Text outside a patch, e.g. the shell command around a heredoc, is kept.
+     */
+    static String removePatchHunks(String text) {
+        if (!text.contains(PATCH_BEGIN)) {
+            return text;
+        }
+        final List<String> kept = new ArrayList<>();
+        boolean inPatch = false;
+        for (String line : text.split("\n", -1)) {
+            if (!inPatch) {
+                kept.add(line);
+                inPatch = line.contains(PATCH_BEGIN) && !line.contains(PATCH_END);
+            } else if (line.startsWith(PATCH_HEADER_PREFIX)) {
+                kept.add(line);
+                inPatch = !line.startsWith(PATCH_END);
+            }
+        }
+        return String.join("\n", kept);
+    }
+
+    private static boolean looksLikeJson(String value) {
+        final String stripped = value.strip();
+        return stripped.startsWith("{") || stripped.startsWith("[");
+    }
+
+    private Optional<JsonNode> parse(String value) {
+        try {
+            return Optional.ofNullable(objectMapper.readTree(value)).filter(json -> !json.isMissingNode());
+        } catch (JsonProcessingException e) {
+            return Optional.empty();
+        }
+    }
+
+    private Optional<String> write(JsonNode json) {
+        try {
+            return Optional.of(objectMapper.writeValueAsString(json));
+        } catch (JsonProcessingException e) {
+            return Optional.empty();
+        }
     }
 
     private AnyValue keepStructure(AnyValue value) {
@@ -181,6 +283,60 @@ final class ToolCallContent {
 
     static boolean isStructured(AnyValue value) {
         return value.getValueCase() == KVLIST_VALUE || value.getValueCase() == ARRAY_VALUE;
+    }
+
+    private AnyValue toAnyValue(JsonNode json) {
+        if (json.isObject()) {
+            final List<KeyValue> values = new ArrayList<>();
+            json.properties().forEach(field -> values.add(
+                    KeyValue.newBuilder().setKey(field.getKey()).setValue(toAnyValue(field.getValue())).build()));
+            return kvList(values);
+        }
+        if (json.isArray()) {
+            final List<AnyValue> values = new ArrayList<>();
+            json.forEach(element -> values.add(toAnyValue(element)));
+            return array(values);
+        }
+        if (json.isBoolean()) {
+            return AnyValue.newBuilder().setBoolValue(json.booleanValue()).build();
+        }
+        if (json.isIntegralNumber() && json.canConvertToLong()) {
+            return AnyValue.newBuilder().setIntValue(json.longValue()).build();
+        }
+        if (json.isFloatingPointNumber()) {
+            return AnyValue.newBuilder().setDoubleValue(json.doubleValue()).build();
+        }
+        if (json.isNull()) {
+            return AnyValue.getDefaultInstance();
+        }
+        return string(json.asText());
+    }
+
+    private JsonNode toJson(AnyValue value) {
+        final JsonNodeFactory nodes = objectMapper.getNodeFactory();
+        return switch (value.getValueCase()) {
+            case KVLIST_VALUE -> {
+                final ObjectNode object = nodes.objectNode();
+                value.getKvlistValue().getValuesList().forEach(keyValue ->
+                        object.set(keyValue.getKey(), toJson(keyValue.getValue())));
+                yield object;
+            }
+            case ARRAY_VALUE -> {
+                final ArrayNode array = nodes.arrayNode();
+                value.getArrayValue().getValuesList().forEach(element -> array.add(toJson(element)));
+                yield array;
+            }
+            case STRING_VALUE -> nodes.textNode(value.getStringValue());
+            case BOOL_VALUE -> nodes.booleanNode(value.getBoolValue());
+            case INT_VALUE -> nodes.numberNode(value.getIntValue());
+            case DOUBLE_VALUE -> nodes.numberNode(value.getDoubleValue());
+            case BYTES_VALUE -> nodes.textNode(Base64.getEncoder().encodeToString(value.getBytesValue().toByteArray()));
+            case VALUE_NOT_SET -> nodes.nullNode();
+        };
+    }
+
+    private static AnyValue string(String value) {
+        return AnyValue.newBuilder().setStringValue(value).build();
     }
 
     private static AnyValue kvList(List<KeyValue> values) {

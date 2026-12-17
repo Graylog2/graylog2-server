@@ -28,6 +28,7 @@ import org.graylog.inputs.otel.OTelJournal;
 import org.graylog.inputs.otel.codec.OTelLogsCodec;
 import org.graylog2.plugin.Message;
 import org.graylog2.plugin.configuration.Configuration;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.configuration.ConfigurationRequest;
 import org.graylog2.plugin.configuration.fields.ConfigurationField;
 import org.graylog2.plugin.configuration.fields.DropdownField;
@@ -47,6 +48,7 @@ import static org.apache.commons.lang3.StringUtils.isNotBlank;
 import static org.graylog.inputs.agenticai.codec.ContentAttributes.MESSAGES;
 import static org.graylog.inputs.agenticai.codec.ContentAttributes.TOOL_ARGUMENTS;
 import static org.graylog.inputs.agenticai.codec.ToolCallContent.isStructured;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
  * Decodes the OpenTelemetry logs of AI coding agents like the OpenTelemetry codec does, after removing the content the
@@ -103,11 +105,24 @@ public class AgenticAIOtelCodec implements Codec {
                             "output and keeps the tool calls, such as command lines and file paths, that the " +
                             "security detections need, without the contents of files the agent writes. \"Metadata only\" also drops tool arguments and error " +
                             "messages. Content is removed before messages are indexed, so the on-disk message " +
-                            "journal still holds it until journal retention ends. Agents only send the content " +
-                            "their telemetry settings enable.",
+                            "journal still holds it until journal retention ends. A changed level only applies to " +
+                            "messages received after the change. Agents only send the content their telemetry " +
+                            "settings enable.",
                     ConfigurationField.Optional.NOT_OPTIONAL));
 
             return cr;
+        }
+    }
+
+    /**
+     * Rejects a content level that is not one of the {@link ContentLevel#choices()}. The configuration check of a
+     * dropdown field only checks that a value is set, and the codec would run an unknown level as "Metadata only".
+     */
+    public static void checkConfiguration(Configuration configuration) throws ConfigurationException {
+        final String value = configuration.getString(CK_CONTENT_LEVEL);
+        if (value != null && !ContentLevel.choices().containsKey(value)) {
+            throw new ConfigurationException(f("Unknown content level \"%s\". \"Content\" must be one of: %s.",
+                    value, String.join(", ", ContentLevel.choices().values())));
         }
     }
 

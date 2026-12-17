@@ -24,6 +24,7 @@ import org.graylog.inputs.otel.transport.OTelHttpTransport;
 import org.graylog2.plugin.LocalMetricRegistry;
 import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.configuration.Configuration;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.inputs.MessageInput;
 import org.graylog2.plugin.inputs.annotations.ConfigClass;
 import org.graylog2.plugin.inputs.annotations.FactoryClass;
@@ -45,6 +46,12 @@ public class AgenticAIOtelHttpInput extends MessageInput {
                                   ServerStatus serverStatus) {
         super(metricRegistry, configuration, transportFactory.create(configuration), localRegistry,
                 codecFactory.create(configuration), config, descriptor, serverStatus);
+    }
+
+    @Override
+    public void checkConfiguration() throws ConfigurationException {
+        super.checkConfiguration();
+        AgenticAIOtelCodec.checkConfiguration(getConfiguration());
     }
 
     @FactoryClass

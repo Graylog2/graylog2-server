@@ -43,6 +43,9 @@ final class ContentAttributes {
             "gen_ai.input.messages",
             "gen_ai.output.messages",
             "gen_ai.system_instructions",
+            // Claude Code's opt-in api_request_body and api_response_body events: whole API requests and responses,
+            // with the system prompt, prompts, responses, tool calls and tool results.
+            "body",
             // Deprecated GenAI semantic conventions, still used by many instrumentations.
             "gen_ai.prompt",
             "gen_ai.completion");
