@@ -65,10 +65,7 @@ Recurring combinations of components and the rules for using them together, such
 - Use the color scheme switch in the toolbar to check a component in light and dark mode
 - When a design needs something Luma doesn't have yet, get product approval before it's added to Luma, rather than designing it for a single page
 
-### Developers
+### Developers and Agents
 
-- Before building UI, look for a component here first, then in `src/components/common` and `src/components/bootstrap`
-- Style with `styled-components` and theme tokens, such as `theme.colors`, `theme.spacings` and `theme.fonts`, never hard-coded values
-- Follow the [Patterns](?path=/docs/patterns-forms--docs) for forms, entity creation and tables
-- Read `CONVENTIONS.md` in `graylog2-web-interface` for the coding conventions that go with Luma
-- To run this Storybook locally, run `yarn storybook` in `graylog2-web-interface/docs`
+- Follow the <ExternalLink href="https://github.com/Graylog2/graylog2-server/blob/master/graylog2-web-interface/CONVENTIONS.md">frontend conventions</ExternalLink> for every change. They cover reusing shared components, types and imports, state and data, testing, styling with theme tokens and changing the theme, and apply to code written by humans and agents alike. Agents get them through <ExternalLink href="https://github.com/Graylog2/graylog2-server/blob/master/graylog2-web-interface/AGENTS.md">AGENTS.md</ExternalLink>.
+- To run this Storybook locally, see <ExternalLink href="https://github.com/Graylog2/graylog2-server/blob/master/graylog2-web-interface/README.md#design-system">Design system in the web interface README</ExternalLink>.
