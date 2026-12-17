@@ -12,13 +12,22 @@ import { FIGMA_URL, Objectives, Principles } from './OverviewSections';
 
 **Welcome to Luma!** Luma is the design system of the Graylog web interface. It brings together the foundations, components and patterns we use to build Graylog, so every page looks and behaves the same way, in light and dark mode.
 
+<Unstyled>
+  <Alert bsStyle="info">
+    {
+      <>
+        <strong>Product approval required:</strong> Don't add anything to Luma, and don't change what's in it, without
+        approval from product. This includes new components, page components, patterns, tokens and writing rules.
+      </>
+    }
+  </Alert>
+</Unstyled>
+
 ## Resources
 
 - <ExternalLink href={FIGMA_URL}>Figma UI Kit</ExternalLink>
 - <ExternalLink href="https://mantine.dev/">Mantine</ExternalLink>
 - <ExternalLink href="https://www.w3.org/WAI/standards-guidelines/wcag/">Accessibility (WCAG)</ExternalLink>
-- [Foundations](?path=/docs/foundation-typography--docs)
-- [Components](?path=/docs/components-buttons-button--docs)
 
 ## Objectives & Benefits
 
@@ -71,14 +80,3 @@ Recurring combinations of components and the rules for using them together, such
 - Follow the [Patterns](?path=/docs/patterns-forms--docs) for forms, entity creation and tables
 - Read `CONVENTIONS.md` in `graylog2-web-interface` for the coding conventions that go with Luma
 - To run this Storybook locally, run `yarn storybook` in `graylog2-web-interface/docs`
-
-<Unstyled>
-  <Alert bsStyle="info">
-    {
-      <>
-        <strong>Product approval required:</strong> Don't add anything to Luma, and don't change what's in it, without
-        approval from product. This includes new components, page components, patterns, tokens and writing rules.
-      </>
-    }
-  </Alert>
-</Unstyled>
