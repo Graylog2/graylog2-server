@@ -16,6 +16,7 @@
  */
 import * as Immutable from 'immutable';
 
+import { CAPABILITY_TITLES } from 'logic/permissions/Capability';
 import SharedEntity from 'logic/permissions/SharedEntity';
 import type { AdditionalQueries } from 'util/PaginationURL';
 
@@ -81,10 +82,4 @@ const availableEntityTypes = {
   sigma_rule: 'Sigma Rule',
 };
 
-const availableCapabilities = {
-  own: 'Owner',
-  view: 'Viewer',
-  manage: 'Manager',
-};
-
-export default { searchPaginatedEntitySharesResponse, availableEntityTypes, availableCapabilities };
+export default { searchPaginatedEntitySharesResponse, availableEntityTypes, availableCapabilities: CAPABILITY_TITLES };

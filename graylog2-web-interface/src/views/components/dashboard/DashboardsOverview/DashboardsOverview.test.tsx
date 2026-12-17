@@ -160,7 +160,8 @@ describe('DashboardsOverview', () => {
       const tableRow = await screen.findByTestId('table-row-search-id-0');
 
       expect(screen.queryByText('Shared With Others')).not.toBeInTheDocument();
-      expect(within(tableRow).queryByTitle(/show grantees/i)).not.toBeInTheDocument();
+      expect(within(tableRow).queryByRole('button', { name: 'Expand row' })).not.toBeInTheDocument();
+      expect(within(tableRow).queryByTitle(/show sharing details/i)).not.toBeInTheDocument();
       expect(useShareSummary).not.toHaveBeenCalled();
     });
 
@@ -178,11 +179,7 @@ describe('DashboardsOverview', () => {
       render(<SUT />);
 
       const tableRow = await screen.findByTestId('table-row-search-id-0');
-      const cell = within(tableRow).getByTitle('Show grantees');
-
-      expect(cell).toHaveTextContent('2 Managers');
-
-      await userEvent.click(cell);
+      await userEvent.click(within(tableRow).getByRole('button', { name: /2 Managers/ }));
 
       expect(useShareSummary).toHaveBeenCalledWith('grn::::dashboard:search-id-0');
       await screen.findByText('Jane Doe');

@@ -55,12 +55,17 @@ const ExpandedSectionsProvider = ({
     });
   }, []);
 
+  const collapseSection = useCallback((entityId: string, sectionName: string) => {
+    setExpandedSections((cur) => (cur?.[entityId]?.includes(sectionName) ? collapseRow(cur, entityId) : cur));
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       expandedSections,
       toggleSection,
+      collapseSection,
     }),
-    [expandedSections, toggleSection],
+    [expandedSections, toggleSection, collapseSection],
   );
 
   return (

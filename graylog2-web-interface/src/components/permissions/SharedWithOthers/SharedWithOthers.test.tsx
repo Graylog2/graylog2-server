@@ -51,7 +51,11 @@ describe('Shared With Others', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     asMock(useCurrentUser).mockReturnValue(adminUser);
-    asMock(useExpandedSections).mockReturnValue({ toggleSection: jest.fn(), expandedSections: {} });
+    asMock(useExpandedSections).mockReturnValue({
+      toggleSection: jest.fn(),
+      collapseSection: jest.fn(),
+      expandedSections: {},
+    });
   });
 
   describe('formatShareCounts', () => {
@@ -79,12 +83,12 @@ describe('Shared With Others', () => {
       renderCell();
 
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
-      expect(screen.queryByTitle(/grantees/)).not.toBeInTheDocument();
+      expect(screen.queryByTitle(/sharing details/i)).not.toBeInTheDocument();
     });
 
     it('shows the counts and opens the section on click', async () => {
       const toggleSection = jest.fn();
-      asMock(useExpandedSections).mockReturnValue({ toggleSection, expandedSections: {} });
+      asMock(useExpandedSections).mockReturnValue({ toggleSection, collapseSection: jest.fn(), expandedSections: {} });
       asMock(useShareSummary).mockReturnValue({
         data: { own: 1, manage: 0, view: 3 },
         isInitialLoading: false,
@@ -92,9 +96,12 @@ describe('Shared With Others', () => {
       });
       renderCell();
 
-      await userEvent.click(await screen.findByTitle('Show grantees'));
+      const count = await screen.findByRole('button', { name: /1 Owner, 3 Viewers/ });
 
-      expect(screen.getByTitle('Show grantees')).toHaveTextContent('1 Owner, 3 Viewers');
+      expect(count).toHaveAttribute('title', 'Show sharing details (1 Owner, 3 Viewers)');
+      expect(count).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(count);
       expect(toggleSection).toHaveBeenCalledWith('stream-id', 'shared_with_others');
     });
   });
@@ -138,7 +145,7 @@ describe('Shared With Others', () => {
       renderSection();
 
       await screen.findByText('Alice');
-      const rows = screen.getAllByRole('listitem');
+      const rows = within(screen.getByRole('list')).getAllByRole('listitem');
 
       expect(rows.map((row) => row.textContent)).toEqual([
         expect.stringMatching(/Alice.*Owner/),
@@ -153,12 +160,6 @@ describe('Shared With Others', () => {
   describe('useSharedWithOthersSection', () => {
     const stream = { id: 'stream-id' };
 
-    it('offers no section while the column is hidden', () => {
-      const { result } = renderHook(() => useSharedWithOthersSection('stream', 'stream', false));
-
-      expect(result.current).toEqual({});
-    });
-
     it('offers the section to admins and owners only', () => {
       const owner = alice
         .toBuilder()
@@ -167,7 +168,7 @@ describe('Shared With Others', () => {
 
       const isAvailableFor = (user: User) => {
         asMock(useCurrentUser).mockReturnValue(user);
-        const { result } = renderHook(() => useSharedWithOthersSection('stream', 'stream', true));
+        const { result } = renderHook(() => useSharedWithOthersSection('stream', 'stream'));
 
         return result.current.shared_with_others.isAvailable(stream);
       };
