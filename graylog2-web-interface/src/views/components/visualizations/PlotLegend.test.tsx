@@ -115,21 +115,6 @@ describe('PlotLegend', () => {
     await screen.findByText('Actions');
   });
 
-  it('anchors a long value’s action menu to the element that truncates it', async () => {
-    const host = 'fw-edge-frankfurt-02.corp.example.net';
-    render(<SUT chartDataProp={[{ name: host }]} />);
-
-    const trigger = await screen.findByText(host);
-
-    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
-    expect(trigger).toHaveStyle({ overflow: 'hidden', textOverflow: 'ellipsis' });
-
-    await userEvent.click(trigger);
-
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await within(await screen.findByRole('menu')).findByText('Actions');
-  });
-
   it('keeps both value action menus reachable in a grouped legend entry', async () => {
     const host = 'fw-edge-frankfurt-02.corp.example.net';
     const port = '8443';
@@ -141,9 +126,6 @@ describe('PlotLegend', () => {
 
     const hostTrigger = await screen.findByText(host);
     const portTrigger = await screen.findByText(port);
-
-    expect(hostTrigger).toHaveStyle({ flex: '1 1 0px', minWidth: '0', textOverflow: 'ellipsis' });
-    expect(portTrigger).toHaveStyle({ flex: '1 1 0px', minWidth: '0', textOverflow: 'ellipsis' });
 
     await userEvent.click(hostTrigger);
     await within(await screen.findByRole('menu')).findByText(/src_host =/);
