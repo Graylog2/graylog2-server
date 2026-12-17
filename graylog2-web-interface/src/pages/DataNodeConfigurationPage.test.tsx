@@ -880,6 +880,23 @@ describe('DataNodeConfigurationPage', () => {
       );
     });
 
+    it('clears the mixed watermark units error once all units match, before saving', async () => {
+      const error =
+        'Use disk usage units for "Stop allocating shards at", "Move shards away at" and "Protect indexes at", or use free-space units for all three.';
+      renderPage();
+
+      await changeConfigurationField('Stop allocating shards at', '50', 'GB free');
+      await changeConfigurationField('Move shards away at', '20', 'GB free');
+      await changeConfigurationField('Protect indexes at', '10');
+      await userEvent.tab();
+      await screen.findByText(error);
+
+      await userEvent.click(screen.getByRole('button', { name: /^Protect indexes at unit: / }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'GB free' }));
+
+      await waitFor(() => expect(screen.queryByText(error)).not.toBeInTheDocument());
+    });
+
     it('checks the order of the watermarks that have values', async () => {
       mockManagedConfigurationApi();
       const update = jest.spyOn(managedConfigurationApi, 'update');
