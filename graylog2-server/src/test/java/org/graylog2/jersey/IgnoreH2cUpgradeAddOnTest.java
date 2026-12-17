@@ -223,7 +223,7 @@ class IgnoreH2cUpgradeAddOnTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"h2c, websocket", "websocket, h2c", "h2, websocket", "websocket"})
+    @ValueSource(strings = {"h2c, h2", "h2c, websocket", "websocket, h2c", "h2, websocket", "websocket"})
     void leavesMixedAndNonHttp2UpgradeOffersUntouched(String upgradeHeaderValue) throws Exception {
         try (final Socket socket = openLoopbackSocket()) {
             final OutputStream out = socket.getOutputStream();

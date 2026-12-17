@@ -29,12 +29,11 @@ import org.glassfish.grizzly.http.server.NetworkListener;
 import org.glassfish.grizzly.http.util.Header;
 
 import java.util.Iterator;
-import java.util.List;
 
 import static com.google.common.base.Preconditions.checkState;
 
 /**
- * Workaround for Grizzly #2340 ("Serve an h2c upgrade request no filter accepts as plain HTTP/1.1").
+ * Workaround until the fix in eclipse-ee4j/glassfish-grizzly#2340 is backported to our Grizzly version.
  *
  * <p>When Grizzly receives an HTTP/1.1 request carrying an {@code Upgrade} header, {@code HttpCodecFilter}
  * disables HTTP content framing ({@link HttpHeader#setIgnoreContentModifiers(boolean)}) before firing
@@ -59,7 +58,6 @@ public class IgnoreH2cUpgradeAddOn implements AddOn {
     static final class IgnoreH2cUpgradeFilter extends BaseFilter {
         private static final String PROTOCOL_H2C = "h2c";
         private static final String PROTOCOL_H2 = "h2";
-        private static final String UPGRADE_TOKEN_DELIMITER = ",";
 
         @Override
         public NextAction handleEvent(FilterChainContext ctx, FilterChainEvent event) {
@@ -77,33 +75,8 @@ public class IgnoreH2cUpgradeAddOn implements AddOn {
 
         private static boolean isIgnoredUpgradeOffer(HttpHeader request) {
             final Iterator<String> headerValues = request.getHeaders().values(Header.Upgrade).iterator();
-            if (headerValues.hasNext()) {
-                return areAllIgnoredProtocols(headerValues);
-            }
-            final String upgrade = request.getUpgrade();
-            return upgrade != null && areAllIgnoredProtocols(List.of(upgrade).iterator());
-        }
-
-        private static boolean areAllIgnoredProtocols(Iterator<String> values) {
-            boolean hasIgnoredProtocol = false;
-            while (values.hasNext()) {
-                final String value = values.next();
-                if (value == null) {
-                    continue;
-                }
-                for (final String token : value.split(UPGRADE_TOKEN_DELIMITER)) {
-                    final String protocol = token.trim();
-                    if (protocol.isEmpty()) {
-                        continue;
-                    }
-                    if (isIgnoredProtocol(protocol)) {
-                        hasIgnoredProtocol = true;
-                    } else {
-                        return false;
-                    }
-                }
-            }
-            return hasIgnoredProtocol;
+            final String offer = headerValues.hasNext() ? headerValues.next() : request.getUpgrade();
+            return !headerValues.hasNext() && isIgnoredProtocol(offer);
         }
 
         private static boolean isIgnoredProtocol(String protocol) {
