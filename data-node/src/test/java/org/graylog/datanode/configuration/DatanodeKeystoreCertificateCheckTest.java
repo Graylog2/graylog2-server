@@ -17,7 +17,6 @@
 package org.graylog.datanode.configuration;
 
 import com.google.common.eventbus.EventBus;
-import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.security.certutil.DataNodeProfiles;
@@ -33,7 +32,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.StringWriter;
 import java.nio.file.Path;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
@@ -118,11 +116,7 @@ class DatanodeKeystoreCertificateCheckTest {
 
     private static X509Certificate sign(GeneratedCertificate issuingCa, DatanodeKeystore node) throws Exception {
         final PKCS10CertificationRequest request = node.createCertificateSigningRequest("dn-1.example.org", List.of());
-        final StringWriter pem = new StringWriter();
-        try (JcaPEMWriter writer = new JcaPEMWriter(pem)) {
-            writer.writeObject(request);
-        }
-        final VerifiedCsr csr = Csrs.parse(pem.toString());
+        final VerifiedCsr csr = Csrs.parseDer(request.getEncoded());
         return ISSUER.issue(DataNodeProfiles.NODE, issuingCa.asIssuer(), csr,
                 IssuanceRequest.of(csr.requestedSans(), LIFETIME));
     }

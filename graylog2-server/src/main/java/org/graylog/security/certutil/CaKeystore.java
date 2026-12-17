@@ -89,7 +89,7 @@ public class CaKeystore {
         LOG.info("Signing certificate for  node {}, subject: {}", request.nodeId(), request.request().getSubject());
         final VerifiedCsr csr;
         try {
-            csr = Csrs.parse(encodeAsPem(request.request()));
+            csr = Csrs.parseDer(request.request().getEncoded());
         } catch (IOException | CertificateException e) {
             throw new IssuanceRejectedException(f("The certificate signing request of node %s is not valid: %s", request.nodeId(), e.getMessage()));
         }

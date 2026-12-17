@@ -23,7 +23,6 @@ import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 import com.google.common.net.InetAddresses;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.security.certutil.DataNodeProfiles;
 import org.graylog.security.certutil.KeyPair;
@@ -48,7 +47,6 @@ import javax.security.auth.x500.X500Principal;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.StringReader;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -273,9 +271,7 @@ public class DatanodeKeystore {
             // The subject as the JDK encodes it, which is what data nodes have always sent. OpenSearch refuses
             // to reload a certificate whose subject differs from the one it runs with, down to the string type.
             final SubjectName subject = SubjectName.of(new X500Principal(f("CN=%s", hostname)));
-            try (PEMParser parser = new PEMParser(new StringReader(Csrs.create(keyPair, subject, sans)))) {
-                return (PKCS10CertificationRequest) parser.readObject();
-            }
+            return new PKCS10CertificationRequest(Csrs.createDer(keyPair, subject, sans));
         } catch (DatanodeKeystoreException e) {
             throw e;
         } catch (Exception e) {

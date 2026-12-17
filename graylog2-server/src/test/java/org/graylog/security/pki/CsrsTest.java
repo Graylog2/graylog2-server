@@ -30,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import javax.naming.ldap.LdapName;
+import java.io.IOException;
 import java.io.StringWriter;
 import java.security.KeyPair;
 import java.security.cert.CertificateException;
@@ -92,6 +93,32 @@ class CsrsTest {
                 + "\n-----END CERTIFICATE REQUEST-----\n";
 
         assertThatThrownBy(() -> Csrs.parse(tampered)).isInstanceOf(CertificateException.class);
+    }
+
+    @ParameterizedTest
+    @MethodSource("algorithms")
+    void derCsrParsesAndVerifies(Algorithm algorithm) throws Exception {
+        final KeyPair keyPair = PkiTestSupport.keyPair(algorithm);
+        final List<San> sans = List.of(San.dns("node-1.example.org"), San.ip("10.0.0.5"));
+
+        final VerifiedCsr csr = Csrs.parseDer(Csrs.createDer(keyPair, SubjectName.cn("node-1"), sans));
+
+        assertThat(csr.algorithm()).isEqualTo(algorithm);
+        assertThat(csr.publicKey()).isEqualTo(keyPair.getPublic());
+        assertThat(csr.requestedSans()).containsExactlyElementsOf(sans);
+    }
+
+    @Test
+    void rejectsADerCsrWhoseSignatureWasTamperedWith() {
+        final byte[] der = Csrs.createDer(PkiTestSupport.keyPair(Algorithm.ECDSA_P384), SubjectName.cn("node-1"), List.of());
+        der[der.length - 1] ^= 0x01;
+
+        assertThatThrownBy(() -> Csrs.parseDer(der)).isInstanceOf(CertificateException.class);
+    }
+
+    @Test
+    void rejectsBytesThatAreNotACsr() {
+        assertThatThrownBy(() -> Csrs.parseDer(new byte[]{0x01, 0x02, 0x03})).isInstanceOf(IOException.class);
     }
 
     @Test

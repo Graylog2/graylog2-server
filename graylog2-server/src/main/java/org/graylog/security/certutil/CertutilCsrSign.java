@@ -32,7 +32,6 @@ import org.graylog2.bootstrap.CliCommand;
 
 import java.io.FileWriter;
 import java.io.IOException;
-import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.cert.X509Certificate;
@@ -83,11 +82,7 @@ public class CertutilCsrSign implements CliCommand {
             try {
                 char[] password = console.readPassword(PROMPT_ENTER_CA_PASSWORD);
                 final Issuer ca = CertutilSupport.loadCa(caKeystorePath, password);
-                final StringWriter csrPem = new StringWriter();
-                try (JcaPEMWriter pemWriter = new JcaPEMWriter(csrPem)) {
-                    pemWriter.writeObject(csrStorage.readCsr());
-                }
-                final VerifiedCsr csr = Csrs.parse(csrPem.toString());
+                final VerifiedCsr csr = Csrs.parseDer(csrStorage.readCsr().getEncoded());
                 final int validityDays = console.readInt(PROMPT_ENTER_CERTIFICATE_VALIDITY_IN_DAYS);
 
                 final X509Certificate cert = new CertificateIssuer(Clock.systemUTC()).issue(DataNodeProfiles.NODE, ca, csr,

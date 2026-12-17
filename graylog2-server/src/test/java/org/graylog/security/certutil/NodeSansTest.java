@@ -23,7 +23,6 @@ import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
-import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.bouncycastle.pkcs.jcajce.JcaPKCS10CertificationRequestBuilder;
@@ -39,7 +38,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import javax.security.auth.x500.X500Principal;
-import java.io.StringWriter;
 import java.net.InetAddress;
 import java.security.KeyPair;
 import java.util.List;
@@ -120,11 +118,7 @@ class NodeSansTest {
                 new DEROctetString(new GeneralNames(new GeneralName(GeneralName.dNSName, "Knoten-München"))));
         builder.addAttribute(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest, new Extensions(subjectAltNames));
         final PKCS10CertificationRequest request = builder.build(new JcaContentSignerBuilder("SHA384withECDSA").build(keyPair.getPrivate()));
-        final StringWriter pem = new StringWriter();
-        try (JcaPEMWriter writer = new JcaPEMWriter(pem)) {
-            writer.writeObject(request);
-        }
-        final VerifiedCsr csr = Csrs.parse(pem.toString());
+        final VerifiedCsr csr = Csrs.parseDer(request.getEncoded());
 
         assertThatThrownBy(() -> NODE_SANS.forCsr(csr))
                 .isInstanceOf(IssuanceRejectedException.class)

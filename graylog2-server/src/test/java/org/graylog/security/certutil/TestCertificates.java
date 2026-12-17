@@ -16,8 +16,6 @@
  */
 package org.graylog.security.certutil;
 
-import org.bouncycastle.openssl.PEMParser;
-import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.security.pki.Algorithm;
 import org.graylog.security.pki.AllowedKeys;
@@ -36,8 +34,6 @@ import org.graylog.security.pki.Usage;
 import org.graylog.security.pki.VerifiedCsr;
 
 import java.io.IOException;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
@@ -130,10 +126,10 @@ public final class TestCertificates {
     public static PKCS10CertificationRequest csr(KeyPair keyPair, String hostname, List<String> altNames) {
         final List<San> sans = CertutilSupport.toSans(Stream.concat(
                 Stream.of(hostname), altNames.stream()).toList());
-        final String pem = Csrs.create(new java.security.KeyPair(keyPair.certificate().getPublicKey(), keyPair.privateKey()),
-                SubjectName.cn(hostname), sans);
-        try (PEMParser parser = new PEMParser(new StringReader(pem))) {
-            return (PKCS10CertificationRequest) parser.readObject();
+        try {
+            return new PKCS10CertificationRequest(Csrs.createDer(
+                    new java.security.KeyPair(keyPair.certificate().getPublicKey(), keyPair.privateKey()),
+                    SubjectName.cn(hostname), sans));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -145,15 +141,9 @@ public final class TestCertificates {
      * @param lifetime may be as short as a nanosecond, for a certificate that has expired by the time it is used
      */
     public static X509Certificate signCsr(KeyPair ca, PKCS10CertificationRequest request, Duration lifetime) {
-        final StringWriter pem = new StringWriter();
-        try (JcaPEMWriter writer = new JcaPEMWriter(pem)) {
-            writer.writeObject(request);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
         final VerifiedCsr csr;
         try {
-            csr = Csrs.parse(pem.toString());
+            csr = Csrs.parseDer(request.getEncoded());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (CertificateException e) {
