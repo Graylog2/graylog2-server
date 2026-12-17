@@ -2,4 +2,4 @@ type = "s"
 message = "Cache packets waiting for templates only once in the NetFlow v9 and IPFIX inputs."
 
 issues = ["Graylog2/graylog-plugin-enterprise#16757"]
-pulls = []
+pulls = ["28700"]
