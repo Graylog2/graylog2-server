@@ -19,6 +19,7 @@ import { create, indexedResolver, windowScheduler } from '@yornaath/batshit';
 
 import { AuthorizationShares } from '@graylog/server-api';
 
+import { entityShareDetailsQueryKey } from 'hooks/useEntityShareState';
 import { defaultOnError } from 'util/conditional/onError';
 
 import type { ShareSummary } from './shareCounts';
@@ -44,7 +45,7 @@ const useShareSummary = (
   isError: boolean;
 } => {
   const { data, isInitialLoading, isError } = useQuery({
-    queryKey: ['authz', 'shares', 'summary', grn],
+    queryKey: [...entityShareDetailsQueryKey(grn), 'summary'],
     // An entity without counted grantees is not part of the response.
     queryFn: () => shareSummaries.fetch(grn).then((summary) => summary ?? null),
     // The batch fetcher already shows a notification, so a retry would show another one.

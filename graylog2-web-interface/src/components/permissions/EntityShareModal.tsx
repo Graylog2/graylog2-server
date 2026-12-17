@@ -16,13 +16,15 @@
  */
 import * as React from 'react';
 import { useRef, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { FormikProps } from 'formik';
 import upperCase from 'lodash/upperCase';
 
+import CurrentUser from 'logic/users/CurrentUser';
 import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
 import { createGRN } from 'logic/permissions/GRN';
 import { Spinner } from 'components/common';
-import useEntityShareState, { useSetEntityShareState } from 'hooks/useEntityShareState';
+import useEntityShareState, { entityShareDetailsQueryKey, useSetEntityShareState } from 'hooks/useEntityShareState';
 import type { EntitySharePayload } from 'actions/permissions/EntityShareActions';
 import type SharedEntity from 'logic/permissions/SharedEntity';
 import BootstrapModalConfirm from 'components/bootstrap/BootstrapModalConfirm';
@@ -54,6 +56,7 @@ const EntityShareModal = ({
   const entityGRN = createGRN(entityType, entityId);
   const { data: entityShareState } = useEntityShareState(entityGRN);
   const setEntityShareState = useSetEntityShareState();
+  const queryClient = useQueryClient();
   const [disableSubmit, setDisableSubmit] = useState(entityShareState?.validationResults?.failed);
   const granteesSelectFormRef = useRef<FormikProps<GranteesSelectFormValues>>();
   const sendTelemetry = useSendTelemetry();
@@ -64,7 +67,7 @@ const EntityShareModal = ({
     });
   }, [entityType, entityTitle, entityGRN, setEntityShareState]);
 
-  const _handleSave = () => {
+  const handleSave = () => {
     setDisableSubmit(true);
     const selectedGranteeId = granteesSelectFormRef.current?.values?.granteeId;
     const payload: EntitySharePayload = {
@@ -90,18 +93,26 @@ const EntityShareModal = ({
       app_pathname: entityType,
     });
 
-    EntityShareDomain.update(entityType, entityTitle, entityGRN, payload).then((state) => {
-      setEntityShareState(entityGRN, state);
-      setDisableSubmit(true);
-      onClose();
-    });
+    EntityShareDomain.update(entityType, entityTitle, entityGRN, payload).then(
+      async (state) => {
+        setEntityShareState(entityGRN, state);
+        CurrentUser.reload();
+        const queryKey = entityShareDetailsQueryKey(entityGRN);
+
+        // Invalidation alone can reuse a still-pending first fetch from before the save.
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.invalidateQueries({ queryKey });
+        onClose();
+      },
+      () => setDisableSubmit(false),
+    );
   };
 
   return (
     <BootstrapModalConfirm
       confirmButtonDisabled={disableSubmit}
       confirmButtonText="Update sharing"
-      onConfirm={_handleSave}
+      onConfirm={handleSave}
       onCancel={onClose}
       showModal
       title={
