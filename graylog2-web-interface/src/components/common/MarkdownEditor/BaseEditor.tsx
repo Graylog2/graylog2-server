@@ -42,6 +42,13 @@ type Props = {
   onBlur?: (mdValue: string) => void;
 };
 
+const sanitize = (text: string) =>
+  // Remove dangerous markdown
+  DOMPurify.sanitize(
+    // Remove dangerous HTML
+    DOMPurify.sanitize(text, { USE_PROFILES: { html: false } }),
+  );
+
 function MDBaseEditor({
   autoFocus = false,
   value,
@@ -53,11 +60,7 @@ function MDBaseEditor({
   onBlur = undefined,
 }: Props) {
   const handleOnBlur = useCallback(() => {
-    // Remove dangerous markdown
-    const sanitizedValue = DOMPurify.sanitize(
-      // Remove dangerous HTML
-      DOMPurify.sanitize(value, { USE_PROFILES: { html: false } }),
-    );
+    const sanitizedValue = sanitize(value);
 
     if (onBlur) onBlur(sanitizedValue);
     else onChange(sanitizedValue);
@@ -76,7 +79,7 @@ function MDBaseEditor({
         value={value}
         onChange={onChange}
         onBlur={handleOnBlur}
-        onPaste={handleOnBlur}
+        transformPastedText={sanitize}
       />
     </EditorStyles>
   );

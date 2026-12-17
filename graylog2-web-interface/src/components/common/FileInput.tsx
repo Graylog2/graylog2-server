@@ -14,34 +14,18 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React from 'react';
+import * as React from 'react';
+import styled from 'styled-components';
 
-type OptionsProps = {
-  value: string;
-  label: string;
-};
+// A native file input, its button reads as an upload. `display: block` matches the former Bootstrap styling.
+const StyledInput = styled.input`
+  display: block;
+`;
 
-function Options({ value, label }: OptionsProps) {
-  return (
-    <option value={value} key={value}>
-      {label}
-    </option>
-  );
-}
+type Props = Omit<React.ComponentPropsWithoutRef<'input'>, 'type'>;
 
-const renderOptions = (options = [], label = 'Choose One', loading = false) => {
-  if (loading) {
-    return Options({ value: '', label: 'Loading...' });
-  }
+const FileInput = (props: Props, ref: React.ForwardedRef<HTMLInputElement>) => (
+  <StyledInput {...props} type="file" ref={ref} />
+);
 
-  return (
-    <>
-      <option value="">{label}</option>
-      {options.map((option) => Options({ value: option.value, label: option.label }))}
-    </>
-  );
-};
-
-export default Options;
-
-export { renderOptions };
+export default React.forwardRef(FileInput);

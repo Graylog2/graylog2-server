@@ -105,17 +105,18 @@
         <opensearch.client.version>3.9.0</opensearch.client.version>
         <airline.version>3.3.0</airline.version>
         <amqp-client.version>5.38.0</amqp-client.version>
+        <animal-sniffer-annotations.version>1.29.2</animal-sniffer-annotations.version>
         <antlr.version>4.13.2</antlr.version>
         <apache-directory-version>2.1.9</apache-directory-version>
         <apache-httpclient.version>4.5.14</apache-httpclient.version>
         <apache-httpclient5.version>5.6.6</apache-httpclient5.version>
         <apache-httpcore.version>4.4.16</apache-httpcore.version>
-        <apache-httpcore5.version>5.4.4</apache-httpcore5.version>
+        <apache-httpcore5.version>5.5.1</apache-httpcore5.version>
         <asm.version>9.11.1</asm.version>
         <auto-service.version>1.1.1</auto-service.version>
         <auto-value.version>1.11.1</auto-value.version>
         <aws-java-sdk-1.version>1.12.797</aws-java-sdk-1.version>
-        <aws-java-sdk-2.version>2.59.4</aws-java-sdk-2.version>
+        <aws-java-sdk-2.version>2.60.2</aws-java-sdk-2.version>
         <aws-kinesis-client.version>3.5.4</aws-kinesis-client.version>
         <aws-msk-iam-auth.version>2.4.0</aws-msk-iam-auth.version>
         <bouncycastle.version>1.87</bouncycastle.version>
@@ -158,14 +159,14 @@
         <google-http-client.version>2.2.0</google-http-client.version>
         <grizzly.version>4.1.0</grizzly.version> <!-- Should match the version used by Jersey -->
         <grok.version>0.1.9-graylog-3</grok.version>
-        <grpc.version>1.85.1</grpc.version>
+        <grpc.version>1.86.0</grpc.version>
         <gson.version>2.15.0</gson.version>
         <guava-retrying.version>2.0.0</guava-retrying.version>
         <guava.version>33.8.0-jre</guava.version>
         <guice.version>7.0.0</guice.version>
         <HdrHistogram.version>2.2.2</HdrHistogram.version>
         <hamcrest.version>3.0</hamcrest.version>
-        <hibernate-validator.version>9.1.6.Final</hibernate-validator.version>
+        <hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
         <hk2.version>4.0.3</hk2.version> <!-- The HK2 version should match the version being used by Jersey -->
         <jackson.version>2.23.0</jackson.version>
         <jadconfig.version>1.2.1</jadconfig.version>
@@ -194,10 +195,10 @@
         <lucene.version>10.6.1</lucene.version>
         <lz4.version>1.15.0</lz4.version>
         <metrics.version>4.2.40</metrics.version>
-        <mongodb-driver.version>5.16.0</mongodb-driver.version>
+        <mongodb-driver.version>5.17.0</mongodb-driver.version>
         <mongojack.version>5.1.0</mongojack.version>
         <natty.version>0.13</natty.version>
-        <netty.version>4.2.21.Final</netty.version>
+        <netty.version>4.2.22.Final</netty.version>
         <netty-tcnative-boringssl-static.version>2.0.87.Final</netty-tcnative-boringssl-static.version>
         <okhttp.version>5.5.1</okhttp.version>
         <opencsv.version>2.3</opencsv.version>
@@ -206,7 +207,7 @@
         <os-platform-finder.version>1.2.3</os-platform-finder.version>
         <pkts.version>3.0.18</pkts.version>
         <prometheus-client.version>0.16.0</prometheus-client.version>
-        <protobuf.version>4.36.2</protobuf.version>
+        <protobuf.version>4.37.0</protobuf.version>
         <proto-google-common-protos.version>2.83.0</proto-google-common-protos.version>
         <proto-google-iam-v1.version>1.78.0</proto-google-iam-v1.version>
         <reflections.version>0.10.2</reflections.version>
@@ -218,7 +219,6 @@
         <oshi.version>7.8.2</oshi.version>
         <siv-mode.version>1.6.1</siv-mode.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <streamex.version>0.9.0</streamex.version>
         <swagger.version>2.2.56</swagger.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
         <syslog4j.version>0.9.63</syslog4j.version>
@@ -421,6 +421,13 @@
                 <groupId>com.google.errorprone</groupId>
                 <artifactId>error_prone_annotations</artifactId>
                 <version>${error-prone.version}</version>
+            </dependency>
+            <!-- grpc and the google-cloud-* libraries require different versions.
+                 Pin it to the highest required version. -->
+            <dependency>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>animal-sniffer-annotations</artifactId>
+                <version>${animal-sniffer-annotations.version}</version>
             </dependency>
             <!-- Shared Google API client libraries that are pulled in transitively
                  at conflicting versions by grpc and the google-cloud-* libraries

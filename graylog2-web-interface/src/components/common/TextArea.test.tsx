@@ -14,23 +14,23 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-type MockMethod = string | [string, Function];
+import * as React from 'react';
+import { render, screen } from 'wrappedTestingLibrary';
 
-export default function MockStore(...args: Array<MockMethod>) {
-  const store = {
-    // eslint-disable-next-line func-call-spacing,no-spaced-func
-    listen: jest.fn(() => () => {}),
-    getInitialState: jest.fn(),
-  };
+import TextArea from './TextArea';
 
-  Array.from(args).forEach((method) => {
-    if (Array.isArray(method)) {
-      const [name, fn] = method;
-      store[name] = fn;
-    } else {
-      store[method] = jest.fn();
-    }
+describe('TextArea', () => {
+  it('keeps a passed aria-describedby and aria-invalid', async () => {
+    render(
+      <>
+        <TextArea aria-label="Name" aria-describedby="name-help" aria-invalid />
+        <span id="name-help">Help text</span>
+      </>,
+    );
+
+    const field = await screen.findByRole('textbox', { name: 'Name' });
+
+    expect(field).toHaveAccessibleDescription('Help text');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
   });
-
-  return store;
-}
+});

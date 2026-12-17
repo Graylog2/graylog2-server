@@ -20,3 +20,8 @@ import ace from 'ace-builds';
 ace.config.setModuleLoader('ace/ext/error_marker', () => import('ace-builds/src-noconflict/ext-error_marker'));
 ace.config.setModuleLoader('ace/ext/prompt', () => import('ace-builds/src-noconflict/ext-prompt'));
 ace.config.setModuleLoader('ace/ext/searchbox', () => import('ace-builds/src-noconflict/ext-searchbox'));
+
+// These commands offer modes, themes and key bindings that are not bundled.
+export const removeUnbundledCommands = (editor: { commands: { removeCommand: (name: string) => void } }) => {
+  ['showSettingsMenu', 'modeSelect'].forEach((name) => editor.commands.removeCommand(name));
+};

@@ -17,10 +17,18 @@
 import React from 'react';
 
 import { Input } from 'components/bootstrap';
+import Select from 'components/common/Select';
 import * as FormsUtils from 'util/FormsUtils';
 import ObjectUtils from 'util/ObjectUtils';
 
 import ContentPackUtils from './ContentPackUtils';
+
+const TYPE_OPTIONS = [
+  { label: 'String', value: 'string' },
+  { label: 'Integer', value: 'integer' },
+  { label: 'Double', value: 'double' },
+  { label: 'Boolean', value: 'boolean' },
+];
 
 type ContentPackEditParameterProps = {
   onUpdateParameter?: (...args: any[]) => void;
@@ -251,20 +259,17 @@ class ContentPackEditParameter extends React.Component<
               }
               required
             />
-            <Input
-              name="type"
-              id="type"
-              type="select"
-              disabled={disableType}
-              value={this.state.newParameter.type}
-              onChange={this._bindValue}
-              label="Value Type"
-              help="Give the type of the parameter."
-              required>
-              <option value="string">String</option>
-              <option value="integer">Integer</option>
-              <option value="double">Double</option>
-              <option value="boolean">Boolean</option>
+            <Input id="type" label="Value Type" help="Give the type of the parameter.">
+              <Select
+                inputId="type"
+                name="type"
+                options={TYPE_OPTIONS}
+                value={this.state.newParameter.type}
+                onChange={(value: string) => this._updateField('type', value)}
+                clearable={false}
+                disabled={disableType}
+                required
+              />
             </Input>
             <Input
               name="default_value"
