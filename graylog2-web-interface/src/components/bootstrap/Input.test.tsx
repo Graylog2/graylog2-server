@@ -90,9 +90,9 @@ describe('Input', () => {
     expect(inputRef.current.getChecked()).toBe(false);
   });
 
-  it('reads text values through `getValue()`', async () => {
+  it.each(['text', 'textarea'])('reads %s values through `getValue()`', async (type) => {
     const inputRef = React.createRef<Input>();
-    render(<Input ref={inputRef} id="textInput" type="text" label="Title" />);
+    render(<Input ref={inputRef} id="someInput" type={type} label="Title" />);
 
     await userEvent.type(await screen.findByLabelText('Title'), 'Some text');
 
