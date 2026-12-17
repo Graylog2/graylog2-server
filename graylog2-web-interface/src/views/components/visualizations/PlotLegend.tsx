@@ -20,6 +20,7 @@ import styled, { css } from 'styled-components';
 
 import ChartLegend from 'components/common/ChartLegend';
 import type { ChartLegendItem } from 'components/common/ChartLegend';
+import TextOverflowEllipsis from 'components/common/TextOverflowEllipsis';
 import Value from 'views/components/Value';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import ChartColorContext from 'views/components/visualizations/ChartColorContext';
@@ -54,20 +55,18 @@ const VariableContainer = styled.div<{ $height: number; $width: number }>(
   `,
 );
 
-const truncatedPart = css`
+const LegendPart = styled(TextOverflowEllipsis)`
   flex: 1 1 0;
   min-width: 0;
   max-width: max-content;
+  line-height: inherit;
+`;
+
+// Truncates the menu's clickable element itself, so the menu opens next to the visible text.
+const LegendValue = styled(Value)`
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-`;
-
-const LegendValue = styled(Value)`
-  ${truncatedPart}
-`;
-
-const LegendText = styled.span`
-  ${truncatedPart}
 `;
 
 const InteractiveLabels = styled.div(
@@ -146,13 +145,15 @@ const PlotLegend = ({
   const items: Array<ChartLegendItem> = (interactive ? labels.sort(stringLenSort) : labels).map((value) => {
     const labelsWithField = labelsWithFields(value, fields, fieldTypes);
     const parts = labelsWithField.map(({ label, field, type }) => {
-      if (field) {
-        const PartValue = interactive ? LegendValue : Value;
-
-        return <PartValue key={`${field}:${label}`} type={type} value={label} field={field} />;
+      if (!interactive) {
+        return field ? <Value key={`${field}:${label}`} type={type} value={label} field={field} /> : label;
       }
 
-      return interactive ? <LegendText key={label}>{label}</LegendText> : label;
+      return (
+        <LegendPart key={`${field}:${label}`} fullText={mapKeys(label, field)}>
+          {field ? <LegendValue type={type} value={label} field={field} /> : label}
+        </LegendPart>
+      );
     });
 
     return {
