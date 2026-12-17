@@ -29,6 +29,7 @@ import { defaultOnError } from 'util/conditional/onError';
 import { EventDefinitionsActions } from 'stores/event-definitions/EventDefinitionsStore';
 import { EventNotificationsActions, EventNotificationsStore } from 'stores/event-notifications/EventNotificationsStore';
 import { CurrentUserStore } from 'stores/users/CurrentUserStore';
+import UserNotification from 'util/UserNotification';
 import type {
   EventDefinition,
   EventDefinitionFormControlsProps,
@@ -104,7 +105,8 @@ const EventDefinitionFormContainer = ({
   const [isDirty, setIsDirty] = useState(false);
   const { configFromLocalStorage, hasLocalStorageConfig } = useEventDefinitionConfigFromLocalStorage();
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(eventDefinition);
-  const { createEventDefinition } = useEventDefinitionMutations();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { createEventDefinition } = useEventDefinitionMutations({ showsValidationErrors: true });
   const { data: entityTypes } = useQuery({
     queryKey: ['event-definitions', 'entity-types'],
     queryFn: () =>
@@ -175,16 +177,17 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmitFailureResponse = (errorResponse) => {
-    const { body } = errorResponse.additional;
+    setIsSubmitting(false);
+    const body = errorResponse?.additional?.body;
 
-    if (errorResponse.status === 400) {
+    if (errorResponse?.status === 400) {
       if (body && body.failed) {
         showValidationErrors(body);
 
         return;
       }
 
-      if (body.type && body.type === 'ApiError') {
+      if (body?.type === 'ApiError') {
         if (
           body.message.includes('org.graylog.events.conditions.Expression') ||
           body.message.includes('org.graylog.events.conditions.Expr') ||
@@ -207,6 +210,11 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmit = () => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
     setIsDirty(false);
 
     if (action === 'create') {
@@ -224,14 +232,24 @@ const EventDefinitionFormContainer = ({
         app_action_value: 'update-event-definition-button',
       });
 
-      EventDefinitionsActions.update(eventDefinition.id, eventDefinition).then(
-        handleSubmitSuccessResponse,
-        handleSubmitFailureResponse,
-      );
+      try {
+        EventDefinitionsActions.update(eventDefinition.id, eventDefinition).then(
+          handleSubmitSuccessResponse,
+          handleSubmitFailureResponse,
+        );
+      } catch (error) {
+        // A synchronous throw never reaches the promise handlers, so reset the form here.
+        setIsSubmitting(false);
+        UserNotification.error(`Updating event definition failed: ${error}`, 'Could not update event definition');
+      }
     }
   };
 
   const handleCancel = () => {
+    if (isSubmitting) {
+      return;
+    }
+
     sendTelemetry(TELEMETRY_EVENT_TYPE.EVENTDEFINITION_SUMMARY.CANCEL_CLICKED, {
       app_pathname: getPathnameWithoutId(pathname),
       app_section: action === 'create' ? 'new-event-definition' : 'edit-event-definition',
@@ -242,6 +260,10 @@ const EventDefinitionFormContainer = ({
   };
 
   const changeStep = (step: string) => {
+    if (isSubmitting) {
+      return;
+    }
+
     onChangeStep?.(step);
     setActiveStep(step);
   };
@@ -271,6 +293,7 @@ const EventDefinitionFormContainer = ({
         onSubmit={handleSubmit}
         validation={validation}
         hideFieldsStep={hideFieldsStep}
+        isSubmitting={isSubmitting}
       />
     </>
   );

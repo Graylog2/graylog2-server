@@ -102,6 +102,7 @@ type Props = {
   canEdit: boolean;
   formControls?: React.ComponentType<EventDefinitionFormControlsProps>;
   hideFieldsStep?: boolean;
+  isSubmitting?: boolean;
 };
 
 const EventDefinitionForm = ({
@@ -120,6 +121,7 @@ const EventDefinitionForm = ({
   onSubmit,
   validation,
   hideFieldsStep = false,
+  isSubmitting = false,
 }: Props) => {
   const { pathname } = useLocation();
   const sendTelemetry = useSendTelemetry();
@@ -244,7 +246,7 @@ const EventDefinitionForm = ({
       <Col md={12}>
         <WizardContainer>
           <Wizard
-            steps={steps}
+            steps={isSubmitting ? steps.map((step) => ({ ...step, disabled: true })) : steps}
             activeStep={activeStep}
             onStepChange={handleStepChange}
             horizontal
@@ -261,6 +263,7 @@ const EventDefinitionForm = ({
           steps={steps}
           onSubmit={handleSubmit}
           onCancel={onCancel}
+          isSubmitting={isSubmitting}
         />
       </Col>
     </Row>

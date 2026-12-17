@@ -132,6 +132,7 @@ export type EventDefinitionFormControlsProps = {
   onOpenPrevPage: () => void;
   onSubmit: (event: SyntheticEvent) => void;
   steps: StepsType<string>;
+  isSubmitting?: boolean;
 };
 
 export const isSystemEventDefinition = (eventDefinition: EventDefinition) =>

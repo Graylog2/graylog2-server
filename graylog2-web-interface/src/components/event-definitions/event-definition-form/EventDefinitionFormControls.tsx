@@ -29,12 +29,15 @@ const EventDefinitionFormControls = ({
   onOpenPrevPage,
   onSubmit,
   steps,
+  isSubmitting = false,
 }: EventDefinitionFormControlsProps) => {
   if (activeStepIndex === steps.length - 1) {
     return (
       <ModalSubmit
         onCancel={onCancel}
         onSubmit={onSubmit}
+        disabledCancel={isSubmitting}
+        disabledSubmit={isSubmitting}
         submitButtonText={`${action === 'edit' ? 'Update' : 'Create'} event definition`}
       />
     );
