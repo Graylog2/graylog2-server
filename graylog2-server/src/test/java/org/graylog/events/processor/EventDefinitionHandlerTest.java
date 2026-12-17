@@ -200,15 +200,20 @@ public class EventDefinitionHandlerTest {
                 .notificationSettings(EventNotificationSettings.withGracePeriod(60000))
                 .keySpec(ImmutableList.of("a", "b"))
                 .notifications(ImmutableList.of())
+                .matchedAt(DateTime.now(DateTimeZone.UTC))
                 .build();
 
         final var existingEvent = eventDefinitionService.save(newDto);
+        assertThat(existingEvent.matchedAt()).isNotNull();
+
         final var duplicated = handler.duplicate(existingEvent, mock(User.class));
         final var saved = eventDefinitionService.get(duplicated.id()).get();
 
         assertThat(saved.title()).startsWith("COPY-");
         assertThat(saved.scope()).isEqualTo(DefaultEntityScope.NAME);
         assertThat(saved.state()).isEqualTo(EventDefinition.State.DISABLED);
+        assertThat(duplicated.matchedAt()).isNull();
+        assertThat(saved.matchedAt()).isNull();
 
         assertThat(jobDefinitionService.getByConfigField("event_definition_id", saved.id())).isNotPresent();
 

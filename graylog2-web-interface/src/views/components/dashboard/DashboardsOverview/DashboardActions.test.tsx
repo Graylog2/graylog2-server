@@ -128,6 +128,22 @@ describe('DashboardActions', () => {
     expect(screen.queryByRole('button', { name: /'more'/i })).not.toBeInTheDocument();
   });
 
+  it('does not offer deletion when user can edit but not delete the dashboard', async () => {
+    const currentUser = adminUser
+      .toBuilder()
+      .permissions(
+        Immutable.List<Permission>([`view:read:${simpleDashboard.id}`, `view:edit:${simpleDashboard.id}`]),
+      )
+      .build();
+    asMock(useCurrentUser).mockReturnValue(currentUser);
+
+    renderSUT();
+
+    await userEvent.click(await screen.findByRole('button', { name: /more/i }));
+
+    expect(screen.queryByRole('menuitem', { name: /delete/i })).not.toBeInTheDocument();
+  });
+
   it('does not offer deletion for dashboards with an immutable scope', async () => {
     asMock(useScopePermissions).mockReturnValue({
       loadingScopePermissions: false,
