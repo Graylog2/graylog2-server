@@ -14,23 +14,20 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-type MockMethod = string | [string, Function];
+import * as React from 'react';
+import { render, screen } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
-export default function MockStore(...args: Array<MockMethod>) {
-  const store = {
-    // eslint-disable-next-line func-call-spacing,no-spaced-func
-    listen: jest.fn(() => () => {}),
-    getInitialState: jest.fn(),
-  };
+import OutdatedViewNotice from './OutdatedViewNotice';
 
-  Array.from(args).forEach((method) => {
-    if (Array.isArray(method)) {
-      const [name, fn] = method;
-      store[name] = fn;
-    } else {
-      store[method] = jest.fn();
-    }
+describe('OutdatedViewNotice', () => {
+  it('reloads the page when clicking the reload link', async () => {
+    const reload = jest.fn();
+    render(<OutdatedViewNotice viewTypeLabel="dashboard" reload={reload} />);
+
+    await screen.findByText(/a newer version of this dashboard was saved/i);
+    await userEvent.click(screen.getByRole('button', { name: /reload the page/i }));
+
+    expect(reload).toHaveBeenCalledTimes(1);
   });
-
-  return store;
-}
+});

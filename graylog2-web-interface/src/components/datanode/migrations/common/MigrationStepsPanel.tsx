@@ -33,7 +33,7 @@ const ReadOnlyStep = styled.div(
 type Props = {
   currentStep: MigrationState;
   sortedMigrationSteps: MigrationStateItem[];
-  renderStepComponent: (step: MigrationStateItem, hideActions: boolean) => JSX.Element;
+  renderStepComponent: (step: MigrationStateItem, hideActions: boolean) => React.JSX.Element;
 };
 
 const MigrationStepsPanel = ({ currentStep, sortedMigrationSteps, renderStepComponent }: Props) => {

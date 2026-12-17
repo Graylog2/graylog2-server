@@ -14,19 +14,14 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
+import type Widget from 'views/logic/widgets/Widget';
 
-import type { ListenableAction, PromiseProvider } from 'stores/StoreTypes';
+/**
+ * The visualization which the loading placeholder of a widget is shaped like. Only aggregations have visualizations,
+ * other widget types use the default.
+ */
+const skeletonVisualization = (widget: Pick<Widget, 'config'>): string | undefined =>
+  widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined;
 
-const listenable = () => ({ listen: jest.fn(() => jest.fn()) });
-
-const noop: PromiseProvider = jest.fn(() => Promise.resolve());
-
-function mockAction<R extends PromiseProvider>(fn: R = noop as R): ListenableAction<R> {
-  return Object.assign(fn, listenable(), {
-    triggerPromise: fn,
-    completed: Object.assign(fn, listenable()),
-    promise: jest.fn(),
-  });
-}
-
-export default mockAction;
+export default skeletonVisualization;
