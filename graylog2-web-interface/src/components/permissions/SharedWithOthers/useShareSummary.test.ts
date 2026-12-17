@@ -32,8 +32,6 @@ jest.mock('@graylog/server-api', () => ({
 
 jest.mock('util/UserNotification', () => ({ error: jest.fn() }));
 
-const renderHooks = (grns: Array<string>) => renderHook(() => grns.map((grn) => useShareSummary(grn)));
-
 describe('useShareSummary', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -44,7 +42,10 @@ describe('useShareSummary', () => {
       summaries: { 'grn::::stream:batch-1': { own: 1, manage: 0, view: 3 } },
     });
 
-    const { result } = renderHooks(['grn::::stream:batch-1', 'grn::::dashboard:batch-2']);
+    const { result } = renderHook(() => [
+      useShareSummary('grn::::stream:batch-1'),
+      useShareSummary('grn::::dashboard:batch-2'),
+    ]);
 
     await waitFor(() => expect(result.current.every(({ isInitialLoading }) => !isInitialLoading)).toBe(true));
 
@@ -58,18 +59,21 @@ describe('useShareSummary', () => {
   it('returns null for an entity left out of the response', async () => {
     asMock(AuthorizationShares.getSummaries).mockResolvedValue({ summaries: {} });
 
-    const { result } = renderHooks(['grn::::stream:missing-1']);
+    const { result } = renderHook(() => useShareSummary('grn::::stream:missing-1'));
 
-    await waitFor(() => expect(result.current[0].isInitialLoading).toBe(false));
+    await waitFor(() => expect(result.current.isInitialLoading).toBe(false));
 
-    expect(result.current[0].data).toBeNull();
-    expect(result.current[0].isError).toBe(false);
+    expect(result.current.data).toBeNull();
+    expect(result.current.isError).toBe(false);
   });
 
   it('shows one notification and does not retry when the request fails', async () => {
     asMock(AuthorizationShares.getSummaries).mockRejectedValue(new Error('Internal Server Error'));
 
-    const { result } = renderHooks(['grn::::stream:failing-1', 'grn::::stream:failing-2']);
+    const { result } = renderHook(() => [
+      useShareSummary('grn::::stream:failing-1'),
+      useShareSummary('grn::::stream:failing-2'),
+    ]);
 
     await waitFor(() => expect(result.current.every(({ isError }) => isError)).toBe(true));
 

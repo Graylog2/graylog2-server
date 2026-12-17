@@ -17,7 +17,7 @@
 import * as React from 'react';
 
 import { Spinner } from 'components/common';
-import type Grantee from 'logic/permissions/Grantee';
+import { CAPABILITY_TITLES } from 'logic/permissions/Capability';
 import {
   GranteeInfo,
   GranteeListItemContainer,
@@ -27,7 +27,7 @@ import {
 } from 'components/permissions/CommonStyledComponents';
 
 import useEntityGrantees from './useEntityGrantees';
-import { capabilityTitle, sortGranteeShares } from './shareCounts';
+import { sortGranteeShares } from './shareCounts';
 
 type Props = {
   grn: string;
@@ -55,10 +55,10 @@ const SharedWithOthersSection = ({ grn, entityTypeTitle }: Props) => {
       {sortGranteeShares(data).map(({ grantee, capability }) => (
         <GranteeListItemContainer key={grantee.id} $currentState={null}>
           <GranteeInfo title={grantee.title}>
-            <StyledGranteeIcon type={grantee.type as Grantee['type']} />
+            <StyledGranteeIcon type={grantee.type} />
             <GranteeListItemTitle>{grantee.title}</GranteeListItemTitle>
           </GranteeInfo>
-          <GranteeInfo>{capabilityTitle(capability)}</GranteeInfo>
+          <GranteeInfo>{CAPABILITY_TITLES[capability]}</GranteeInfo>
         </GranteeListItemContainer>
       ))}
     </StyledGranteeList>

@@ -42,14 +42,12 @@ export const getVisibleAttributeColumns = (
   return new Set(defaultDisplayedColumns);
 };
 const useVisibleColumnOrder = (
-  columnPreferences: ColumnPreferences | undefined,
+  visibleAttributeColumns: ReadonlySet<string>,
   attributeColumnOrder: Array<string>,
-  defaultDisplayedColumns: Array<string>,
   displayBulkSelectCol: boolean,
   displayRowExpandCol: boolean,
 ) =>
   useMemo(() => {
-    const visibleAttributeColumns = getVisibleAttributeColumns(defaultDisplayedColumns, columnPreferences);
     // Core order: visible attributes in the order defined by attributeColumnOrder
     const coreOrder = attributeColumnOrder.filter((id) => visibleAttributeColumns.has(id));
     // Additional: visible attributes not in attributeColumnOrder
@@ -64,6 +62,6 @@ const useVisibleColumnOrder = (
       ...additionalVisible,
       ACTIONS_COL_ID,
     ];
-  }, [columnPreferences, defaultDisplayedColumns, attributeColumnOrder, displayBulkSelectCol, displayRowExpandCol]);
+  }, [visibleAttributeColumns, attributeColumnOrder, displayBulkSelectCol, displayRowExpandCol]);
 
 export default useVisibleColumnOrder;

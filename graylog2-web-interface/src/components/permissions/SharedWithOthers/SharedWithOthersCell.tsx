@@ -39,9 +39,11 @@ const SharedWithOthersCell = ({ entityId, grn }: Props) => {
     return null;
   }
 
+  const counts = formatShareCounts(data);
+
   return (
-    <ExpandedSectionCount entityId={entityId} section={SHARED_WITH_OTHERS_ID} label="grantees">
-      {formatShareCounts(data)}
+    <ExpandedSectionCount entityId={entityId} section={SHARED_WITH_OTHERS_ID} label={`sharing details (${counts})`}>
+      {counts}
     </ExpandedSectionCount>
   );
 };

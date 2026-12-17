@@ -17,7 +17,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import styled from 'styled-components';
-import { Formik, Form } from 'formik';
+import { Formik } from 'formik';
 
 import type { CapabilitiesList } from 'logic/permissions/EntityShareState';
 import type EntityShareState from 'logic/permissions/EntityShareState';
@@ -75,26 +75,24 @@ const GranteesListItem = ({
 
   return (
     <Formik initialValues={{ capabilityId }} onSubmit={() => {}}>
-      <Form>
-        <GranteeListItemContainer $currentState={currentGranteeState}>
-          <GranteeInfo title={title}>
-            <StyledGranteeIcon type={type} />
-            <GranteeListItemTitle>{title}</GranteeListItemTitle>
-          </GranteeInfo>
-          <StyledCapabilitySelect
-            onChange={(newCapabilityId) => onCapabilityChange({ granteeId: id, capabilityId: newCapabilityId })}
-            capabilities={availableCapabilities}
-            title={`Change the capability for ${title}`}
-          />
-          <Actions>
-            {isDeleting ? (
-              <Spinner text="" />
-            ) : (
-              <IconButton name="delete" onClick={handleDelete} title={`Remove sharing for ${title}`} />
-            )}
-          </Actions>
-        </GranteeListItemContainer>
-      </Form>
+      <GranteeListItemContainer $currentState={currentGranteeState}>
+        <GranteeInfo title={title}>
+          <StyledGranteeIcon type={type} />
+          <GranteeListItemTitle>{title}</GranteeListItemTitle>
+        </GranteeInfo>
+        <StyledCapabilitySelect
+          onChange={(newCapabilityId) => onCapabilityChange({ granteeId: id, capabilityId: newCapabilityId })}
+          capabilities={availableCapabilities}
+          title={`Change the capability for ${title}`}
+        />
+        <Actions>
+          {isDeleting ? (
+            <Spinner text="" />
+          ) : (
+            <IconButton name="delete" onClick={handleDelete} title={`Remove sharing for ${title}`} />
+          )}
+        </Actions>
+      </GranteeListItemContainer>
     </Formik>
   );
 };

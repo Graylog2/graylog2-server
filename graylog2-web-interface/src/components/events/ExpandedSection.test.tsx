@@ -87,7 +87,7 @@ describe('ExpandedSection', () => {
 
   it('does not toggle the details when clicking the message in them', async () => {
     const toggleSection = jest.fn();
-    asMock(useExpandedSections).mockReturnValue({ toggleSection, expandedSections: {} });
+    asMock(useExpandedSections).mockReturnValue({ toggleSection, collapseSection: jest.fn(), expandedSections: {} });
     asMock(useTableFetchContext).mockReturnValue({
       refetch: jest.fn(),
       attributes: [{ id: 'message', title: 'Message' }],

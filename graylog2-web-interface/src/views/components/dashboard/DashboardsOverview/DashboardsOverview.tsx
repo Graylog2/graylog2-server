@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback } from 'react';
 
 import QueryHelper from 'components/common/QueryHelper';
 import type View from 'views/logic/views/View';
@@ -27,10 +27,7 @@ import usePluggableEntityTableElements from 'hooks/usePluggableEntityTableElemen
 import type { PaginatedResponse } from 'components/common/PaginatedEntityTable/useFetchEntities';
 import CurrentUser from 'logic/users/CurrentUser';
 import type { SearchParamsForDashboards } from 'views/components/dashboard/SearchParamsForDashboards';
-import useUserLayoutPreferences from 'components/common/EntityDataTable/hooks/useUserLayoutPreferences';
-import { getVisibleAttributeColumns } from 'components/common/EntityDataTable/hooks/useVisibleColumnOrder';
 import useSharedWithOthersSection from 'components/permissions/SharedWithOthers/useSharedWithOthersSection';
-import { SHARED_WITH_OTHERS_ID } from 'components/permissions/SharedWithOthers/Constants';
 
 import BulkActions from './BulkActions';
 
@@ -45,28 +42,11 @@ const DashboardsOverview = ({ hideAdditionalColumns = false, hideShare = false, 
     usePluggableEntityTableElements<View>(null, 'dashboard');
   const { getDefaultLayout, additionalAttributes } = getDashboardTableElements(pluggableAttributes);
   const customColumnRenderers = useColumnRenderers(pluggableColumnRenderers);
-  const tableLayout = getDefaultLayout(hideAdditionalColumns);
-  const { data: layoutPreferences } = useUserLayoutPreferences(tableLayout.entityTableId);
-  const visibleColumns = getVisibleAttributeColumns(
-    tableLayout.defaultDisplayedAttributes,
-    layoutPreferences?.attributes,
-  );
-  const sharedWithOthersSection = useSharedWithOthersSection<View>(
-    'dashboard',
-    'dashboard',
-    visibleColumns.has(SHARED_WITH_OTHERS_ID),
-  );
+  const sharedWithOthersSection = useSharedWithOthersSection<View>('dashboard', 'dashboard');
 
   const renderDashboardActions = useCallback(
     (dashboard: View) => <DashboardActions dashboard={dashboard} hideDelete={hideDelete} hideShare={hideShare} />,
     [hideDelete, hideShare],
-  );
-  const expandedSections = useMemo(
-    () => ({
-      ...pluggableExpandedSections,
-      ...sharedWithOthersSection,
-    }),
-    [pluggableExpandedSections, sharedWithOthersSection],
   );
 
   const fetchEntities = (searchParams: SearchParamsForDashboards): Promise<PaginatedResponse<View>> => {
@@ -82,10 +62,10 @@ const DashboardsOverview = ({ hideAdditionalColumns = false, hideShare = false, 
         <QueryHelper entityName="dashboard" commonFields={['id', 'title', 'description', 'summary']} />
       }
       entityActions={renderDashboardActions}
-      tableLayout={tableLayout}
+      tableLayout={getDefaultLayout(hideAdditionalColumns)}
       fetchEntities={fetchEntities}
       additionalAttributes={additionalAttributes}
-      expandedSectionRenderers={expandedSections}
+      expandedSectionRenderers={{ ...pluggableExpandedSections, ...sharedWithOthersSection }}
       keyFn={keyFn}
       entityAttributesAreCamelCase
       bulkSelection={{ actions: <BulkActions /> }}

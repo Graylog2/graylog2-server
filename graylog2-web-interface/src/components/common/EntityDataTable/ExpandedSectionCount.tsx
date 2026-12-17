@@ -16,11 +16,22 @@
  */
 import * as React from 'react';
 import { forwardRef } from 'react';
+import styled from 'styled-components';
 
 import { Badge } from 'components/bootstrap';
 import Icon from 'components/common/Icon';
 import useExpandedSections from 'components/common/EntityDataTable/hooks/useExpandedSections';
 import { formatReadableNumber } from 'util/NumberFormatting';
+
+const CountText = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const ExpandIcon = styled(Icon)`
+  flex-shrink: 0;
+`;
 
 type Props = {
   entityId: string;
@@ -48,12 +59,13 @@ const ExpandedSectionCount = (
   return (
     <Badge
       ref={ref}
+      aria-expanded={isActive}
       color={isActive ? 'primary' : undefined}
       variant={isActive ? 'filled' : undefined}
       onClick={() => toggleSection(entityId, section)}
       title={`${isActive ? 'Hide' : 'Show'} ${label}`}>
-      {children ?? (abbreviate ? formatReadableNumber(count) : count)}
-      <Icon name="dock_to_bottom" size="xs" type="regular" />
+      <CountText>{children ?? (abbreviate ? formatReadableNumber(count) : count)}</CountText>
+      <ExpandIcon name="dock_to_bottom" size="xs" type="regular" />
     </Badge>
   );
 };

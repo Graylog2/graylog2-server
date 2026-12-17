@@ -24,6 +24,7 @@ type ContextValue =
       expandedSections: { [entityId: string]: Array<string> };
       // Without a section name, toggles the whole row.
       toggleSection: (entityId: string, sectionName?: string) => void;
+      collapseSection: (entityId: string, sectionName: string) => void;
     }
   | undefined;
 

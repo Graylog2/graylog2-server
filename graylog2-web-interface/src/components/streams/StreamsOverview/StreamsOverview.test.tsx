@@ -420,7 +420,7 @@ describe('StreamsOverview', () => {
       renderSut();
 
       const tableRow = await screen.findByTestId(`table-row-${stream.id}`);
-      await userEvent.click(within(tableRow).getByTitle('Show grantees'));
+      await userEvent.click(within(tableRow).getByRole('button', { name: /1 Owner, 3 Viewers/ }));
 
       expect(useShareSummary).toHaveBeenCalledWith(`grn::::stream:${stream.id}`);
       await screen.findByText('Jane Doe');
