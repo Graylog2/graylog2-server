@@ -1,5 +1,5 @@
 type = "f"
-message = "Hide the Delete action in the dashboards overview for users who can edit but not delete a dashboard, such as users with Manager access."
+message = "Hide the Delete action in the dashboards overview and in the saved searches list for users who can edit but not delete a dashboard or saved search, such as users with Manager access."
 
 issues = ["22612"]
 pulls = ["28631"]
