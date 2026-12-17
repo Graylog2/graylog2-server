@@ -336,11 +336,12 @@ export const useRule = (ruleId: string, { enabled = true }: { enabled?: boolean 
     enabled,
   });
 
-export const useRuleFunctionDescriptors = () =>
+export const useRuleFunctionDescriptors = ({ enabled = true }: { enabled?: boolean } = {}) =>
   useQuery({
     queryKey: RULE_FUNCTION_DESCRIPTORS_QUERY_KEY,
     queryFn: fetchRuleFunctionDescriptors,
     staleTime: Infinity,
+    enabled,
   });
 
 export const useRuleMetricsConfig = ({ enabled = true }: { enabled?: boolean } = {}) =>

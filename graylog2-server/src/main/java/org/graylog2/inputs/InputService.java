@@ -65,10 +65,6 @@ public interface InputService {
 
     List<String> findIdsByTitle(String title);
 
-    Input findForThisNode(String nodeId, String id) throws NotFoundException;
-
-    Input findForThisNodeOrGlobal(String nodeId, String id) throws NotFoundException;
-
     /**
      * @return the total number of inputs in the cluster (including global inputs).
      */
@@ -94,12 +90,6 @@ public interface InputService {
      * @return the number of inputs on the specified node
      */
     long localCountForNode(String nodeId);
-
-    /**
-     * @param nodeId the node ID to query
-     * @return the number of inputs on the specified node (including global inputs)
-     */
-    long totalCountForNode(String nodeId);
 
     /**
      * @return the total number of extractors in the cluster (including global inputs).

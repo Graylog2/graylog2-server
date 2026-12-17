@@ -16,7 +16,7 @@
  */
 import ace from 'ace-builds';
 
-import './webpack-resolver';
+import { removeUnbundledCommands } from './webpack-resolver';
 
 const loadModule = (name: string) =>
   new Promise((resolve) => {
@@ -28,5 +28,25 @@ describe('webpack-resolver', () => {
     const module = await loadModule(name);
 
     expect(module).toEqual(expect.any(Object));
+  });
+
+  it('only leaves commands which load bundled modules', async () => {
+    const net = ace.require('ace/lib/net');
+    const loadScript = jest.spyOn(net, 'loadScript');
+    const editor = ace.edit(document.createElement('div'));
+    removeUnbundledCommands(editor);
+
+    // These need arguments or only log a deprecation warning.
+    const skipped = ['insertstring', 'openCommandPallete', 'paste'];
+
+    Object.keys(editor.commands.byName)
+      .filter((name) => !skipped.includes(name))
+      .forEach((name) => editor.execCommand(name));
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(loadScript).not.toHaveBeenCalled();
   });
 });
