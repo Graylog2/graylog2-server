@@ -145,7 +145,7 @@ const RuleBlockFormField = ({
         wrapperClassName="col-sm-9"
         options={outputVariableOptions()}
         placeholder="Select output from list"
-        clearable={false}
+        clearable={param.optional}
         required={!param.optional}
         buttonAfter={<Button onClick={() => onPrimaryInputToggle('custom')}>{`Set custom ${param.name}`}</Button>}
         help={param.description}
@@ -211,7 +211,7 @@ const RuleBlockFormField = ({
             wrapperClassName="col-sm-9"
             options={outputVariableOptions()}
             placeholder="Select output from list"
-            clearable={false}
+            clearable={param.optional}
             required={!param.optional}
             help={!filteredOutputVariableList().length && param.optional ? typeNotFoundErrorMessage : param.description}
             error={!filteredOutputVariableList().length && !param.optional ? typeNotFoundErrorMessage : undefined}
