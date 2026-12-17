@@ -35,6 +35,7 @@ import debounceWithPromise from 'views/logic/debounceWithPromise';
 import validateQuery from 'views/components/searchbar/queryvalidation/validateQuery';
 import { isNoTimeRangeOverride } from 'views/typeGuards/timeRange';
 import ValidateOnParameterChange from 'views/components/searchbar/ValidateOnParameterChange';
+import ValidateOnChange from 'views/components/searchbar/ValidateOnChange';
 import {
   executeSearchSubmitHandler as executePluggableSubmitHandler,
   useInitialSearchValues as usePluggableInitialValues,
@@ -209,6 +210,7 @@ const DashboardSearchBar = ({ scrollContainer }: Props) => {
                   />
                   <SearchBarContainer>
                     <ValidateOnParameterChange parameters={parameters} />
+                    <ValidateOnChange value={widgetTimeRanges} />
                     <TimeRangeRow>
                       <StyledTimeRangeFilter
                         onChange={(nextTimeRange) => setFieldValue('timerange', nextTimeRange)}

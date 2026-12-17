@@ -61,6 +61,18 @@ describe('coveringTimeRange', () => {
     ).toEqual({ type: 'relative', from: 86400, to: 3600 });
   });
 
+  it('ends now for absolute ranges ending in the future', () => {
+    expect(
+      coveringTimeRange([{ type: 'absolute', from: '2026-12-16T12:00:00.000Z', to: '2026-12-18T12:00:00.000Z' }], now),
+    ).toEqual({ type: 'relative', range: 86400 });
+  });
+
+  it('returns undefined for absolute ranges entirely in the future', () => {
+    expect(
+      coveringTimeRange([{ type: 'absolute', from: '2026-12-18T12:00:00.000Z', to: '2026-12-19T12:00:00.000Z' }], now),
+    ).toBeUndefined();
+  });
+
   it('returns all time if any range covers all time', () => {
     expect(
       coveringTimeRange(
