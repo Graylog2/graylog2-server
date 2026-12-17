@@ -67,6 +67,9 @@ import { executeActiveQuery } from 'views/logic/slices/viewSlice';
 import useViewsSelector from 'views/stores/useViewsSelector';
 import { selectCurrentQueryResults } from 'views/logic/slices/viewSelectors';
 import { NO_TIMERANGE_OVERRIDE } from 'views/Constants';
+import useWidgets from 'views/hooks/useWidgets';
+import useCurrentQuery from 'views/logic/queries/useCurrentQuery';
+import coveringTimeRange from 'views/logic/queries/coveringTimeRange';
 
 import TimeRangeFilter from './searchbar/time-range-filter';
 import type { DashboardFormValues } from './DashboardSearchBarForm';
@@ -101,17 +104,28 @@ const debouncedValidateQuery = debounceWithPromise(validateQuery, 350);
 
 const _validateQueryString = (
   values: DashboardFormValues,
+  widgetTimeRanges: Array<TimeRange>,
   pluggableSearchBarControls: Array<SearchBarControl>,
   userTimezone: string,
   context: HandlerContext,
 ) => {
   const request = {
-    timeRange: isNoTimeRangeOverride(values?.timerange) ? undefined : values?.timerange,
+    timeRange: isNoTimeRangeOverride(values?.timerange) ? coveringTimeRange(widgetTimeRanges) : values?.timerange,
     queryString: values?.queryString,
     ...pluggableValidationPayload(values, context, pluggableSearchBarControls),
   };
 
   return debouncedValidateQuery(request, userTimezone);
+};
+
+const useWidgetTimeRanges = () => {
+  const widgets = useWidgets();
+  const currentQuery = useCurrentQuery();
+
+  return useMemo(
+    () => widgets.map((widget) => widget.timerange ?? currentQuery?.timerange).toArray(),
+    [widgets, currentQuery?.timerange],
+  );
 };
 
 const useInitialFormValues = (timerange: TimeRange, queryString: string) => {
@@ -153,6 +167,8 @@ const DashboardSearchBar = ({ scrollContainer }: Props) => {
   const { parameters } = useParameters();
   const initialValues = useInitialFormValues(timerange, queryString);
   const isLoadingExecution = useIsLoading();
+  const widgetTimeRanges = useWidgetTimeRanges();
+  const widgetsTimeRange = useMemo(() => coveringTimeRange(widgetTimeRanges), [widgetTimeRanges]);
 
   if (!config) {
     return <Spinner />;
@@ -169,7 +185,7 @@ const DashboardSearchBar = ({ scrollContainer }: Props) => {
             limitDuration={limitDuration}
             onSubmit={submitForm}
             validateQueryString={(values) =>
-              _validateQueryString(values, pluggableSearchBarControls, userTimezone, handlerContext)
+              _validateQueryString(values, widgetTimeRanges, pluggableSearchBarControls, userTimezone, handlerContext)
             }>
             {({
               dirty,
@@ -227,7 +243,11 @@ const DashboardSearchBar = ({ scrollContainer }: Props) => {
                                       <ViewsQueryInput
                                         value={value}
                                         view={view}
-                                        timeRange={values?.timerange}
+                                        timeRange={
+                                          isNoTimeRangeOverride(values?.timerange)
+                                            ? (widgetsTimeRange ?? values?.timerange)
+                                            : values?.timerange
+                                        }
                                         placeholder="Apply filter to all widgets"
                                         name={name}
                                         onChange={onChange}

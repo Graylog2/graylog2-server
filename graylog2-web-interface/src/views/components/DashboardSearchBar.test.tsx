@@ -27,6 +27,9 @@ import useViewsPlugin from 'views/test/testViewsPlugin';
 import { setGlobalOverride } from 'views/logic/slices/searchExecutionSlice';
 import { executeActiveQuery } from 'views/logic/slices/viewSlice';
 import suppressConsole from 'helpers/suppressConsole';
+import { createViewWithWidgets } from 'fixtures/searches';
+import MessagesWidget from 'views/logic/widgets/MessagesWidget';
+import validateQuery from 'views/components/searchbar/queryvalidation/validateQuery';
 
 import OriginalDashboardSearchBar from './DashboardSearchBar';
 
@@ -46,13 +49,13 @@ jest.mock('hooks/useSearchConfiguration', () => () => ({
   refresh: () => {},
 }));
 
-jest.mock(
-  'views/components/searchbar/queryvalidation/validateQuery',
-  () => () =>
+jest.mock('views/components/searchbar/queryvalidation/validateQuery', () =>
+  jest.fn(() =>
     Promise.resolve({
       status: 'OK',
       explanations: [],
     }),
+  ),
 );
 
 jest.mock('views/logic/slices/searchExecutionSlice', () => ({
@@ -65,8 +68,12 @@ jest.mock('views/logic/slices/viewSlice', () => ({
   executeActiveQuery: jest.fn(() => async () => {}),
 }));
 
-const DashboardSearchBar = () => (
-  <TestStoreProvider>
+const DashboardSearchBar = ({
+  view = undefined,
+}: {
+  view?: React.ComponentProps<typeof TestStoreProvider>['view'];
+}) => (
+  <TestStoreProvider view={view}>
     <OriginalDashboardSearchBar scrollContainer={{ current: null }} />
   </TestStoreProvider>
 );
@@ -133,6 +140,25 @@ describe('DashboardSearchBar', () => {
     },
     applyTimeoutMultiplier(10000),
   );
+
+  it('validates against the time range of all widgets when there is no override', async () => {
+    const view = createViewWithWidgets(
+      [
+        MessagesWidget.builder().id('widget-1').timerange({ type: 'relative', range: 300 }).build(),
+        MessagesWidget.builder().id('widget-2').timerange({ type: 'relative', range: 86400 }).build(),
+      ],
+      {},
+    );
+
+    render(<DashboardSearchBar view={view} />);
+
+    await waitFor(() =>
+      expect(validateQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ timeRange: { type: 'relative', range: 86400 } }),
+        expect.anything(),
+      ),
+    );
+  });
 
   it('should hide the save and load controls if a widget is being edited', async () => {
     const focusedWidget: WidgetEditingState = { id: 'foo', editing: true, focusing: true };
