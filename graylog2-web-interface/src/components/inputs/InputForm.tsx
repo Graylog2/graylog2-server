@@ -20,6 +20,7 @@ import { useEffect, useState, useRef } from 'react';
 import { NodeOrGlobalSelect } from 'components/inputs';
 import type { ConfigurationField } from 'components/configurationforms';
 import { ConfigurationForm } from 'components/configurationforms';
+import { isPromiseLike } from 'components/configurationforms/ConfigurationForm';
 import HideOnCloud from 'util/conditional/HideOnCloud';
 import AppConfig from 'util/AppConfig';
 import type { Input } from 'components/messageloaders/Types';
@@ -37,7 +38,8 @@ type Props = {
   typeName: string;
   title: React.ReactNode;
   includeTitleField?: boolean;
-  handleSubmit: (data: any) => void;
+  // When it returns a promise, the form stays open until it resolves, so that rejected values can be corrected.
+  handleSubmit: (data: any) => void | PromiseLike<unknown>;
   values?: FormValues;
   setShowModal: (show: boolean) => void;
   submitButtonText: string;
@@ -85,9 +87,15 @@ const InputForm = ({
       },
     };
 
-    handleSubmit(newData);
+    const result = handleSubmit(newData);
+
+    if (isPromiseLike(result)) {
+      return result.then(() => setShowModal(false));
+    }
 
     setShowModal(false);
+
+    return undefined;
   };
 
   const onCancel = () => {

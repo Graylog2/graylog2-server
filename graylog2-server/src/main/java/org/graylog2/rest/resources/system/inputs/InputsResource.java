@@ -453,7 +453,7 @@ public class InputsResource extends AbstractInputsResource {
             throw new NotFoundException("There is no such input type registered.", e);
         } catch (ConfigurationException e) {
             LOG.error("Missing or invalid input configuration.", e);
-            throw new BadRequestException("Missing or invalid input configuration.", e);
+            throw invalidConfiguration(e);
         }
 
     }
@@ -498,7 +498,11 @@ public class InputsResource extends AbstractInputsResource {
         checkPermission(RestPermissions.INPUT_TYPES_CREATE, input.getType());  // remove after sharing inputs implemented
         final MessageInput messageInput = messageInputFactory.create(lr, getCurrentUser().getName(), lr.node(), input.getDesiredState());
 
-        messageInput.checkConfiguration();
+        try {
+            messageInput.checkConfiguration();
+        } catch (ConfigurationException e) {
+            throw invalidConfiguration(e);
+        }
 
         final Map<String, Object> mergedInput = new HashMap<>(input.getFields());
         mergedInput.putAll(messageInput.asMap());
@@ -525,5 +529,17 @@ public class InputsResource extends AbstractInputsResource {
         if ((config.isCloud() || config.isGlobalInputsOnly()) && !lr.global()) {
             throw new BadRequestException("Only global inputs are allowed!");
         }
+    }
+
+    /**
+     * Returns the reason of a failed configuration check to the client, so that the user can find the field to fix.
+     * The configuration form hides advanced fields in a collapsed section, so a generic message is not enough.
+     */
+    private static BadRequestException invalidConfiguration(ConfigurationException e) {
+        final String reason = e.getMessage();
+        if (reason == null || reason.isBlank()) {
+            return new BadRequestException("Missing or invalid input configuration.", e);
+        }
+        return new BadRequestException("Missing or invalid input configuration: " + reason, e);
     }
 }
