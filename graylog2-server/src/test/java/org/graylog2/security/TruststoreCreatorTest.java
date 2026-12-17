@@ -30,13 +30,13 @@ import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.graylog.security.certutil.CertConstants;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.csr.FilesystemKeystoreInformation;
 import org.graylog.security.certutil.csr.InMemoryKeystoreInformation;
 import org.graylog.security.certutil.csr.KeystoreInformation;
 import org.graylog.security.certutil.keystore.storage.KeystoreFileStorage;
+import org.graylog2.shared.SuppressForbidden;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -64,13 +64,11 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.graylog.security.certutil.CertConstants.SIGNING_ALGORITHM;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@SuppressForbidden("Builds test certificates and requests the PKI core does not issue")
 public class TruststoreCreatorTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     @Test
     void testTrustStoreCreation(@TempDir Path tempDir) throws Exception {
@@ -129,9 +127,9 @@ public class TruststoreCreatorTest {
 
     @Test
     void testIntermediateCa() throws Exception {
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair intermediateCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate", ca).isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair nodeKeys = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("my-node", intermediateCa).isCA(false).validity(Duration.ofDays(100)));
+        final KeyPair ca = TestCertificates.ca("my-ca", Duration.ofDays(100));
+        final KeyPair intermediateCa = TestCertificates.intermediateCa("intermediate", ca, Duration.ofDays(100));
+        final KeyPair nodeKeys = TestCertificates.signed("my-node", intermediateCa, Duration.ofDays(100));
 
 
         final InMemoryKeystoreInformation keystoreInformation = createInMemoryKeystore(nodeKeys, intermediateCa);
@@ -144,16 +142,16 @@ public class TruststoreCreatorTest {
 
         Assertions.assertThatNoException().isThrownBy(() -> defaultTrustManager.checkServerTrusted(new X509Certificate[]{nodeKeys.certificate()}, "RSA"));
 
-        final KeyPair fakeNodeKeys = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-fake-node").isCA(false).validity(Duration.ofDays(100)));
+        final KeyPair fakeNodeKeys = TestCertificates.selfSigned("my-fake-node", Duration.ofDays(100));
         Assertions.assertThatThrownBy(() -> defaultTrustManager.checkServerTrusted(new X509Certificate[]{fakeNodeKeys.certificate()}, "RSA"))
                 .isInstanceOf(CertificateException.class);
     }
 
     @Test
     void testDuplicateCname() throws Exception {
-        final KeyPair ca1 = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(Duration.ofDays(90)));
-        final KeyPair ca2 = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(Duration.ofDays(90)));
-        final KeyPair ca3 = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(Duration.ofDays(90)));
+        final KeyPair ca1 = TestCertificates.ca("my-ca", Duration.ofDays(90));
+        final KeyPair ca2 = TestCertificates.ca("my-ca", Duration.ofDays(90));
+        final KeyPair ca3 = TestCertificates.ca("my-ca", Duration.ofDays(90));
 
         final KeyStore truststore = TruststoreCreator.newEmpty()
                 .addCertificates(List.of(ca1.certificate()))
@@ -170,7 +168,7 @@ public class TruststoreCreatorTest {
 
     @Test
     void testSameCertificateAddedOnlyOnce() throws Exception {
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(Duration.ofDays(90)));
+        final KeyPair ca = TestCertificates.ca("my-ca", Duration.ofDays(90));
 
         final KeyStore truststore = TruststoreCreator.newEmpty()
                 .addCertificates(List.of(ca.certificate()))
@@ -223,7 +221,7 @@ public class TruststoreCreatorTest {
 
     @Test
     void testKeystoreWithoutPrivateKeyAddsTrustedCertificates() throws Exception {
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(Duration.ofDays(90)));
+        final KeyPair ca = TestCertificates.ca("my-ca", Duration.ofDays(90));
         final KeyStore source = KeyStore.getInstance(CertConstants.PKCS12);
         source.load(null, null);
         source.setCertificateEntry("ca", ca.certificate());
@@ -238,12 +236,12 @@ public class TruststoreCreatorTest {
 
     private static KeyStore keystoreWithTwoKeysAndTrustedCertificates() throws Exception {
         final Duration validity = Duration.ofDays(90);
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-ca").isCA(true).validity(validity));
-        final KeyPair node = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("my-node", ca).isCA(false).validity(validity));
-        final KeyPair unrelatedCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("unrelated-ca").isCA(true).validity(validity));
-        final KeyPair unrelatedNode = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("unrelated-node", unrelatedCa).isCA(false).validity(validity));
-        final KeyPair trustedBefore = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("trusted-before").isCA(true).validity(validity));
-        final KeyPair trustedAfter = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("trusted-after").isCA(true).validity(validity));
+        final KeyPair ca = TestCertificates.ca("my-ca", validity);
+        final KeyPair node = TestCertificates.signed("my-node", ca, validity);
+        final KeyPair unrelatedCa = TestCertificates.ca("unrelated-ca", validity);
+        final KeyPair unrelatedNode = TestCertificates.signed("unrelated-node", unrelatedCa, validity);
+        final KeyPair trustedBefore = TestCertificates.ca("trusted-before", validity);
+        final KeyPair trustedAfter = TestCertificates.ca("trusted-after", validity);
 
         final char[] password = "password".toCharArray();
         final KeyStore source = KeyStore.getInstance(CertConstants.PKCS12);
@@ -257,7 +255,7 @@ public class TruststoreCreatorTest {
 
     @Test
     void testSecretKeyEntriesSkipped() throws Exception {
-        final KeyPair node = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("my-node").isCA(false).validity(Duration.ofDays(90)));
+        final KeyPair node = TestCertificates.selfSigned("my-node", Duration.ofDays(90));
         final char[] password = "password".toCharArray();
 
         final KeyStore source = KeyStore.getInstance(CertConstants.PKCS12);
@@ -341,10 +339,10 @@ public class TruststoreCreatorTest {
     }
 
     private X509Certificate certWithValidity(String alias, Date notBefore, Date notAfter) throws Exception {
-        final KeyPair keyPair = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned(alias).isCA(true).validity(Duration.ofDays(365)));
+        final KeyPair keyPair = TestCertificates.ca(alias, Duration.ofDays(365));
 
         X500Name rootSubject = new X500Name("CN=" + alias);
-        ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSA").build(keyPair.privateKey());
+        ContentSigner signer = new JcaContentSignerBuilder("SHA384withECDSA").build(keyPair.privateKey());
         X509v3CertificateBuilder rootCertBuilder = new JcaX509v3CertificateBuilder(
                 rootSubject,
                 BigInteger.valueOf(1),
@@ -359,12 +357,12 @@ public class TruststoreCreatorTest {
 
     @Test
     void testIssuersOfSiblingIntermediates() throws Exception {
-        final KeyPair root = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("root").isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair intermediateA = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate-a", root).isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair intermediateB = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate-b", root).isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair nodeA = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("node-a", intermediateA).isCA(false).validity(Duration.ofDays(100)));
-        final KeyPair nodeB = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("node-b", intermediateB).isCA(false).validity(Duration.ofDays(100)));
-        final KeyPair unrelatedCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("unrelated").isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair root = TestCertificates.ca("root", Duration.ofDays(100));
+        final KeyPair intermediateA = TestCertificates.intermediateCa("intermediate-a", root, Duration.ofDays(100));
+        final KeyPair intermediateB = TestCertificates.intermediateCa("intermediate-b", root, Duration.ofDays(100));
+        final KeyPair nodeA = TestCertificates.signed("node-a", intermediateA, Duration.ofDays(100));
+        final KeyPair nodeB = TestCertificates.signed("node-b", intermediateB, Duration.ofDays(100));
+        final KeyPair unrelatedCa = TestCertificates.ca("unrelated", Duration.ofDays(100));
 
         // e.g. the JVM truststore, containing the root and other CAs
         final KeyStore candidates = KeyStore.getInstance(CertConstants.PKCS12);
@@ -388,11 +386,11 @@ public class TruststoreCreatorTest {
 
     @Test
     void testIssuersAddedRecursively() throws Exception {
-        final KeyPair root = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("root").isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair upperIntermediate = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("upper-intermediate", root).isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair lowerIntermediate = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("lower-intermediate", upperIntermediate).isCA(true).validity(Duration.ofDays(100)));
-        final KeyPair node = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("node", lowerIntermediate).isCA(false).validity(Duration.ofDays(100)));
-        final KeyPair unrelatedCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("unrelated").isCA(true).validity(Duration.ofDays(100)));
+        final KeyPair root = TestCertificates.ca("root", Duration.ofDays(100));
+        final KeyPair upperIntermediate = TestCertificates.intermediateCa("upper-intermediate", root, Duration.ofDays(100));
+        final KeyPair lowerIntermediate = TestCertificates.intermediateCa("lower-intermediate", upperIntermediate, Duration.ofDays(100));
+        final KeyPair node = TestCertificates.signed("node", lowerIntermediate, Duration.ofDays(100));
+        final KeyPair unrelatedCa = TestCertificates.ca("unrelated", Duration.ofDays(100));
 
         final KeyStore candidates = KeyStore.getInstance(CertConstants.PKCS12);
         candidates.load(null, null);
@@ -430,7 +428,7 @@ public class TruststoreCreatorTest {
 
     @SuppressWarnings("deprecation")
     private KeystoreInformation createKeystore(String alias, final String cnName, final BigInteger serialNumber) throws IOException, CertificateException, OperatorCreationException, KeyStoreException, NoSuchAlgorithmException {
-        final KeyPair keyPair = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned(alias).isCA(true).validity(Duration.ofDays(90)));
+        final KeyPair keyPair = TestCertificates.ca(alias, Duration.ofDays(90));
 
         X500Name name = new X500Name(cnName);
 
@@ -442,7 +440,7 @@ public class TruststoreCreatorTest {
                 name,
                 keyPair.publicKey());
 
-        ContentSigner signer = new JcaContentSignerBuilder(SIGNING_ALGORITHM).build(keyPair.privateKey());
+        ContentSigner signer = new JcaContentSignerBuilder("SHA384withECDSA").build(keyPair.privateKey());
         X509CertificateHolder certHolder = builder.build(signer);
 
         final X509Certificate signedCert = new JcaX509CertificateConverter().getCertificate(certHolder);

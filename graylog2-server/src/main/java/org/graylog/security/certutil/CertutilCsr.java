@@ -19,20 +19,29 @@ package org.graylog.security.certutil;
 import com.github.rvesse.airline.annotations.Command;
 import com.github.rvesse.airline.annotations.Option;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.security.certutil.console.CommandLineConsole;
 import org.graylog.security.certutil.console.SystemConsole;
-import org.graylog.security.certutil.csr.CsrGenerator;
-import org.graylog.security.certutil.csr.FilesystemKeystoreInformation;
 import org.graylog.security.certutil.csr.storage.CsrFileStorage;
 import org.graylog.security.certutil.csr.storage.CsrStorage;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.Csrs;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.SubjectName;
 import org.graylog2.bootstrap.CliCommand;
 
 import java.io.FileOutputStream;
+import java.io.StringReader;
 import java.nio.file.Path;
+import java.security.KeyPair;
 import java.security.KeyStore;
-import java.time.Duration;
+import java.security.cert.Certificate;
+import java.time.Clock;
 import java.util.List;
+
+import static org.graylog.security.certutil.CertConstants.PKCS12;
 
 
 @Command(name = "csr", description = "Create CSR", groupNames = {"certutil"})
@@ -73,22 +82,24 @@ public class CertutilCsr implements CliCommand {
         final String alias = RandomStringUtils.secure().nextAlphabetic(10);
 
         try {
-            final KeyPair keyPair = CertificateGenerator.generate(CertRequest.selfSigned(alias).isCA(false).validity(Duration.ofDays(99 * 365)));
+            final GeneratedCertificate placeholder = new CertificateIssuer(Clock.systemUTC()).selfSigned(
+                    DataNodeProfiles.PLACEHOLDER, IssuanceRequest.of(DataNodeProfiles.PLACEHOLDER_LIFETIME));
 
-            final KeyStore keystore = keyPair.toKeystore(alias, privKeyPassword);
+            final KeyStore keystore = KeyStore.getInstance(PKCS12);
+            keystore.load(null, null);
+            keystore.setKeyEntry(alias, placeholder.privateKey(), privKeyPassword, new Certificate[]{placeholder.certificate()});
             try (FileOutputStream fos = new FileOutputStream(this.keystore.toFile())) {
                 keystore.store(fos, privKeyPassword);
             }
 
-            final FilesystemKeystoreInformation keystoreInformation = new FilesystemKeystoreInformation(this.keystore, privKeyPassword);
-
             console.printLine("Generating CSR for the datanode");
-            final PKCS10CertificationRequest csr = CsrGenerator.generateCSR(
-                    keystoreInformation,
-                    alias,
-                    "localhost",
-                    List.of("data-node"));
-            csrStorage.writeCsr(csr);
+            final String csr = Csrs.create(
+                    new KeyPair(placeholder.certificate().getPublicKey(), placeholder.privateKey()),
+                    SubjectName.cn("localhost"),
+                    CertutilSupport.toSans(List.of("localhost", "data-node")));
+            try (PEMParser parser = new PEMParser(new StringReader(csr))) {
+                csrStorage.writeCsr((PKCS10CertificationRequest) parser.readObject());
+            }
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

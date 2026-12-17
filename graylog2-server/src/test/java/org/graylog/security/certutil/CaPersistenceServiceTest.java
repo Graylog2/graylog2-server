@@ -19,7 +19,6 @@ package org.graylog.security.certutil;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.assertj.core.api.Assertions;
 import org.glassfish.jersey.media.multipart.FormDataBodyPart;
-import org.graylog.security.certutil.ca.CAKeyPair;
 import org.graylog.security.certutil.ca.PemCaReaderTest;
 import org.graylog.security.certutil.ca.exceptions.CACreationException;
 import org.graylog.security.certutil.ca.exceptions.KeyStoreStorageException;
@@ -74,7 +73,8 @@ class CaPersistenceServiceTest {
         final Configuration configuration = Mockito.spy(new Configuration());
 
         final String existingCaPassword = RandomStringUtils.randomAlphanumeric(20);
-        KeyStore keyStore = CAKeyPair.create("my-org", existingCaPassword.toCharArray(), Duration.ofDays(31)).toKeyStore();
+        final KeyStore keyStore = TestCertificates.ca("my-org", Duration.ofDays(31))
+                .toKeystore(CertConstants.CA_KEY_ALIAS, existingCaPassword.toCharArray());
         final Path caPath = tempDir.resolve("my-ca-keystore.jks");
         try (FileOutputStream store = new FileOutputStream(caPath.toFile())) {
             keyStore.store(store, existingCaPassword.toCharArray());

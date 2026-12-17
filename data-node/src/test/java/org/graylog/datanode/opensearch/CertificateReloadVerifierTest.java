@@ -22,10 +22,8 @@ import org.graylog.datanode.Configuration;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.configuration.DatanodeKeystore;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrGenerator;
-import org.graylog.security.certutil.csr.CsrSigner;
-import org.graylog.security.certutil.csr.InMemoryKeystoreInformation;
 import org.graylog2.events.ClusterEventBus;
 import org.graylog2.notifications.Notification;
 import org.graylog2.plugin.system.NodeId;
@@ -198,11 +196,9 @@ class CertificateReloadVerifierTest {
         final KeyPair keyPair = DatanodeTestUtils.generateKeyPair(Duration.ofDays(30));
         final KeyPair ca = DatanodeTestUtils.generateCAKeyPair(Duration.ofDays(365));
 
-        final InMemoryKeystoreInformation keystoreInformation = new InMemoryKeystoreInformation(
-                keyPair.toKeystore(DatanodeKeystore.DATANODE_KEY_ALIAS, KEYSTORE_PASSWORD), KEYSTORE_PASSWORD);
-        final PKCS10CertificationRequest csr = CsrGenerator.generateCSR(keystoreInformation, DatanodeKeystore.DATANODE_KEY_ALIAS, "test-host", List.of());
+        final PKCS10CertificationRequest csr = TestCertificates.csr(keyPair, "test-host", List.of());
 
-        final X509Certificate signedCertificate = new CsrSigner().sign(ca.privateKey(), ca.certificate(), csr, 30);
+        final X509Certificate signedCertificate = TestCertificates.signCsr(ca, csr, Duration.ofDays(30));
         return new SignedCertificate(keyPair, signedCertificate, ca.certificate());
     }
 

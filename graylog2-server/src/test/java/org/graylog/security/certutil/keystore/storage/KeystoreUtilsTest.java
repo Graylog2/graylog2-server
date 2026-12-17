@@ -17,9 +17,8 @@
 package org.graylog.security.certutil.keystore.storage;
 
 import org.assertj.core.api.Assertions;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.junit.jupiter.api.Test;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -37,8 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class KeystoreUtilsTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     @Test
     void testThrowsExceptionIfNewPasswordIsNull() throws Exception {
@@ -58,13 +55,9 @@ public class KeystoreUtilsTest {
                 = new KeyStore.SecretKeyEntry(new SecretKeySpec(originalSecretKey,
                 "AES"));
         originalKeyStore.setEntry("secretEntry", secret, new KeyStore.PasswordProtection(oldPassword));
-        CertRequest req = CertRequest.selfSigned("darknet.net")
-                .validity(Duration.ZERO);
-        final X509Certificate trustedCA = CERTIFICATE_GENERATOR.generateKeyPair(req).certificate();
+        final X509Certificate trustedCA = TestCertificates.selfSigned("darknet.net", Duration.ofDays(1)).certificate();
         originalKeyStore.setCertificateEntry("trusted-certificate", trustedCA);
-        req = CertRequest.selfSigned("localhost")
-                .validity(Duration.ZERO);
-        final KeyPair keyPair = CERTIFICATE_GENERATOR.generateKeyPair(req);
+        final KeyPair keyPair = TestCertificates.selfSigned("localhost", Duration.ofDays(1));
         originalKeyStore.setKeyEntry("privkey", keyPair.privateKey(), oldPassword, new Certificate[]{keyPair.certificate()});
 
         final KeyStore newKeyStore = KeystoreUtils.newStoreCopyContent(originalKeyStore, oldPassword, newPassword);
@@ -86,13 +79,11 @@ public class KeystoreUtilsTest {
         KeyStore originalKeyStore = KeyStore.getInstance(PKCS12);
         originalKeyStore.load(null, oldPassword);
 
-        CertRequest req = CertRequest.selfSigned("localhost")
-                .validity(Duration.ZERO);
-        final KeyPair keyPair1 = CERTIFICATE_GENERATOR.generateKeyPair(req);
+        final KeyPair keyPair1 = TestCertificates.selfSigned("localhost", Duration.ofDays(1));
         originalKeyStore.setKeyEntry("privkey1", keyPair1.privateKey(), oldPassword, new Certificate[]{keyPair1.certificate()});
-        final KeyPair keyPair2 = CERTIFICATE_GENERATOR.generateKeyPair(req);
+        final KeyPair keyPair2 = TestCertificates.selfSigned("localhost", Duration.ofDays(1));
         originalKeyStore.setKeyEntry("privkey2", keyPair2.privateKey(), oldPassword, new Certificate[]{keyPair2.certificate()});
-        final KeyPair keyPair3 = CERTIFICATE_GENERATOR.generateKeyPair(req);
+        final KeyPair keyPair3 = TestCertificates.selfSigned("localhost", Duration.ofDays(1));
         originalKeyStore.setKeyEntry("privkey3", keyPair3.privateKey(), oldPassword, new Certificate[]{keyPair3.certificate()});
 
         final KeyStore newKeyStore = KeystoreUtils.newStoreCopyContent(originalKeyStore, oldPassword, newPassword);

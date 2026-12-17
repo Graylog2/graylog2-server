@@ -16,91 +16,105 @@
  */
 package org.graylog.security.certutil;
 
-import org.assertj.core.api.Assertions;
-import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrSigner;
-import org.graylog2.cluster.certificates.CertificateSigningRequest;
+import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.CaProfile;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.IssuanceRejectedException;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.SubjectName;
 import org.graylog2.security.TrustManagerAndSocketFactoryProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.X509TrustManager;
-import java.security.cert.X509Certificate;
+import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ClientCertSslContextFactoryTest {
+    private static final CertificateIssuer ISSUER = new CertificateIssuer(Clock.systemUTC());
+    private static final GeneratedCertificate CA = ISSUER.createRootCa(
+            CaProfile.withPathLength(Algorithm.ECDSA_P384, 0, Duration.ofDays(1)), SubjectName.cn("test-ca"));
 
     private TrustManagerAndSocketFactoryProvider trustManagerAndSocketFactoryProvider;
-    private KeyPair caKeyPair;
-    private CsrSigner csrSigner;
 
     @BeforeEach
     void setUp() throws Exception {
         this.trustManagerAndSocketFactoryProvider = mock(TrustManagerAndSocketFactoryProvider.class);
         when(trustManagerAndSocketFactoryProvider.getTrustManager()).thenReturn(mock(X509TrustManager.class));
-
-        this.caKeyPair = CertificateGenerator.generate(
-                CertRequest.selfSigned("test-ca").isCA(true).validity(Duration.ofDays(1)));
-        this.csrSigner = new CsrSigner();
     }
 
     @Test
-    void throwsWhenNoCaConfigured() {
+    void returnsEmptyWhenNoCaConfigured() {
         final CaKeystore caKeystore = mock(CaKeystore.class);
         when(caKeystore.exists()).thenReturn(false);
 
         final ClientCertSslContextFactory factory = new ClientCertSslContextFactoryImpl(caKeystore, trustManagerAndSocketFactoryProvider);
 
-        Assertions.assertThat(factory.buildClientCertSslContext("anyone", Duration.ofMinutes(1)))
-                .isEmpty();
+        assertThat(factory.buildClientCertSslContext("anyone", Duration.ofMinutes(1))).isEmpty();
     }
 
     @Test
-    void mintsCertWithRequestedCommonName() {
-        final CaKeystore caKeystore = signingCaKeystore();
+    void adminNameGetsTheAdminCertificate() {
+        final CaKeystore caKeystore = issuingCaKeystore();
         final ClientCertSslContextFactory factory = new ClientCertSslContextFactoryImpl(caKeystore, trustManagerAndSocketFactoryProvider);
 
         factory.buildClientCertSslContext("graylog-admin", Duration.ofMinutes(15));
 
-        final ArgumentCaptor<CertificateSigningRequest> csrCaptor = ArgumentCaptor.forClass(CertificateSigningRequest.class);
-        verify(caKeystore).signCertificateRequest(csrCaptor.capture(), any());
-        assertThat(csrCaptor.getValue().nodeId()).isEqualTo("graylog-admin");
-        assertThat(csrCaptor.getValue().request().getSubject().toString()).isEqualTo("CN=graylog-admin");
+        verify(caKeystore).issueOpensearchAdminCertificate();
+        verify(caKeystore, never()).issueRestClientCertificate(any(), any());
+    }
+
+    @Test
+    void adminCertificateHasOneLifetimeOnly() {
+        final CaKeystore caKeystore = issuingCaKeystore();
+        final ClientCertSslContextFactory factory = new ClientCertSslContextFactoryImpl(caKeystore, trustManagerAndSocketFactoryProvider);
+
+        assertThatThrownBy(() -> factory.buildClientCertSslContext("graylog-admin", Duration.ofHours(1)))
+                .isInstanceOf(IssuanceRejectedException.class);
+        verify(caKeystore, never()).issueOpensearchAdminCertificate();
+    }
+
+    @Test
+    void otherNamesGetARestClientCertificate() {
+        final CaKeystore caKeystore = issuingCaKeystore();
+        final ClientCertSslContextFactory factory = new ClientCertSslContextFactoryImpl(caKeystore, trustManagerAndSocketFactoryProvider);
+
+        factory.buildClientCertSslContext("someone", Duration.ofHours(2));
+
+        verify(caKeystore).issueRestClientCertificate("someone", Duration.ofHours(2));
+        verify(caKeystore, never()).issueOpensearchAdminCertificate();
     }
 
     @Test
     void returnsUsableSslContext() {
-        final ClientCertSslContextFactory factory = new ClientCertSslContextFactoryImpl(signingCaKeystore(), trustManagerAndSocketFactoryProvider);
+        final ClientCertSslContextFactory factory = new ClientCertSslContextFactoryImpl(issuingCaKeystore(), trustManagerAndSocketFactoryProvider);
 
         final Optional<SSLContext> sslContext = factory.buildClientCertSslContext("graylog-admin", Duration.ofMinutes(15));
 
         // Successfully obtaining a socket factory means the underlying KeyManager + TrustManager
         // were initialized correctly (key/cert match, init params valid).
-        assertThat(sslContext).hasValueSatisfying(sslC -> Assertions.assertThat(sslC.getSocketFactory()).isNotNull());
-        assertThat(sslContext).hasValueSatisfying(sslC -> Assertions.assertThat(sslC.getProtocol()).isEqualTo("TLS"));
+        assertThat(sslContext).hasValueSatisfying(sslC -> assertThat(sslC.getSocketFactory()).isNotNull());
+        assertThat(sslContext).hasValueSatisfying(sslC -> assertThat(sslC.getProtocol()).isEqualTo("TLS"));
     }
 
-    private CaKeystore signingCaKeystore() {
+    private static CaKeystore issuingCaKeystore() {
         final CaKeystore caKeystore = mock(CaKeystore.class);
         when(caKeystore.exists()).thenReturn(true);
-        when(caKeystore.signCertificateRequest(any(), any())).thenAnswer(inv -> {
-            final CertificateSigningRequest req = inv.getArgument(0);
-            final Duration lifetime = inv.getArgument(1);
-            final X509Certificate signed = csrSigner.sign(
-                    caKeyPair.privateKey(), caKeyPair.certificate(), req.request(), lifetime);
-            return new CertificateChain(signed, List.of(caKeyPair.certificate()));
-        });
+        when(caKeystore.issueOpensearchAdminCertificate()).thenAnswer(inv -> ISSUER.issue(DataNodeProfiles.OPENSEARCH_ADMIN,
+                CA.asIssuer(), IssuanceRequest.of(DataNodeProfiles.OPENSEARCH_ADMIN_LIFETIME)));
+        when(caKeystore.issueRestClientCertificate(any(), any())).thenAnswer(inv -> ISSUER.issue(DataNodeProfiles.REST_CLIENT,
+                CA.asIssuer(), IssuanceRequest.of(SubjectName.cn(inv.getArgument(0)), inv.getArgument(1))));
         return caKeystore;
     }
 }

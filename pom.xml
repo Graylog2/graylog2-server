@@ -1418,6 +1418,14 @@
                             io.trino.hadoop.$internal.**
                             autovalue.shaded.**
 
+                            @defaultMessage Issue certificates and create certificate signing requests with org.graylog.security.pki (CertificateIssuer, Csrs), so the profile checks apply
+                            org.bouncycastle.cert.X509v1CertificateBuilder
+                            org.bouncycastle.cert.X509v3CertificateBuilder
+                            org.bouncycastle.cert.jcajce.JcaX509v1CertificateBuilder
+                            org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
+                            org.bouncycastle.pkcs.PKCS10CertificationRequestBuilder
+                            org.bouncycastle.pkcs.jcajce.JcaPKCS10CertificationRequestBuilder
+
                             @defaultMessage Use jakarta.inject.
                             com.google.inject.Inject
                             com.google.inject.Scope

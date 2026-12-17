@@ -24,9 +24,8 @@ import jakarta.annotation.Nonnull;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.graylog.datanode.configuration.DatanodeConfiguration;
 import org.graylog.datanode.configuration.DatanodeDirectories;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog2.security.jwt.IndexerJwtAuthToken;
 
 import java.io.IOException;
@@ -37,8 +36,6 @@ import java.util.List;
 import java.util.Map;
 
 public class DatanodeTestUtils {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     public static Configuration datanodeConfiguration(Map<String, String> properties, Path tempDir) throws RepositoryException, ValidationException {
         final Configuration configuration = new Configuration();
@@ -67,17 +64,11 @@ public class DatanodeTestUtils {
     }
 
     public static KeyPair generateKeyPair(Duration validity) throws Exception {
-        final CertRequest certRequest = CertRequest.selfSigned(RandomStringUtils.secure().nextAlphanumeric(10))
-                .isCA(false)
-                .validity(validity);
-        return CERTIFICATE_GENERATOR.generateKeyPair(certRequest);
+        return TestCertificates.selfSigned(RandomStringUtils.secure().nextAlphanumeric(10), validity);
     }
 
     public static KeyPair generateCAKeyPair(Duration validity) throws Exception {
-        final CertRequest certRequest = CertRequest.selfSigned(RandomStringUtils.secure().nextAlphanumeric(10))
-                .isCA(true)
-                .validity(validity);
-        return CERTIFICATE_GENERATOR.generateKeyPair(certRequest);
+        return TestCertificates.ca(RandomStringUtils.secure().nextAlphanumeric(10), validity);
     }
 
     public static DatanodeConfiguration mockDatanodeConfiguration(Path tempDir) {

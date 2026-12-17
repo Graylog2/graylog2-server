@@ -25,6 +25,7 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.bouncycastle.pkcs.PKCS10CertificationRequestBuilder;
 import org.bouncycastle.pkcs.jcajce.JcaPKCS10CertificationRequestBuilder;
+import org.graylog2.shared.SuppressForbidden;
 
 import java.io.IOException;
 import java.io.StringWriter;
@@ -47,6 +48,7 @@ public final class Csrs {
      * @param sans the subject alternative names to request, may be empty
      * @return the PEM-encoded request
      */
+    @SuppressForbidden("The one place that builds certificate signing requests")
     public static String create(KeyPair keyPair, SubjectName subject, List<San> sans) {
         try {
             final ContentSigner signer = new JcaContentSignerBuilder(Algorithm.of(keyPair.getPublic()).signatureAlgorithm())

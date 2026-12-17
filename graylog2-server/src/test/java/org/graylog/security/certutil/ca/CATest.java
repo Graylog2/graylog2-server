@@ -16,9 +16,9 @@
  */
 package org.graylog.security.certutil.ca;
 
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
+import org.graylog.security.pki.Algorithm;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -29,29 +29,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class CATest {
 
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
-
     public static final Duration CERTIFICATE_VALIDITY = Duration.ofDays(365);
 
-    final KeyPair rootCA = CERTIFICATE_GENERATOR.generateKeyPair(
-            CertRequest.selfSigned("Graylog, Inc.")
-                    .isCA(true)
-                    .validity(CERTIFICATE_VALIDITY));
+    // RSA keys, because the class under test compares keys in a way that only works for RSA.
+    private static final KeyPair rootCA = TestCertificates.ca("Graylog, Inc.", CERTIFICATE_VALIDITY, Algorithm.RSA_3072);
 
-    final KeyPair intermediateCA = CERTIFICATE_GENERATOR.generateKeyPair(
-            CertRequest.signed("Intermediate", rootCA)
-                    .isCA(true)
-                    .validity(CERTIFICATE_VALIDITY)
-    );
+    private static final KeyPair intermediateCA = TestCertificates.intermediateCa("Intermediate", rootCA, CERTIFICATE_VALIDITY, Algorithm.RSA_3072);
 
-    final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(
-            CertRequest.signed("CA", intermediateCA)
-                    .isCA(true)
-                    .validity(CERTIFICATE_VALIDITY)
-    );
-
-    public CATest() throws Exception {
-    }
+    private static final KeyPair ca = TestCertificates.intermediateCa("CA", intermediateCA, CERTIFICATE_VALIDITY, Algorithm.RSA_3072);
 
     @Test
     void selfSignedCAValid() {
@@ -87,11 +72,7 @@ public class CATest {
 
     @Test
     void throwsExceptionIfCertificateNotACA() throws Exception {
-        final KeyPair rootCA = CERTIFICATE_GENERATOR.generateKeyPair(
-                CertRequest.selfSigned("Graylog, Inc.")
-                        .isCA(false)
-                        .validity(CERTIFICATE_VALIDITY)
-        );
+        final KeyPair rootCA = TestCertificates.selfSigned("Graylog, Inc.", CERTIFICATE_VALIDITY);
         assertThatThrownBy(() -> new CA(List.of(rootCA.certificate()), rootCA.privateKey()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("First certificate in certificate chain is no CA. Please make sure that your bundle only contains the CA and necessary intermediate/root certificates");
@@ -108,11 +89,7 @@ public class CATest {
 
     @Test
     void throwsExceptionIfCertChainBranches() throws Exception {
-        final KeyPair intermediateCA2 = CERTIFICATE_GENERATOR.generateKeyPair(
-                CertRequest.signed("Intermediate", rootCA)
-                        .isCA(true)
-                        .validity(CERTIFICATE_VALIDITY)
-        );
+        final KeyPair intermediateCA2 = TestCertificates.intermediateCa("Intermediate", rootCA, CERTIFICATE_VALIDITY, Algorithm.RSA_3072);
         assertThatThrownBy(() -> new CA(
                 List.of(rootCA.certificate(), intermediateCA.certificate(), intermediateCA2.certificate(), ca.certificate()),
                 rootCA.privateKey()))

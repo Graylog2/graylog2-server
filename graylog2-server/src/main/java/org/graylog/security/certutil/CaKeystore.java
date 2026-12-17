@@ -22,7 +22,14 @@ import org.glassfish.jersey.media.multipart.FormDataBodyPart;
 import org.graylog.security.certutil.ca.exceptions.CACreationException;
 import org.graylog.security.certutil.ca.exceptions.KeyStoreStorageException;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrSigner;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.Csrs;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.IssuanceRejectedException;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.Issuer;
+import org.graylog.security.pki.SubjectName;
+import org.graylog.security.pki.VerifiedCsr;
 import org.graylog2.bootstrap.preflight.web.resources.model.CertificateAuthorityInformation;
 import org.graylog2.cluster.certificates.CertificateSigningRequest;
 import org.graylog2.plugin.certificates.RenewalPolicy;
@@ -32,16 +39,18 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.security.KeyStoreException;
-import java.security.PrivateKey;
- import java.security.Security;
+import java.security.Security;
 import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
 import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class CaKeystore {
 
@@ -51,30 +60,78 @@ public class CaKeystore {
 
     private static final Logger LOG = LoggerFactory.getLogger(CaKeystore.class);
     private final CaPersistenceService caPersistenceService;
-    private final CsrSigner csrSigner;
+    private final CertificateIssuer certificateIssuer;
+    private final NodeSans nodeSans;
 
     public static final int DEFAULT_SELFSIGNED_VALIDITY_DAYS = 10 * 365;
 
     @Inject
-    public CaKeystore(final CaPersistenceService caPersistenceService,
-                      final CsrSigner csrSigner) {
-        this.caPersistenceService = caPersistenceService;
-        this.csrSigner = csrSigner;
+    public CaKeystore(final CaPersistenceService caPersistenceService) {
+        this(caPersistenceService, new CertificateIssuer(Clock.systemUTC()), new NodeSans());
     }
 
+    CaKeystore(CaPersistenceService caPersistenceService, CertificateIssuer certificateIssuer, NodeSans nodeSans) {
+        this.caPersistenceService = caPersistenceService;
+        this.certificateIssuer = certificateIssuer;
+        this.nodeSans = nodeSans;
+    }
+
+    /**
+     * Signs a Data Node's request for the certificate it runs OpenSearch and its REST API with.
+     *
+     * @param certificateLifetime the lifetime from the renewal policy. A value outside the range the node profile
+     *                            allows is moved to the nearest allowed one.
+     * @throws CaKeystoreException       if no usable CA is configured
+     * @throws IssuanceRejectedException if the request is not a valid CSR or does not satisfy the node profile
+     */
     public synchronized CertificateChain signCertificateRequest(CertificateSigningRequest request, Duration certificateLifetime) throws CaKeystoreException {
-        final CaKeystoreWithPassword caKeystore = loadKeystore().orElseThrow(() -> new CaKeystoreException("Can't sign certificates, no CA configured!"));
+        final Issuer issuer = loadIssuer();
+        LOG.info("Signing certificate for  node {}, subject: {}", request.nodeId(), request.request().getSubject());
+        final VerifiedCsr csr;
         try {
-            LOG.info("Signing certificate for  node {}, subject: {}", request.nodeId(), request.request().getSubject());
-            // TODO: better abstraction to protect the private key and password!
-            var caPrivateKey = (PrivateKey) caKeystore.keyStore().getKey(CA_KEY_ALIAS, caKeystore.password().toCharArray());
-            var caCertificate = (X509Certificate) caKeystore.keyStore().getCertificate(CA_KEY_ALIAS);
-            var cert = csrSigner.sign(caPrivateKey, caCertificate, request.request(), certificateLifetime);
-            final List<X509Certificate> caCertificates = List.of(caCertificate);
-            return new CertificateChain(cert, caCertificates);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            csr = Csrs.parse(encodeAsPem(request.request()));
+        } catch (IOException | CertificateException e) {
+            throw new IssuanceRejectedException(f("The certificate signing request of node %s is not valid: %s", request.nodeId(), e.getMessage()));
         }
+        final Duration lifetime = DataNodeProfiles.clampLifetime(DataNodeProfiles.NODE, certificateLifetime);
+        final X509Certificate certificate = certificateIssuer.issue(DataNodeProfiles.NODE, issuer, csr,
+                IssuanceRequest.of(nodeSans.forCsr(csr), lifetime));
+        return new CertificateChain(certificate, List.of(issuer.certificate()));
+    }
+
+    /**
+     * Generates a key and a client certificate for a principal that OpenSearch maps to roles.
+     *
+     * @throws CaKeystoreException       if no usable CA is configured
+     * @throws IssuanceRejectedException if the name or the lifetime does not satisfy the REST client profile
+     */
+    public GeneratedCertificate issueRestClientCertificate(String principal, Duration certificateLifetime) throws CaKeystoreException {
+        final Issuer issuer = loadIssuer();
+        final SubjectName subject;
+        try {
+            subject = SubjectName.cn(principal);
+        } catch (IllegalArgumentException e) {
+            throw new IssuanceRejectedException(e.getMessage());
+        }
+        return certificateIssuer.issue(DataNodeProfiles.REST_CLIENT, issuer, IssuanceRequest.of(subject, certificateLifetime));
+    }
+
+    /**
+     * Generates a key and the short-lived client certificate that OpenSearch accepts as administrator.
+     *
+     * @throws CaKeystoreException if no usable CA is configured
+     */
+    public GeneratedCertificate issueOpensearchAdminCertificate() throws CaKeystoreException {
+        return certificateIssuer.issue(DataNodeProfiles.OPENSEARCH_ADMIN, loadIssuer(),
+                IssuanceRequest.of(DataNodeProfiles.OPENSEARCH_ADMIN_LIFETIME));
+    }
+
+    /**
+     * The issuer holds the CA's private key and must not leave this class.
+     */
+    private synchronized Issuer loadIssuer() throws CaKeystoreException {
+        final CaKeystoreWithPassword caKeystore = loadKeystore().orElseThrow(() -> new CaKeystoreException("Can't sign certificates, no CA configured!"));
+        return CaIssuers.fromKeystore(caKeystore.keyStore(), caKeystore.password().toCharArray());
     }
 
     public synchronized boolean exists() {

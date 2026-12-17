@@ -21,22 +21,34 @@ import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
+import com.google.common.net.InetAddresses;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
+import org.graylog.security.certutil.DataNodeProfiles;
 import org.graylog.security.certutil.KeyPair;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrGenerator;
 import org.graylog.security.certutil.csr.InMemoryKeystoreInformation;
 import org.graylog.security.certutil.csr.exceptions.CSRGenerationException;
 import org.graylog.security.certutil.keystore.storage.KeystoreUtils;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.ChainValidationException;
+import org.graylog.security.pki.ChainValidator;
+import org.graylog.security.pki.Csrs;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.KeyUtils;
+import org.graylog.security.pki.San;
+import org.graylog.security.pki.SubjectName;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import javax.security.auth.x500.X500Principal;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.StringReader;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,20 +57,24 @@ import java.security.Key;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
+import java.security.PrivateKey;
 import java.security.Security;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.graylog.security.certutil.CertConstants.PKCS12;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 @Singleton
 public class DatanodeKeystore {
@@ -70,13 +86,15 @@ public class DatanodeKeystore {
     private static final RandomStringUtils RANDOM_STRING_UTILS = RandomStringUtils.secure();
     private static final Path DATANODE_KEYSTORE_FILE = Path.of("keystore.jks");
     public static String DATANODE_KEY_ALIAS = "datanode";
-    public static final Duration DEFAULT_SELFSIGNED_CERT_VALIDITY = Duration.ofDays(99 * 365);
+    public static final Duration DEFAULT_SELFSIGNED_CERT_VALIDITY = DataNodeProfiles.PLACEHOLDER_LIFETIME;
 
     private static final Logger LOG = LoggerFactory.getLogger(DatanodeKeystore.class);
     private final Path keystoreFile;
     private final String passwordSecret;
 
     private final EventBus eventBus;
+    private final Clock clock = Clock.systemUTC();
+    private final CertificateIssuer certificateIssuer = new CertificateIssuer(clock);
 
     @Inject
     public DatanodeKeystore(DatanodeDirectories datanodeDirectories, final @Named("password_secret") String passwordSecret, EventBus eventBus) {
@@ -117,12 +135,14 @@ public class DatanodeKeystore {
     }
 
     public KeyStore initWithSelfSignedCertificate() throws DatanodeKeystoreException {
-        final CertRequest certRequest = CertRequest.selfSigned(DATANODE_KEY_ALIAS)
-                .isCA(false)
-                .validity(DEFAULT_SELFSIGNED_CERT_VALIDITY);
         try {
-            final KeyPair selfsignedCert = CertificateGenerator.generate(certRequest);
-            return create(selfsignedCert);
+            final GeneratedCertificate placeholder = certificateIssuer.selfSigned(DataNodeProfiles.PLACEHOLDER,
+                    IssuanceRequest.of(DataNodeProfiles.PLACEHOLDER_LIFETIME));
+            final KeyStore keystore = KeyStore.getInstance(PKCS12);
+            keystore.load(null, null);
+            keystore.setKeyEntry(DATANODE_KEY_ALIAS, placeholder.privateKey(), passwordSecret.toCharArray(),
+                    new Certificate[]{placeholder.certificate()});
+            return create(keystore);
         } catch (Exception e) {
             throw new DatanodeKeystoreException(e);
         }
@@ -146,6 +166,7 @@ public class DatanodeKeystore {
             Key privateKey = keystore.getKey(DATANODE_KEY_ALIAS, passwordSecret.toCharArray());
 
             final X509Certificate datanodeCert = (X509Certificate) keystore.getCertificate(DATANODE_KEY_ALIAS);
+            verifyReceivedCertificate(certificateChain, privateKey);
             boolean hasIssuerChanged = !isSameIssuer(datanodeCert, certificateChain.signedCertificate());
 
             // replace the existing self-signed certificates chain with the signed chain from the event
@@ -153,6 +174,28 @@ public class DatanodeKeystore {
             persistKeystore(keystore, hasIssuerChanged);
             LOG.info("Persisting signed certificates to the datanode keystore finished");
         } catch (KeyStoreException | NoSuchAlgorithmException | UnrecoverableKeyException e) {
+            throw new DatanodeKeystoreException(e);
+        }
+    }
+
+    /**
+     * Refuses a certificate that was issued for another key, or that the CA certificate delivered with it did
+     * not sign. The keystore would otherwise hold a certificate that OpenSearch cannot use.
+     */
+    private void verifyReceivedCertificate(CertificateChain certificateChain, Key privateKey) throws DatanodeKeystoreException {
+        final X509Certificate received = certificateChain.signedCertificate();
+        if (!(privateKey instanceof PrivateKey key) || !KeyUtils.matches(key, received.getPublicKey())) {
+            throw new DatanodeKeystoreException(f("The received certificate <%s> was not issued for this data node's key",
+                    received.getSubjectX500Principal().getName()));
+        }
+        final List<X509Certificate> caCertificates = certificateChain.caCertificates();
+        if (caCertificates == null || caCertificates.isEmpty()) {
+            throw new DatanodeKeystoreException(f("The received certificate <%s> came without the certificate of its CA",
+                    received.getSubjectX500Principal().getName()));
+        }
+        try {
+            ChainValidator.validatePath(received, List.of(), Set.of(caCertificates.getFirst()), clock.instant());
+        } catch (ChainValidationException e) {
             throw new DatanodeKeystoreException(e);
         }
     }
@@ -214,8 +257,34 @@ public class DatanodeKeystore {
     }
 
     public synchronized PKCS10CertificationRequest createCertificateSigningRequest(String hostname, List<String> altNames) throws DatanodeKeystoreException, CSRGenerationException {
-        final InMemoryKeystoreInformation keystore = new InMemoryKeystoreInformation(loadKeystore(), passwordSecret.toCharArray());
-        return CsrGenerator.generateCSR(keystore, DATANODE_KEY_ALIAS, hostname, altNames);
+        try {
+            final KeyStore keystore = loadKeystore();
+            final java.security.KeyPair keyPair = new java.security.KeyPair(
+                    keystore.getCertificate(DATANODE_KEY_ALIAS).getPublicKey(),
+                    (PrivateKey) keystore.getKey(DATANODE_KEY_ALIAS, passwordSecret.toCharArray()));
+
+            final Set<String> names = new LinkedHashSet<>();
+            names.add(hostname);
+            if (altNames != null) {
+                names.addAll(altNames);
+            }
+            final List<San> sans = names.stream().map(DatanodeKeystore::toSan).toList();
+
+            // The subject as the JDK encodes it, which is what data nodes have always sent. OpenSearch refuses
+            // to reload a certificate whose subject differs from the one it runs with, down to the string type.
+            final SubjectName subject = SubjectName.of(new X500Principal(f("CN=%s", hostname)));
+            try (PEMParser parser = new PEMParser(new StringReader(Csrs.create(keyPair, subject, sans)))) {
+                return (PKCS10CertificationRequest) parser.readObject();
+            }
+        } catch (DatanodeKeystoreException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CSRGenerationException("Failed to generate Certificate Signing Request", e);
+        }
+    }
+
+    private static San toSan(String name) {
+        return InetAddresses.isInetAddress(name) ? new San.Ip(InetAddresses.forString(name)) : new San.Dns(name);
     }
 
     @Nullable

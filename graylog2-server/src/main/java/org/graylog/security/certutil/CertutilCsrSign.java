@@ -21,26 +21,23 @@ import com.github.rvesse.airline.annotations.Option;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.graylog.security.certutil.console.CommandLineConsole;
 import org.graylog.security.certutil.console.SystemConsole;
-import org.graylog.security.certutil.csr.CsrSigner;
 import org.graylog.security.certutil.csr.storage.CsrFileStorage;
 import org.graylog.security.certutil.csr.storage.CsrStorage;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.Csrs;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.Issuer;
+import org.graylog.security.pki.VerifiedCsr;
 import org.graylog2.bootstrap.CliCommand;
 
-import java.io.FileInputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.security.KeyStore;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.PrivateKey;
-import java.security.UnrecoverableKeyException;
-import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
-
-import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
-import static org.graylog.security.certutil.CertConstants.PKCS12;
+import java.time.Clock;
+import java.time.Duration;
 
 
 @Command(name = "csrsign", description = "Signs a CSR using the given CA", groupNames = {"certutil"})
@@ -85,17 +82,16 @@ public class CertutilCsrSign implements CliCommand {
 
             try {
                 char[] password = console.readPassword(PROMPT_ENTER_CA_PASSWORD);
-                KeyStore caKeystore = KeyStore.getInstance(PKCS12);
-                try (FileInputStream fis = new FileInputStream(caKeystoreFilename)) {
-                    caKeystore.load(fis, password);
+                final Issuer ca = CertutilSupport.loadCa(caKeystorePath, password);
+                final StringWriter csrPem = new StringWriter();
+                try (JcaPEMWriter pemWriter = new JcaPEMWriter(csrPem)) {
+                    pemWriter.writeObject(csrStorage.readCsr());
                 }
-
-                final PrivateKey caPrivateKey = (PrivateKey) caKeystore.getKey(CA_KEY_ALIAS, password);
-                final X509Certificate caCertificate = (X509Certificate) caKeystore.getCertificate(CA_KEY_ALIAS);
-                final var csr = csrStorage.readCsr();
+                final VerifiedCsr csr = Csrs.parse(csrPem.toString());
                 final int validityDays = console.readInt(PROMPT_ENTER_CERTIFICATE_VALIDITY_IN_DAYS);
 
-                final var cert = new CsrSigner().sign(caPrivateKey, caCertificate, csr, validityDays);
+                final X509Certificate cert = new CertificateIssuer(Clock.systemUTC()).issue(DataNodeProfiles.NODE, ca, csr,
+                        IssuanceRequest.of(new NodeSans().forCsr(csr), Duration.ofDays(validityDays)));
 
                 final Path certPath = Path.of(certFilename);
                 writePem(certPath, cert);

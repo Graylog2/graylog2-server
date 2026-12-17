@@ -26,9 +26,8 @@ import org.graylog.datanode.process.configuration.beans.DatanodeConfigurationPar
 import org.graylog.datanode.process.configuration.files.KeystoreConfigFile;
 import org.graylog.security.certutil.CaTruststore;
 import org.graylog.security.certutil.CaTruststoreException;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.ca.exceptions.CaDecodeException;
 import org.graylog.security.certutil.ca.exceptions.KeyStoreStorageException;
 import org.graylog2.indexer.security.IndexerAdminCertConstants;
@@ -54,8 +53,6 @@ import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
 import static org.graylog.security.certutil.CertConstants.PKCS12;
 
 class OpensearchSecurityConfigurationBeanTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
     private static final Duration VALIDITY = Duration.ofDays(1);
     private static final String ADMIN_DN_SETTING = "plugins.security.authcz.admin_dn";
     private static final JwtSecret JWT_SECRET = new JwtSecret("thisisverysecretpasswordthisisverysecretpasswordthisisverysecret");
@@ -250,11 +247,11 @@ class OpensearchSecurityConfigurationBeanTest {
     }
 
     private static KeyPair generateCa(String cn) throws Exception {
-        return CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned(cn).isCA(true).validity(VALIDITY));
+        return TestCertificates.ca(cn, VALIDITY);
     }
 
     private static KeyPair generateSigned(String cn, KeyPair issuer) throws Exception {
-        return CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed(cn, issuer).isCA(false).validity(VALIDITY));
+        return TestCertificates.signed(cn, issuer, VALIDITY);
     }
 
     private static KeyStore writtenTruststore(DatanodeConfigurationPart part, String filename) throws Exception {
