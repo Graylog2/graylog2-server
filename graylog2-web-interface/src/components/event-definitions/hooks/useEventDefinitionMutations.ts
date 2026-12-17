@@ -24,9 +24,8 @@ import { EventsDefinitions } from '@graylog/server-api';
 import UserNotification from 'util/UserNotification';
 import type { EntityShare } from 'actions/permissions/EntityShareActions';
 
-import { isValidationFailure } from './useEventDefinitions';
-
 import type { EventDefinition } from '../event-definitions-types';
+import isValidationFailure from '../isValidationFailure';
 
 const extractSchedulerInfo = (eventDefinition: EventDefinition) => {
   // Removes the internal "_is_scheduled" field from the event definition data. We only use this to pass-through

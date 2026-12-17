@@ -48,15 +48,6 @@ export const fetchEventDefinition = (eventDefinitionId: string): Promise<any> =>
     is_mutable: is_mutable,
   }));
 
-type SubmitError = { status?: number; additional?: { body?: { failed?: boolean } } };
-
-// A refused save whose validation result the form shows inline, so it needs no extra toast.
-export const isValidationFailure = (error: unknown) => {
-  const { status, additional } = (error ?? {}) as SubmitError;
-
-  return status === 400 && !!additional?.body?.failed;
-};
-
 export const keyFn = (searchParams: SearchParams) => ['eventDefinition', 'overview', searchParams];
 
 type EventDefinitionResult = {

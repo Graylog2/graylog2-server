@@ -238,7 +238,8 @@ const EventDefinitionFormContainer = ({
           handleSubmitFailureResponse,
         );
       } catch (error) {
-        // A synchronous throw never reaches the promise handlers, so reset the form here.
+        // The store handler runs on a later tick and fails the action on errors, so this only catches a throw
+        // from triggering the action itself, which would never reach the promise handlers.
         setIsSubmitting(false);
         UserNotification.error(`Updating event definition failed: ${error}`, 'Could not update event definition');
       }

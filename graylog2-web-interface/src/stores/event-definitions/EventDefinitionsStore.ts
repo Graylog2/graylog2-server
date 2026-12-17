@@ -26,6 +26,7 @@ import PaginationURL from 'util/PaginationURL';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
 import { singletonStore, singletonActions } from 'logic/singleton';
+import isValidationFailure from 'components/event-definitions/isValidationFailure';
 
 type EventDefinitionListResponse = {
   event_definitions: unknown;
@@ -334,35 +335,42 @@ export const EventDefinitionsStore = singletonStore('core.EventDefinitions', () 
     },
 
     update(eventDefinitionId: string, updatedEventDefinition: Record<string, unknown>) {
-      const { eventDefinition, isScheduled } = this.extractSchedulerInfo(updatedEventDefinition);
-      const promise = fetch(
-        'PUT',
-        this.eventDefinitionsUrl({ segments: [eventDefinitionId], query: { schedule: isScheduled } }),
-        this.setAlertFlag(eventDefinition),
-      );
+      try {
+        const { eventDefinition, isScheduled } = this.extractSchedulerInfo(updatedEventDefinition);
+        const promise = fetch(
+          'PUT',
+          this.eventDefinitionsUrl({ segments: [eventDefinitionId], query: { schedule: isScheduled } }),
+          this.setAlertFlag(eventDefinition),
+        );
 
-      promise.then(
-        (response: unknown) => {
-          UserNotification.success(
-            'Event Definition updated successfully',
-            `Event Definition "${eventDefinition.title}" was updated successfully.`,
-          );
-
-          this.refresh();
-
-          return response;
-        },
-        (error: { status?: number; additional?: { body?: { failed?: boolean } } }) => {
-          if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
-            UserNotification.error(
-              `Updating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
-              'Could not update Event Definition',
+        promise.then(
+          (response: unknown) => {
+            UserNotification.success(
+              'Event Definition updated successfully',
+              `Event Definition "${eventDefinition.title}" was updated successfully.`,
             );
-          }
-        },
-      );
 
-      EventDefinitionsActions.update.promise(promise);
+            this.refresh();
+
+            return response;
+          },
+          (error: unknown) => {
+            if (!isValidationFailure(error)) {
+              UserNotification.error(
+                `Updating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
+                'Could not update Event Definition',
+              );
+            }
+          },
+        );
+
+        EventDefinitionsActions.update.promise(promise);
+      } catch (error) {
+        // The action runs this handler on a later tick, so a throw here would never reach the caller.
+        // Fail the action instead, which rejects the promise the caller got from it.
+        UserNotification.error(`Updating Event Definition failed: ${error}`, 'Could not update Event Definition');
+        EventDefinitionsActions.update.promise(Promise.reject(error));
+      }
     },
 
     delete(eventDefinition: Record<string, unknown>) {

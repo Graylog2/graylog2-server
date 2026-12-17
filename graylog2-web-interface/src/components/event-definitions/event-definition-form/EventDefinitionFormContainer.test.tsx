@@ -29,7 +29,6 @@ import useCurrentUser from 'hooks/useCurrentUser';
 import usePluginEntities from 'hooks/usePluginEntities';
 import useEventDefinitionConfigFromLocalStorage from 'components/event-definitions/hooks/useEventDefinitionConfigFromLocalStorage';
 import useEventDefinitionMutations from 'components/event-definitions/hooks/useEventDefinitionMutations';
-import { EventDefinitionsActions } from 'stores/event-definitions/EventDefinitionsStore';
 import UserNotification from 'util/UserNotification';
 import { SYSTEM_EVENT_DEFINITION_TYPE as mockSYSTEM_EVENT_DEFINITION_TYPE } from 'components/event-definitions/constants';
 import type { PermissionsByScopeReturnType } from 'hooks/useScopePermissions';
@@ -410,23 +409,29 @@ describe('EventDefinitionFormContainer', () => {
     expect(screen.getByRole('button', { name: /^summary$/i })).not.toHaveStyle('pointer-events: none');
   });
 
-  it('re-enables the update button and shows an error when updating throws synchronously', async () => {
+  it('re-enables the update button and shows an error when the update handler throws synchronously', async () => {
     const notifyError = jest.spyOn(UserNotification, 'error').mockImplementation(() => {});
-    const update = jest.spyOn(EventDefinitionsActions, 'update').mockImplementationOnce(() => {
-      throw new Error('boom');
-    });
 
     try {
       render(<EventDefinitionFormContainer action="edit" eventDefinition={mockAggregationEventDefinition} />);
 
       await userEvent.click(await screen.findByRole('button', { name: /^summary$/i }));
+
+      asMock(fetch).mockImplementation((method: string) => {
+        if (method === 'PUT') {
+          throw new Error('boom');
+        }
+
+        return Promise.resolve(mockEntityTypes);
+      });
+
       await userEvent.click(await screen.findByRole('button', { name: /update event definition/i }));
 
-      expect(notifyError).toHaveBeenCalledTimes(1);
       expect(await screen.findByRole('button', { name: /update event definition/i })).toBeEnabled();
+      expect(fetch).toHaveBeenCalledWith('PUT', expect.anything(), expect.anything());
+      expect(notifyError).toHaveBeenCalledTimes(1);
     } finally {
       notifyError.mockRestore();
-      update.mockRestore();
     }
   });
 
