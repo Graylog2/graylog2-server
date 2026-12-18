@@ -50,6 +50,20 @@ class StrictTransportSecurityFilterTest {
     }
 
     @Test
+    void usesCustomMaxAge() {
+        final ContainerResponse response = filter(config(true, true, false, Duration.hours(2)), true);
+
+        assertThat(response.getHeaderString(HEADER)).isEqualTo("max-age=7200");
+    }
+
+    @Test
+    void supportsZeroMaxAge() {
+        final ContainerResponse response = filter(config(true, true, false, Duration.seconds(0)), true);
+
+        assertThat(response.getHeaderString(HEADER)).isEqualTo("max-age=0");
+    }
+
+    @Test
     void omitsHeaderWhenDisabled() {
         final ContainerResponse response = filter(config(false, true, false), true);
 
@@ -71,10 +85,14 @@ class StrictTransportSecurityFilterTest {
     }
 
     private static HttpConfiguration config(boolean hstsEnabled, boolean tlsEnabled, boolean includeSubdomains) {
+        return config(hstsEnabled, tlsEnabled, includeSubdomains, Duration.days(365));
+    }
+
+    private static HttpConfiguration config(boolean hstsEnabled, boolean tlsEnabled, boolean includeSubdomains, Duration maxAge) {
         final HttpConfiguration configuration = mock(HttpConfiguration.class);
         when(configuration.isHttpHstsEnabled()).thenReturn(hstsEnabled);
         when(configuration.isHttpEnableTls()).thenReturn(tlsEnabled);
-        when(configuration.getHttpHstsMaxAge()).thenReturn(Duration.days(365));
+        when(configuration.getHttpHstsMaxAge()).thenReturn(maxAge);
         when(configuration.isHttpHstsIncludeSubdomains()).thenReturn(includeSubdomains);
         return configuration;
     }
