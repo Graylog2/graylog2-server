@@ -2,3 +2,4 @@ type = "a"
 message = "Add the optional \"Shared With Others\" column to the Event Definitions and Notifications lists."
 
 issues = ["28086"]
+pulls = ["28724"]
