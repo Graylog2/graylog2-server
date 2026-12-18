@@ -24,6 +24,7 @@ export type FontSizes = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl', string>
 export type Breakpoints = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string>;
 export type Spacing = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string>;
 export type Shadows = Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', string>;
+export type Radius = Record<'xxs' | 'sm' | 'md' | 'lg', string>;
 export type Headings = {
   sizes: {
     h1: { fontSize: string };
@@ -40,6 +41,8 @@ export type OtherAttributes = {
 };
 
 export interface MantineTheme {
+  /** Class Mantine adds to pressable elements for the pressed (:active) effect. Empty, Luma has no pressed effect. */
+  activeClassName: string;
   breakpoints: Breakpoints;
   colorScheme: ColorScheme;
   colors: MantineColors;
@@ -51,6 +54,8 @@ export interface MantineTheme {
   other: OtherAttributes;
   primaryColor: ColorVariant;
   primaryShade: Record<ColorScheme, 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>;
+  /** Luma corner radius tokens. */
+  radius: Radius;
   shadows: Shadows;
   spacing: Spacing;
 }
