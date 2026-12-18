@@ -31,6 +31,7 @@ const config: StorybookConfig = {
     {
       method: 'alphabetical',
       order: [
+        'Overview',
         'Foundation',
         ['Typography', 'Colors', 'Shadows', 'Icons', 'Content & Writing', 'Spacing & Radius', 'States', 'Animations'],
         'Components',

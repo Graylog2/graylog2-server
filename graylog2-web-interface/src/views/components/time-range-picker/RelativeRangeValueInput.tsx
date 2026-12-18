@@ -35,7 +35,6 @@ const RelativeRangeValueInput = React.memo(({ fieldName, unsetRange, value, onCh
     type="number"
     min="1"
     value={value === null ? '' : value}
-    className="mousetrap"
     title={`Set the ${fieldName} value`}
     onChange={onChange}
     bsStyle={error ? 'error' : null}
