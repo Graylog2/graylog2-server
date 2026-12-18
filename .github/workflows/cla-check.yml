@@ -35,7 +35,7 @@ jobs:
   cla-check:
     runs-on: ubuntu-slim
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         env:
           # Name of the commit status / check run that signals a signed CLA.
           CLA_CONTEXT: "license/cla"
