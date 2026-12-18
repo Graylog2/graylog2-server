@@ -143,8 +143,19 @@ class ManagedConfigurationApplierTest {
         assertThat(configuration.managed).isEqualTo("from the database");
         assertThat(ConfigurationSource.of(configurationInfoService.get(MANAGED).orElseThrow()))
                 .isEqualTo(ConfigurationSource.DATABASE);
-        assertThat(lastReportedValues().get(MANAGED))
-                .isEqualTo(new ReportedValue("from the database", ConfigurationSource.DATABASE));
+        // The value the node reported before stays, it's what resetting the stored value falls back to
+        assertThat(lastReportedValues()).doesNotContainKey(MANAGED);
+    }
+
+    @Test
+    void doesNotReportAValueResolvedFromAStoredOne() {
+        storedValues.put(MANAGED, "from the database");
+        applier().refresh();
+
+        // Like the node roles of a data node, which it reports as started with
+        reporter.reportResolvedValue(MANAGED, "from the database, extended");
+
+        assertThat(lastReportedValues()).doesNotContainKey(MANAGED);
     }
 
     @Test

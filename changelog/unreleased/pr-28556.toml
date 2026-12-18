@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix resetting the log level, searchable snapshot cache and node roles of a single Data Node in the configuration page."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16559", "Graylog2/graylog-plugin-enterprise#16564"]
+pulls = ["28556"]
