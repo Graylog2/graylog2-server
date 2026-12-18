@@ -1,0 +1,4 @@
+type = "f"
+message = "Stop logging invalid cluster configuration payloads as server errors."
+
+pulls = ["28735"]
