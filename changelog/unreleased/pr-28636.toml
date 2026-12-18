@@ -1,0 +1,4 @@
+type = "s"
+message = "Remove `'unsafe-eval'` from the default Content Security Policy of the web interface. Plugins that evaluate strings as code can add it back with a `script-src` CSP resource provider (`Graylog2Module#addCspResourceProvider`)."
+
+pulls = ["28636"]
