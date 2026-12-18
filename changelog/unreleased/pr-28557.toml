@@ -1,0 +1,5 @@
+type = "f"
+message = "Prevent Data Node roles which keep OpenSearch from starting in the configuration page: removing the cluster manager or data role from the last Data Node which has it, and combining the search role with other roles."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16562", "Graylog2/graylog-plugin-enterprise#16563"]
+pulls = ["28557"]
