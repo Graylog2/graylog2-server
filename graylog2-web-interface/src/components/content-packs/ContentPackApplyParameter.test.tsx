@@ -20,6 +20,7 @@ import userEvent from '@testing-library/user-event';
 
 import Entity from 'logic/content-packs/Entity';
 import ContentPackApplyParameter from 'components/content-packs/ContentPackApplyParameter';
+import selectEvent from 'helpers/selectEvent';
 
 describe('<ContentPackApplyParameter />', () => {
   const entity = Entity.builder()
@@ -77,11 +78,8 @@ describe('<ContentPackApplyParameter />', () => {
       />,
     );
 
-    const selectConfigKey = await screen.findByLabelText('Config Key');
-    await userEvent.selectOptions(selectConfigKey, 'configuration.port');
-
-    const selectParameter = await screen.findByLabelText('Parameter');
-    await userEvent.selectOptions(selectParameter, 'Port (PORT)');
+    await selectEvent.select(await screen.findByLabelText('Config Key'), 'configuration.port');
+    await selectEvent.select(await screen.findByLabelText('Parameter'), 'Port (PORT)');
 
     const submitButton = await screen.findByRole('button', { name: 'Apply' });
 
@@ -107,6 +105,10 @@ describe('<ContentPackApplyParameter />', () => {
         onParameterApply={applyFn}
       />,
     );
+
+    selectEvent.openMenu(await screen.findByLabelText('Config Key'));
+
+    await screen.findByRole('option', { name: 'configuration.listen_address' });
 
     expect(screen.queryByRole('option', { name: 'configuration.port' })).not.toBeInTheDocument();
   });

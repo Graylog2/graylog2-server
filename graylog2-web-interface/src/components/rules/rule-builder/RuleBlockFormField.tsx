@@ -18,6 +18,7 @@ import React, { useState } from 'react';
 import { useField } from 'formik';
 
 import { FormikFormGroup, InputOptionalInfo } from 'components/common';
+import SelectFormik from 'components/common/Select/SelectFormik';
 import { Button, ControlLabel } from 'components/bootstrap';
 
 import { RuleBuilderTypes } from './types';
@@ -128,28 +129,27 @@ const RuleBlockFormField = ({
     return labelParam.name;
   };
 
+  const outputVariableOptions = () =>
+    filteredOutputVariableList().map(({ variableName, stepOrder }) => ({
+      label: `Output from step ${stepOrder + 1} (${variableName})`,
+      value: variableName,
+    }));
+
   if (showOutputVariableSelect()) {
     return (
-      <FormikFormGroup
-        type="select"
+      <SelectFormik
         key={`${functionName}_${param.name}`}
         name={param.name}
         label={labelText(param)}
+        labelClassName="col-sm-3"
+        wrapperClassName="col-sm-9"
+        options={outputVariableOptions()}
+        placeholder="Select output from list"
+        clearable={param.optional}
         required={!param.optional}
         buttonAfter={<Button onClick={() => onPrimaryInputToggle('custom')}>{`Set custom ${param.name}`}</Button>}
         help={param.description}
-        {...field}>
-        <>
-          <option key="placeholder" value="">
-            Select output from list
-          </option>
-          {filteredOutputVariableList().map(({ variableName, stepOrder }) => (
-            <option
-              key={`option-${variableName}`}
-              value={variableName}>{`Output from step ${stepOrder + 1} (${variableName})`}</option>
-          ))}
-        </>
-      </FormikFormGroup>
+      />
     );
   }
 
@@ -203,26 +203,19 @@ const RuleBlockFormField = ({
     default:
       if (blockType === 'action') {
         return (
-          <FormikFormGroup
-            type="select"
+          <SelectFormik
             key={`${functionName}_${param.name}`}
             name={param.name}
             label={labelText(param)}
+            labelClassName="col-sm-3"
+            wrapperClassName="col-sm-9"
+            options={outputVariableOptions()}
+            placeholder="Select output from list"
+            clearable={param.optional}
             required={!param.optional}
             help={!filteredOutputVariableList().length && param.optional ? typeNotFoundErrorMessage : param.description}
             error={!filteredOutputVariableList().length && !param.optional ? typeNotFoundErrorMessage : undefined}
-            {...field}>
-            <>
-              <option key="placeholder" value="">
-                Select output from list
-              </option>
-              {filteredOutputVariableList().map(({ variableName, stepOrder }) => (
-                <option
-                  key={`option-${variableName}`}
-                  value={variableName}>{`Output from step ${stepOrder + 1} (${variableName})`}</option>
-              ))}
-            </>
-          </FormikFormGroup>
+          />
         );
       }
 

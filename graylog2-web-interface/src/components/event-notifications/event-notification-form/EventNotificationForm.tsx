@@ -19,7 +19,7 @@ import { useState } from 'react';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
 import { FormSubmit, Select, Spinner } from 'components/common';
-import { Alert, Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import { Alert, Button, Col, ControlLabel, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
 import { getValueFromInput } from 'util/FormsUtils';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -197,11 +197,11 @@ const EventNotificationForm = ({
               <ControlLabel>
                 Test Notification <small className="text-muted">(Optional)</small>
               </ControlLabel>
-              <FormControl.Static>
+              <div>
                 <Button bsStyle="info" bsSize="small" disabled={testResult.isLoading} onClick={handleTestTrigger}>
                   {testButtonText}
                 </Button>
-              </FormControl.Static>
+              </div>
               {testResult.message && (
                 <Alert
                   bsStyle={testResult.error ? 'danger' : 'success'}
