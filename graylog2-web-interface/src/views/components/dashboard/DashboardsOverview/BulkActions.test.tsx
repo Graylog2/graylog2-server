@@ -24,6 +24,8 @@ import UserNotification from 'util/UserNotification';
 import { asMock } from 'helpers/mocking';
 import useSelectedEntities from 'components/common/EntityDataTable/hooks/useSelectedEntities';
 import useWindowConfirmMock from 'helpers/mocking/useWindowConfirmMock';
+import { usePluginExports } from 'views/test/testPlugins';
+import { MenuItem } from 'components/bootstrap';
 
 import BulkActions from './BulkActions';
 
@@ -128,5 +130,25 @@ describe('DashboardsOverview BulkActionsRow', () => {
 
     expect(UserNotification.error).toHaveBeenCalledWith('1 out of 2 selected dashboards could not be deleted.');
     expect(setSelectedEntities).toHaveBeenCalledWith(['dashboard-id-1']);
+  });
+
+  describe('with a pluggable bulk action', () => {
+    usePluginExports({
+      'views.components.dashboardBulkActions': [
+        { key: 'example', component: () => <MenuItem>Pluggable action</MenuItem> },
+      ],
+    });
+
+    it('shows it in the bulk actions menu', async () => {
+      asMock(useSelectedEntities).mockReturnValue({
+        ...useSelectedEntitiesResponse,
+        selectedEntities: ['dashboard-id-1'],
+      });
+      render(<BulkActions />);
+
+      await openActionsDropdown();
+
+      await screen.findByRole('menuitem', { name: /pluggable action/i });
+    });
   });
 });
