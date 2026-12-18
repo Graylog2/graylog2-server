@@ -1,0 +1,144 @@
+# Reminds authors of open PRs without a signed CLA and closes the PR after 14 days.
+#
+# Timeline (counted from PR creation, each step also needs the previous one done):
+#   day 1  -> first reminder comment, label `cla-missing`
+#   day 7  -> second reminder comment (at least 6 days after the first)
+#   day 14 -> closing comment + PR closed (at least 7 days after the second)
+# Once the CLA is signed, the label is removed and nothing else happens.
+#
+# Place in .github/workflows/cla-check.yml
+
+name: CLA reminder and auto-close
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only log what would happen, don't comment/label/close"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  statuses: read
+  checks: read
+
+concurrency:
+  group: cla-check
+  cancel-in-progress: false
+
+jobs:
+  cla-check:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          # Name of the commit status / check run that signals a signed CLA.
+          CLA_CONTEXT: "license/cla"
+          CLA_SIGN_URL: "https://cla-assistant.io/${{ github.repository }}"
+          LABEL: "cla-missing"
+          FIRST_REMINDER_DAYS: "1"
+          SECOND_REMINDER_DAYS: "7"
+          CLOSE_DAYS: "14"
+          # Authors that never sign a CLA and must never be touched.
+          IGNORED_AUTHORS: "dependabot[bot],renovate[bot],github-actions[bot]"
+          # Repo members/collaborators are covered by their employment agreement.
+          IGNORED_ASSOCIATIONS: "OWNER,MEMBER,COLLABORATOR"
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        with:
+          script: |
+            const env = process.env;
+            const DAY = 24 * 60 * 60 * 1000;
+            const dryRun = env.DRY_RUN === 'true';
+            const ignoredAuthors = env.IGNORED_AUTHORS.split(',').map(s => s.trim().toLowerCase());
+            const ignoredAssoc = env.IGNORED_ASSOCIATIONS.split(',').map(s => s.trim());
+            const { owner, repo } = context.repo;
+            const MARK = {
+              first: '<!-- cla-check:first-reminder -->',
+              second: '<!-- cla-check:second-reminder -->',
+              close: '<!-- cla-check:closed -->',
+            };
+
+            const signUrl = env.CLA_SIGN_URL;
+            const messages = {
+              first: (u) => `${MARK.first}\nHi @${u}, thanks for your contribution! :wave:\n\nWe can only review pull requests from contributors who have signed our Contributor License Agreement. It looks like the CLA hasn't been signed for this PR yet. Please sign it here: ${signUrl}\n\nIf the CLA is still not signed after ${env.CLOSE_DAYS} days, this PR will be closed automatically.`,
+              second: (u) => `${MARK.second}\nHi @${u}, friendly reminder: the CLA for this pull request is still missing. Please sign it here: ${signUrl}\n\nWithout a signed CLA this PR will be closed automatically in about ${Number(env.CLOSE_DAYS) - Number(env.SECOND_REMINDER_DAYS)} days.`,
+              close: (u) => `${MARK.close}\nHi @${u}, we're closing this pull request because the CLA has not been signed within ${env.CLOSE_DAYS} days.\n\nIf you still want to contribute, please sign the CLA (${signUrl}) and reopen this PR, or leave a comment and a maintainer will reopen it. Thank you!`,
+            };
+
+            async function claSigned(sha) {
+              // Commit statuses (CLA Assistant uses these)
+              const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, { owner, repo, ref: sha, per_page: 100 });
+              const status = statuses.find(s => s.context === env.CLA_CONTEXT); // newest first
+              if (status) return status.state === 'success' ? 'signed' : 'unsigned';
+              // Check runs (fallback for check-based CLA bots)
+              const { data } = await github.rest.checks.listForRef({ owner, repo, ref: sha, check_name: env.CLA_CONTEXT });
+              const run = data.check_runs[0];
+              if (run) return run.conclusion === 'success' ? 'signed' : 'unsigned';
+              return 'unknown';
+            }
+
+            async function act(desc, fn) {
+              core.info(`${dryRun ? '[dry-run] ' : ''}${desc}`);
+              if (!dryRun) await fn();
+            }
+
+            const prs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+            core.info(`Checking ${prs.length} open PRs (dry run: ${dryRun})`);
+
+            for (const pr of prs) {
+              const n = pr.number;
+              const author = pr.user.login;
+              if (pr.user.type === 'Bot' || ignoredAuthors.includes(author.toLowerCase())) continue;
+              if (ignoredAssoc.includes(pr.author_association)) continue;
+
+              const state = await claSigned(pr.head.sha);
+              const hasLabel = pr.labels.some(l => l.name === env.LABEL);
+
+              if (state === 'signed') {
+                if (hasLabel) await act(`#${n}: CLA signed, removing label`, () =>
+                  github.rest.issues.removeLabel({ owner, repo, issue_number: n, name: env.LABEL }).catch(() => {}));
+                continue;
+              }
+              if (state === 'unknown') {
+                core.warning(`#${n}: no '${env.CLA_CONTEXT}' status found, skipping`);
+                continue;
+              }
+
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: n, per_page: 100 });
+              const markedAt = (m) => {
+                const c = comments.find(c => c.body && c.body.includes(m));
+                return c ? new Date(c.created_at).getTime() : null;
+              };
+              const now = Date.now();
+              const age = (now - new Date(pr.created_at).getTime()) / DAY;
+              const first = markedAt(MARK.first);
+              const second = markedAt(MARK.second);
+              const comment = (body) => github.rest.issues.createComment({ owner, repo, issue_number: n, body });
+
+              if (!first) {
+                if (age >= Number(env.FIRST_REMINDER_DAYS)) {
+                  await act(`#${n}: first reminder (age ${age.toFixed(1)}d)`, async () => {
+                    await comment(messages.first(author));
+                    await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: [env.LABEL] });
+                  });
+                }
+              } else if (!second) {
+                const gap = Number(env.SECOND_REMINDER_DAYS) - Number(env.FIRST_REMINDER_DAYS);
+                if (age >= Number(env.SECOND_REMINDER_DAYS) && (now - first) / DAY >= gap) {
+                  await act(`#${n}: second reminder (age ${age.toFixed(1)}d)`, () => comment(messages.second(author)));
+                }
+              } else {
+                const gap = Number(env.CLOSE_DAYS) - Number(env.SECOND_REMINDER_DAYS);
+                if (age >= Number(env.CLOSE_DAYS) && (now - second) / DAY >= gap) {
+                  await act(`#${n}: closing (age ${age.toFixed(1)}d)`, async () => {
+                    await comment(messages.close(author));
+                    await github.rest.pulls.update({ owner, repo, pull_number: n, state: 'closed' });
+                  });
+                }
+              }
+            }
