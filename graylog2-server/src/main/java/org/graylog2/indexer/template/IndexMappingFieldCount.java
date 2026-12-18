@@ -27,12 +27,7 @@ import java.util.Set;
  * Counts the fields a message index template creates before any document is indexed.
  */
 public final class IndexMappingFieldCount {
-    private static final IndexMapping MAPPING = new IndexMapping() {
-        @Override
-        Map<String, Object> dynamicStrings() {
-            return Map.of();
-        }
-    };
+    private static final IndexMapping MAPPING = new IndexMapping7();
 
     private IndexMappingFieldCount() {
     }
