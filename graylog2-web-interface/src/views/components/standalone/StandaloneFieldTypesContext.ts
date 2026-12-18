@@ -14,34 +14,11 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React from 'react';
+import * as React from 'react';
 
-type OptionsProps = {
-  value: string;
-  label: string;
-};
+import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 
-function Options({ value, label }: OptionsProps) {
-  return (
-    <option value={value} key={value}>
-      {label}
-    </option>
-  );
-}
+// The field types of a group's widgets when given, e.g. those stored with their results, instead of looking them up.
+const StandaloneFieldTypesContext = React.createContext<Array<FieldTypeMapping> | undefined>(undefined);
 
-const renderOptions = (options = [], label = 'Choose One', loading = false) => {
-  if (loading) {
-    return Options({ value: '', label: 'Loading...' });
-  }
-
-  return (
-    <>
-      <option value="">{label}</option>
-      {options.map((option) => Options({ value: option.value, label: option.label }))}
-    </>
-  );
-};
-
-export default Options;
-
-export { renderOptions };
+export default StandaloneFieldTypesContext;
