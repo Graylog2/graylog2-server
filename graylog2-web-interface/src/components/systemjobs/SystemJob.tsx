@@ -140,7 +140,7 @@ const SystemJob = ({ job }: SystemJobProps) => {
             bsSize="xs"
             className="pull-right"
             title="Acknowledge">
-            <Icon name="close" />
+            <Icon size="xs" name="close" />
           </AcknowledgeButton>
         )}
       </JobWrap>

@@ -23,6 +23,7 @@ import type { IconName, RotateProp, IconType } from 'components/common/Icon';
 import { Button } from 'components/bootstrap';
 import type { StyleProps } from 'components/bootstrap/Button';
 import Tooltip from 'components/common/Tooltip';
+import sizeForMantine from 'theme/utils/sizeForMantine';
 import type { BsSize } from 'components/bootstrap/types';
 
 const Wrapper = styled(Button)<{ disabled: boolean }>(
@@ -117,7 +118,7 @@ const IconButton = (
       rel={rel}
       allowClickWhenDisabled={allowClickWhenDisabled}
       disabled={disabled}>
-      <StyledIcon type={iconType} size={bsStyle === 'transparent' ? 'xl' : 'md'} {...rest} />
+      <StyledIcon type={iconType} size={bsStyle === 'transparent' ? 'xl' : sizeForMantine(size)} {...rest} />
       {showTitle && ` ${title}`}
     </Wrapper>
   );

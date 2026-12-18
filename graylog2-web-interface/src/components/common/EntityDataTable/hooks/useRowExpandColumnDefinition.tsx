@@ -58,7 +58,7 @@ const RowExpandToggle = ({ entityId }: { entityId: string }) => {
         onClick={() => toggleSection(entityId)}
         title={title}
         aria-label={title}>
-        <ToggleIcon name={isExpanded ? 'keyboard_arrow_down' : 'chevron_right'} />
+        <ToggleIcon size="xs" name={isExpanded ? 'keyboard_arrow_down' : 'chevron_right'} />
       </ToggleButton>
     </Container>
   );
