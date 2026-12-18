@@ -51,6 +51,14 @@ const DROPDOWN_EXPAND_COLLAPSE: Array<IconUsage> = [
     description: 'Shows or hides content below the control, like a section, a table row or the rest of a list.',
   },
   {
+    title: 'Expand and Collapse All',
+    icons: [
+      { name: 'expand_all', state: 'Collapsed' },
+      { name: 'collapse_all', state: 'Expanded' },
+    ],
+    description: 'Expands or collapses every item of a list at once.',
+  },
+  {
     title: 'Disclosure',
     icons: [
       { name: 'chevron_right', state: 'Collapsed' },
@@ -58,14 +66,6 @@ const DROPDOWN_EXPAND_COLLAPSE: Array<IconUsage> = [
     ],
     description:
       'Sits in front of a label and reveals the content that belongs to it, like optional fields or the nodes of a tree.',
-  },
-  {
-    title: 'Expand and Collapse All',
-    icons: [
-      { name: 'expand_all', state: 'Collapsed' },
-      { name: 'collapse_all', state: 'Expanded' },
-    ],
-    description: 'Expands or collapses every item of a list at once.',
   },
 ];
 
@@ -81,6 +81,12 @@ const CLOSE_DELETE: Array<IconUsage> = [
     icons: [{ name: 'delete' }],
     description:
       'Deletes data, like a saved entity, a rule or a row of a form. Use the danger color in menus, and ask for confirmation when the data can’t be restored.',
+  },
+  {
+    title: 'Cancel',
+    icons: [{ name: 'cancel' }],
+    description:
+      'Closes or removes a small component, like the remove button of a Chip. Use close for everything else that closes, removes or clears.',
   },
   {
     title: 'Side Panel',
@@ -122,6 +128,51 @@ const ADD_CREATE: Array<IconUsage> = [
 ];
 
 // The icons of a group always sit side by side, never wrapping.
+const ALERTS_INFORMATION: Array<IconUsage> = [
+  {
+    title: 'Info and Success',
+    icons: [
+      { name: 'info', state: 'Info' },
+      { name: 'check_circle', state: 'Success' },
+    ],
+    description: 'Alert sets these from its bsStyle: info for info and default alerts, check_circle for success.',
+  },
+  {
+    title: 'Warning',
+    icons: [{ name: 'warning' }],
+    description:
+      'Every warning message: warning alerts, and problems flagged next to a value, a table cell or an input.',
+  },
+  {
+    title: 'Error and Danger',
+    icons: [{ name: 'error' }],
+    description: 'Errors and danger alerts, like a failed request or an action that can’t be undone.',
+  },
+  {
+    title: 'Yes and No',
+    icons: [
+      { name: 'check_circle', state: 'Yes' },
+      { name: 'cancel', state: 'No' },
+    ],
+    description: 'Shows whether something is active, enabled or synced, like the StatusIcon in a table cell.',
+  },
+  {
+    title: 'Help',
+    icons: [{ name: 'help' }],
+    description: 'Opens a popover that explains a field or a value, like HoverForHelp and HelpPopoverButton.',
+  },
+  {
+    title: 'Documentation',
+    icons: [{ name: 'lightbulb_circle' }],
+    description: 'Links to the Graylog documentation, like DocumentationLink.',
+  },
+  {
+    title: 'Notifications',
+    icons: [{ name: 'notifications' }],
+    description: 'Stands for system notifications and event notifications.',
+  },
+];
+
 const IconPair = styled.div(
   ({ theme }) => css`
     display: flex;
@@ -149,9 +200,9 @@ const State = styled.span(
   `,
 );
 
-const UsageGrid = ({ usages }: { usages: Array<IconUsage> }) => (
+const UsageGrid = ({ usages, maxColumns = undefined }: { usages: Array<IconUsage>; maxColumns?: number }) => (
   <StoryContainer>
-    <SpecGrid minColumnWidth={280}>
+    <SpecGrid minColumnWidth={280} maxColumns={maxColumns}>
       {usages.map(({ title, icons, description }) => (
         <SpecCard
           key={title}
@@ -176,8 +227,10 @@ const UsageGrid = ({ usages }: { usages: Array<IconUsage> }) => (
   </StoryContainer>
 );
 
-export const DropdownExpandCollapseIconsDoc = () => <UsageGrid usages={DROPDOWN_EXPAND_COLLAPSE} />;
+export const DropdownExpandCollapseIconsDoc = () => <UsageGrid usages={DROPDOWN_EXPAND_COLLAPSE} maxColumns={2} />;
 
 export const CloseDeleteIconsDoc = () => <UsageGrid usages={CLOSE_DELETE} />;
 
 export const AddCreateIconsDoc = () => <UsageGrid usages={ADD_CREATE} />;
+
+export const AlertsInformationIconsDoc = () => <UsageGrid usages={ALERTS_INFORMATION} />;
