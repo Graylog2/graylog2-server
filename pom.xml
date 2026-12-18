@@ -146,17 +146,17 @@
         <azure-messaging-eventhubs.version>5.22.1</azure-messaging-eventhubs.version>
         <gelfclient.version>1.5.1</gelfclient.version>
         <geoip2.version>5.3.0</geoip2.version>
-        <google-api-client.version>2.9.3</google-api-client.version>
+        <google-api-client.version>2.9.4</google-api-client.version>
         <google-api-common.version>2.75.0</google-api-common.version>
         <google-api-services-admin-reports.version>reports_v1-rev20251202-2.0.0</google-api-services-admin-reports.version>
         <google-auth-library.version>1.59.0</google-auth-library.version>
-        <google-oauth-client.version>1.39.0</google-oauth-client.version>
+        <google-oauth-client.version>1.40.0</google-oauth-client.version>
         <google-cloud-bigquery.version>2.78.0</google-cloud-bigquery.version>
         <google-cloud-core.version>2.82.0</google-cloud-core.version>
         <google-cloud-logging.version>3.45.0</google-cloud-logging.version>
         <google-conscrypt.version>2.10.0</google-conscrypt.version>
         <google-gax.version>2.92.0</google-gax.version>
-        <google-http-client.version>2.2.0</google-http-client.version>
+        <google-http-client.version>2.2.1</google-http-client.version>
         <grizzly.version>4.1.0</grizzly.version> <!-- Should match the version used by Jersey -->
         <grok.version>0.1.9-graylog-3</grok.version>
         <grpc.version>1.86.0</grpc.version>
