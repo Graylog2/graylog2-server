@@ -1,0 +1,4 @@
+type = "f"
+message = "Show why an input configuration was rejected: creating or updating an input with an invalid configuration now names the field to fix, updating no longer fails with a server error, and the create input dialog stays open so the values can be corrected."
+
+pulls = ["28686"]

@@ -22,7 +22,10 @@ import org.graylog2.plugin.configuration.fields.TextField;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ConfigurationRequestTest {
     private ConfigurationRequest configurationRequest;
@@ -64,5 +67,24 @@ public class ConfigurationRequestTest {
 
         assertThat(configurationRequest.asList().keySet())
                 .containsSequence("field0", "field1", "field2", "field3", "field4");
+    }
+
+    @Test
+    public void asListMarksAdvancedFields() {
+        configurationRequest.addField(new TextField("basic", "Basic", "", "description"));
+        configurationRequest.addField(new TextField("advanced", "Advanced", "", "description").setAdvanced(true));
+
+        assertThat(configurationRequest.asList().get("basic")).containsEntry("is_advanced", false);
+        assertThat(configurationRequest.asList().get("advanced")).containsEntry("is_advanced", true);
+    }
+
+    @Test
+    public void checkNamesAMissingMandatoryFieldByLabelAndKey() {
+        configurationRequest.addField(new TextField("api_key", "API key", "", "description",
+                ConfigurationField.Optional.NOT_OPTIONAL));
+
+        assertThatThrownBy(() -> configurationRequest.check(new Configuration(Map.of())))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessage("Mandatory configuration field \"API key\" (api_key) is missing or has the wrong data type");
     }
 }

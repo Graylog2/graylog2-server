@@ -16,9 +16,11 @@
  */
 import * as React from 'react';
 import type { ForwardedRef } from 'react';
-import { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
+import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import isEqual from 'lodash/isEqual';
 
 import BootstrapModalForm from 'components/bootstrap/BootstrapModalForm';
+import { Collapsible } from 'components/common';
 import { ConfigurationFormField, TitleField } from 'components/configurationforms';
 
 import { FIELD_TYPES_WITH_ENCRYPTION_SUPPORT } from './types';
@@ -40,7 +42,9 @@ type Props<Configuration extends object> = {
   initialShow?: boolean;
   titleHelpText?: string;
   includeTitleField?: boolean;
-  submitAction: (data: ConfigurationFormData<Configuration>) => void;
+  // When it returns a promise, the form stays open until the promise resolves, and stays open if it rejects, so that
+  // the user can correct the values the server rejected.
+  submitAction: (data: ConfigurationFormData<Configuration>) => void | PromiseLike<unknown>;
   title?: string | React.ReactNode | null;
   titleValue?: string;
   typeName?: string;
@@ -52,6 +56,7 @@ type Props<Configuration extends object> = {
       onCancel: () => void;
       onSubmitForm: () => void;
       submitButtonText: string;
+      submitButtonDisabled?: boolean;
     }>
   >;
   submitButtonText?: string;
@@ -65,6 +70,48 @@ export type RefType<Configuration extends object> = {
 const defaultConfigFields = {};
 const defaultCancelAction = () => {};
 const defaultInitialValues = {};
+
+export const ADVANCED_SECTION_LABEL = 'Advanced configuration';
+
+// Requests return a `CancellablePromise`, which implements `Promise` without extending it.
+export const isPromiseLike = (value: unknown): value is PromiseLike<unknown> =>
+  !!value && typeof (value as PromiseLike<unknown>).then === 'function';
+
+const isEmptyValue = (value: unknown) =>
+  value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
+
+/**
+ * Whether the field is shown in the collapsed advanced section. A mandatory field without a default value needs a value
+ * from the user, so it always stays in the main section.
+ */
+export const isAdvancedField = (field: ConfigurationField) =>
+  !!field.is_advanced && (field.is_optional || !isEmptyValue(field.default_value));
+
+const differsFromDefault = (field: ConfigurationField, value: unknown) => {
+  const encryptedValue = value as EncryptedFieldValue<FieldValue>;
+
+  if (encryptedValue && typeof encryptedValue === 'object' && encryptedValue.is_set !== undefined) {
+    return encryptedValue.is_set;
+  }
+
+  if (isEmptyValue(value) && isEmptyValue(field.default_value)) {
+    return false;
+  }
+
+  return value !== undefined && !isEqual(value, field.default_value);
+};
+
+const withDefaultValues = (configFields: { [key: string]: ConfigurationField }, values: { [key: string]: any }) => ({
+  ...Object.fromEntries(Object.entries(configFields ?? {}).map(([name, field]) => [name, field.default_value])),
+  ...values,
+});
+
+// The advanced section starts open when it holds a value that differs from its default, so that changed settings are
+// not hidden.
+const hasChangedAdvancedValue = (configFields: { [key: string]: ConfigurationField }, values: { [key: string]: any }) =>
+  Object.entries(configFields).some(
+    ([name, field]) => isAdvancedField(field) && differsFromDefault(field, values?.[name]),
+  );
 
 const ConfigurationForm = <Configuration extends object>(
   {
@@ -85,26 +132,82 @@ const ConfigurationForm = <Configuration extends object>(
   ref: React.ForwardedRef<RefType<Configuration>>,
 ) => {
   const [showConfigurationModal, setShowConfigurationModal] = useState(initialShow);
-  const [titleValue, setTitleValue] = useState(undefined);
-  const [values, setValues] = useState<{ [key: string]: any } | undefined>(undefined);
+  const [titleValue, setTitleValue] = useState(initialTitleValue);
+  const [values, setValues] = useState<{ [key: string]: any } | undefined>(() =>
+    withDefaultValues(configFields, initialValues),
+  );
   const [fieldStates, setFieldStates] = useState<{ [key: string]: any } | undefined>({});
+  // The form is reset when it is opened or closed and when its fields or initial values change. This is done during
+  // render, as React recommends for state that depends on props, instead of in an effect.
+  const [resetDependencies, setResetDependencies] = useState({
+    showConfigurationModal,
+    configFields,
+    initialValues,
+    initialTitleValue,
+  });
+  const [advancedOpen, setAdvancedOpen] = useState(
+    () => initialShow && hasChangedAdvancedValue(configFields, initialValues),
+  );
+  const [submitting, setSubmitting] = useState(false);
+  // A new object for every rejection, so that the same field is focused again when it is rejected again.
+  const [rejectedAdvancedField, setRejectedAdvancedField] = useState<{ key: string } | undefined>(undefined);
+  const focusedRejection = useRef<{ key: string } | undefined>(undefined);
+  const advancedSectionRef = useRef<HTMLDivElement>(null);
 
+  const shownChanged = resetDependencies.showConfigurationModal !== showConfigurationModal;
+  const resetValues =
+    shownChanged ||
+    resetDependencies.configFields !== configFields ||
+    resetDependencies.initialValues !== initialValues;
+  const resetTitle = shownChanged || resetDependencies.initialTitleValue !== initialTitleValue;
+
+  if (resetValues || resetTitle) {
+    setResetDependencies({ showConfigurationModal, configFields, initialValues, initialTitleValue });
+  }
+
+  if (resetValues) {
+    setValues(withDefaultValues(configFields, initialValues));
+    setFieldStates({});
+  }
+
+  if (resetTitle) {
+    setTitleValue(initialTitleValue);
+  }
+
+  // The browser cannot show the validation message of a field in the collapsed section and blocks the submit without
+  // any message. When such a field is invalid, the section opens and the message is shown once the field is visible.
   useEffect(() => {
-    const defaultValues = {};
+    const section = advancedSectionRef.current;
 
-    if (configFields) {
-      Object.keys(configFields).forEach((field) => {
-        defaultValues[field] = configFields[field].default_value;
-      });
+    if (!section) {
+      return undefined;
     }
 
-    setValues({ ...defaultValues, ...initialValues });
-    setFieldStates({});
-  }, [showConfigurationModal, configFields, initialValues]);
+    // Several fields can be invalid at once: only the first one is reported.
+    let opening = false;
+    const onInvalid = (event: Event) => {
+      if (advancedOpen || opening) {
+        return;
+      }
 
+      opening = true;
+      setAdvancedOpen(true);
+      const field = event.target as HTMLInputElement;
+      window.setTimeout(() => field.reportValidity?.(), 0);
+    };
+
+    section.addEventListener('invalid', onInvalid, true);
+
+    return () => section.removeEventListener('invalid', onInvalid, true);
+  }, [advancedOpen, showConfigurationModal]);
+
+  // Moves the focus to the advanced field the server rejected, once the section shows it.
   useEffect(() => {
-    setTitleValue(initialTitleValue);
-  }, [initialTitleValue, showConfigurationModal]);
+    if (advancedOpen && rejectedAdvancedField && focusedRejection.current !== rejectedAdvancedField) {
+      focusedRejection.current = rejectedAdvancedField;
+      document.getElementById(`${typeName}-${rejectedAdvancedField.key}`)?.focus();
+    }
+  }, [advancedOpen, rejectedAdvancedField, typeName]);
 
   const getFormData = (): ConfigurationFormData<Configuration> => {
     const data: ConfigurationFormData<Configuration> = {
@@ -188,15 +291,46 @@ const ConfigurationForm = <Configuration extends object>(
   };
 
   const save = () => {
+    if (submitting) {
+      return;
+    }
+
     const data = getFormData();
+    const result = submitAction(handleEncryptedFieldsBeforeSubmit(data));
 
-    submitAction(handleEncryptedFieldsBeforeSubmit(data));
+    if (!isPromiseLike(result)) {
+      setShowConfigurationModal(false);
 
-    setShowConfigurationModal(false);
+      return;
+    }
+
+    setSubmitting(true);
+    result.then(
+      () => {
+        setSubmitting(false);
+        setShowConfigurationModal(false);
+      },
+      (error: unknown) => {
+        setSubmitting(false);
+
+        // The server names a rejected field by its label. When that field is in the collapsed section, open it.
+        const message = String((error as Error)?.message ?? error ?? '');
+        const rejectedKey = Object.keys(configFields).find(
+          (key) => isAdvancedField(configFields[key]) && message.includes(`"${configFields[key].human_name}"`),
+        );
+
+        if (rejectedKey) {
+          setAdvancedOpen(true);
+          setRejectedAdvancedField({ key: rejectedKey });
+        }
+      },
+    );
   };
 
   useImperativeHandle(ref, () => ({
     open() {
+      setAdvancedOpen(hasChangedAdvancedValue(configFields, initialValues));
+      setSubmitting(false);
       setShowConfigurationModal(true);
     },
     getValue() {
@@ -231,7 +365,6 @@ const ConfigurationForm = <Configuration extends object>(
     );
   };
 
-  let shouldAutoFocus = true;
   let titleElement;
 
   if (includeTitleField) {
@@ -244,23 +377,30 @@ const ConfigurationForm = <Configuration extends object>(
         helpText={titleHelpText}
       />
     );
-
-    shouldAutoFocus = false;
   }
 
   const sortedConfigFieldKeys = Object.keys(configFields)
     .map((name, pos) => ({ name, pos }))
     .sort(sortByPosOrOptionality);
 
-  const renderedConfigFields = sortedConfigFieldKeys.map((key) => {
-    const configField = renderConfigField(configFields[key.name], key.name, shouldAutoFocus);
+  const isAdvancedKey = (key: { name: string }) => isAdvancedField(configFields[key.name]);
+  const basicConfigFieldKeys = sortedConfigFieldKeys.filter((key) => !isAdvancedKey(key));
+  // The title gets the auto focus if there is one, otherwise the first field of the main section. Advanced fields are
+  // collapsed by default, so they never get it.
+  const autoFocusKey = includeTitleField ? undefined : basicConfigFieldKeys[0]?.name;
 
-    if (shouldAutoFocus) {
-      shouldAutoFocus = false;
-    }
+  const renderedConfigFields = basicConfigFieldKeys.map((key) =>
+    renderConfigField(configFields[key.name], key.name, key.name === autoFocusKey),
+  );
 
-    return configField;
-  });
+  const advancedConfigFieldKeys = sortedConfigFieldKeys.filter(isAdvancedKey);
+  const renderedAdvancedConfigFields = advancedConfigFieldKeys.length > 0 && (
+    <div ref={advancedSectionRef}>
+      <Collapsible label={ADVANCED_SECTION_LABEL} opened={advancedOpen} onToggle={setAdvancedOpen} keepMounted>
+        {advancedConfigFieldKeys.map((key) => renderConfigField(configFields[key.name], key.name, false))}
+      </Collapsible>
+    </div>
+  );
 
   return (
     <WrapperComponent
@@ -268,12 +408,14 @@ const ConfigurationForm = <Configuration extends object>(
       title={title}
       onCancel={handleCancel}
       onSubmitForm={save}
-      submitButtonText={submitButtonText}>
+      submitButtonText={submitButtonText}
+      submitButtonDisabled={submitting}>
       <fieldset>
         <input type="hidden" name="type" value={typeName} />
         {children}
         {titleElement}
         {renderedConfigFields}
+        {renderedAdvancedConfigFields}
       </fieldset>
     </WrapperComponent>
   );

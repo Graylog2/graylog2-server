@@ -92,6 +92,7 @@ public class ConfigurationRequest {
             config.put("additional_info", f.getAdditionalInformation());
             config.put("position", f.getPosition());
             config.put("is_encrypted", f.isEncrypted());
+            config.put("is_advanced", f.isAdvanced());
 
             configs.put(f.getName(), config);
         }
@@ -108,7 +109,7 @@ public class ConfigurationRequest {
 
                 if (field.isEncrypted()) {
                     if (!configuration.encryptedValueIsSet(fieldName)) {
-                        throw new ConfigurationException("Mandatory configuration field \"" + fieldName + "\" is missing or has the wrong data type");
+                        throw missingField(field);
                     }
                     continue;
                 }
@@ -116,23 +117,23 @@ public class ConfigurationRequest {
                 switch (type) {
                     case BooleanField.FIELD_TYPE:
                         if (!configuration.booleanIsSet(fieldName)) {
-                            throw new ConfigurationException("Mandatory configuration field \"" + fieldName + "\" is missing or has the wrong data type");
+                            throw missingField(field);
                         }
                         break;
                     case NumberField.FIELD_TYPE:
                         if (!configuration.intIsSet(fieldName)) {
-                            throw new ConfigurationException("Mandatory configuration field \"" + fieldName + "\" is missing or has the wrong data type");
+                            throw missingField(field);
                         }
                         break;
                     case ListField.FIELD_TYPE:
                         if (!configuration.listIsSet(fieldName)) {
-                            throw new ConfigurationException("Mandatory configuration field \"" + fieldName + "\" is missing or has the wrong data type");
+                            throw missingField(field);
                         }
                         break;
                     case TextField.FIELD_TYPE:
                     case DropdownField.FIELD_TYPE:
                         if (!configuration.stringIsSet(fieldName)) {
-                            throw new ConfigurationException("Mandatory configuration field \"" + fieldName + "\" is missing or has the wrong data type");
+                            throw missingField(field);
                         }
                         break;
                     default:
@@ -143,6 +144,11 @@ public class ConfigurationRequest {
     }
 
 
+
+    private static ConfigurationException missingField(ConfigurationField field) {
+        return new ConfigurationException("Mandatory configuration field \"" + field.getHumanName() + "\" (" +
+                field.getName() + ") is missing or has the wrong data type");
+    }
 
     /**
      * Creates a new {@link org.graylog2.plugin.configuration.Configuration configuration object} containing only the

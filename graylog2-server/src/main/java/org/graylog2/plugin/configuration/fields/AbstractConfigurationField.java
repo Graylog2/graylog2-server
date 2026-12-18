@@ -28,6 +28,7 @@ public abstract class AbstractConfigurationField implements ConfigurationField {
     protected final ConfigurationField.Optional optional;
     protected int position;
     protected final boolean isEncrypted;
+    protected boolean isAdvanced = false;
 
     public AbstractConfigurationField(String field_type, String name, String humanName, String description, ConfigurationField.Optional optional) {
         this(field_type, name, humanName, description, optional, DEFAULT_POSITION, false);
@@ -90,5 +91,20 @@ public abstract class AbstractConfigurationField implements ConfigurationField {
     @Override
     public boolean isEncrypted() {
         return isEncrypted;
+    }
+
+    @Override
+    public boolean isAdvanced() {
+        return isAdvanced;
+    }
+
+    /**
+     * Marks the field as an advanced setting, see {@link ConfigurationField#isAdvanced()}.
+     *
+     * @return this field, to add it to a {@link org.graylog2.plugin.configuration.ConfigurationRequest} in one step
+     */
+    public AbstractConfigurationField setAdvanced(boolean advanced) {
+        this.isAdvanced = advanced;
+        return this;
     }
 }
