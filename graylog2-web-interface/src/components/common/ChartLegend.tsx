@@ -32,18 +32,27 @@ const ColorHint = styled.div<{ $color: string; $clickable: boolean }>(
   `,
 );
 
-const GridLegend = styled.div(({ theme }) => {
-  const columnGap = theme.spacings.xs;
-
-  return css`
+// `ch` estimates the label width from its length; +4 makes room for the color hint and the menu caret.
+const GridLegend = styled.div<{ $labelLength: number }>(
+  ({ theme, $labelLength }) => css`
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(max(72px, 20% - ${columnGap}), 1fr));
-    gap: ${theme.spacings.xxs} ${columnGap};
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(clamp(50px, ${$labelLength + 4}ch, 50% - ${theme.spacings.xs} / 2), 1fr)
+    );
+    gap: ${theme.spacings.xxs} ${theme.spacings.xs};
     max-height: 100px;
     overflow: auto;
     padding: ${theme.spacings.xxs};
-  `;
-});
+  `,
+);
+
+// The length most labels stay under, so a single long label doesn't widen every column.
+const typicalLabelLength = (items: Array<ChartLegendItem>) => {
+  const lengths = items.map(({ key, title = key }) => title.length).sort((a, b) => a - b);
+
+  return lengths[Math.floor((lengths.length - 1) * 0.9)] ?? 0;
+};
 
 const WrapLegend = styled.div(
   ({ theme }) => css`
@@ -132,7 +141,7 @@ const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = u
 
 type Props = {
   items: Array<ChartLegendItem>;
-  /** `grid` fits up to five columns and scrolls when the items need more room, `wrap` lets them flow. */
+  /** `grid` sizes its columns by the label lengths and scrolls when the items need more room, `wrap` lets them flow. */
   layout?: 'grid' | 'wrap';
   /** Lets the user change an item's color by clicking its color hint. */
   colorPicker?: ChartLegendColorPicker;
@@ -140,14 +149,18 @@ type Props = {
 
 /** The legend of a chart: a color hint and a label per series. */
 const ChartLegend = ({ items, layout = 'wrap', colorPicker = undefined }: Props) => {
-  const Container = layout === 'grid' ? GridLegend : WrapLegend;
+  const entries = items.map((item) => (
+    <LegendEntry key={item.key} item={item} colorPicker={colorPicker} layout={layout} />
+  ));
 
-  return (
-    <Container role="group" aria-label="Chart legend">
-      {items.map((item) => (
-        <LegendEntry key={item.key} item={item} colorPicker={colorPicker} layout={layout} />
-      ))}
-    </Container>
+  return layout === 'grid' ? (
+    <GridLegend role="group" aria-label="Chart legend" $labelLength={typicalLabelLength(items)}>
+      {entries}
+    </GridLegend>
+  ) : (
+    <WrapLegend role="group" aria-label="Chart legend">
+      {entries}
+    </WrapLegend>
   );
 };
 
