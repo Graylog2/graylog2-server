@@ -1,0 +1,9 @@
+/*! Bootstrap v3.4.1 | MIT License | getbootstrap.com */
+@-ms-viewport {
+  width: device-width;
+}
+@media (max-width: 991px) {
+  .hidden-xs {
+    display: none !important;
+  }
+}

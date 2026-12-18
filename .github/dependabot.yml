@@ -97,11 +97,6 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
-    ignore:
-      - dependency-name: bootstrap
-        versions:
-          - ">= 4.a"
-          - "< 5"
     rebase-strategy: "disabled"
     groups:
       dnd-kit:
