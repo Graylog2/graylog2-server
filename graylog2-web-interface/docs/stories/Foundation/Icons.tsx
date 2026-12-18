@@ -20,7 +20,7 @@ import styled, { css } from 'styled-components';
 import { Icon } from 'components/common';
 import type { IconName, SizeProp } from 'components/common/Icon/types';
 import ICONS from 'components/common/Icon/icons';
-import { ICON_SCALE, ICON_SCALE_SECONDARY } from 'components/common/Icon/sizes';
+import ICON_SIZES from 'components/common/Icon/sizes';
 
 import { StoryContainer, Token } from './shared';
 import SpecGrid, { SpecCard, SpecPreview } from './SpecGrid';
@@ -38,9 +38,7 @@ const toSizeRows = (scale: Record<string, string>) =>
     rem: parseFloat(value),
   }));
 
-const ICON_SIZE_ROWS = toSizeRows(ICON_SCALE);
-const SECONDARY_ICON_SIZE_ROWS = toSizeRows(ICON_SCALE_SECONDARY);
-const SECONDARY_PREVIEW_HEIGHT = Math.max(...SECONDARY_ICON_SIZE_ROWS.map(({ rem }) => rem * ROOT_FONT_SIZE)) + 24;
+const ICON_SIZE_ROWS = toSizeRows(ICON_SIZES);
 
 const IconSample = styled(Icon)(
   ({ theme }) => css`
@@ -82,26 +80,6 @@ export const IconSizesDoc = () => (
           label={<Token>{size === 'md' ? `${size} (default)` : size}</Token>}
           preview={
             <SizePreview $centered $height={48}>
-              <Icon name="circle" type="regular" size={size} />
-            </SizePreview>
-          }
-          title={`${rem * ROOT_FONT_SIZE} px`}
-          meta={`${rem} rem`}
-        />
-      ))}
-    </SpecGrid>
-  </StoryContainer>
-);
-
-export const SecondaryIconSizesDoc = () => (
-  <StoryContainer>
-    <SpecGrid>
-      {SECONDARY_ICON_SIZE_ROWS.map(({ size, rem }) => (
-        <SpecCard
-          key={size}
-          label={<Token>{size}</Token>}
-          preview={
-            <SizePreview $centered $height={SECONDARY_PREVIEW_HEIGHT}>
               <Icon name="circle" type="regular" size={size} />
             </SizePreview>
           }

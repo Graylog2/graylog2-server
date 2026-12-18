@@ -57,7 +57,7 @@ const UnknownWidget = ({ config, type }: Props) => {
   return (
     <Container>
       <IconContainer>
-        <Icon name="help" size="2x" />
+        <Icon name="help" size="xxl" />
       </IconContainer>
       <Description>
         <Row>

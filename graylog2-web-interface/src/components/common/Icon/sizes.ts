@@ -16,22 +16,15 @@
  */
 
 // Fixed font sizes of the Icon `size` prop. They don't change with the surrounding text.
-export const ICON_SCALE = {
+const ICON_SIZES = {
   xs: '0.875rem',
   sm: '1rem',
   md: '1.125rem',
   lg: '1.25rem',
   xl: '1.5rem',
+  xxl: '2.25rem',
 } as const;
 
-// Secondary fixed sizes for special cases, like illustrations, dropzones and empty states,
-// or components that build them in. Don't use them for regular icons.
-export const ICON_SCALE_SECONDARY = {
-  '2x': '2.25rem',
-} as const;
-
-const ICON_SIZES = { ...ICON_SCALE, ...ICON_SCALE_SECONDARY } as const;
-
-export const DEFAULT_ICON_SIZE = ICON_SCALE.md;
+export const DEFAULT_ICON_SIZE = ICON_SIZES.md;
 
 export default ICON_SIZES;
