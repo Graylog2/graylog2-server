@@ -158,8 +158,7 @@ public class EventNotificationsResource extends RestResource implements PluginRe
         }, order.toBsonSort(sort), page, perPage);
 
 
-        return PageListResponse.create(query, result.pagination(),
-                result.grandTotal().orElse(0L), sort, order, result.delegate(), attributes, settings);
+        return PageListResponse.create(query, result.pagination(), sort, order, result.delegate(), attributes, settings);
     }
 
     @GET
