@@ -96,6 +96,10 @@ class PasswordSecretRotationTest {
                         .append("secret_key_salt", awsSalt)));
         mongodb.mongoCollection("keystores").insertOne(new Document("_id", "keystore")
                 .append("keystore", toDocument(oldValues.encrypt(keystore(OLD_SECRET)))));
+        final EncryptedValue contractKeystore = oldValues.encrypt(keystore(OLD_SECRET));
+        mongodb.mongoCollection("contracts").insertOne(new Document("_id", "contract")
+                .append("encrypted_keystore_value", contractKeystore.value())
+                .append("encrypted_keystore_salt", contractKeystore.salt()));
 
         rotation.run(OLD_SECRET, false, false, printStream());
 
@@ -114,9 +118,14 @@ class PasswordSecretRotationTest {
         final String keystore = decrypt(newValues, mongodb.mongoCollection("keystores").find().first().get("keystore", Document.class));
         assertThat(keystoreKey(keystore, NEW_SECRET)).isEqualTo("keystore-key".getBytes(UTF_8));
 
+        final Document contract = mongodb.mongoCollection("contracts").find().first();
+        final String contractKeystoreValue = decrypt(newValues, new Document("encrypted_value", contract.getString("encrypted_keystore_value"))
+                .append("salt", contract.getString("encrypted_keystore_salt")));
+        assertThat(keystoreKey(contractKeystoreValue, NEW_SECRET)).isEqualTo("keystore-key".getBytes(UTF_8));
+
         assertThat(newValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(NEW_SECRET);
         assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
-        assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "inputs: 2", "keystores: 1");
+        assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "contracts: 1", "inputs: 2", "keystores: 1");
     }
 
     @Test
