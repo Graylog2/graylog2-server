@@ -69,10 +69,10 @@ const updateRule = async (rule: RuleBuilderRule) => {
   }
 };
 
-const fetchValidateRule = async (rule: RuleBuilderRule): Promise<RuleBuilderRule> => {
+const fetchValidateRule = async (rule: RuleBuilderRule) => {
   const { source: _source, ...ruleToValidate } = rule;
 
-  return fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.validate().url), ruleToValidate);
+  return PipelinesRulebuilder.validate(ruleToValidate);
 };
 
 const fetchConditionsDict = async () =>
