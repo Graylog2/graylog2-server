@@ -19,7 +19,7 @@ import * as Immutable from 'immutable';
 import isDeepEqual from 'stores/isDeepEqual';
 import generateId from 'logic/generateId';
 import type { FiltersType, SearchFilter } from 'views/types';
-import type { NO_TIMERANGE_OVERRIDE } from 'views/Constants';
+import type { TimeRange } from 'logic/timerange/types';
 import type { QueryString, ElasticsearchQueryString } from 'views/logic/queries/types';
 
 import type { SearchType } from './SearchType';
@@ -138,38 +138,17 @@ export const filtersToStreamCategorySet = (filter: FilterType | null | undefined
   return filters.map(filtersToStreamCategorySet).reduce((prev, cur) => prev.merge(cur), Immutable.Set());
 };
 
-export type TimeRangeTypes = 'relative' | 'absolute' | 'keyword';
-
-export type RelativeTimeRangeStartOnly = {
-  type: 'relative';
-  range: number;
-};
-
-export type RelativeTimeRangeWithEnd = {
-  type: 'relative';
-  from: number;
-  to?: number;
-};
-
-export type RelativeTimeRange = RelativeTimeRangeStartOnly | RelativeTimeRangeWithEnd;
-
-export type AbsoluteTimeRange = {
-  type: 'absolute';
-  from: string;
-  to: string;
-};
-
-export type KeywordTimeRange = {
-  type: 'keyword';
-  keyword: string;
-  from?: string;
-  to?: string;
-  timezone?: string;
-};
-
-export type TimeRange = RelativeTimeRange | AbsoluteTimeRange | KeywordTimeRange;
-
-export type NoTimeRangeOverride = typeof NO_TIMERANGE_OVERRIDE;
+// Moved to `logic/timerange/types`, which pages outside of the search can use, too.
+export type {
+  TimeRangeTypes,
+  RelativeTimeRangeStartOnly,
+  RelativeTimeRangeWithEnd,
+  RelativeTimeRange,
+  AbsoluteTimeRange,
+  KeywordTimeRange,
+  TimeRange,
+  NoTimeRangeOverride,
+} from 'logic/timerange/types';
 
 const isNullish = (o: unknown) => o === null || o === undefined;
 
