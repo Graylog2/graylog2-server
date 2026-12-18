@@ -16,18 +16,18 @@
  */
 import React from 'react';
 
-import usePermissions from 'hooks/usePermissions';
+import useCanReadEventDefinition from 'components/event-definitions/hooks/useCanReadEventDefinition';
 import SidebarNavigationLink from 'components/layout/RightSidebar/SidebarNavigationLink';
 import SidebarEventDefinitionDetails from 'components/event-definitions/SidebarEventDefinitionDetails';
 
 const EventDefinitionLink = ({ title, id }: { title: string | undefined; id: string }) => {
-  const { isPermitted } = usePermissions();
+  const canRead = useCanReadEventDefinition(id);
 
   if (!title) {
     return <em>{id}</em>;
   }
 
-  if (isPermitted(`eventdefinitions:read:${id}`)) {
+  if (canRead) {
     return <SidebarNavigationLink content={SidebarEventDefinitionDetails(id)}>{title}</SidebarNavigationLink>;
   }
 

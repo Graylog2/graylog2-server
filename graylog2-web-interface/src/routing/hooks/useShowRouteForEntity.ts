@@ -22,7 +22,7 @@ import Routes from 'routing/Routes';
 import assertUnreachable from 'logic/assertUnreachable';
 import usePluginEntities from 'hooks/usePluginEntities';
 
-const getFirstMatchingEntityRouteFromPlugin = (
+export const getFirstMatchingEntityRouteFromPlugin = (
   entityRouteResolver: PluginExports['entityRoutes'],
   id: string,
   type: string,
