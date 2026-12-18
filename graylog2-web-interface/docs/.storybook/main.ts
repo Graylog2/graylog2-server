@@ -31,6 +31,17 @@ const { createBootstrapLessRule, lessRule } = require(path.resolve(webInterfaceR
 // style-loader v4 (used by Storybook) dropped function support for `insert`; use a string selector instead
 const bootstrapLessRule = createBootstrapLessRule({ insert: 'head' });
 
+// Dependencies resolve their own dependencies from nested node_modules first, like in the web interface build
+// (`nestedDependencies` in webpack/core.js). Without it, mermaid gets the wrong d3 packages and fails with
+// "Cannot find module 'd3-dsv'", e.g. on pages with the Markdown component.
+const nestedDependenciesRule = {
+  test: /\.m?js$/,
+  include: /[\\/]node_modules[\\/]/,
+  resolve: {
+    modules: ['node_modules', path.resolve(webInterfaceRoot, 'node_modules')],
+  },
+};
+
 const config: StorybookConfig = {
   // MDX first, so a component's Docs page comes before its stories in the sidebar.
   stories: ['../stories/**/*.mdx', '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
@@ -56,7 +67,7 @@ const config: StorybookConfig = {
     ...sbConfig,
     module: {
       ...sbConfig.module,
-      rules: [...(sbConfig.module?.rules ?? []), bootstrapLessRule, lessRule],
+      rules: [...(sbConfig.module?.rules ?? []), bootstrapLessRule, lessRule, nestedDependenciesRule],
     },
     resolve: {
       ...sbConfig.resolve,

@@ -32,7 +32,7 @@ type Props = {
 
 const TimeRangePickerButton = ({ hasError = false, disabled = false, onClick = undefined }: Props) => (
   <StyledButton
-    bsStyle={hasError ? 'danger' : 'info'}
+    bsStyle={hasError ? 'danger' : 'default'}
     disabled={disabled}
     onClick={onClick}
     aria-label="Open Time Range Selector">

@@ -28,7 +28,7 @@ export const RowContentStyles = css(
     background-color: ${theme.colors.global.contentBackground};
     margin-bottom: ${theme.spacings.xs};
     border-radius: 6px;
-    box-shadow: rgb(0 0 0 / 4%) 0 3px 5px;
+    box-shadow: var(--mantine-shadow-sm);
   `,
 );
 

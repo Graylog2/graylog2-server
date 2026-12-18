@@ -363,11 +363,11 @@ const RuleBuilder = () => {
               centerCol={
                 initialRule && (
                   <>
-                    <Button type="button" bsStyle="info" onClick={handleSave} disabled={hasRuleBuilderErrors(rule)}>
+                    <Button type="button" bsStyle="default" onClick={handleSave} disabled={hasRuleBuilderErrors(rule)}>
                       Update rule
                     </Button>
                     <Button
-                      bsStyle="info"
+                      bsStyle="default"
                       title="Convert Rule Builder to Source Code"
                       disabled={hasRuleBuilderErrors(rule)}
                       onClick={() => {

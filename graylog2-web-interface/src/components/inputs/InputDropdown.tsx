@@ -88,7 +88,7 @@ const InputDropdown = ({
           </SelectContainer>
         </Input>
 
-        <Button bsStyle="info" disabled={!selectedInput} onClick={_onLoadMessage}>
+        <Button bsStyle="default" disabled={!selectedInput} onClick={_onLoadMessage}>
           {title}
         </Button>
       </LoaderContainer>
@@ -112,7 +112,7 @@ const InputDropdown = ({
           </SelectContainer>
         </Input>
 
-        <Button bsStyle="info" disabled={disabled || !selectedInput} onClick={_onLoadMessage}>
+        <Button bsStyle="default" disabled={disabled || !selectedInput} onClick={_onLoadMessage}>
           {title}
         </Button>
       </LoaderContainer>

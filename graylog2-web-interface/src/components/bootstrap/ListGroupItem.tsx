@@ -18,6 +18,8 @@ import * as React from 'react';
 import { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 
+import { HOVER_TRANSITION } from 'theme/constants';
+
 type StyledProps = {
   $active?: boolean;
   $disabled?: boolean;
@@ -49,6 +51,7 @@ const InnerContainer = styled.div<StyledProps>(
       $isInteractive &&
       css`
         cursor: pointer;
+        transition: background-color ${HOVER_TRANSITION};
 
         .list-group-item-heading {
           color: ${theme.colors.variant.darkest.default};
@@ -57,7 +60,7 @@ const InnerContainer = styled.div<StyledProps>(
         &:hover:not([disabled]),
         &:focus:not([disabled]) {
           color: inherit;
-          background-color: ${theme.colors.list.item.backgroundHover};
+          background-color: ${theme.colors.componentBackgrounds.secondary.gray};
 
           .list-group-item-heading {
             color: ${theme.utils.readableColor(theme.colors.variant.lightest.default)};
@@ -71,14 +74,13 @@ const InnerContainer = styled.div<StyledProps>(
       css`
         pointer-events: none;
         color: ${theme.colors.text.disabled};
-        background-color: ${theme.colors.variant.lightest.default};
 
         .list-group-item-heading {
           color: inherit;
         }
 
         .list-group-item-text {
-          color: ${theme.colors.variant.default};
+          color: inherit;
         }
       `
     }
@@ -179,7 +181,7 @@ const StyledItem = styled.li<{ $active: boolean; $hasActions: boolean; $isIntera
           !$active &&
           css`
             &:is(:hover, :focus-within) > ${InnerContainer}:not([disabled]) {
-              background-color: ${theme.colors.list.item.backgroundHover};
+              background-color: ${theme.colors.componentBackgrounds.secondary.gray};
             }
           `
         }

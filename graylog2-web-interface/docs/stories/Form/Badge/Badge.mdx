@@ -1,0 +1,86 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as BadgeStories from './Badge.stories';
+import { BadgeColorsSpec, BadgeSizesSpec } from './BadgeSpecs';
+
+<Meta of={BadgeStories} />
+
+# Badge
+
+A badge is a small, non-interactive marker that shows the status, category or count of an item. It helps people scan a page and understand the state of things at a glance. Badges describe; they don't do anything when clicked.
+
+<Canvas of={BadgeStories.Default} />
+
+<Controls of={BadgeStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Show the status of an entity, such as an input, stream or index set (Running, Paused, Failing).
+- Show the severity of an alert or event (Low, Medium, High).
+- Mark a feature's availability or lifecycle stage (Beta, Enterprise, Deprecated).
+- Show a count next to a tab or navigation item, such as unread notifications.
+
+### When Not to Use
+
+- When the user needs to select, toggle, filter or remove something. Use a [Chip](?path=/docs/components-inputs-chip--docs) instead.
+- To trigger an action. Use a Button or link instead.
+- For long text or explanations. A badge should be one or two words.
+- As decoration. If the badge doesn't help the user understand the item, leave it out.
+
+### Colors
+
+Colors follow the semantic palette. Each color comes in the filled variant, the default, and the light variant.
+
+<Unstyled>
+  <BadgeColorsSpec />
+</Unstyled>
+
+### Sizes
+
+<Unstyled>
+  <BadgeSizesSpec />
+</Unstyled>
+
+### Count Badges
+
+Count badges show a number. Above 99, show "99+".
+
+<Canvas of={BadgeStories.Count} />
+
+### CountBadge
+
+`CountBadge` from `components/common` is a gray badge with a count, e.g. the number of users of a role next to their names, or the failures of an input in a table cell.
+
+- `abbreviate` shortens large numbers, e.g. 4,134,340 becomes "4.1m". Give the badge the full number as its `title`.
+- `iconName` adds an icon after the count, e.g. `warning` for failures.
+- `onClick` makes the badge clickable, e.g. to open a list of the counted items. Prefer a [Button](?path=/docs/components-buttons-button--docs) or a link, since badges usually aren't interactive.
+
+<Canvas of={BadgeStories.CountBadges} />
+
+### BetaBadge and PreviewBadge
+
+`BetaBadge` (red, "Beta") and `PreviewBadge` (cyan, "Preview") from `components/common` mark features that aren't generally available yet. Put them after the title of the page or section of the feature. They take no props, so every beta or preview feature looks the same.
+
+- **Preview:** a new feature users can try, which may still change.
+- **Beta:** a feature that works, but isn't finished or stable yet.
+
+<Canvas of={BadgeStories.Lifecycle} />
+
+### Writing Labels
+
+- Keep labels to one or two words.
+- Use sentence case (e.g. "In progress", not "In Progress").
+- Use the same word for the same status everywhere in the product.
+
+## Accessibility
+
+- Don't rely on color alone. The text of the badge must carry the meaning on its own.
+- Give count badges context for screen readers, e.g. "3 unread notifications" rather than "3".
+- Text and background colors must meet a contrast ratio of at least 4.5:1.
+- Badges are not focusable, because they are not interactive.
+
+## Props
+
+<ArgTypes of={BadgeStories} />

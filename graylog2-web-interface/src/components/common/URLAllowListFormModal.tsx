@@ -110,7 +110,7 @@ const URLAllowListFormModal = ({ newUrlEntry = '', urlType = undefined, onUpdate
     return (
       <>
         <IfPermitted permissions="urlallowlist:write">
-          <Button bsStyle="info" bsSize="xs" onClick={openModal}>
+          <Button bsStyle="default" bsSize="xs" onClick={openModal}>
             Add to URL allowlist
           </Button>
         </IfPermitted>

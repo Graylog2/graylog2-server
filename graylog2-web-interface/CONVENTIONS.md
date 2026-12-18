@@ -51,7 +51,7 @@ Coding conventions for the Graylog web interface. They apply to all changes, whe
 - Server state: `@tanstack/react-query`, wrapped in dedicated hooks instead of calling `useQuery`/`useMutation` in many components.
 - API calls: typed stubs from `@graylog/server-api` and `@graylog/enterprise-api`. They are generated into `target/api` from the Swagger definition of the Maven build (`yarn generate:apidefs`) and not committed. Don't edit them. If a stub is still missing after regenerating, the backend API has to change first.
 - Feature flags: read them with `useFeature('flag_name')`. Flags are defined and enabled by the backend, the frontend can't add one alone.
-- Forms: `formik`, reusing existing Formik-based helpers and components.
+- Forms: `formik`, reusing existing Formik-based helpers and components. Before building or changing a form, read the Forms pattern (`docs/stories/Patterns/Forms.mdx` and `Forms.stories.tsx`) and follow it, see "Forms" under UI Styling.
 - Session: every `fetch` from `FetchProvider` extends the user's session. Periodic requests must not — use `fetchPeriodically`, or pass `{ requestShouldExtendSession: false }` as the last argument of generated stubs.
 
 ## Testing
@@ -96,15 +96,22 @@ The [graylog-luma design system](https://graylog2.github.io/design-system) (sour
 - All features must work on large and medium screens. On mobile, graphs and complex layouts may be limited.
 - Use `Spinner` while loading data from the backend.
 - Modals close on ESC. Form modals don't close on outside click (prevents data loss) and autofocus the first input.
-- Button variants:
 
-| Variant   | Color  | Use for                          |
-| --------- | ------ | -------------------------------- |
-| `default` | Grey   | Neutral actions                  |
-| `info`    | Blue   | Neutral actions                  |
-| `danger`  | Red    | Destructive actions              |
-| `warning` | Yellow | Potentially dangerous actions    |
-| `success` | Green  | Creative actions (creating data) |
+### Forms
+
+**Required reading:** every form follows the [Forms pattern](https://graylog2.github.io/design-system/?path=/docs/patterns-forms--docs) (`docs/stories/Patterns/Forms.mdx`, example in `Forms.stories.tsx`) for layout, required inputs and validation. Read it before building or changing a form, and check forms against it in reviews.
+
+Forms that create an entity also follow the [Creating an Entity pattern](https://graylog2.github.io/design-system/?path=/docs/patterns-creating-an-entity--docs) (`docs/stories/Patterns/CreatingAnEntity.mdx`).
+
+### Buttons
+
+- Button styles (`bsStyle`), see the Button page of the design system for the filled, light and outlined variants:
+
+| Style     | Color | Use for                                                 |
+| --------- | ----- | ------------------------------------------------------- |
+| `default` | Gray  | Most actions (the default)                              |
+| `primary` | Blue  | The most important action of a view, e.g. creating data |
+| `danger`  | Red   | Destructive or potentially dangerous actions            |
 
 - No `link` style buttons — use anchors for navigation.
 - Table columns: Right-align numbers, left-align everything else (e.g. strings, dates, statuses, labels like `High`), and align headers with their cells.

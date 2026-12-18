@@ -38,7 +38,7 @@ const Badge = styled.button(
     color: ${theme.colors.text.primary};
     padding: ${theme.spacings.xs} ${theme.spacings.sm};
     font-size: ${theme.fonts.size.small};
-    box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+    box-shadow: var(--mantine-shadow-lg);
   `,
 );
 

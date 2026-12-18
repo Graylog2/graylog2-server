@@ -1,0 +1,101 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+
+import * as PageLayoutStories from './PageLayout.stories';
+
+<Meta of={PageLayoutStories} />
+
+# Page Layout
+
+Every page has the same structure: the navigation at the top, then the page content area. In it, the tabs of a page with subareas come first, then the page header, followed by the page's content sections, and the footer at the bottom. Using the same structure everywhere makes pages easy to scan and lets users find the title and the main action in the same place on every page.
+
+The example shows an entity list page. The dashed border stands for the browser window below the navigation.
+
+<Canvas of={PageLayoutStories.EntityListPage} />
+
+## Usage
+
+### When to Use
+
+- For every page reached from the navigation or a link, such as Streams, Inputs or the details of a stream.
+
+### When Not to Use
+
+- Inside modals, drawers or side panels. They have their own layout.
+- For the search and dashboards. They use the page content area, but with their own layout instead of a page header and sections.
+
+## Anatomy
+
+- **Page content area** (`PageContentLayout`): the area below the navigation. It scrolls when the page is taller than the window. The router adds it around every page, so pages don't add it themselves.
+- **Notifications** (optional): global system notifications, above the page header.
+- **[Tabs](?path=/docs/components-navigation-tabs--docs)** (optional): above the page header, for pages with subareas, e.g. Streams, Outputs and Index sets. Use `PageNavigation`, which shows each subarea as a tab that links to its URL, and only the tabs the user has permission for.
+- **[Page header](?path=/docs/page-components-pageheader--docs):** the page title and the page actions. Exactly one per page.
+- **Content sections:** one or more sections with the page's content, e.g. an [entity table](?path=/docs/components-data-display-entitydatatable--docs). Each section is a `Row` with the `content` class. A section with a table fills the remaining height, see [Tables on a Page](#tables-on-a-page).
+- **Footer:** the product version, at the bottom of the page content area. It moves below the content when the page is taller than the window.
+
+### Spacing and Style
+
+<table>
+  <thead>
+    <tr>
+      <th>Element</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Page content area</td>
+      <td>
+        <code>theme.spacings.sm</code> padding on the top, left and right. The footer adds the bottom space.
+      </td>
+    </tr>
+    <tr>
+      <td>Sections</td>
+      <td>
+        <code>theme.colors.global.contentBackground</code>, 6px radius, the <code>sm</code> shadow
+      </td>
+    </tr>
+    <tr>
+      <td>Space inside a section</td>
+      <td>15px on the left, right, top and bottom</td>
+    </tr>
+    <tr>
+      <td>Space between sections</td>
+      <td>
+        <code>theme.spacings.xs</code>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+## Building a Page
+
+A page sets its browser tab title with `DocumentTitle`, then renders its tabs (if it has subareas), the page header and its sections:
+
+```tsx
+const StreamsPage = () => (
+  <DocumentTitle title="Streams">
+    <PageNavigation items={[{ description: 'Streams', path: Routes.STREAMS } /* ... */]} />
+    <PageHeader title="Streams" actions={<CreateButton entityKey="Stream" />} />
+    <Row className="content">
+      <Col md={12}>
+        <PaginatedEntityTable /* ... */ />
+      </Col>
+    </Row>
+  </DocumentTitle>
+);
+```
+
+- Use the same name for the `DocumentTitle`, the page header and the navigation entry.
+- Put each section in its own `Row` with the `content` class. Use `Col md={12}` for full-width content, and smaller columns only for content side by side.
+- Don't add your own padding or margins around the page header and the sections. The page content area and the `content` class already space them.
+
+### Tables on a Page
+
+**A section with a table always fills the remaining height of the page, down to the footer. It never shrinks to wrap the table's rows.** The table fills the section: its header stays at the top, the page navigation at the bottom, and the rows scroll in between. With few rows, the space above the page navigation stays empty. The table keeps its size when users switch pages or change the page size.
+
+The page content area does this for every section that contains an `EntityDataTable` or `PaginatedEntityTable`, so pages don't need any styles for it. Other sections above the table keep their height. The table section is at least 300px high, so on a small window the page scrolls instead of squeezing the table.
+
+## Accessibility
+
+- The page title in the page header is the page's only `h1`. Sections use `h2` for their headings.
+- `DocumentTitle` sets the browser tab title, which screen readers announce after navigating to the page.

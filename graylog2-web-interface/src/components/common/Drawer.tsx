@@ -144,6 +144,7 @@ const Drawer = ({
       radius={5}
       zIndex={1032}
       classNames={{ content: double ? 'double' : '' }}
+      closeButtonProps={{ 'aria-label': 'Close', title: 'Close' }}
       title={
         <TitleWrapper>
           <Title>{title}</Title>

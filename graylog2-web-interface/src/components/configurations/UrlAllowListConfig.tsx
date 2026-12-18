@@ -118,7 +118,7 @@ const UrlAllowListConfig = () => {
         <tbody>{summary()}</tbody>
       </Table>
       <IfPermitted permissions="urlallowlist:write">
-        <Button bsStyle="info" bsSize="xs" onClick={openModal}>
+        <Button bsStyle="default" bsSize="xs" onClick={openModal}>
           Edit configuration
         </Button>
       </IfPermitted>

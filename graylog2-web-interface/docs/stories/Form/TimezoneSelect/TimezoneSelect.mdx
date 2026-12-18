@@ -1,0 +1,43 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TimezoneSelectStories from './TimezoneSelect.stories';
+
+<Meta of={TimezoneSelectStories} />
+
+# TimezoneSelect
+
+A time zone select lets users pick a time zone from the full list of the time zone database, e.g. "Europe/Berlin". `TimezoneSelect` comes from `components/common` and is built on Select, so users can type to search.
+
+<Canvas of={TimezoneSelectStories.Default} />
+
+<Controls of={TimezoneSelectStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Settings that format or interpret times, e.g. the time zone of a user, of a notification's timestamps, or of a date converter.
+
+### When Not to Use
+
+- To show a time in another time zone. Times follow the user's time zone, see [Timestamp](?path=/docs/components-data-display-timestamp--docs).
+
+### Options
+
+- The first option is "Browser's time zone", with an empty value. Use it as the default where it makes sense, e.g. for a user.
+- Time zones are grouped by area, e.g. "Europe" or "America", in alphabetical order. The area names can't be picked.
+- Options show the location without underscores, e.g. "New York" for "America/New_York", and "Argentina / Buenos Aires" for "America/Argentina/Buenos_Aires".
+- The value is always the full time zone name, e.g. "America/New_York".
+
+### Label
+
+`TimezoneSelect` has no label of its own. Wrap it in an [Input](?path=/docs/components-inputs-input--docs) for the label and help text, and pass the `Input`'s `id` as `inputId`, so the label points to the select.
+
+## Accessibility
+
+- With a matching `inputId`, clicking the label focuses the select, and screen readers read the label.
+- Users can type to search, and pick with the arrow keys and Enter.
+
+## Props
+
+<ArgTypes of={TimezoneSelectStories} />

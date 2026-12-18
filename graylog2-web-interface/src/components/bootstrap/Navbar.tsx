@@ -31,7 +31,7 @@ const Navbar = styled.header(
     background-color: ${theme.colors.global.navigationBackground};
     border: 0;
     padding: 0;
-    box-shadow: 0 3px 3px ${theme.colors.global.navigationBoxShadow};
+    box-shadow: var(--mantine-shadow-sm);
     margin-bottom: 0;
     font-family: ${theme.fonts.family.navigation};
     font-size: ${theme.fonts.size.navigation};

@@ -1,0 +1,54 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as TimestampStories from './Timestamp.stories';
+
+<Meta of={TimestampStories} />
+
+# Timestamp and RelativeTime
+
+`Timestamp` shows a date and time in the time zone of the current user, e.g. "2026-12-08 15:32:05". `RelativeTime` shows how long ago it was, e.g. "5 minutes ago". Both are in `components/common` and render a `time` element.
+
+The examples on this page use the Europe/Berlin time zone.
+
+<Canvas of={TimestampStories.Default} />
+
+<Controls of={TimestampStories.Default} />
+
+## Usage
+
+### When to Use
+
+- **`Timestamp`:** whenever the exact time matters, e.g. the time of a message, an event or a change, and in tables users sort and compare by time.
+- **`RelativeTime`:** when recency matters more than the exact time, e.g. when a node was last seen, or how long it's been running.
+
+### When Not to Use
+
+- **Don't format dates yourself**, e.g. with `moment` or `toLocaleString`. Users expect every date in their time zone and in the same format.
+- **Don't use `RelativeTime` to compare times**, e.g. in a list of messages. "3 days ago" hides the order of things that happened the same day.
+
+### Time Zone
+
+`Timestamp` converts the time to the user's time zone, set in their profile. Pass `tz` only when a time belongs to another time zone, e.g. `tz="UTC"` for a time the server defines in UTC.
+
+`Timestamp` needs the user's time zone from the `UserDateTimeProvider`, which the app sets up. Tests and stories wrap it in `UserDateTimeProvider` with a `tz`.
+
+### Formats
+
+`format` picks one of the formats of `util/DateTime`. Use `default` in tables and lists, `complete` when milliseconds matter, e.g. for messages, and `readable` or `shortReadable` in text. Show the time zone with `withTz` when users compare times from different sources.
+
+<Canvas of={TimestampStories.Formats} />
+
+### Relative Time
+
+`RelativeTime` shows how long ago a time was, e.g. "5 minutes ago". `withoutSuffix` leaves out "ago", e.g. "12 days" for a duration. It doesn't update by itself: the text changes when the component renders again.
+
+<Canvas of={TimestampStories.Relative} />
+
+## Accessibility
+
+- Both render a `time` element with the time in ISO 8601 as its `dateTime`, which assistive technology can read.
+- Hovering shows the time in UTC, in ISO 8601, so users can see the exact time of a relative time too.
+
+## Props
+
+<ArgTypes of={TimestampStories} />

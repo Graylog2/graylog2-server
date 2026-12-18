@@ -210,6 +210,22 @@ describe('<EntityDataTable />', () => {
     await screen.findByText('Details content');
   });
 
+  it('expands a row and removes its section after collapsing it', async () => {
+    render(
+      <EntityDataTable<{ id: string; title: string }>
+        {...defaultProps}
+        expandedSectionRenderers={{ details: { title: 'Details', content: () => 'Details content' } }}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /expand row/i }));
+    await screen.findByText('Details content');
+
+    await userEvent.click(await screen.findByRole('button', { name: /collapse row/i }));
+
+    await waitFor(() => expect(screen.queryByText('Details content')).not.toBeInTheDocument());
+  });
+
   it('renders headers of columns whose schema is provided after the initial render', async () => {
     const layoutPreferences = {
       attributes: { title: { status: ATTRIBUTE_STATUS.show }, stream: { status: ATTRIBUTE_STATUS.show } },

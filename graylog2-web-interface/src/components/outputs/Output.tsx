@@ -176,7 +176,7 @@ class Output extends React.Component<
     if (streamId) {
       deleteFromStreamButton = (
         <IfPermitted permissions="stream_outputs:delete">
-          <Button bsStyle="info" onClick={this._onDeleteFromStream}>
+          <Button bsStyle="default" onClick={this._onDeleteFromStream}>
             Delete from stream
           </Button>
         </IfPermitted>

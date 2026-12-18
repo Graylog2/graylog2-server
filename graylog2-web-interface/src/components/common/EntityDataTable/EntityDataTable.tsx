@@ -18,7 +18,8 @@ import * as React from 'react';
 import { useMemo, useState, useCallback, useRef } from 'react';
 import styled, { css } from 'styled-components';
 
-import { ButtonGroup } from 'components/bootstrap';
+import { ButtonToolbar } from 'components/bootstrap';
+import { TABLE_BORDER_WIDTH } from 'components/bootstrap/Table';
 import ColumnsVisibilitySelect from 'components/common/EntityDataTable/ColumnsVisibilitySelect';
 import type { Sort } from 'stores/PaginationTypes';
 import { PageSizeSelect } from 'components/common';
@@ -45,7 +46,12 @@ import useColumnDefinitions from 'components/common/EntityDataTable/hooks/useCol
 import useColumnRenderers from 'components/common/EntityDataTable/hooks/useColumnRenderers';
 import useAuthorizedColumnSchemas from 'components/common/EntityDataTable/hooks/useAuthorizedColumnSchemas';
 import useIntersectionObserver from 'hooks/useIntersectionObserver';
-import { ACTIONS_COL_ID, CELL_PADDING_HORIZONTAL } from 'components/common/EntityDataTable/Constants';
+import useStableTableHeight from 'components/common/EntityDataTable/hooks/useStableTableHeight';
+import {
+  ACTIONS_COL_ID,
+  CELL_PADDING_HORIZONTAL,
+  ENTITY_DATA_TABLE_CLASS,
+} from 'components/common/EntityDataTable/Constants';
 import ActiveSliceColContext from 'components/common/EntityDataTable/contexts/ActiveSliceColContext';
 import useInternalLayoutPreferences from 'components/common/EntityDataTable/hooks/useInternalLayoutPreferences';
 
@@ -83,8 +89,13 @@ const ScrollContainer = styled.div<{
     $scrollContainerWidth,
     $tableMinWidth,
   }) => css`
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
-    overflow-x: auto;
+
+    /* Scrolls horizontally when the columns are wider than the table, and vertically when the table is limited by the
+       height of its parent. */
+    overflow: auto;
 
     /* The actions column has no width, so it fills the remaining space. */
     ${Object.entries($columnWidths)
@@ -106,9 +117,59 @@ const ScrollContainer = styled.div<{
   `,
 );
 
+// The outer border of the table, around the scroll container and the footer. It's drawn here, not on the table, so it
+// stays visible while the table scrolls horizontally. The table itself only draws the lines between rows and columns.
+// The table fills the height of its parent, if the parent has one. Otherwise it's as high as its rows.
+const TableRoot = styled.div`
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+`;
+
+const TableFrame = styled.div(
+  ({ theme }) => css`
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    /* Never taller than the window, so the header and footer stay on screen while the rows scroll, also when the
+       parent has no height. */
+    max-height: 100vh;
+    background-color: ${theme.colors.global.contentBackground};
+    border: ${TABLE_BORDER_WIDTH}px solid ${theme.colors.table.row.divider};
+    border-radius: var(--mantine-radius-md);
+
+    /* Clips the header and footer backgrounds to the rounded corners. */
+    overflow: hidden;
+  `,
+);
+
+// Below the rows, e.g. for the page navigation. It doesn't scroll horizontally.
+const TableFooter = styled.div(
+  ({ theme }) => css`
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: ${theme.spacings.xs} ${theme.spacings.sm};
+    border-top: ${TABLE_BORDER_WIDTH}px solid ${theme.colors.table.row.divider};
+
+    /* Both page navigations bring their own top margin and vertical padding for when they're below a list. Without
+       them, the footer padding is the same above and below. */
+    .pagination-wrapper > * {
+      margin-top: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  `,
+);
+
+// No height, so the rows keep their height when the table is higher than its rows.
 const InnerContainer = styled.div`
   position: relative;
-  height: 100%;
   width: max(100%, var(${tableMinWidthVar}, 0px));
 `;
 
@@ -124,6 +185,7 @@ const ScrollRightIndicator = styled.div`
 
 const ActionsRow = styled.div`
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 10px;
@@ -200,6 +262,8 @@ type Props<Entity extends EntityBase, Meta = unknown> = {
   noColumnReordering?: boolean;
   /** Disable page size select */
   noPageSizeSelect?: boolean;
+  /** Content below the rows, inside the table border, e.g. the page navigation of `PaginatedList`. */
+  footer?: React.ReactNode;
 };
 
 /**
@@ -230,6 +294,7 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
   appSection = undefined,
   noColumnReordering = false,
   noPageSizeSelect = false,
+  footer = undefined,
 }: Props<Entity, Meta>) => {
   const [selectedEntities, setSelectedEntities] = useState<Array<Entity['id']>>(initialSelection ?? []);
   const hasRowActions = typeof entityActions === 'function';
@@ -246,6 +311,8 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
   const columnRenderersByAttribute = useColumnRenderers<Entity, Meta>(authorizedColumnSchemas, customColumnRenderers);
   const { headerMinWidths, handleHeaderSectionResize } = useHeaderMinWidths();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const tableFrameRef = useRef<HTMLDivElement>(null);
+  useStableTableHeight(tableFrameRef, entities, pageSize);
   const scrolledToRightIndicator = useRef<HTMLDivElement>();
   const scrolledToRight = useIntersectionObserver(scrolledToRightIndicator, {
     root: scrollContainerRef,
@@ -355,53 +422,59 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
         isAllRowsSelected={table.getIsAllRowsSelected()}>
         <ActiveSliceColContext.Provider value={activeSliceCol}>
           <ExpandedSectionsProvider getDefaultSection={getDefaultExpandedSection}>
-            <ActionsRow>
-              <div>{displayBulkAction && <BulkActionsRow bulkActions={actions} />}</div>
-              {noColumnReordering && noPageSizeSelect ? null : (
-                <LayoutConfigRow>
-                  Show
-                  <ButtonGroup>
-                    {displayPageSizeSelect && !noPageSizeSelect && (
-                      <PageSizeSelect pageSize={pageSize} showLabel={false} onChange={onPageSizeChange} />
-                    )}
-                    {!noColumnReordering && (
-                      <ColumnsVisibilitySelect<Entity>
-                        table={table}
-                        onResetLayoutPreferences={resetLayoutPreferences}
-                        hasColumnLayoutPreferences={hasColumnLayoutPreferences}
-                      />
-                    )}
-                  </ButtonGroup>
-                </LayoutConfigRow>
-              )}
-            </ActionsRow>
-            <TableDndProvider table={table}>
-              <DndStylesContext.Consumer>
-                {({ activeColId, columnTransform }) => (
-                  <ScrollContainer
-                    id="scroll-container"
-                    ref={scrollContainerRef}
-                    $actionsHeaderWidth={actionsColMinWidth}
-                    $activeColId={activeColId}
-                    $columnTransform={columnTransform}
-                    $columnWidths={columnWidths}
-                    $canScrollRight={!scrolledToRight && tableIsCompressed}
-                    $scrollContainerWidth={scrollContainerWidth}
-                    $tableMinWidth={tableMinWidth}>
-                    <InnerContainer>
-                      <Table<Entity>
-                        columnWidths={columnWidths}
-                        expandedSectionRenderers={expandedSectionRenderers}
-                        headerGroups={headerGroups}
-                        rowOverride={rowOverride}
-                        rows={table.getRowModel().rows}
-                      />
-                      <ScrollRightIndicator ref={scrolledToRightIndicator} />
-                    </InnerContainer>
-                  </ScrollContainer>
+            <TableRoot className={ENTITY_DATA_TABLE_CLASS}>
+              <ActionsRow>
+                <div>{displayBulkAction && <BulkActionsRow bulkActions={actions} />}</div>
+                {noColumnReordering && noPageSizeSelect ? null : (
+                  <LayoutConfigRow>
+                    Show
+                    {/* Separate buttons, spacings.sm apart. */}
+                    <ButtonToolbar>
+                      {displayPageSizeSelect && !noPageSizeSelect && (
+                        <PageSizeSelect pageSize={pageSize} showLabel={false} onChange={onPageSizeChange} />
+                      )}
+                      {!noColumnReordering && (
+                        <ColumnsVisibilitySelect<Entity>
+                          table={table}
+                          onResetLayoutPreferences={resetLayoutPreferences}
+                          hasColumnLayoutPreferences={hasColumnLayoutPreferences}
+                        />
+                      )}
+                    </ButtonToolbar>
+                  </LayoutConfigRow>
                 )}
-              </DndStylesContext.Consumer>
-            </TableDndProvider>
+              </ActionsRow>
+              <TableDndProvider table={table}>
+                <DndStylesContext.Consumer>
+                  {({ activeColId, columnTransform }) => (
+                    <TableFrame ref={tableFrameRef}>
+                      <ScrollContainer
+                        id="scroll-container"
+                        ref={scrollContainerRef}
+                        $actionsHeaderWidth={actionsColMinWidth}
+                        $activeColId={activeColId}
+                        $columnTransform={columnTransform}
+                        $columnWidths={columnWidths}
+                        $canScrollRight={!scrolledToRight && tableIsCompressed}
+                        $scrollContainerWidth={scrollContainerWidth}
+                        $tableMinWidth={tableMinWidth}>
+                        <InnerContainer>
+                          <Table<Entity>
+                            columnWidths={columnWidths}
+                            expandedSectionRenderers={expandedSectionRenderers}
+                            headerGroups={headerGroups}
+                            rowOverride={rowOverride}
+                            rows={table.getRowModel().rows}
+                          />
+                          <ScrollRightIndicator ref={scrolledToRightIndicator} />
+                        </InnerContainer>
+                      </ScrollContainer>
+                      {footer && <TableFooter>{footer}</TableFooter>}
+                    </TableFrame>
+                  )}
+                </DndStylesContext.Consumer>
+              </TableDndProvider>
+            </TableRoot>
           </ExpandedSectionsProvider>
         </ActiveSliceColContext.Provider>
       </SelectedEntitiesProvider>

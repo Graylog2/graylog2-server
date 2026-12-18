@@ -1,0 +1,46 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as WellStories from './Well.stories';
+
+<Meta of={WellStories} />
+
+# Well
+
+A well is a gray box that sets content apart from the page around it. It shows content as it is, e.g. the description of a content pack or the body template of a notification. `Well` comes from `components/bootstrap`.
+
+<Canvas of={WellStories.Default} />
+
+<Controls of={WellStories.Default} />
+
+## Usage
+
+### When to Use
+
+- To show user-written or generated content as it is, e.g. a description in Markdown, a template or a condition.
+- To set a block of read-only content apart in a details view or a table cell.
+
+### When Not to Use
+
+- For a message about the state of something, e.g. a warning or an error. Use an [Alert](?path=/docs/components-feedback-alert--docs).
+- For a section of a page. Use the sections of the [Page Layout](?path=/docs/page-components-page-layout--docs).
+- For code users copy or edit. Use a code block or `SourceCodeEditor`.
+- To group form inputs. Use the layout of the [Forms pattern](?path=/docs/patterns-forms--docs).
+
+### Sizes
+
+The default has `spacings.md` padding. `bsSize="small"` uses `spacings.sm`, for compact places like details views and table cells.
+
+<Canvas of={WellStories.Small} />
+
+### Style
+
+A well is an [Alert](?path=/docs/components-feedback-alert--docs) without an icon, with a gray background and border. Like an alert, it has a bottom margin, but no top margin.
+
+## Accessibility
+
+- A well has the `note` role, so screen readers read it with the page, instead of announcing it like an alert.
+- Don't put the only copy of important information in a well. Its gray style reads as secondary content.
+
+## Props
+
+<ArgTypes of={WellStories} />

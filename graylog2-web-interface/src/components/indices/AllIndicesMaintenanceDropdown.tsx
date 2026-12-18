@@ -34,7 +34,7 @@ const AllIndicesMaintenanceDropdown = () => {
 
   return (
     <ButtonGroup>
-      <DropdownButton bsStyle="info" title="Maintenance" id="indices-maintenance-actions" pullRight>
+      <DropdownButton bsStyle="default" title="Maintenance" id="indices-maintenance-actions" pullRight>
         <MenuItem eventKey="1" onClick={_onRecalculateAllIndexRange}>
           Cleanup & recalculate all index ranges
         </MenuItem>

@@ -20,19 +20,32 @@ import { forwardRef } from 'react';
 
 import Icon from 'components/common/Icon';
 import type { IconName, RotateProp, IconType } from 'components/common/Icon';
-import { Button } from 'components/bootstrap';
+// Imported from the file, not the components/bootstrap index, since bootstrap's Modal uses IconButton.
+import Button, { BUTTON_HEIGHTS, BUTTON_ICON_SIZES } from 'components/bootstrap/Button';
 import type { StyleProps } from 'components/bootstrap/Button';
+import type { ButtonVariant } from 'components/bootstrap/buttonVariantColors';
 import Tooltip from 'components/common/Tooltip';
 import sizeForMantine from 'theme/utils/sizeForMantine';
 import type { BsSize } from 'components/bootstrap/types';
 
-const Wrapper = styled(Button)<{ disabled: boolean }>(
-  ({ theme, disabled, bsStyle }) => css`
+const Wrapper = styled(Button)<{ disabled: boolean; $squareSize: string | undefined }>(
+  ({ theme, disabled, bsStyle, $squareSize }) => css`
     ${
       bsStyle === 'transparent' &&
       css`
         padding: 0 3px;
         color: ${disabled ? theme.colors.gray[90] : theme.colors.gray[60]};
+      `
+    }
+
+    /* Luma icon buttons are square, as wide as the button is high. */
+    ${
+      $squareSize &&
+      css`
+        && {
+          width: ${$squareSize};
+          padding: 0;
+        }
       `
     }
   `,
@@ -52,6 +65,11 @@ type Props = {
   'data-testid'?: string;
   size?: BsSize;
   bsStyle?: StyleProps;
+  /**
+   * Luma variant, like on Button: filled, light or outlined, plus subtle (icon only, tinted on hover). With a variant the button is square and the icon
+   * takes the Button icon size. Without one, the button is transparent (the former default).
+   */
+  variant?: ButtonVariant;
   iconSize?: 'lg' | 'inherit';
   showTitle?: boolean;
   href?: string;
@@ -88,7 +106,8 @@ const IconButton = (
     className = undefined,
     disabled = false,
     iconType = undefined,
-    bsStyle = 'transparent',
+    bsStyle = undefined,
+    variant = undefined,
     'data-testid': dataTestId = undefined,
     size = 'xs',
     showTitle = false,
@@ -101,6 +120,11 @@ const IconButton = (
   }: Props,
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) => {
+  const isLuma = variant !== undefined;
+  const style = bsStyle ?? (isLuma ? 'default' : 'transparent');
+  const mantineSize = sizeForMantine(size);
+  const iconStyle = isLuma ? { fontSize: `${BUTTON_ICON_SIZES[mantineSize]}px` } : undefined;
+
   const button = (
     <Wrapper
       ref={ref}
@@ -112,13 +136,15 @@ const IconButton = (
       className={className}
       type="button"
       bsSize={size}
-      bsStyle={bsStyle}
+      bsStyle={style}
+      variant={variant}
+      $squareSize={isLuma && !showTitle ? BUTTON_HEIGHTS[mantineSize] : undefined}
       href={href}
       target={target}
       rel={rel}
       allowClickWhenDisabled={allowClickWhenDisabled}
       disabled={disabled}>
-      <StyledIcon type={iconType} size={bsStyle === 'transparent' ? 'xl' : sizeForMantine(size)} {...rest} />
+      <StyledIcon type={iconType} size={style === 'transparent' ? 'xl' : mantineSize} style={iconStyle} {...rest} />
       {showTitle && ` ${title}`}
     </Wrapper>
   );

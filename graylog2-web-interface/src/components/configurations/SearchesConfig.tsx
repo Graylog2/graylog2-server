@@ -341,7 +341,7 @@ const SearchesConfig = () => {
         </Col>
       </Row>
       <IfPermitted permissions="clusterconfigentry:edit">
-        <Button bsStyle="info" bsSize="xs" onClick={openModal}>
+        <Button bsStyle="default" bsSize="xs" onClick={openModal}>
           Edit configuration
         </Button>
       </IfPermitted>

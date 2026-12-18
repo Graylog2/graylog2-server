@@ -45,7 +45,7 @@ class ContentPackPreview extends React.Component<
 
     return (
       <a download={filename} href={href}>
-        <Button id="download" bsStyle="info" onClick={this.props.onSave}>
+        <Button id="download" bsStyle="default" onClick={this.props.onSave}>
           Create and Download
         </Button>
       </a>

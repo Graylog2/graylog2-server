@@ -16,6 +16,7 @@
  */
 import * as React from 'react';
 import styled, { css, keyframes } from 'styled-components';
+import type { DefaultTheme } from 'styled-components';
 import chroma from 'chroma-js';
 
 import type { ColorVariant } from 'theme/sawmill';
@@ -47,10 +48,6 @@ const DEFAULT_BAR = {
   value: 0,
 } as const;
 
-const boxShadow = (meta) => css`
-  box-shadow: ${meta} ${({ theme }) => chroma(theme.colors.brand.secondary).alpha(0.1).css()};
-`;
-
 const animatedStripes = keyframes`
   from {
     background-position: 40px 0;
@@ -61,14 +58,43 @@ const animatedStripes = keyframes`
   }
 `;
 
+// The bars use the filled component backgrounds of Luma buttons where there is one, so a blue, red or gray bar matches
+// a button of that color. Info, success and warning have no filled token yet and use their variant color.
+const FILLED_BACKGROUNDS = {
+  primary: 'blue',
+  danger: 'red',
+  default: 'gray',
+  gray: 'gray',
+} as const;
+
+// The label color with the higher contrast: the light or the dark text color of the theme. The theme's readableColor
+// uses a fixed luminance threshold, which picks white text on the bright info and success colors.
+const labelColor = (background: string, theme: DefaultTheme) => {
+  const lightText = theme.utils.readableColor('#000000');
+  const darkText = theme.utils.readableColor('#ffffff');
+
+  return chroma.contrast(background, lightText) >= chroma.contrast(background, darkText) ? lightText : darkText;
+};
+
 const progressBarVariants = css<StyledBarProps>(({ $bsStyle, theme }) => {
   if (!$bsStyle) {
     return undefined;
   }
 
+  const filled = FILLED_BACKGROUNDS[$bsStyle];
+
+  if (filled) {
+    return css`
+      background-color: ${theme.colors.componentBackgrounds.filled[filled]};
+      color: ${theme.colors.textAccents.default};
+    `;
+  }
+
+  const background = theme.colors.variant[$bsStyle];
+
   return css`
-    background-color: ${theme.colors.variant[$bsStyle]};
-    color: ${theme.utils.readableColor(theme.colors.variant[$bsStyle])};
+    background-color: ${background};
+    color: ${labelColor(background, theme)};
   `;
 });
 
@@ -77,9 +103,8 @@ const ProgressWrap = styled.div(
     height: 20px;
     margin-bottom: 20px;
     overflow: hidden;
-    background-color: ${theme.colors.gray[90]};
-    border-radius: 4px;
-    ${boxShadow('inset 0 1px 2px')}
+    background-color: ${theme.colors.componentBackgrounds.secondary.gray};
+    border-radius: var(--mantine-radius-xxs);
     display: flex;
     align-items: center;
   `,
@@ -92,13 +117,9 @@ const Bar = styled.div<StyledBarProps>(({ $animated, $striped, theme, value }) =
     height: 100%;
     font-size: ${theme.fonts.size.small};
     text-align: center;
-    ${boxShadow('inset 0 -1px 0')}
     transition: width 500ms ease-in-out;
     width: ${value}%;
     max-width: 100%;
-    text-shadow:
-      0 1px 2px ${chroma(theme.colors.gray[10]).alpha(0.4).css()},
-      2px -1px 3px ${chroma(theme.colors.gray[100]).alpha(0.5).css()};
     ${
       ($animated || $striped) &&
       css`

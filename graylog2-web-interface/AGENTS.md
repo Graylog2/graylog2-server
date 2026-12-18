@@ -4,6 +4,8 @@ This file contains instructions for AI coding agents working on the Graylog web 
 
 **You must also read [CONVENTIONS.md](./CONVENTIONS.md)** before changing code — it contains the coding conventions, component guidelines, testing standards, and UI styling rules that apply to all changes.
 
+**Before adding or changing a form, you must also read the Forms pattern** in `docs/stories/Patterns/Forms.mdx` and `Forms.stories.tsx`, and follow it. For forms that create an entity, also read `Patterns/CreatingAnEntity.mdx`.
+
 ## Project Overview
 
 - **Project**: Graylog Web Interface (`graylog-web-interface`)

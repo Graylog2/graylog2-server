@@ -120,7 +120,7 @@ const UserConfig = () => {
               <Button
                 type="button"
                 bsSize="xs"
-                bsStyle="info"
+                bsStyle="default"
                 onClick={() => {
                   setFormConfig(toFormConfig(viewConfig));
                   setShowModal(true);

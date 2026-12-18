@@ -29,7 +29,7 @@ type Props = {
 
 const DisabledTitle = styled.span(
   ({ theme }) => css`
-    color: ${theme.colors.text.secondary};
+    color: ${theme.colors.text.disabled};
   `,
 );
 

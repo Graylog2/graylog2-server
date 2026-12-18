@@ -68,10 +68,10 @@ const Toolbar = styled.div(
 
       &.disabled,
       &[disabled] {
-        color: ${theme.colors.variant.light.default};
+        color: ${theme.colors.text.disabled};
 
         &:hover {
-          color: ${theme.colors.variant.light.default};
+          color: ${theme.colors.text.disabled};
         }
       }
     }
@@ -236,7 +236,7 @@ const SourceCodeEditor = ({
               />
               <OverlayTrigger placement="top" trigger="click" overlay={overlay} rootClose width={250}>
                 <Button bsStyle="link" bsSize="sm" title="Paste (Ctrl+V / &#8984;V)" disabled={readOnly}>
-                  <Icon size="sm" name="content_copy" />
+                  <Icon size="sm" name="content_paste" />
                 </Button>
               </OverlayTrigger>
             </ButtonGroup>
@@ -267,7 +267,9 @@ const SourceCodeEditor = ({
             ref={reactAce}
             annotations={annotations}
             // Convert Windows line breaks to Unix. See issue #7889
-            setOptions={{ newLineMode: 'unix' }}
+            // With keyboard accessibility, Tab reaches the editor without typing in it: Enter starts editing,
+            // and Escape stops it, so keyboard users can leave the editor with Tab.
+            setOptions={{ newLineMode: 'unix', enableKeyboardAccessibility: true }}
             focus={focus}
             fontSize={fontSize}
             // The pipeline mode is set in an effect, once the rule functions are loaded.

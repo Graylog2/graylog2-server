@@ -1,0 +1,54 @@
+import { Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as RadioStories from './Radio.stories';
+import { RadioStatesSpec } from './RadioSpecs';
+
+<Meta of={RadioStories} />
+
+# Radio
+
+Radio buttons let users pick one choice out of a few. In forms, render a group as an [Input](?path=/docs/components-inputs-input--docs) without a `type`, which renders the group label and the help and error text, with one Input with `type="radio"` per option. All options of a group share the same `name`. In Formik forms, use `FormikInput` for the options.
+
+Outside forms, use `Radio` from `components/common`. It renders only the button and its label.
+
+<Canvas of={RadioStories.Default} />
+
+<Controls of={RadioStories.Default} />
+
+## Usage
+
+### When to Use
+
+- One choice out of two to five options, when users benefit from seeing all options at once, e.g. "Match all rules" or "Match any rule".
+
+### When Not to Use
+
+- For an option that is on or off. Use a [Checkbox](?path=/docs/components-inputs-checkbox--docs).
+- For more than five options. Use a native select or the Select component.
+- To switch between views. Use a [SegmentedControl](?path=/docs/components-navigation-segmentedcontrol--docs).
+
+## Anatomy
+
+- **Group label:** above the options, in bold, names the choice.
+- **Button:** the native radio button, to the left of its label.
+- **Option label:** to the right of the button, in the regular weight. Clicking it selects the option, so give every option its own `id`.
+- **Help text** (optional): below the group, explains the choice.
+- **Error** (optional): below the group, in `input.borderError`. The labels keep their color.
+
+Options stack, one per row, in a logical order, e.g. from least to most.
+
+## States
+
+<Unstyled>
+  <RadioStatesSpec />
+</Unstyled>
+
+## Writing
+
+- Keep option labels short, parallel and in sentence case, e.g. "Match all rules" and "Match any rule".
+- Options don't overlap, and together they cover every case. Add an option such as "None" if needed.
+
+## Accessibility
+
+- Every option has its own label connected by `id`, and all options of a group share a `name`, so they work as one group.
+- Radio buttons work with the keyboard: Tab focuses the group, the arrow keys move the selection.

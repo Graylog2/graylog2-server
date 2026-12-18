@@ -112,7 +112,7 @@ const DecoratorsConfig = () => {
       <p>These are the currently configured decorators grouped by stream:</p>
       <p>{decoratorMap}</p>
       <IfPermitted permissions="decorators:edit">
-        <Button bsStyle="info" bsSize="xs" onClick={openModal}>
+        <Button bsStyle="default" bsSize="xs" onClick={openModal}>
           Edit configuration
         </Button>
       </IfPermitted>

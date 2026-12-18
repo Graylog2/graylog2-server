@@ -41,10 +41,7 @@ const CustomDragOverlay = styled.div<{ $minWidth: number }>(
     min-width: fit-content;
     white-space: nowrap;
     max-width: 300px;
-    box-shadow:
-      rgb(0 0 0 / 5%) 0 1px 3px 0,
-      rgb(0 0 0 / 5%) 0 28px 23px -7px,
-      rgb(0 0 0 / 4%) 0 12px 12px -7px;
+    box-shadow: var(--mantine-shadow-lg);
 
     border-radius: 3px;
     border: 1px solid ${theme.colors.input.borderFocus};

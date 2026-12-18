@@ -31,8 +31,12 @@ import { ACTIONS_COL_ID, RESIZE_HIT_AREA_OVERHANG } from 'components/common/Enti
 import ScrollShadow from 'theme/box-shadows/ScrollShadow';
 import useForceUpdate from 'util/hooks/useForceUpdate';
 import zIndices from 'theme/z-indices';
+import { HOVER_TRANSITION } from 'theme/constants';
 
 import type { EntityBase, ColumnMetaContext } from './types';
+
+// Space between the column dividers of the header and the top and bottom edge of the header.
+const HEADER_DIVIDER_INSET = 8;
 
 const Thead = styled.thead(
   ({ theme }) => css`
@@ -49,6 +53,7 @@ export const Th = styled.th<{
   $hideEmptyTailBorder: boolean;
   $hideEmptyTailPinShadow: boolean;
   $hidePadding: boolean;
+  $isOuterEdge: boolean;
   $pinningPosition: ColumnPinningPosition;
   $revealHeaderActions: boolean;
   $zIndex: number;
@@ -58,6 +63,7 @@ export const Th = styled.th<{
     $hideEmptyTailBorder,
     $hideEmptyTailPinShadow,
     $hidePadding,
+    $isOuterEdge,
     $pinningPosition,
     $revealHeaderActions,
     $zIndex,
@@ -67,7 +73,14 @@ export const Th = styled.th<{
     padding: 0 !important;
     z-index: ${$pinningPosition ? zIndices.tableHeaderCellPinned : $zIndex};
     font-weight: normal; // override the browser default bold th styling
-    border-right-color: ${theme.colors.table.row.divider} !important;
+    /* The column divider is drawn as a background, so it stops ${HEADER_DIVIDER_INSET}px before the top and bottom edge.
+       The transparent border keeps the columns aligned with the body cells. */
+    border-right-color: transparent !important;
+    background-image: linear-gradient(${theme.colors.table.row.divider}, ${theme.colors.table.row.divider});
+    background-size: 1px calc(100% - ${HEADER_DIVIDER_INSET * 2}px);
+    background-position: right center;
+    background-repeat: no-repeat;
+    background-origin: border-box;
     width: var(${columnWidthVar($colId)});
     opacity: var(${columnOpacityVar($colId)}, 1);
     transform: var(${columnTransformVar($colId)}, translate3d(0, 0, 0));
@@ -123,6 +136,17 @@ export const Th = styled.th<{
     }
 
     ${
+      $isOuterEdge &&
+      css`
+        /* The scroll container draws the right edge of the table, see EntityDataTable. */
+        &&& {
+          border-right-color: transparent !important;
+          background-image: none;
+        }
+      `
+    }
+
+    ${
       $hideEmptyTailBorder &&
       css`
         && {
@@ -154,7 +178,7 @@ const ResizeHitArea = styled.div<{ $isResizing: boolean; $constrainOverhang: boo
       transform: translateX(-50%);
       background-color: ${theme.colors.variant.info};
       opacity: ${$isResizing ? 1 : 0};
-      transition: opacity 0.15s ease-in-out;
+      transition: opacity ${HOVER_TRANSITION};
       ${
         $constrainOverhang
           ? css`
@@ -183,10 +207,12 @@ const ResizeCursorGlobalStyle = createGlobalStyle`
 const TableHeaderCell = <Entity extends EntityBase>({
   header,
   isTailColumnEmpty,
+  isOuterEdge,
   constrainResizeOverhang,
 }: {
   header: Header<Entity, unknown>;
   isTailColumnEmpty: boolean;
+  isOuterEdge: boolean;
   constrainResizeOverhang: boolean;
 }) => {
   const columnMeta = header.column.columnDef.meta as ColumnMetaContext<Entity>;
@@ -221,6 +247,7 @@ const TableHeaderCell = <Entity extends EntityBase>({
       $hideEmptyTailBorder={isActionsColumn && isTailColumnEmpty}
       $hideEmptyTailPinShadow={isActionsColumn && !header.column.columnDef.header}
       $hidePadding={columnMeta?.hideCellPadding}
+      $isOuterEdge={isOuterEdge}
       $pinningPosition={header.column.getIsPinned()}
       $zIndex={zIndices.tableHeaderCell - header.index}
       $revealHeaderActions={isHoveringResizeHandle || header.column.getIsResizing()}>
@@ -255,14 +282,19 @@ const TableHead = <Entity extends EntityBase>({ columnWidths, headerGroups }: Pr
       <ResizeCursorGlobalStyle />
       {headerGroups.map((headerGroup) => (
         <tr key={headerGroup.id}>
-          {headerGroup.headers.map((header, index) => (
-            <TableHeaderCell
-              key={header.id}
-              header={header}
-              isTailColumnEmpty={isTailColumnEmpty}
-              constrainResizeOverhang={isTailColumnEmpty && index === headerGroup.headers.length - 2}
-            />
-          ))}
+          {headerGroup.headers.map((header, index) => {
+            const isLastVisibleColumn = isTailColumnEmpty && index === headerGroup.headers.length - 2;
+
+            return (
+              <TableHeaderCell
+                key={header.id}
+                header={header}
+                isTailColumnEmpty={isTailColumnEmpty}
+                isOuterEdge={isLastVisibleColumn || (!isTailColumnEmpty && index === headerGroup.headers.length - 1)}
+                constrainResizeOverhang={isLastVisibleColumn}
+              />
+            );
+          })}
         </tr>
       ))}
     </Thead>

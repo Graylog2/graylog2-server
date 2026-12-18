@@ -75,7 +75,7 @@ const ElementsConfigurationActions = () => {
         />
       </SelectContainer>
 
-      <Button bsStyle="info" className="pull-right" type="submit" disabled={!isValid || isUpdatingPreview || !dirty}>
+      <Button bsStyle="default" className="pull-right" type="submit" disabled={!isValid || isUpdatingPreview || !dirty}>
         {isUpdatingPreview ? <Spinner text="Updating preview..." delay={0} /> : UPDATE_WIDGET_PREVIEW_BTN_TEXT}
       </Button>
     </StyledButtonToolbar>

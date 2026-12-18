@@ -1,0 +1,80 @@
+import { ArgTypes, Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as ModalStories from './Modal.stories';
+
+<Meta of={ModalStories} />
+
+# Modal
+
+A modal is a dialog above the page. It asks the user to focus on one task, e.g. editing a few fields or confirming a destructive action, and returns them to the page when it closes.
+
+`Modal` from `components/bootstrap` wraps Mantine's Modal. Ready-made modals build on it: `BootstrapModalConfirm` for confirmations, `BootstrapModalForm` for forms and `CreateModal` for creating an entity, see [Creating an Entity](?path=/docs/patterns-creating-an-entity--docs). `ModalSubmit` renders the footer buttons.
+
+The previews on this page show the modal inside its frame. In the product it opens above the whole page, see [Open from Button](#open-from-button).
+
+<Canvas of={ModalStories.Default} />
+
+<Controls of={ModalStories.Default} />
+
+## Usage
+
+Choose a modal or a page by one question: should users remain in their current workflow? See [Creating an Entity](?path=/docs/patterns-creating-an-entity--docs) for the full decision.
+
+### When to Use
+
+- The task is part of what the user is already doing, and they should continue where they left off when it's done, e.g. creating a stream while setting up an input, or editing a stream's title.
+- Confirming a destructive or hard-to-undo action.
+
+A modal can hold a form or a wizard. Use a form when the task fits in a single step, and a wizard when it has multiple dependent decisions.
+
+### When Not to Use
+
+- When the task benefits from a dedicated experience with its own URL, navigation and destination. Use a page.
+- For information users need to compare with the page. Show it on the page.
+- For short hints or small forms next to an element. Use a [Popover](?path=/docs/components-overlays-popover--docs).
+- For feedback after an action. Use a toast notification.
+
+### Behavior
+
+- The parent page stays visible behind the overlay, and the task is completed without changing pages.
+- Never take users into a secondary context from a modal, e.g. a link to another page or a second modal for a sub-task. Confirmations are the exception, see `isConfirmDialog`.
+- When the task succeeds, the modal closes and a toast notification confirms the result. Users are back where they started.
+
+If it's unclear whether a task belongs in a modal or on a page, involve Product and Design before implementation.
+
+## Anatomy
+
+- **Overlay:** darkens the page behind the modal. By default, a click on it closes the modal. Turn this off for forms with `rootProps={{ closeOnClickOutside: false }}`.
+- **Panel:** the modal itself, on the content background, with a 10px corner radius and the `xl` drop shadow, see [Shadows](?path=/docs/foundation-shadows--docs).
+- **Header:** `Modal.Header` holds the `Modal.Title` in the h2 font size and the close button, a gray subtle small [IconButton](?path=/docs/components-buttons-iconbutton--docs) with the `close` icon and the "Close" tooltip. Hide the close button with `showCloseButton={false}` only when the modal has another way to close.
+- **Body:** `Modal.Body` holds the content.
+- **Footer:** `Modal.Footer` holds the actions, right-aligned. It sticks to the bottom while the body scrolls. Use `ModalSubmit`, with Cancel on the left as a gray outlined button and the primary action on the right, see [Button](?path=/docs/components-buttons-button--docs).
+
+### Sizes
+
+Set the width with `bsSize`: `small` (440px) for confirmations, the default (620px) for most forms, `large` (780px) and `xlarge` (1200px) for wide content like tables.
+
+### Confirmation
+
+A confirmation asks a question in the title and explains the result in the body. The danger button names the action, e.g. "Delete index set", instead of "Yes" or "OK".
+
+<Canvas of={ModalStories.Confirmation} />
+
+### Open from Button
+
+<Canvas of={ModalStories.OpenFromButton} />
+
+## Writing
+
+- Titles use title case. Name the task, e.g. "Edit Stream", or ask the question of a confirmation, e.g. "Delete Index Set?", see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+- Button labels say what happens, e.g. "Update stream". Avoid "OK" and "Yes".
+
+## Accessibility
+
+- Modals trap the focus while open and return it to the opening element when they close.
+- Modals close with Esc, unless `closable` is `false`.
+- Form modals shouldn't close on a click outside, so users don't lose their input, and should focus the first field when they open.
+
+## Props
+
+<ArgTypes of={ModalStories} />

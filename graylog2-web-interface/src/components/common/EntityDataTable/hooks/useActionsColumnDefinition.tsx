@@ -23,12 +23,7 @@ import styled, { css } from 'styled-components';
 import useResizeObserver from '@react-hook/resize-observer';
 
 import { ButtonToolbar } from 'components/bootstrap';
-import {
-  TABLE_ROW_HOVER_TRANSITION,
-  TABLE_ROW_PINNED_HOVER_BG_VAR,
-  flattenTableBackground,
-  isStripedRowIndex,
-} from 'components/bootstrap/Table';
+import { flattenTableBackground, isStripedRowIndex } from 'components/bootstrap/Table';
 import type { EntityBase } from 'components/common/EntityDataTable/types';
 import {
   ACTIONS_COL_ID,
@@ -66,11 +61,6 @@ const Actions = styled.div<{ $isStripedRow: boolean }>(
     )};
     height: 100%;
     align-items: center;
-    transition: ${TABLE_ROW_HOVER_TRANSITION};
-
-    tr:hover & {
-      background-color: var(${TABLE_ROW_PINNED_HOVER_BG_VAR});
-    }
   `,
 );
 

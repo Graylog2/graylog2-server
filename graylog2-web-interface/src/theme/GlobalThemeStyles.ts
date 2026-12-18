@@ -17,6 +17,7 @@
 import { createGlobalStyle, css } from 'styled-components';
 
 import { RowContentStyles } from 'components/bootstrap/Row';
+import { INPUT_BORDER_RADIUS } from 'theme/constants';
 
 const GlobalThemeStyles = createGlobalStyle(
   ({ theme }) => css`
@@ -117,14 +118,25 @@ const GlobalThemeStyles = createGlobalStyle(
       outline-offset: 0;
     }
 
+    /* No pressed effect on buttons: remove Bootstrap's inner shadow */
+    .btn:active,
+    .btn.active {
+      box-shadow: none;
+    }
+
+    /*
+     * Luma input fields. Applies to every Bootstrap form field, with or without the Input component.
+     * Flat (no inner shadow), the xxs corner radius, a 3px focus ring, and one red for errors.
+     */
     input.form-control,
     select.form-control,
     textarea,
     textarea.form-control {
       color: ${theme.colors.input.color};
       background-color: ${theme.colors.input.background};
-      border-color: ${theme.colors.input.border};
-      border-radius: 0;
+      border: 1px solid ${theme.colors.input.border};
+      border-radius: ${INPUT_BORDER_RADIUS};
+      box-shadow: none;
       font-family: ${theme.fonts.family.body};
 
       &::placeholder {
@@ -134,13 +146,83 @@ const GlobalThemeStyles = createGlobalStyle(
       &:focus {
         border-color: ${theme.colors.input.borderFocus};
         box-shadow: ${theme.colors.input.boxShadow};
+        outline: 0;
       }
 
       &[disabled],
       &[readonly],
       fieldset[disabled] & {
         background-color: ${theme.colors.input.backgroundDisabled};
-        color: ${theme.colors.input.colorDisabled};
+        color: ${theme.colors.text.disabled};
+
+        /* The placeholder of an empty disabled field is disabled text too. */
+        &::placeholder {
+          color: ${theme.colors.text.disabled};
+        }
+      }
+    }
+
+    /*
+     * Native selects: the browser's own arrow and inner spacing are replaced, so the text keeps the field's 12px
+     * padding and the arrow is the arrow_drop_down icon of all other dropdowns, at the Icon's default size.
+     */
+    select.form-control:not([multiple]):not([size]) {
+      appearance: none;
+      padding-right: 32px;
+      background-image: url('data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="${theme.colors.input.color}"><path d="M480-360 280-560h400L480-360Z"/></svg>`,
+      )}');
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 1.15em;
+
+      &[disabled] {
+        background-image: url('data:image/svg+xml,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="${theme.colors.text.disabled}"><path d="M480-360 280-560h400L480-360Z"/></svg>`,
+        )}');
+      }
+    }
+
+    /* Errors: the field border and the message use one red. The label keeps its color, see FormGroup. */
+    .has-error {
+      input.form-control,
+      select.form-control,
+      textarea.form-control {
+        border-color: ${theme.colors.input.borderError};
+        box-shadow: none;
+
+        &:focus {
+          border-color: ${theme.colors.input.borderError};
+          box-shadow: ${theme.colors.input.boxShadowError};
+        }
+      }
+    }
+
+    .form-control-feedback.glyphicon {
+      display: none;
+    }
+
+    /* Checked checkboxes and radio buttons use the filled blue component background. */
+    input[type='checkbox'],
+    input[type='radio'] {
+      accent-color: ${theme.colors.componentBackgrounds.filled.blue};
+    }
+
+    /* Disabled text of Bootstrap components uses text.disabled, like all other disabled components. */
+    .dropdown-menu > .disabled > a,
+    .nav > li.disabled > a,
+    .pagination > .disabled > a,
+    .pagination > .disabled > span,
+    .checkbox.disabled label,
+    .radio.disabled label,
+    fieldset[disabled] .checkbox label,
+    fieldset[disabled] .radio label,
+    .checkbox-inline.disabled,
+    .radio-inline.disabled {
+      &,
+      &:hover,
+      &:focus {
+        color: ${theme.colors.text.disabled};
       }
     }
 
@@ -599,7 +681,7 @@ const GlobalThemeStyles = createGlobalStyle(
 
     .ace_editor.ace_autocomplete .ace_marker-layer .ace_active-line {
       background-color: ${theme.colors.variant.lighter.info};
-      color: ${theme.colors.input.colorDisabled};
+      color: ${theme.colors.input.color};
     }
 
     .ace_editor.ace_autocomplete .ace_text-layer .ace_completion-highlight {

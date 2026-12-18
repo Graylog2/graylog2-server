@@ -17,7 +17,7 @@
 import * as React from 'react';
 import styled, { css } from 'styled-components';
 import type { CSSProperties } from 'react';
-import { Alert as MantineAlert } from '@mantine/core';
+import { Alert as MantineAlert, CloseButton as MantineCloseButton } from '@mantine/core';
 
 import type { ColorVariant } from 'theme/sawmill';
 import Icon from 'components/common/Icon';
@@ -31,35 +31,63 @@ type Props = {
   style?: CSSProperties;
   title?: React.ReactNode;
   noIcon?: boolean;
+  /** Defaults to "alert". Use e.g. "note" for static content that screen readers shouldn't announce. */
+  role?: React.AriaRole;
 };
 
-const StyledAlert = styled(MantineAlert)<{ $bsStyle: ColorVariant; $compact: boolean }>(
-  ({ $bsStyle, $compact, theme }) => css`
-  margin: ${theme.spacings.md} 0;
-  ${
-    $compact &&
-    css`
-      padding: 7px 10px;
-    `
-  }
-  background-color: ${theme.colors.alerts[$bsStyle].background};
-  border: 1px solid ${theme.colors.alerts[$bsStyle].border};
+const CLOSE_BUTTON_SIZE = 20;
 
-  .mantine-Alert-message {
-    color: ${theme.colors.text.primary};
-    font-size: ${theme.fonts.size.body};
-  }
+const StyledAlert = styled(MantineAlert)<{ $bsStyle: ColorVariant; $compact: boolean; $dismissible: boolean }>(
+  ({ $bsStyle, $compact, $dismissible, theme }) => css`
+    margin: ${theme.spacings.md} 0;
+    ${
+      $compact &&
+      css`
+        padding: 7px 10px;
+      `
+    }
+    background-color: ${theme.colors.alerts[$bsStyle].background};
+    border: 1px solid ${theme.colors.alerts[$bsStyle].border};
 
-  .mantine-Alert-title {
-    font-size: ${theme.fonts.size.body};
-    color: ${theme.colors.text.primary};
-  }
+    /* The text, icon and close button use the text accent of the status, see theme.colors.alerts. */
+    .mantine-Alert-message {
+      color: ${theme.colors.alerts[$bsStyle].text};
+      font-size: ${theme.fonts.size.body};
+    }
 
-  .mantine-Alert-closeButton {
-    color: ${theme.colors.text.primary};
-  },
-`,
+    .mantine-Alert-title {
+      font-size: ${theme.fonts.size.body};
+      color: ${theme.colors.alerts[$bsStyle].text};
+    }
+
+    .mantine-Alert-icon,
+    .mantine-CloseButton-root {
+      color: ${theme.colors.alerts[$bsStyle].text};
+    }
+
+    /* The close button sits in the top right corner of the content, the body leaves room for it. */
+    .mantine-Alert-wrapper {
+      position: relative;
+    }
+
+    ${
+      $dismissible &&
+      css`
+        .mantine-Alert-body {
+          padding-right: calc(${CLOSE_BUTTON_SIZE}px + ${theme.spacings.sm});
+        }
+      `
+    }
+  `,
 );
+
+// Uses the close icon of our icon set instead of Mantine's own X.
+// Its color is set by StyledAlert, like the icon's.
+const CloseButton = styled(MantineCloseButton)`
+  position: absolute;
+  top: 0;
+  right: 0;
+`;
 
 const iconNameForType = (bsStyle: ColorVariant) => {
   switch (bsStyle) {
@@ -83,6 +111,7 @@ const Alert = ({
   className = undefined,
   onDismiss = undefined,
   noIcon = false,
+  role = undefined,
 }: Props) => {
   const displayCloseButton = typeof onDismiss === 'function';
   const iconName = iconNameForType(bsStyle);
@@ -93,13 +122,22 @@ const Alert = ({
       $compact={compact}
       className={className}
       color={bsStyle}
+      radius="md"
+      role={role}
       style={style}
-      onClose={onDismiss}
+      $dismissible={displayCloseButton}
       title={title}
-      icon={noIcon ? null : <Icon name={iconName} />}
-      closeButtonLabel={displayCloseButton && 'Close alert'}
-      withCloseButton={displayCloseButton}>
+      icon={noIcon ? null : <Icon name={iconName} type="regular" />}>
       {children}
+      {displayCloseButton && (
+        <CloseButton
+          aria-label="Close alert"
+          icon={<Icon name="close" />}
+          onClick={onDismiss}
+          size={CLOSE_BUTTON_SIZE}
+          variant="transparent"
+        />
+      )}
     </StyledAlert>
   );
 };

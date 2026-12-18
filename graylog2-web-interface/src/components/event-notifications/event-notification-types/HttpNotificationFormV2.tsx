@@ -390,6 +390,7 @@ class HttpNotificationFormV2 extends React.Component<Props, any> {
               help="Time zone used for timestamps in the notification body"
               label={<>Time zone for date/time values</>}>
               <TimezoneSelect
+                inputId="notification-time-zone"
                 className="timezone-select"
                 name="time_zone"
                 disabled={config.method === 'GET'}

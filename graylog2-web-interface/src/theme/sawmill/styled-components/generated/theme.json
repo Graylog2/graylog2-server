@@ -10,8 +10,8 @@
       },
       "button": {
         "danger": {
-          "background": "#FE4A49",
-          "color": "#fff9f9"
+          "background": "#E74342",
+          "color": "#FFFFFF"
         },
         "default": {
           "background": "#20194D",
@@ -23,7 +23,7 @@
         },
         "primary": {
           "background": "#1877EF",
-          "color": "#f9fafe"
+          "color": "#FFFFFF"
         },
         "success": {
           "background": "#2ECA8F",
@@ -34,8 +34,8 @@
           "color": "#392d02"
         },
         "gray": {
-          "background": "#c1c7dc66",
-          "color": "#2b2c31f7"
+          "background": "#6F768F",
+          "color": "#FFFFFF"
         }
       },
       "contrast": {
@@ -116,13 +116,14 @@
       },
       "input": {
         "background": "#fff",
-        "backgroundDisabled": "#dddddd",
-        "border": "#C1C7DC",
-        "borderFocus": "#1FC7FF",
-        "boxShadow": "inset 0 1px 1px rgba(0, 0, 0, 0.075), 0 0 8px #1fc7ff66",
+        "backgroundDisabled": "#252d471a",
+        "border": "#c1c7dc73",
+        "borderFocus": "#1877EF",
+        "borderError": "#E74342",
+        "boxShadow": "0 0 0 3px #1877ef33",
+        "boxShadowError": "0 0 0 3px #e7434233",
         "color": "#252D47",
-        "colorDisabled": "#9ea2ad",
-        "placeholder": "#9ea2ad"
+        "placeholder": "#252d47bf"
       },
       "pagination": {
         "active": {
@@ -242,31 +243,38 @@
       },
       "alerts": {
         "danger": {
-          "background": "#fe4a491a",
+          "background": "#e743421a",
+          "text": "#B43534",
           "border": "#FFACAB"
         },
         "default": {
-          "background": "#20194d1a",
-          "border": "#CAC8D7"
+          "background": "#252d471a",
+          "text": "#12182B",
+          "border": "#c1c7dc73"
         },
         "info": {
           "background": "#03c2ff1a",
+          "text": "#006B8F",
           "border": "#85E0FF"
         },
         "primary": {
           "background": "#1877ef1a",
+          "text": "#0C50A5",
           "border": "#7FB8FF"
         },
         "success": {
-          "background": "#2eca8f1a",
+          "background": "#22b07a1a",
+          "text": "#094F35",
           "border": "#69F9C3"
         },
         "warning": {
           "background": "#ffca0a1a",
+          "text": "#7A6000",
           "border": "#FFEDAD"
         },
         "gray": {
           "background": "#252d471a",
+          "text": "#12182B",
           "border": "#C1C7DC"
         }
       },
@@ -274,7 +282,7 @@
         "dotBorder": "#C1C7DC",
         "primary": {
           "light": {
-            "text": "#1877EF",
+            "text": "#0C50A5",
             "background": "#1877ef1a"
           },
           "filled": {
@@ -284,17 +292,17 @@
         },
         "danger": {
           "light": {
-            "text": "#FE4A49",
-            "background": "#fe4a491a"
+            "text": "#B43534",
+            "background": "#e743421a"
           },
           "filled": {
             "text": "#FFFFFF",
-            "background": "#FE4A49"
+            "background": "#E74342"
           }
         },
         "success": {
           "light": {
-            "text": "#1A9869",
+            "text": "#094F35",
             "background": "#2eca8f1a"
           },
           "filled": {
@@ -314,8 +322,8 @@
         },
         "gray": {
           "light": {
-            "text": "#252D47",
-            "background": "#6f768f1a"
+            "text": "#12182B",
+            "background": "#252d471a"
           },
           "filled": {
             "text": "#FFFFFF",
@@ -336,11 +344,6 @@
             "background": "#1877EF",
             "backgroundHover": "#4396FF"
           },
-          "outlined": {
-            "text": "#1877EF",
-            "border": "#7FB8FF",
-            "backgroundHover": "#1877ef1a"
-          },
           "subtle": {
             "text": "#1877EF",
             "backgroundHover": "#1877ef33"
@@ -359,7 +362,7 @@
           },
           "outlined": {
             "text": "#FE4A49",
-            "border": "#FFACAB",
+            "border": "#ffacab73",
             "backgroundHover": "#fe4a491a"
           },
           "subtle": {
@@ -380,7 +383,7 @@
           },
           "outlined": {
             "text": "#252D47",
-            "border": "#C1C7DC",
+            "border": "#c1c7dc73",
             "backgroundHover": "#6f768f1a"
           },
           "subtle": {
@@ -392,6 +395,9 @@
       "cards": {
         "background": "#fff",
         "border": "#c1c7dc40"
+      },
+      "segmentedControl": {
+        "trackBackground": "#252d471a"
       },
       "charts": {
         "containerBackground": "#F6F7FC",
@@ -412,8 +418,7 @@
       },
       "link": {
         "default": "#1877EF",
-        "hover": "#1064CD",
-        "disabled": "#252d4766"
+        "hover": "#1064CD"
       },
       "list": {
         "item": {
@@ -512,7 +517,7 @@
       "button": {
         "danger": {
           "background": "#FE4A49",
-          "color": "#fff9f9"
+          "color": "#FFFFFF"
         },
         "default": {
           "background": "#20194D",
@@ -523,8 +528,8 @@
           "color": "#f9fcff"
         },
         "primary": {
-          "background": "#1877EF",
-          "color": "#f9fafe"
+          "background": "#4396FF",
+          "color": "#FFFFFF"
         },
         "success": {
           "background": "#2ECA8F",
@@ -536,7 +541,7 @@
         },
         "gray": {
           "background": "#6F768F",
-          "color": "#fafafb"
+          "color": "#FFFFFF"
         }
       },
       "contrast": {
@@ -617,13 +622,14 @@
       },
       "input": {
         "background": "#1C2235",
-        "backgroundDisabled": "#181d2e",
-        "border": "#8d8aa9bd",
-        "borderFocus": "#00A8E0",
-        "boxShadow": "inset 0 1px 1px rgba(0, 0, 0, 0.075), 0 0 8px #00a8e066",
+        "backgroundDisabled": "#c1c7dc1a",
+        "border": "#6f768f80",
+        "borderFocus": "#4396FF",
+        "borderError": "#FE4A49",
+        "boxShadow": "0 0 0 3px #4396ff66",
+        "boxShadowError": "0 0 0 3px #fe4a4966",
         "color": "#F6F7FC",
-        "colorDisabled": "#bdbdbd",
-        "placeholder": "#bdbdbd"
+        "placeholder": "#f6f7fcb3"
       },
       "pagination": {
         "active": {
@@ -743,31 +749,38 @@
       },
       "alerts": {
         "danger": {
-          "background": "#fe868526",
+          "background": "#fe4a4933",
+          "text": "#FE8685",
           "border": "#8C2928"
         },
         "default": {
-          "background": "#8d8aa926",
-          "border": "#0D0A1F"
+          "background": "#c1c7dc33",
+          "text": "#FFFFFF",
+          "border": "#6f768f80"
         },
         "info": {
-          "background": "#47d1ff26",
+          "background": "#1fc7ff33",
+          "text": "#1FC7FF",
           "border": "#006B8F"
         },
         "primary": {
-          "background": "#65a9ff26",
+          "background": "#4396ff33",
+          "text": "#7FB8FF",
           "border": "#083772"
         },
         "success": {
-          "background": "#62f3bc26",
+          "background": "#2eca8f33",
+          "text": "#45E5A8",
           "border": "#128057"
         },
         "warning": {
-          "background": "#ffe48526",
+          "background": "#ffca0a33",
+          "text": "#FFDC5C",
           "border": "#7A6000"
         },
         "gray": {
-          "background": "#6f768f26",
+          "background": "#c1c7dc33",
+          "text": "#FFFFFF",
           "border": "#12182B"
         }
       },
@@ -775,7 +788,7 @@
         "dotBorder": "#6F768F",
         "primary": {
           "light": {
-            "text": "#4396FF",
+            "text": "#7FB8FF",
             "background": "#4396ff33"
           },
           "filled": {
@@ -785,17 +798,17 @@
         },
         "danger": {
           "light": {
-            "text": "#FE6E6D",
-            "background": "#fe6e6d33"
+            "text": "#FE8685",
+            "background": "#fe4a4933"
           },
           "filled": {
             "text": "#FFFFFF",
-            "background": "#FE6E6D"
+            "background": "#FE4A49"
           }
         },
         "success": {
           "light": {
-            "text": "#2ECA8F",
+            "text": "#45E5A8",
             "background": "#2eca8f1a"
           },
           "filled": {
@@ -815,8 +828,8 @@
         },
         "gray": {
           "light": {
-            "text": "#E1E4ED",
-            "background": "#6f768f33"
+            "text": "#FFFFFF",
+            "background": "#c1c7dc33"
           },
           "filled": {
             "text": "#FFFFFF",
@@ -837,11 +850,6 @@
             "background": "#4396FF",
             "backgroundHover": "#4396ffb3"
           },
-          "outlined": {
-            "text": "#4396FF",
-            "border": "#4396ff80",
-            "backgroundHover": "#4396ff1a"
-          },
           "subtle": {
             "text": "#4396FF",
             "backgroundHover": "#4396ff33"
@@ -860,7 +868,7 @@
           },
           "outlined": {
             "text": "#FE6E6D",
-            "border": "#ffacab66",
+            "border": "#fe868580",
             "backgroundHover": "#fe6e6d1a"
           },
           "subtle": {
@@ -881,7 +889,7 @@
           },
           "outlined": {
             "text": "#F6F7FC",
-            "border": "#6f768f99",
+            "border": "#6f768f80",
             "backgroundHover": "#6f768f1a"
           },
           "subtle": {
@@ -893,6 +901,9 @@
       "cards": {
         "background": "#232B43",
         "border": "#6f768f40"
+      },
+      "segmentedControl": {
+        "trackBackground": "#12182B"
       },
       "charts": {
         "containerBackground": "#F6F7FC",
@@ -913,8 +924,7 @@
       },
       "link": {
         "default": "#4396FF",
-        "hover": "#65A9FF",
-        "disabled": "#d9ebff80"
+        "hover": "#65A9FF"
       },
       "list": {
         "item": {
@@ -1081,10 +1091,10 @@
   },
   "components": {
     "light": {
-      "aceEditor": "\n .ace_editor {\n    border: 1px solid #C1C7DC !important;\n    border-radius: 0;\n  }\n\n  .ace-graylog {\n    background-color: #fff;\n    color: #06050F;\n\n    &.ace_multiselect .ace_selection.ace_start {\n      box-shadow: 0 0 3px 0 #fff;\n    }\n\n    .ace_gutter {\n      background: #CAC8D7;\n      color: #06050F;\n    }\n\n    .ace_print-margin {\n      width: 1px;\n      background: #FAF9FF;\n    }\n\n    .ace_cursor {\n      border-color: #252D47;\n    }\n\n    .ace_marker-layer {\n      .ace_selection {\n        background: Highlight;\n      }\n\n      .ace_step {\n        background: rgb(255 255 0);\n      }\n\n      .ace_bracket {\n        margin: -1px 0 0 -1px;\n        border: 1px solid #b6b9c2;\n      }\n\n      .ace_selected-word {\n        border: 1px solid #9ea2ad;\n        background: transparent;\n      }\n\n      .ace_active-line {\n        background: #FAF9FF;\n      }\n    }\n\n    .ace_gutter-active-line {\n      background-color: #FAF9FF;\n    }\n\n    .ace_invisible {\n      color: #b6b9c2;\n    }\n\n    .ace_keyword,\n    .ace_meta,\n    .ace_storage,\n    .ace_storage.ace_type,\n    .ace_support.ace_type {\n      color: #1877EF;\n    }\n\n    .ace_keyword.ace_operator {\n      color: #006B8F;\n    }\n\n    .ace_constant.ace_character,\n    .ace_constant.ace_language,\n    .ace_constant.ace_numeric,\n    .ace_keyword.ace_other.ace_unit,\n    .ace_support.ace_constant,\n    .ace_variable.ace_parameter {\n      color: #083772;\n    }\n\n    .ace_constant.ace_other {\n      color: #0D0A1F;\n    }\n\n    .ace_invalid {\n      color: #fff;\n      background-color: #FE6E6D;\n    }\n\n    .ace_invalid.ace_deprecated {\n      color: #fff;\n      background-color: #1877EF;\n    }\n\n    .ace_fold {\n      background-color: #03C2FF;\n      border-color: #06050F;\n    }\n\n    .ace_entity.ace_name.ace_function,\n    .ace_support.ace_function,\n    .ace_variable {\n      color: #03C2FF;\n    }\n\n    .ace_support.ace_class,\n    .ace_support.ace_type {\n      color: #7A6000;\n    }\n\n    .ace_heading,\n    .ace_markup.ace_heading,\n    .ace_string {\n      color: #128057;\n    }\n\n    .ace_entity.ace_name.ace_tag,\n    .ace_entity.ace_other.ace_attribute-name,\n    .ace_meta.ace_tag,\n    .ace_string.ace_regexp,\n    .ace_variable {\n      color: #FE6E6D;\n    }\n\n    .ace_comment {\n      color: #252d47bf;\n    }\n\n    .ace_tooltip {\n      background-color: #EEEDF6;\n      padding: 4px;\n      padding-left: 0;\n      line-height: 1.5;\n      \n      .ace_icon {\n        margin-right: 3px;\n      }\n    }\n  }\n"
+      "aceEditor": "\n .ace_editor {\n    border: 1px solid #c1c7dc73 !important;\n    border-radius: 0;\n  }\n\n  .ace-graylog {\n    background-color: #fff;\n    color: #06050F;\n\n    &.ace_multiselect .ace_selection.ace_start {\n      box-shadow: 0 0 3px 0 #fff;\n    }\n\n    .ace_gutter {\n      background: #CAC8D7;\n      color: #06050F;\n    }\n\n    .ace_print-margin {\n      width: 1px;\n      background: #FAF9FF;\n    }\n\n    .ace_cursor {\n      border-color: #252D47;\n    }\n\n    .ace_marker-layer {\n      .ace_selection {\n        background: Highlight;\n      }\n\n      .ace_step {\n        background: rgb(255 255 0);\n      }\n\n      .ace_bracket {\n        margin: -1px 0 0 -1px;\n        border: 1px solid #b6b9c2;\n      }\n\n      .ace_selected-word {\n        border: 1px solid #9ea2ad;\n        background: transparent;\n      }\n\n      .ace_active-line {\n        background: #FAF9FF;\n      }\n    }\n\n    .ace_gutter-active-line {\n      background-color: #FAF9FF;\n    }\n\n    .ace_invisible {\n      color: #b6b9c2;\n    }\n\n    .ace_keyword,\n    .ace_meta,\n    .ace_storage,\n    .ace_storage.ace_type,\n    .ace_support.ace_type {\n      color: #1877EF;\n    }\n\n    .ace_keyword.ace_operator {\n      color: #006B8F;\n    }\n\n    .ace_constant.ace_character,\n    .ace_constant.ace_language,\n    .ace_constant.ace_numeric,\n    .ace_keyword.ace_other.ace_unit,\n    .ace_support.ace_constant,\n    .ace_variable.ace_parameter {\n      color: #083772;\n    }\n\n    .ace_constant.ace_other {\n      color: #0D0A1F;\n    }\n\n    .ace_invalid {\n      color: #fff;\n      background-color: #FE6E6D;\n    }\n\n    .ace_invalid.ace_deprecated {\n      color: #fff;\n      background-color: #1877EF;\n    }\n\n    .ace_fold {\n      background-color: #03C2FF;\n      border-color: #06050F;\n    }\n\n    .ace_entity.ace_name.ace_function,\n    .ace_support.ace_function,\n    .ace_variable {\n      color: #03C2FF;\n    }\n\n    .ace_support.ace_class,\n    .ace_support.ace_type {\n      color: #7A6000;\n    }\n\n    .ace_heading,\n    .ace_markup.ace_heading,\n    .ace_string {\n      color: #128057;\n    }\n\n    .ace_entity.ace_name.ace_tag,\n    .ace_entity.ace_other.ace_attribute-name,\n    .ace_meta.ace_tag,\n    .ace_string.ace_regexp,\n    .ace_variable {\n      color: #FE6E6D;\n    }\n\n    .ace_comment {\n      color: #252d47bf;\n    }\n\n    .ace_tooltip {\n      background-color: #EEEDF6;\n      padding: 4px;\n      padding-left: 0;\n      line-height: 1.5;\n      \n      .ace_icon {\n        margin-right: 3px;\n      }\n    }\n  }\n"
     },
     "dark": {
-      "aceEditor": "\n .ace_editor {\n    border: 1px solid #8d8aa9bd !important;\n    border-radius: 0;\n  }\n\n  .ace-graylog {\n    background-color: #232B43;\n    color: #FAF9FF;\n\n    &.ace_multiselect .ace_selection.ace_start {\n      box-shadow: 0 0 3px 0 #232B43;\n    }\n\n    .ace_gutter {\n      background: #0D0A1F;\n      color: #FAF9FF;\n    }\n\n    .ace_print-margin {\n      width: 1px;\n      background: #06050F;\n    }\n\n    .ace_cursor {\n      border-color: #F6F7FC;\n    }\n\n    .ace_marker-layer {\n      .ace_selection {\n        background: Highlight;\n      }\n\n      .ace_step {\n        background: rgb(255 255 0);\n      }\n\n      .ace_bracket {\n        margin: -1px 0 0 -1px;\n        border: 1px solid #b0b0b0;\n      }\n\n      .ace_selected-word {\n        border: 1px solid #bdbdbd;\n        background: transparent;\n      }\n\n      .ace_active-line {\n        background: #06050F;\n      }\n    }\n\n    .ace_gutter-active-line {\n      background-color: #06050F;\n    }\n\n    .ace_invisible {\n      color: #b0b0b0;\n    }\n\n    .ace_keyword,\n    .ace_meta,\n    .ace_storage,\n    .ace_storage.ace_type,\n    .ace_support.ace_type {\n      color: #4396FF;\n    }\n\n    .ace_keyword.ace_operator {\n      color: #85E0FF;\n    }\n\n    .ace_constant.ace_character,\n    .ace_constant.ace_language,\n    .ace_constant.ace_numeric,\n    .ace_keyword.ace_other.ace_unit,\n    .ace_support.ace_constant,\n    .ace_variable.ace_parameter {\n      color: #7FB8FF;\n    }\n\n    .ace_constant.ace_other {\n      color: #CAC8D7;\n    }\n\n    .ace_invalid {\n      color: #252D47;\n      background-color: #E74342;\n    }\n\n    .ace_invalid.ace_deprecated {\n      color: #252D47;\n      background-color: #1877EF;\n    }\n\n    .ace_fold {\n      background-color: #03C2FF;\n      border-color: #FAF9FF;\n    }\n\n    .ace_entity.ace_name.ace_function,\n    .ace_support.ace_function,\n    .ace_variable {\n      color: #03C2FF;\n    }\n\n    .ace_support.ace_class,\n    .ace_support.ace_type {\n      color: #FFEDAD;\n    }\n\n    .ace_heading,\n    .ace_markup.ace_heading,\n    .ace_string {\n      color: #69F9C3;\n    }\n\n    .ace_entity.ace_name.ace_tag,\n    .ace_entity.ace_other.ace_attribute-name,\n    .ace_meta.ace_tag,\n    .ace_string.ace_regexp,\n    .ace_variable {\n      color: #E74342;\n    }\n\n    .ace_comment {\n      color: #f6f7fcb3;\n    }\n\n    .ace_tooltip {\n      background-color: #12182B;\n      padding: 4px;\n      padding-left: 0;\n      line-height: 1.5;\n      \n      .ace_icon {\n        margin-right: 3px;\n      }\n    }\n  }\n"
+      "aceEditor": "\n .ace_editor {\n    border: 1px solid #6f768f80 !important;\n    border-radius: 0;\n  }\n\n  .ace-graylog {\n    background-color: #232B43;\n    color: #FAF9FF;\n\n    &.ace_multiselect .ace_selection.ace_start {\n      box-shadow: 0 0 3px 0 #232B43;\n    }\n\n    .ace_gutter {\n      background: #0D0A1F;\n      color: #FAF9FF;\n    }\n\n    .ace_print-margin {\n      width: 1px;\n      background: #06050F;\n    }\n\n    .ace_cursor {\n      border-color: #F6F7FC;\n    }\n\n    .ace_marker-layer {\n      .ace_selection {\n        background: Highlight;\n      }\n\n      .ace_step {\n        background: rgb(255 255 0);\n      }\n\n      .ace_bracket {\n        margin: -1px 0 0 -1px;\n        border: 1px solid #b0b0b0;\n      }\n\n      .ace_selected-word {\n        border: 1px solid #bdbdbd;\n        background: transparent;\n      }\n\n      .ace_active-line {\n        background: #06050F;\n      }\n    }\n\n    .ace_gutter-active-line {\n      background-color: #06050F;\n    }\n\n    .ace_invisible {\n      color: #b0b0b0;\n    }\n\n    .ace_keyword,\n    .ace_meta,\n    .ace_storage,\n    .ace_storage.ace_type,\n    .ace_support.ace_type {\n      color: #4396FF;\n    }\n\n    .ace_keyword.ace_operator {\n      color: #85E0FF;\n    }\n\n    .ace_constant.ace_character,\n    .ace_constant.ace_language,\n    .ace_constant.ace_numeric,\n    .ace_keyword.ace_other.ace_unit,\n    .ace_support.ace_constant,\n    .ace_variable.ace_parameter {\n      color: #7FB8FF;\n    }\n\n    .ace_constant.ace_other {\n      color: #CAC8D7;\n    }\n\n    .ace_invalid {\n      color: #252D47;\n      background-color: #E74342;\n    }\n\n    .ace_invalid.ace_deprecated {\n      color: #252D47;\n      background-color: #1877EF;\n    }\n\n    .ace_fold {\n      background-color: #03C2FF;\n      border-color: #FAF9FF;\n    }\n\n    .ace_entity.ace_name.ace_function,\n    .ace_support.ace_function,\n    .ace_variable {\n      color: #03C2FF;\n    }\n\n    .ace_support.ace_class,\n    .ace_support.ace_type {\n      color: #FFEDAD;\n    }\n\n    .ace_heading,\n    .ace_markup.ace_heading,\n    .ace_string {\n      color: #69F9C3;\n    }\n\n    .ace_entity.ace_name.ace_tag,\n    .ace_entity.ace_other.ace_attribute-name,\n    .ace_meta.ace_tag,\n    .ace_string.ace_regexp,\n    .ace_variable {\n      color: #E74342;\n    }\n\n    .ace_comment {\n      color: #f6f7fcb3;\n    }\n\n    .ace_tooltip {\n      background-color: #12182B;\n      padding: 4px;\n      padding-left: 0;\n      line-height: 1.5;\n      \n      .ace_icon {\n        margin-right: 3px;\n      }\n    }\n  }\n"
     }
   }
 }

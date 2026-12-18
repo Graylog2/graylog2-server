@@ -51,7 +51,7 @@ const IndicesMaintenanceDropdown = ({ indexSet, indexSetId }: Props) => {
   return (
     <>
       <ButtonGroup>
-        <DropdownButton bsStyle="info" title="Maintenance" id="indices-maintenance-actions" pullRight>
+        <DropdownButton bsStyle="default" title="Maintenance" id="indices-maintenance-actions" pullRight>
           <MenuItem eventKey="1" onClick={() => setPendingAction('recalculateIndexRanges')}>
             Recalculate index ranges
           </MenuItem>

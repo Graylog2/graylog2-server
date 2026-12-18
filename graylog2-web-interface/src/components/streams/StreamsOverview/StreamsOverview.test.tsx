@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { render, screen, within } from 'wrappedTestingLibrary';
+import { render, screen, waitFor, within } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import * as Immutable from 'immutable';
 import { PluginManifest, PluginStore } from 'graylog-web-plugin/plugin';
@@ -248,7 +248,8 @@ describe('StreamsOverview', () => {
     const hideFilterRulesBadge = await screen.findByTitle('Hide filter rules');
     await userEvent.click(hideFilterRulesBadge);
 
-    expect(screen.queryByText('Only prod logs')).not.toBeInTheDocument();
+    // The expanded row is removed after its collapse animation.
+    await waitFor(() => expect(screen.queryByText('Only prod logs')).not.toBeInTheDocument());
   });
 
   it('should open and close outputs overview for a stream', async () => {
@@ -285,7 +286,8 @@ describe('StreamsOverview', () => {
         (_, element) => element?.tagName.toLowerCase() === 'p' && element.textContent === '1 connected output.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /my gelf output/i })).toHaveAttribute(
+    // The links become accessible once the row has started to open.
+    expect(await screen.findByRole('link', { name: /my gelf output/i })).toHaveAttribute(
       'href',
       `/streams/${streamWithOutputs.id}/view?segment=destinations&edit_output=output-id-1`,
     );
@@ -293,7 +295,7 @@ describe('StreamsOverview', () => {
 
     await userEvent.click(within(tableRow).getByTitle('Hide stream outputs'));
 
-    expect(screen.queryByText(/1 connected output\./i)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/1 connected output\./i)).not.toBeInTheDocument());
   });
 
   it('requests metric fields for columns that are visible in preferences', () => {

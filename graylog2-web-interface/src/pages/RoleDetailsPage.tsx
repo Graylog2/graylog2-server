@@ -63,7 +63,7 @@ const RoleDetailsPage = ({ params }: Props) => {
         }}
         topActions={
           <LinkContainer to={Routes.SYSTEM.AUTHZROLES.OVERVIEW}>
-            <Button bsStyle="info">Roles Overview</Button>
+            <Button bsStyle="default">Roles Overview</Button>
           </LinkContainer>
         }>
         <span>Overview of details like name, description and assigned users.</span>

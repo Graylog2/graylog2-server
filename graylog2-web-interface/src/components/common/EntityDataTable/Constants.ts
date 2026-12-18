@@ -36,7 +36,8 @@ export const MORE_ACTIONS_HOVER_TITLE = 'More actions';
 export const BULK_SELECT_COLUMN_WIDTH = 15 + CELL_PADDING_HORIZONTAL * 2; // px
 export const BULK_SELECT_COL_ID = 'bulk-select';
 
-export const ROW_EXPAND_COLUMN_WIDTH = 22 + CELL_PADDING_HORIZONTAL * 2; // px
+// Fits the square xs icon button of the toggle (see BUTTON_HEIGHTS) plus the 1px border of the cell.
+export const ROW_EXPAND_COLUMN_WIDTH = 24 + 1 + CELL_PADDING_HORIZONTAL * 2; // px
 export const ROW_EXPAND_COL_ID = 'row-expand';
 
 export const ACTIONS_COL_ID = 'actions';
@@ -51,3 +52,7 @@ export const ATTRIBUTE_STATUS = {
 } as const;
 
 export const TABLE_LAYOUT_DEFAULT_FILTERS_KEY_SPLITTER = ':';
+
+// Class of the table's root element. The page content area finds the section with a table by it, to let that section
+// fill the remaining height of the page.
+export const ENTITY_DATA_TABLE_CLASS = 'entity-data-table';

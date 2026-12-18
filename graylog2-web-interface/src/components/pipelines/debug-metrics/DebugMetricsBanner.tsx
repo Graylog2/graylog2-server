@@ -53,7 +53,7 @@ const DebugMetricsBanner = ({ config = undefined }: Props) => {
       </p>
       <IfPermitted permissions={[EDIT_PERMISSION]}>
         <BannerActions>
-          <Button bsStyle="warning" bsSize="small" onClick={disable}>
+          <Button bsStyle="danger" bsSize="small" onClick={disable}>
             Disable debug metrics
           </Button>
         </BannerActions>

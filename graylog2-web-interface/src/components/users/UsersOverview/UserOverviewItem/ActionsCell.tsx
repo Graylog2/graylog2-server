@@ -58,7 +58,7 @@ const ReadOnlyActions = ({ user }: { user: UserOverview }) => {
   return (
     <>
       <OverlayTrigger placement="left" overlay={tooltip} trigger={['hover']}>
-        <Button bsSize="xs" bsStyle="info" disabled>
+        <Button bsSize="xs" bsStyle="default" disabled>
           System user
         </Button>
       </OverlayTrigger>

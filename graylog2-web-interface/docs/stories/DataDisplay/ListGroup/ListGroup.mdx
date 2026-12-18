@@ -1,0 +1,57 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+
+import * as ListGroupStories from './ListGroup.stories';
+import ListGroupStatesSpec from './ListGroupSpecs';
+
+<Meta of={ListGroupStories} />
+
+# ListGroup
+
+A list group is a simple vertical list, with a divider between items. Items can be static text, or buttons and links that users pick from. `ListGroup` and `ListGroupItem` come from `components/bootstrap`.
+
+<Canvas of={ListGroupStories.Default} />
+
+<Controls of={ListGroupStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Short lists of related items, e.g. recent activity or favorites on the welcome page.
+- Picking one item from a short list, e.g. the tab to move a widget to.
+- As the base of other list components: `SortableList`, `SelectableList`, `ControlledTableList` and `SelectPopover` are built on it.
+
+### When Not to Use
+
+- Lists of entities with columns, sorting or paging. Use [EntityDataTable](?path=/docs/components-data-display-entitydatatable--docs).
+- Label and value pairs. Use [DefinitionList](?path=/docs/components-data-display-definitionlist--docs).
+- Lists users reorder. Use [SortableList](?path=/docs/components-data-display-sortablelist--docs).
+- Choosing from options in a form. Use a [Select](?path=/docs/components-inputs-select--docs) or radio buttons.
+
+### States
+
+<Unstyled>
+  <ListGroupStatesSpec />
+</Unstyled>
+
+### Selecting an Item
+
+An item with `onClick` renders a button, one with `href` a link. Use `active` for the selected item, and `disabled` for one that can't be picked, with the reason in the text, e.g. "(current tab)".
+
+<Canvas of={ListGroupStories.Selectable} />
+
+### Header
+
+`header` adds a heading above the item's text. Use it when each item needs a title and a short description.
+
+<Canvas of={ListGroupStories.WithHeader} />
+
+## Accessibility
+
+- Give the list an `aria-label` when nothing around it names it, e.g. "Recent activity".
+- Interactive items are real buttons and links, so they're reachable with the keyboard. Don't put buttons inside an item that has `onClick`.
+- `active` only changes the color. When the selection matters, also say it in the text.
+
+## Props
+
+<ArgTypes of={ListGroupStories} />

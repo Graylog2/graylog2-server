@@ -1,0 +1,82 @@
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+
+import * as EmptyStatesStories from './EmptyStates.stories';
+
+<Meta of={EmptyStatesStories} />
+
+# Empty States
+
+An empty state takes the place of content that isn't there: a list without entities, or a search without results. It tells users why the area is empty and what they can do.
+
+Three components from `components/common` cover the cases. Pick by why the area is empty:
+
+<table>
+  <thead>
+    <tr>
+      <th>Case</th>
+      <th>Component</th>
+      <th>Example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>No entity of this type exists, and the page is about them</td>
+      <td>
+        <code>EmptyEntity</code>
+      </td>
+      <td>First visit to Event Notifications</td>
+    </tr>
+    <tr>
+      <td>No entities exist in a list or section</td>
+      <td>
+        <code>NoEntitiesExist</code>
+      </td>
+      <td>"No recent activity."</td>
+    </tr>
+    <tr>
+      <td>Entities exist, but none match the search or filters</td>
+      <td>
+        <code>NoSearchResult</code>
+      </td>
+      <td>"No streams have been found."</td>
+    </tr>
+  </tbody>
+</table>
+
+## EmptyEntity
+
+`EmptyEntity` fills a page or a large area whose entities don't exist yet, e.g. the first visit to Event Notifications. It shows a headline and, below it, a short explanation of the entity and how to create the first one, centered.
+
+<Canvas of={EmptyStatesStories.Default} />
+
+<Controls of={EmptyStatesStories.Default} />
+
+- **Title:** say what's missing, e.g. "No Event Notifications Yet". Avoid the default, "Looks like there is nothing here, yet!", which doesn't say what's missing.
+- **Text:** in one or two sentences, explain what the entity does for users.
+- **Action:** add a primary button to create the first one, e.g. "Create event notification", when the user is allowed to. Otherwise, say who can, e.g. "Contact an administrator to set up the first Collectors."
+
+## NoEntitiesExist
+
+`NoEntitiesExist` is a short message for a list or a section without entities, e.g. a list of recent activity, where no explanation is needed. It's an info [Alert](?path=/docs/components-feedback-alert--docs). Its default text is "No entities exist."; always replace it with the name of the entities.
+
+<Canvas of={EmptyStatesStories.NoEntities} />
+
+## NoSearchResult
+
+`NoSearchResult` tells users that their search or filters matched nothing, while entities exist. It's an info [Alert](?path=/docs/components-feedback-alert--docs) too. `PaginatedEntityTable` shows it in place of the table, with "No [entities] have been found.".
+
+<Canvas of={EmptyStatesStories.NoResults} />
+
+- Name the entities, e.g. "No streams have been found." Its default text is "No data available.".
+- When it helps, say how to find more, e.g. by changing the filters.
+
+## Writing
+
+- Name what's missing, e.g. "streams" instead of "entities" or "data".
+- Don't blame users, e.g. "Your search is wrong". Say what happened, and what they can do.
+- Don't show an empty state while the data is still loading. Show a `Spinner` until it's loaded.
+
+## Accessibility
+
+- `NoEntitiesExist` and `NoSearchResult` have the `alert` role, so screen readers announce them as soon as they appear, e.g. when a search matches nothing.
+- The headline of `EmptyEntity` is an `h2`. Make sure it fits the headings of the page around it.

@@ -16,25 +16,37 @@
  */
 import * as React from 'react';
 import { Tooltip as MantineTooltip } from '@mantine/core';
+import type { MantineShadow, MantineTheme } from '@mantine/core';
 import { useTheme } from 'styled-components';
 
 import { COLOR_SCHEME_LIGHT } from 'theme/constants';
 
-type Props = React.ComponentProps<typeof MantineTooltip>;
+type Props = React.ComponentProps<typeof MantineTooltip> & {
+  shadow?: MantineShadow;
+};
 
-const Tooltip = ({ ...props }: Props) => {
+const Tooltip = ({ shadow = 'lg', ...props }: Props) => {
   const theme = useTheme();
-  const styles = () => ({
-    tooltip: {
-      backgroundColor: theme.colors.global.contentBackground,
-      color: theme.colors.text.primary,
-      fontWeight: 400,
-      fontSize: theme.fonts.size.small,
-      padding: `${theme.spacings.xs} ${theme.spacings.sm}`,
-      borderRadius: '6px',
-      boxShadow: `0 2px 8px rgb(0 0 0 / ${theme.mode === COLOR_SCHEME_LIGHT ? '10%' : '40%'})`,
-    },
-  });
+  const isLightTheme = theme.mode === COLOR_SCHEME_LIGHT;
+  const styles = (mantineTheme: MantineTheme) => {
+    // Gray 5 in light mode, Gray 9 in dark mode.
+    const backgroundColor = mantineTheme.colors.gray[isLightTheme ? 5 : 9];
+
+    return {
+      tooltip: {
+        backgroundColor,
+        color: theme.utils.readableColor(backgroundColor),
+        fontWeight: 400,
+        fontSize: theme.fonts.size.small,
+        padding: `${theme.spacings.xs} ${theme.spacings.sm}`,
+        borderRadius: '6px',
+        boxShadow: `var(--mantine-shadow-${shadow})`,
+      },
+      arrow: {
+        backgroundColor,
+      },
+    };
+  };
 
   return (
     <MantineTooltip

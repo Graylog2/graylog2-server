@@ -17,6 +17,8 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
+import { HOVER_TRANSITION } from 'theme/constants';
+
 type Props = React.PropsWithChildren<{
   onClick?: (e: React.SyntheticEvent) => void;
   isActive?: boolean;
@@ -42,10 +44,15 @@ const Container = styled.div<{ $isActive: boolean; $isClickable: boolean }>(
       $isClickable &&
       css`
         cursor: pointer;
+        /* A transparent outline by default, so hover only changes its color and both changes can be animated. */
+        outline: 1px solid ${$isActive ? theme.colors.input.borderFocus : 'transparent'};
+        transition:
+          outline-color ${HOVER_TRANSITION},
+          box-shadow ${HOVER_TRANSITION};
 
         &:hover,
         &:focus-visible {
-          outline: 1px solid ${theme.colors.input.borderFocus};
+          outline-color: ${theme.colors.input.borderFocus};
           box-shadow: ${theme.colors.input.boxShadow};
         }
       `

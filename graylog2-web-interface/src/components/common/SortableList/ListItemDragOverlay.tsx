@@ -26,10 +26,7 @@ import { ListGroup } from 'components/bootstrap';
 import type { CustomContentRender, CustomListItemRender, ListItemType } from 'components/common/SortableList/types';
 
 const SortableListItemOverlay = styled(ListItem)`
-  box-shadow:
-    rgb(0 0 0 / 5%) 0 1px 3px 0,
-    rgb(0 0 0 / 5%) 0 28px 23px -7px,
-    rgb(0 0 0 / 4%) 0 12px 12px -7px;
+  box-shadow: var(--mantine-shadow-lg);
 `;
 
 type Props<ItemType extends ListItemType> = {

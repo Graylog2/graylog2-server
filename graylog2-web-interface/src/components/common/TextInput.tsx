@@ -48,7 +48,7 @@ export const fieldStyles = (theme: DefaultTheme) => css`
   &[readonly] {
     opacity: 1;
     background-color: ${theme.colors.input.backgroundDisabled};
-    color: ${theme.colors.input.colorDisabled};
+    color: ${theme.colors.text.disabled};
   }
 `;
 

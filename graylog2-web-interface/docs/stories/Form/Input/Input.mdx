@@ -1,0 +1,76 @@
+import { ArgTypes, Canvas, Controls, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { Alert } from 'components/bootstrap';
+
+import * as InputStories from './Input.stories';
+import { InputStatesSpec, InputTypesSpec } from './InputSpecs';
+
+<Meta of={InputStories} />
+
+# Input
+
+An input lets users enter or choose a value in a form. `Input` from `components/bootstrap` renders the whole field: the label, the control, and the help and error text below it.
+
+In Formik forms, use `FormikInput` from `components/common`. It wraps Input and takes the value, the error and the touched state from Formik.
+
+<Unstyled>
+  <Alert bsStyle="info">
+
+    Inputs follow the [Forms](?path=/docs/patterns-forms--docs) pattern for layout, required inputs and validation. Read it before building or changing a form.
+
+  </Alert>
+</Unstyled>
+
+<Canvas of={InputStories.Default} />
+
+<Controls of={InputStories.Default} />
+
+## Usage
+
+### When to Use
+
+- Text, numbers and other values users type, e.g. a stream title.
+- A short list of options with a native select.
+
+### When Not to Use
+
+- To choose from a long list, or to pick several values. Use the Select component.
+- To filter a list on the page. Use a [SearchForm](?path=/docs/components-inputs-searchform--docs).
+- To switch between views. Use a [SegmentedControl](?path=/docs/components-navigation-segmentedcontrol--docs).
+- For filters applied to a view. Show them as [Chips](?path=/docs/components-inputs-chip--docs).
+- For an option that is on or off, or one choice out of a few. Use a [Checkbox](?path=/docs/components-inputs-checkbox--docs) or [Radio](?path=/docs/components-inputs-radio--docs) buttons, which Input also renders.
+
+## Anatomy
+
+- **Label:** above the field, in bold, in the primary text color. Clicking it focuses the field, so always pass an `id`.
+- **Field:** the control itself, on the input background with a 1px input border and the `xxs` corner radius (4px), the same as buttons. It's flat, with no shadow. On focus, the border turns `input.borderFocus` and a 3px ring (`input.boxShadow`) appears around it.
+- **Help text:** below the field, explains it.
+- **Error:** the field border and the message below it use one red, `input.borderError`, and the focus ring turns red too (`input.boxShadowError`). The label keeps its color. The message sits above the help text.
+
+### Types
+
+<Unstyled>
+  <InputTypesSpec />
+</Unstyled>
+
+### States
+
+<Unstyled>
+  <InputStatesSpec />
+</Unstyled>
+
+## Writing
+
+- Labels use sentence case and name the value, e.g. "Index set", see [Content & Writing](?path=/docs/foundation-content-writing--docs).
+- Placeholders show an example value, e.g. "e.g. Firewall logs". Don't put instructions or the label in the placeholder, it disappears while typing.
+- Help text explains the input in one sentence.
+- Error text says what is wrong and how to fix it, in plain language, under 160 characters, e.g. "Enter a title for the stream." No "Invalid input" and no error codes.
+
+## Accessibility
+
+- Every input has a visible label connected by `id`. Don't use the placeholder as the label.
+- Required inputs set `required`, since the red asterisk is hidden from screen readers.
+- Errors don't rely on color alone. The error text says what's wrong, next to the input.
+
+## Props
+
+<ArgTypes of={InputStories} />

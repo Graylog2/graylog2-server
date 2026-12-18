@@ -21,6 +21,8 @@ import styled, { css } from 'styled-components';
 
 import zIndices from 'theme/z-indices';
 
+import menuItemStyles from './menuitem/menuItemStyles';
+
 type Props = PropsWithChildren<{
   closeOnItemClick?: boolean;
   keepMounted?: boolean;
@@ -30,6 +32,7 @@ type Props = PropsWithChildren<{
   opened?: boolean;
   portalProps?: { target: HTMLElement };
   position?: MenuProps['position'];
+  radius?: MenuProps['radius'];
   shadow?: MenuProps['shadow'];
   width?: number;
   withinPortal?: boolean;
@@ -46,7 +49,8 @@ const Menu = ({
   opened = undefined,
   portalProps = undefined,
   position = undefined,
-  shadow = undefined,
+  radius = 'sm',
+  shadow = 'md',
   width = undefined,
   withinPortal = false,
   zIndex = zIndices.dropdownMenu,
@@ -60,6 +64,7 @@ const Menu = ({
     portalProps={portalProps}
     width={width}
     position={position}
+    radius={radius}
     withinPortal={withinPortal}
     keepMounted={keepMounted}
     offset={offset}
@@ -70,7 +75,9 @@ const Menu = ({
 
 const StyledMenuLabel = styled(MantineMenu.Label)(
   ({ theme }) => css`
+    font-family: var(--mantine-font-family); /* Same font as the items, also inside the navigation bar. */
     font-size: ${theme.fonts.size.small};
+    font-weight: 600;
     color: ${theme.colors.text.secondary};
   `,
 );
@@ -81,7 +88,7 @@ Menu.Dropdown = styled(MantineMenu.Dropdown)(
   ({ theme }) => css`
     && {
       background-color: ${theme.colors.global.contentBackground};
-      border: 1px solid ${theme.colors.variant.lighter.default};
+      border: 1px solid ${theme.colors.border[2]};
     }
   `,
 );
@@ -92,25 +99,12 @@ const StyledMenuSubDropdown = styled(MantineMenu.Sub.Dropdown)(
   ({ theme }) => css`
     && {
       background-color: ${theme.colors.global.contentBackground};
-      border: 1px solid ${theme.colors.variant.lighter.default};
+      border: 1px solid ${theme.colors.border[2]};
     }
   `,
 );
 
-const StyledMenuSubItem = styled(MantineMenu.Sub.Item)(
-  ({ theme }) => css`
-    color: ${theme.colors.text.primary};
-    font-size: ${theme.fonts.size.body};
-    white-space: nowrap;
-
-    &:hover,
-    &:focus {
-      text-decoration: none;
-      color: inherit;
-      background-color: ${theme.utils.colorLevel(theme.colors.global.contentBackground, 10)};
-    }
-  `,
-);
+const StyledMenuSubItem = styled(MantineMenu.Sub.Item)(({ theme }) => menuItemStyles(theme));
 
 const MenuSub = ({ children = undefined }: PropsWithChildren<{}>) => <MantineMenu.Sub>{children}</MantineMenu.Sub>;
 

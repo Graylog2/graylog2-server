@@ -103,7 +103,7 @@ class SidecarRow extends React.Component<
         <td>
           <ButtonToolbar>
             <LinkContainer to={`${Routes.SYSTEM.SIDECARS.ADMINISTRATION}?node_id=${sidecar.node_id}`}>
-              <Button bsSize="xsmall" bsStyle="info">
+              <Button bsSize="xsmall" bsStyle="default">
                 Manage sidecar
               </Button>
             </LinkContainer>
@@ -113,7 +113,7 @@ class SidecarRow extends React.Component<
                 'absolute',
                 recentMessagesTimeRange(),
               )}>
-              <Button bsSize="xsmall" bsStyle="info">
+              <Button bsSize="xsmall" bsStyle="default">
                 Show messages
               </Button>
             </LinkContainer>

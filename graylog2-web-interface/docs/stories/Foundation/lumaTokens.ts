@@ -85,6 +85,26 @@ export const LUMA_TOKEN_GROUPS: LumaTokenGroup[] = [
         name: 'border.2',
         usage: 'Subtle borders: cards, menus, popovers, filled sections and dividers between items.',
       },
+      {
+        name: 'input.border',
+        usage: 'Uses border.1. Border of input fields.',
+      },
+      {
+        name: 'input.borderFocus',
+        usage: 'Uses componentBackgrounds.filled.blue. Border of a focused field.',
+      },
+      {
+        name: 'input.boxShadow',
+        usage: 'The 3px focus ring outside the border, in the focus border color. No blur.',
+      },
+      {
+        name: 'input.borderError',
+        usage: 'Uses componentBackgrounds.filled.red. Border and message of a field with an error.',
+      },
+      {
+        name: 'input.boxShadowError',
+        usage: 'The 3px ring of a focused field with an error, in the error border color. No blur.',
+      },
     ],
   },
   {
@@ -160,6 +180,10 @@ export const LUMA_TOKEN_GROUPS: LumaTokenGroup[] = [
       {
         name: 'section.filled.border',
         usage: 'Uses border.2. Border of a filled section.',
+      },
+      {
+        name: 'segmentedControl.trackBackground',
+        usage: 'Uses componentBackgrounds.secondary.gray in light mode. Track of a SegmentedControl.',
       },
     ],
   },

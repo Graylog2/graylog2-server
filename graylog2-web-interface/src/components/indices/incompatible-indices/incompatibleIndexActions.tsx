@@ -113,7 +113,7 @@ export const CORE_ACTION_DEFINITIONS: Record<Exclude<IndexAction, 'archive-delet
 
 const archiveDeleteDefinition = (archive: IndexArchiveBinding | undefined): ActionDefinition => ({
   buttonLabel: 'Archive and delete',
-  buttonStyle: 'warning',
+  buttonStyle: 'danger',
   confirmTitle: 'Archive and delete index',
   confirmText: 'Archive and delete',
   confirmationBody: (index) => (

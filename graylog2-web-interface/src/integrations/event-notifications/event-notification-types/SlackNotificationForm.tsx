@@ -215,6 +215,7 @@ const SlackNotificationForm = ({ config, validation, onChange }: Props) => {
         help="Time zone used for timestamps in the notification body."
         label="Time zone for date/time values">
         <TimezoneSelect
+          inputId="notification-time-zone"
           className="timezone-select"
           name="time_zone"
           value={config.time_zone}

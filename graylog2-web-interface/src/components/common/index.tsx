@@ -51,7 +51,6 @@ export { default as DefinitionList } from './DefinitionList';
 export { default as Dropzone } from './Dropzone';
 export { default as DocumentTitle } from './DocumentTitle';
 export { default as Drawer } from './Drawer';
-export { default as DropdownMenu } from './DropdownMenu';
 export { default as DropdownSubmenu } from './DropdownSubmenu';
 export { default as ElementDimensions } from './ElementDimensions';
 export { default as EntityDataTable } from './EntityDataTable';

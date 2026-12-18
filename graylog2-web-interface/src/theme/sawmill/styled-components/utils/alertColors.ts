@@ -16,18 +16,48 @@
  */
 import type { MantineColors } from '../../mantine/types';
 import { VARIANT_NAMES } from '../../THEME_BASE';
-import { opacify } from '../../utils';
-import type { AlertColors } from '../types';
+import type { AlertColors, StyledComponentsTheme } from '../types';
 
-const alertColors = (colors: MantineColors, isLightTheme: boolean) =>
-  Object.fromEntries(
+type SecondaryBackgrounds = StyledComponentsTheme['colors']['componentBackgrounds']['secondary'];
+type TextAccents = StyledComponentsTheme['colors']['textAccents'];
+
+// Alerts use the secondary component backgrounds and the text accents of their status.
+const alertStyles = (backgrounds: SecondaryBackgrounds, texts: TextAccents) => ({
+  info: { background: backgrounds.lightCyan, text: texts.cyan },
+  success: { background: backgrounds.green, text: texts.green },
+  warning: { background: backgrounds.yellow, text: texts.yellow },
+  danger: { background: backgrounds.red, text: texts.red },
+  primary: { background: backgrounds.cyan, text: texts.blue },
+  default: { background: backgrounds.gray, text: texts.gray },
+  gray: { background: backgrounds.gray, text: texts.gray },
+});
+
+const alertColors = (
+  colors: MantineColors,
+  isLightTheme: boolean,
+  backgrounds: SecondaryBackgrounds,
+  texts: TextAccents,
+  defaultBorder: string,
+) => {
+  const styles = alertStyles(backgrounds, texts);
+  // The default alert has the default border, the others a border in their status color.
+  const borderColor = (variantName: (typeof VARIANT_NAMES)[number]) => {
+    if (variantName === 'default') {
+      return defaultBorder;
+    }
+
+    return isLightTheme ? colors[variantName][2] : colors[variantName][8];
+  };
+
+  return Object.fromEntries(
     VARIANT_NAMES.map((variantName) => [
       variantName,
       {
-        background: isLightTheme ? opacify(colors[variantName][5], 0.1) : opacify(colors[variantName][3], 0.15),
-        border: isLightTheme ? colors[variantName][2] : colors[variantName][8],
+        ...styles[variantName],
+        border: borderColor(variantName),
       },
     ]),
   ) as AlertColors;
+};
 
 export default alertColors;

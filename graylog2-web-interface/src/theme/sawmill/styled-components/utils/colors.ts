@@ -74,14 +74,6 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
     2: isLightTheme ? opacify(colors.gray[2], 0.25) : opacify(colors.gray[3], 0.25),
   };
   const table = tableColors(mantineTheme.colorScheme, completeVariant, colors, border[1]);
-  const input = inputColors(
-    completeGlobal,
-    gray,
-    completeVariant,
-    mantineTheme.colorScheme,
-    colors,
-    textColors.primary,
-  );
   const disabledColors = Object.fromEntries(
     Object.keys(colors).map((variant) => [
       variant,
@@ -125,7 +117,25 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
     },
   };
 
-  const buttonColors = generateButtonColors(mantineTheme.colorScheme, colors, primaryShade);
+  const input = inputColors(
+    completeGlobal,
+    mantineTheme.colorScheme,
+    colors,
+    textColors.primary,
+    textColors.secondary,
+    border[1],
+    componentBackgrounds.filled.disabled,
+    componentBackgrounds.filled.blue,
+    componentBackgrounds.filled.red,
+  );
+
+  // The Luma filled button colors. The Button component uses the other component backgrounds for its other variants.
+  const buttonColors = {
+    ...generateButtonColors(mantineTheme.colorScheme, colors, primaryShade),
+    primary: { background: componentBackgrounds.filled.blue, color: textAccents.default },
+    danger: { background: componentBackgrounds.filled.red, color: textAccents.default },
+    gray: { background: componentBackgrounds.filled.gray, color: textAccents.default },
+  };
   const pagination = generatePaginationColors(colors);
 
   return {
@@ -157,32 +167,20 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
       content: isLightTheme ? COLOR_WHITE : colors.gray[6],
       secondaryNav: isLightTheme ? colors.gray[1] : colors.gray[7],
     },
-    alerts: alertColors(colors, isLightTheme),
+    alerts: alertColors(colors, isLightTheme, componentBackgrounds.secondary, textAccents, border[1]),
     badges: {
       dotBorder: isLightTheme ? colors.gray[2] : colors.gray[3],
       primary: {
-        light: {
-          text: isLightTheme ? colors.primary[5] : colors.primary[4],
-          background: isLightTheme ? opacify(colors.primary[5], 0.1) : opacify(colors.primary[4], 0.2),
-        },
-        filled: {
-          text: COLOR_WHITE,
-          background: isLightTheme ? colors.primary[5] : colors.primary[4],
-        },
+        light: { text: textAccents.blue, background: componentBackgrounds.secondary.cyan },
+        filled: { text: textAccents.default, background: componentBackgrounds.filled.blue },
       },
       danger: {
-        light: {
-          text: isLightTheme ? colors.danger[5] : colors.danger[4],
-          background: isLightTheme ? opacify(colors.danger[5], 0.1) : opacify(colors.danger[4], 0.2),
-        },
-        filled: {
-          text: COLOR_WHITE,
-          background: isLightTheme ? colors.danger[5] : colors.danger[4],
-        },
+        light: { text: textAccents.red, background: componentBackgrounds.secondary.red },
+        filled: { text: textAccents.default, background: componentBackgrounds.filled.red },
       },
       success: {
         light: {
-          text: isLightTheme ? colors.success[7] : colors.success[5],
+          text: textAccents.green,
           background: opacify(colors.success[5], 0.1),
         },
         filled: {
@@ -201,14 +199,8 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
         },
       },
       gray: {
-        light: {
-          text: isLightTheme ? colors.gray[5] : colors.gray[1],
-          background: isLightTheme ? opacify(colors.gray[3], 0.1) : opacify(colors.gray[3], 0.2),
-        },
-        filled: {
-          text: COLOR_WHITE,
-          background: colors.gray[3],
-        },
+        light: { text: textAccents.gray, background: componentBackgrounds.secondary.gray },
+        filled: { text: textAccents.default, background: componentBackgrounds.filled.gray },
       },
     },
     buttons: {
@@ -223,11 +215,6 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
           text: COLOR_WHITE,
           background: isLightTheme ? colors.primary[5] : colors.primary[4],
           backgroundHover: isLightTheme ? colors.primary[4] : opacify(colors.primary[4], 0.7),
-        },
-        outlined: {
-          text: isLightTheme ? colors.primary[5] : colors.primary[4],
-          border: isLightTheme ? colors.primary[2] : opacify(colors.primary[4], 0.5),
-          backgroundHover: isLightTheme ? opacify(colors.primary[5], 0.1) : opacify(colors.primary[4], 0.1),
         },
         subtle: {
           text: isLightTheme ? colors.primary[5] : colors.primary[4],
@@ -247,7 +234,7 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
         },
         outlined: {
           text: isLightTheme ? colors.danger[5] : colors.danger[4],
-          border: isLightTheme ? colors.danger[2] : opacify(colors.danger[2], 0.4),
+          border: isLightTheme ? opacify(colors.danger[2], 0.45) : opacify(colors.danger[3], 0.5),
           backgroundHover: isLightTheme ? opacify(colors.danger[5], 0.1) : opacify(colors.danger[4], 0.1),
         },
         subtle: {
@@ -268,7 +255,7 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
         },
         outlined: {
           text: isLightTheme ? colors.gray[5] : colors.gray[0],
-          border: isLightTheme ? colors.gray[2] : opacify(colors.gray[3], 0.6),
+          border: isLightTheme ? opacify(colors.gray[2], 0.45) : opacify(colors.gray[3], 0.5),
           backgroundHover: opacify(colors.gray[3], 0.1),
         },
         subtle: {
@@ -280,6 +267,10 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
     cards: {
       background: surfaces[2],
       border: border[2],
+    },
+    segmentedControl: {
+      // The same color as the light gray button in light mode, darker in dark mode.
+      trackBackground: isLightTheme ? componentBackgrounds.secondary.gray : colors.gray[8],
     },
     charts: {
       containerBackground: isLightTheme ? colors.gray[0] : colors.gray[0],
@@ -301,7 +292,6 @@ const generateColors = (mantineTheme: MantineTheme): StyledComponentsTheme['colo
     link: {
       default: isLightTheme ? colors.primary[5] : colors.primary[4],
       hover: isLightTheme ? colors.primary[6] : colors.primary[3],
-      disabled: isLightTheme ? opacify(colors.gray[5], 0.4) : opacify(colors.primary[0], 0.5),
     },
     // Opaque, so content over the end of an item, e.g. its actions, covers what is below it.
     list: {

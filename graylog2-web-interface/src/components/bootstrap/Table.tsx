@@ -19,7 +19,9 @@ import { Table as MantineTable } from '@mantine/core';
 import styled, { css } from 'styled-components';
 import type { DefaultTheme } from 'styled-components';
 
-export const TABLE_ROW_HOVER_TRANSITION = 'background-color 150ms ease-in-out';
+import { HOVER_TRANSITION } from 'theme/constants';
+
+export const TABLE_ROW_HOVER_TRANSITION = `background-color ${HOVER_TRANSITION}`;
 export const TABLE_ROW_PINNED_HOVER_BG_VAR = '--table-row-pinned-hover-bg';
 export const TABLE_BORDER_WIDTH = 1;
 export const flattenTableBackground = (theme: DefaultTheme, color: string) =>

@@ -42,10 +42,7 @@ const InteractableModalWrapper = styled.div`
 
 const StyledRnd = styled(Rnd)(
   ({ theme }) => css`
-    box-shadow:
-      0 0 9px ${theme.colors.global.navigationBoxShadow},
-      0 0 6px ${theme.colors.global.navigationBoxShadow},
-      0 0 3px ${theme.colors.global.navigationBoxShadow};
+    box-shadow: var(--mantine-shadow-xl);
     background-color: ${theme.colors.global.contentBackground};
     border: 1px solid ${theme.colors.variant.lightest.default};
     border-radius: 3px;

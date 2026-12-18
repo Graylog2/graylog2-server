@@ -63,6 +63,16 @@ export const extractDurationAndUnit = (duration, timeUnits) => {
 
 const StyledInputGroup = styled(InputGroup)`
   display: flex;
+
+  /* The number input takes the remaining width, so the unit button keeps its label and arrow. */
+  > input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
 `;
 
 const ValueInput = styled(TextInput)`
@@ -197,7 +207,8 @@ const TimeUnitInput = ({
                 checked={getCheckedValue()}
                 onChange={handleCheckedChange}
                 title="Toggle time"
-                aria-label="Toggle time"
+                // Named after the setting it turns on and off.
+                aria-label={label || 'Toggle time'}
               />
             </InputGroupAddon>
           )}

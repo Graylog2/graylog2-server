@@ -14,35 +14,44 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import chroma from 'chroma-js';
-
 import type { StyledComponentsTheme } from '../types';
 import type { ColorScheme } from '../../types';
 import { COLOR_SCHEME_LIGHT } from '../../THEME_BASE';
 import type { MantineColors } from '../../mantine/types';
 import { opacify } from '../../utils';
 
-const darken = (color: string, ratio: number) => chroma.mix(color, '#000', ratio).hex();
-
 const inputColors = (
   completeGlobal: StyledComponentsTheme['colors']['global'],
-  gray: StyledComponentsTheme['colors']['gray'],
-  variant: StyledComponentsTheme['colors']['variant'],
   colorScheme: ColorScheme,
   colors: MantineColors,
   primaryTextColor: string,
+  secondaryTextColor: string,
+  // Input fields use the border 1 token, like other bordered components.
+  border: string,
+  // Disabled fields use the disabled filled component background, like disabled buttons.
+  disabledBackground: string,
+  // The focus border uses the filled blue component background, the color of primary buttons.
+  focusBorder: string,
+  // Fields with an error use the filled red component background for the border and the message.
+  errorBorder: string,
 ) => {
   const background = colorScheme === COLOR_SCHEME_LIGHT ? completeGlobal.contentBackground : colors.gray[7];
 
+  // A crisp 3px ring outside the border, in the border color at reduced opacity, without blur.
+  const ring = (color: string, opacity: number) => `0 0 0 3px ${opacify(color, opacity)}`;
+  // The rings are 20% in light mode and 40% in dark mode, so they stay visible on dark backgrounds.
+  const ringOpacity = colorScheme === COLOR_SCHEME_LIGHT ? 0.2 : 0.4;
+
   return {
     background,
-    backgroundDisabled: darken(background, 0.25),
-    border: colorScheme === COLOR_SCHEME_LIGHT ? colors.gray[2] : opacify(colors.default[3], 0.74),
-    borderFocus: variant.light.info as string,
-    boxShadow: `inset 0 1px 1px rgba(0, 0, 0, 0.075), 0 0 8px ${opacify(variant.light.info as string, 0.4)}`,
+    backgroundDisabled: disabledBackground,
+    border,
+    borderFocus: focusBorder,
+    borderError: errorBorder,
+    boxShadow: ring(focusBorder, ringOpacity),
+    boxShadowError: ring(errorBorder, ringOpacity),
     color: primaryTextColor,
-    colorDisabled: gray[60],
-    placeholder: gray[60],
+    placeholder: secondaryTextColor,
   };
 };
 

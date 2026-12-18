@@ -43,6 +43,8 @@ type TimezoneSelectProps = Omit<
   SelectProps<string, TimezoneLabel>,
   'inputId' | 'onChange' | 'placeholder' | 'options' | 'optionRenderer'
 > & {
+  /** Id of the input, so a label can point to it. Falls back to `id`, then to "timezone-select". */
+  inputId?: string;
   /**
    * Function that will be called when the selected timezone changes. The
    * function will receive the new time zone identifier as argument. See
@@ -68,6 +70,7 @@ class TimezoneSelect extends React.Component<
   }
 > {
   static defaultProps = {
+    inputId: undefined,
     onChange: () => {},
   };
 
@@ -82,7 +85,8 @@ class TimezoneSelect extends React.Component<
     moment.tz.names().forEach((timezone) => {
       const splitted = timezone.split('/');
       const area = splitted.length > 1 ? splitted[0] : this._UNCLASSIFIED_AREA;
-      const location = splitted.length > 1 ? splitted[1] : splitted[0];
+      // Keep every part after the area, e.g. "Argentina/Buenos_Aires" of "America/Argentina/Buenos_Aires".
+      const location = splitted.length > 1 ? splitted.slice(1).join('/') : splitted[0];
 
       if (!timezones[area]) {
         timezones[area] = [];
@@ -104,7 +108,7 @@ class TimezoneSelect extends React.Component<
         const timezoneLabels = effectiveTimezones.map((location) => {
           const timezone = area === this._UNCLASSIFIED_AREA ? location : `${area}/${location}`;
 
-          return { value: timezone, label: location.replace('_', ' ') };
+          return { value: timezone, label: location.replaceAll('_', ' ').replaceAll('/', ' / ') };
         });
 
         labels.push(...timezoneLabels);
@@ -115,12 +119,12 @@ class TimezoneSelect extends React.Component<
 
   render() {
     const timezones = this._formatTimezones();
-    const { onChange, ...otherProps } = this.props;
+    const { onChange, inputId, id, ...otherProps } = this.props;
 
     return (
       <Select
         {...otherProps}
-        inputId="timezone-select"
+        inputId={inputId ?? id ?? 'timezone-select'}
         onChange={onChange}
         placeholder="Pick a time zone"
         options={timezones}

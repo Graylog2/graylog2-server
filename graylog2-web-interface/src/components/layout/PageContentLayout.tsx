@@ -21,6 +21,7 @@ import { Outlet } from 'react-router-dom';
 import WithGlobalAppNotifications from 'components/notifications/WithGlobalAppNotifications';
 import { Grid } from 'components/bootstrap';
 import Footer from 'components/layout/Footer';
+import { ENTITY_DATA_TABLE_CLASS } from 'components/common/EntityDataTable/Constants';
 import useFooterCustomization from 'brand-customization/useFooterCustomization';
 
 type Props = React.PropsWithChildren<{
@@ -42,10 +43,33 @@ const Container = styled.div(
 `,
 );
 
+// Smallest height of a section with a table, so the table stays usable when the page has little room left.
+const TABLE_SECTION_MIN_HEIGHT = 300;
+
 const StyledGrid = styled(Grid)`
-  width: 100%;
   flex: 1;
+  width: 100%;
   margin-bottom: 10px;
+
+  /* A section with a table fills the remaining height of the page instead of wrapping the rows. The table fills the
+     section, and its rows scroll inside it. Only pages with a table get the flex layout, so the margins on other
+     pages stay as they are. */
+  &:has(> .row.content .${ENTITY_DATA_TABLE_CLASS}) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  > .row.content:has(.${ENTITY_DATA_TABLE_CLASS}) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: ${TABLE_SECTION_MIN_HEIGHT}px;
+
+    > * {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
 `;
 
 /*
