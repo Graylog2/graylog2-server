@@ -134,7 +134,7 @@ public class KinesisTransport extends ThrottleableTransport2 {
         validateEndpoint(dynamodbEndpoint, "DynamoDB");
         validateEndpoint(cloudwatchEndpoint, "CloudWatch");
         validateEndpoint(iamEndpoint, "IAM");
-        validateEndpoint(iamEndpoint, "Kinesis");
+        validateEndpoint(kinesisEndpoint, "Kinesis");
 
         final AWSRequest awsRequest = AWSRequestImpl.builder()
                 .region(region.id())
