@@ -21,7 +21,7 @@ import { IconButton } from 'components/common';
 
 const WidgetActionDropdown = ({ children }: React.PropsWithChildren) => {
   const widgetActionDropdownCaret = (
-    <IconButton name="keyboard_arrow_down" title="Open actions dropdown" showTooltip={false} />
+    <IconButton name="arrow_drop_down" title="Open actions dropdown" showTooltip={false} />
   );
 
   return <ActionDropdown element={widgetActionDropdownCaret}>{children}</ActionDropdown>;

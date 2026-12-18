@@ -138,7 +138,7 @@ const CreateEventDefinitionModal = ({
       <Modal.Body>
         <RadioSection strategyAvailabilities={strategyAvailabilities} strategy={strategy} onChange={onStrategyChange} />
         <Button bsStyle="link" className="btn-text" bsSize="xsmall" onClick={toggleDetailsOpen}>
-          <Icon name={`arrow_${showDetails ? 'drop_down' : 'right'}`} />
+          <Icon size="xs" name={`arrow_${showDetails ? 'drop_down' : 'right'}`} />
           &nbsp;
           {showDetails ? 'Hide strategy details' : 'Show strategy details'}
         </Button>

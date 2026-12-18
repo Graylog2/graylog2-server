@@ -100,7 +100,7 @@ const SectionComponent = ({
                 onClick={toggle}
                 data-testid="collapseButton"
                 disabled={disableCollapseButton}>
-                <Icon size="xs" name={opened ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
+                <Icon size="sm" name={opened ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
               </Button>
             )}
           </FlexWrapper>

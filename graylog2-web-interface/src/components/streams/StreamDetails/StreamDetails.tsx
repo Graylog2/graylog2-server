@@ -201,7 +201,7 @@ const StreamDetails = ({ stream }: Props) => {
         <Header>
           <LeftCol>
             <Button onClick={() => history.push(Routes.STREAMS)}>
-              <Icon name="arrow_left_alt" size="sm" /> Back
+              <Icon name="arrow_left_alt" /> Back
             </Button>
 
             <h1>Stream: {stream.title}</h1>
