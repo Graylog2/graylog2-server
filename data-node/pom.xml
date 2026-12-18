@@ -531,6 +531,11 @@
                     <artifactId>buildnumber-maven-plugin</artifactId>
                     <version>3.4.1</version>
                 </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-scripting-plugin</artifactId>
+                    <version>3.1.0</version>
+                </plugin>
             </plugins>
         </pluginManagement>
 
@@ -759,28 +764,44 @@
                             <propertyPrefix>maven</propertyPrefix>
                         </configuration>
                     </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-scripting-plugin</artifactId>
+                <executions>
                     <execution>
+                        <!-- Skip the OpenSearch downloads when both platform dists of a version are already unpacked.
+                             Profile file activation can't be used because it doesn't interpolate project properties. -->
                         <id>check-opensearch-unpack-state</id>
                         <phase>initialize</phase>
                         <goals>
-                            <goal>bsh-property</goal>
+                            <goal>eval</goal>
                         </goals>
                         <configuration>
-                            <source><![CDATA[
-                                String dir = project.getBuild().getDirectory();
-                                String cv = project.getProperties().getProperty("opensearch.compat.version");
-                                String lv = project.getProperties().getProperty("opensearch.latest.version");
-                                boolean compat = new java.io.File(dir, "opensearch/opensearch-" + cv + "-linux-x64").isDirectory()
-                                              && new java.io.File(dir, "opensearch/opensearch-" + cv + "-linux-aarch64").isDirectory();
-                                boolean latest = new java.io.File(dir, "opensearch/opensearch-" + lv + "-linux-x64").isDirectory()
-                                              && new java.io.File(dir, "opensearch/opensearch-" + lv + "-linux-aarch64").isDirectory();
-                                project.getProperties().setProperty("opensearch.unpack.compat.skip", compat ? "true" : "false");
-                                project.getProperties().setProperty("opensearch.unpack.latest.skip", latest ? "true" : "false");
-                                log.info("OpenSearch unpack skip flags: compat=" + compat + " latest=" + latest);
-                            ]]></source>
+                            <engineName>groovy</engineName>
+                            <script><![CDATA[
+                                def dir = new File(project.build.directory, 'opensearch')
+                                def props = project.properties
+                                def unpacked = { String version ->
+                                    ['x64', 'aarch64'].every { arch -> new File(dir, 'opensearch-' + version + '-linux-' + arch).isDirectory() }
+                                }
+                                def compat = unpacked(props.getProperty('opensearch.compat.version'))
+                                def latest = unpacked(props.getProperty('opensearch.latest.version'))
+                                props.setProperty('opensearch.unpack.compat.skip', String.valueOf(compat))
+                                props.setProperty('opensearch.unpack.latest.skip', String.valueOf(latest))
+                                log.info('OpenSearch unpack skip flags: compat=' + compat + ' latest=' + latest)
+                            ]]></script>
                         </configuration>
                     </execution>
                 </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.groovy</groupId>
+                        <artifactId>groovy-jsr223</artifactId>
+                        <version>6.0.1</version>
+                    </dependency>
+                </dependencies>
             </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>

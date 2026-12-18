@@ -18,6 +18,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import { Input } from 'components/bootstrap';
+import Select from 'components/common/Select';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 import { AWS_AUTH_TYPES } from 'integrations/aws/common/constants';
 import AppConfig from 'util/AppConfig';
@@ -25,6 +26,8 @@ import AppConfig from 'util/AppConfig';
 import KeySecret from './KeySecret';
 import Automatic from './Automatic';
 import ARN from './ARN';
+
+const authTypeOptions = Object.values(AWS_AUTH_TYPES).map((type) => ({ label: type, value: type }));
 
 const AuthWrapper = styled.div(
   ({ theme }) => css`
@@ -61,11 +64,11 @@ const AWSAuthenticationTypes = ({ onChange, requireCredentials = true }: AWSAuth
 
   const isType = (type) => currentType === type;
 
-  const handleTypeChange = (e) => {
-    setCurrenType(e.target.value);
-    onChange({ target: { name: 'awsAuthenticationType', value: e.target.value } });
+  const handleTypeChange = (type: string) => {
+    setCurrenType(type);
+    onChange({ target: { name: 'awsAuthenticationType', value: type } });
 
-    if (e.target.value === AWS_AUTH_TYPES.automatic) {
+    if (type === AWS_AUTH_TYPES.automatic) {
       clearField('awsAccessKey');
       clearField('awsSecretKey');
     }
@@ -79,18 +82,15 @@ const AWSAuthenticationTypes = ({ onChange, requireCredentials = true }: AWSAuth
         <KeySecret awsKey={awsAccessKey} awsSecret={awsSecretKey} onChange={onChange} required={requireCredentials} />
       ) : (
         <>
-          <Input
-            type="select"
-            name="awsAuthType"
-            id="awsAuthType"
-            onChange={handleTypeChange}
-            label="AWS Authentication Type"
-            defaultValue={currentType}>
-            {Object.keys(AWS_AUTH_TYPES).map((type) => (
-              <option value={AWS_AUTH_TYPES[type]} key={`option-${type}`}>
-                {AWS_AUTH_TYPES[type]}
-              </option>
-            ))}
+          <Input id="awsAuthType" label="AWS Authentication Type">
+            <Select
+              inputId="awsAuthType"
+              name="awsAuthType"
+              options={authTypeOptions}
+              value={currentType}
+              onChange={handleTypeChange}
+              clearable={false}
+            />
           </Input>
 
           <AuthWrapper>

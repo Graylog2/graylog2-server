@@ -203,6 +203,23 @@ describe('SavedSearchesModal', () => {
       expect(screen.queryByTitle('Delete search search-title-0')).not.toBeInTheDocument();
     });
 
+    it('should not display delete action for saved search when user can edit but not delete it', async () => {
+      const searchId = defaultPaginatedSearches.list[0].id;
+      const currentUser = adminUser
+        .toBuilder()
+        .permissions(Immutable.List<Permission>([`view:read:${searchId}`, `view:edit:${searchId}`]))
+        .build();
+      asMock(useCurrentUser).mockReturnValue(currentUser);
+
+      render(
+        <SavedSearchesModal toggleModal={() => {}} deleteSavedSearch={jest.fn()} activeSavedSearchId="search-id-0" />,
+      );
+
+      await screen.findByText('search-title-0');
+
+      expect(screen.queryByTitle('Delete search search-title-0')).not.toBeInTheDocument();
+    });
+
     it('should not display delete action for saved search with an immutable scope', async () => {
       asMock(useScopePermissions).mockReturnValue({
         loadingScopePermissions: false,
