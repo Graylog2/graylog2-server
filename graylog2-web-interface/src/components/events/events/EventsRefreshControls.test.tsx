@@ -17,7 +17,7 @@
 import * as React from 'react';
 import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
-import type { Location } from 'history';
+import type { Location } from 'react-router-dom';
 
 import type { SearchParams } from 'stores/PaginationTypes';
 import TableFilterContext, {

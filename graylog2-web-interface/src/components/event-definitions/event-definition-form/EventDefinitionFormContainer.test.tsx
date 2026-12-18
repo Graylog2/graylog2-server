@@ -17,11 +17,11 @@
 
 import * as React from 'react';
 import * as Immutable from 'immutable';
-import { render, screen } from 'wrappedTestingLibrary';
+import { act, render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { defaultUser as mockDefaultUser } from 'defaultMockValues';
 
-import { EventsDefinitions, EventsEntityTypes } from '@graylog/server-api';
+import { EventsEntityTypes } from '@graylog/server-api';
 
 import selectEvent from 'helpers/selectEvent';
 import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
@@ -34,11 +34,17 @@ import useScopePermissions from 'hooks/useScopePermissions';
 import useCurrentUser from 'hooks/useCurrentUser';
 import usePluginEntities from 'hooks/usePluginEntities';
 import useEventDefinitionConfigFromLocalStorage from 'components/event-definitions/hooks/useEventDefinitionConfigFromLocalStorage';
+import useEventDefinitionMutations from 'components/event-definitions/hooks/useEventDefinitionMutations';
+import { updateEventDefinition } from 'components/event-definitions/hooks/useEventDefinitions';
+import UserNotification from 'util/UserNotification';
 import { SYSTEM_EVENT_DEFINITION_TYPE as mockSYSTEM_EVENT_DEFINITION_TYPE } from 'components/event-definitions/constants';
 import type { PermissionsByScopeReturnType } from 'hooks/useScopePermissions';
 import type { GenericEntityType } from 'logic/lookup-tables/types';
 import type { EventNotification } from 'components/event-notifications/hooks/useEventNotifications';
-import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
+import type {
+  EventDefinition,
+  EventDefinitionFormControlsProps,
+} from 'components/event-definitions/event-definitions-types';
 
 import EventDefinitionFormContainer from './EventDefinitionFormContainer';
 
@@ -81,7 +87,6 @@ jest.mock('logic/rest/FetchProvider', () => {
 jest.mock('@graylog/server-api', () => ({
   ...jest.requireActual('@graylog/server-api'),
   EventsEntityTypes: { all: jest.fn() },
-  EventsDefinitions: { create: jest.fn() },
 }));
 
 jest.mock('util/UserNotification', () => ({ error: jest.fn(), success: jest.fn() }));
@@ -194,6 +199,18 @@ jest.mock('logic/telemetry/useSendTelemetry');
 jest.mock('hooks/useScopePermissions');
 jest.mock('hooks/useCurrentUser');
 jest.mock('hooks/usePluginEntities');
+jest.mock('components/event-definitions/hooks/useEventDefinitionMutations');
+
+jest.mock('components/event-definitions/hooks/useEventDefinitions', () => {
+  const actual = jest.requireActual('components/event-definitions/hooks/useEventDefinitions');
+
+  return {
+    ...actual,
+    updateEventDefinition: jest.fn((...args: Parameters<typeof actual.updateEventDefinition>) =>
+      actual.updateEventDefinition(...args),
+    ),
+  };
+});
 
 describe('EventDefinitionFormContainer', () => {
   beforeEach(() => {
@@ -213,6 +230,11 @@ describe('EventDefinitionFormContainer', () => {
       configFromLocalStorage: undefined,
     }));
     asMock(useScopePermissions).mockImplementation(() => exampleEntityScopeMutable);
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition: jest.fn(),
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
+    });
     asMock(usePluginEntities).mockImplementation(
       (entityKey) =>
         ({
@@ -350,17 +372,23 @@ describe('EventDefinitionFormContainer', () => {
   });
 
   it('drops the save error of an edited condition field and keeps the others', async () => {
-    asMock(EventsDefinitions.create).mockRejectedValue({
-      status: 400,
-      additional: {
-        body: {
-          failed: true,
-          errors: {
-            search_within_ms: ['Search within must be greater than 0.'],
-            series: ['Series is required.'],
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition: jest.fn(() =>
+        Promise.reject({
+          status: 400,
+          additional: {
+            body: {
+              failed: true,
+              errors: {
+                search_within_ms: ['Search within must be greater than 0.'],
+                series: ['Series is required.'],
+              },
+            },
           },
-        },
-      },
+        }),
+      ),
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
     });
     const StubConditionForm = ({
       eventDefinition,
@@ -430,5 +458,126 @@ describe('EventDefinitionFormContainer', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^share$/i }));
 
     expect(await screen.findByText(everyone.title)).toBeVisible();
+  });
+
+  it('disables the create button while saving and re-enables it when saving fails', async () => {
+    let rejectCreate: (error: unknown) => void;
+    const createEventDefinition = jest.fn(
+      () =>
+        new Promise<EventDefinition>((_resolve, reject) => {
+          rejectCreate = reject;
+        }),
+    );
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition,
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
+    });
+
+    render(
+      <EventDefinitionFormContainer
+        action="create"
+        eventDefinition={mockAggregationEventDefinition}
+        onSubmit={jest.fn()}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /^summary$/i }));
+    await userEvent.dblClick(await screen.findByRole('button', { name: /create event definition/i }));
+
+    const creatingButton = await screen.findByRole('button', { name: /creating/i });
+
+    expect(creatingButton).toBeDisabled();
+    expect(screen.getByRole('button', { name: /cancel/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^summary$/i })).toBeDisabled();
+
+    await userEvent.click(creatingButton);
+
+    expect(createEventDefinition).toHaveBeenCalledTimes(1);
+
+    act(() => rejectCreate({ status: 400, additional: { body: { failed: true, errors: {} } } }));
+
+    expect(await screen.findByRole('button', { name: /create event definition/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /cancel/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^summary$/i })).toBeEnabled();
+  });
+
+  it('re-enables the update button and shows an error when updating throws synchronously', async () => {
+    const notifyError = jest.spyOn(UserNotification, 'error').mockImplementation(() => {});
+    asMock(updateEventDefinition).mockImplementationOnce(() => {
+      throw new Error('boom');
+    });
+
+    try {
+      render(<EventDefinitionFormContainer action="edit" eventDefinition={mockAggregationEventDefinition} />);
+
+      await userEvent.click(await screen.findByRole('button', { name: /^summary$/i }));
+      await userEvent.click(await screen.findByRole('button', { name: /update event definition/i }));
+
+      expect(notifyError).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('button', { name: /update event definition/i })).toBeEnabled();
+    } finally {
+      notifyError.mockRestore();
+    }
+  });
+
+  it('ignores cancel and step changes while saving, even with custom form controls', async () => {
+    let rejectCreate: (error: unknown) => void;
+    const createEventDefinition = jest.fn(
+      () =>
+        new Promise<EventDefinition>((_resolve, reject) => {
+          rejectCreate = reject;
+        }),
+    );
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition,
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
+    });
+    const onCancel = jest.fn();
+    const onChangeStep = jest.fn();
+    const AlwaysEnabledControls = ({
+      onCancel: cancel,
+      onSubmit,
+      onOpenPrevPage,
+      isSubmitting,
+    }: EventDefinitionFormControlsProps) => (
+      <>
+        <span>{isSubmitting ? 'Saving' : 'Idle'}</span>
+        <button type="button" onClick={cancel}>
+          Custom Cancel
+        </button>
+        <button type="button" onClick={onOpenPrevPage}>
+          Custom Previous
+        </button>
+        <button type="button" onClick={onSubmit}>
+          Custom Submit
+        </button>
+      </>
+    );
+
+    render(
+      <EventDefinitionFormContainer
+        action="create"
+        eventDefinition={mockAggregationEventDefinition}
+        onSubmit={jest.fn()}
+        onCancel={onCancel}
+        onChangeStep={onChangeStep}
+        formControls={AlwaysEnabledControls}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /custom submit/i }));
+    await userEvent.click(screen.getByRole('button', { name: /custom cancel/i }));
+    await userEvent.click(screen.getByRole('button', { name: /custom previous/i }));
+
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onChangeStep).not.toHaveBeenCalled();
+
+    act(() => rejectCreate({ status: 400, additional: { body: { failed: true, errors: {} } } }));
+    await screen.findByText('Idle');
+    await userEvent.click(screen.getByRole('button', { name: /custom cancel/i }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,12 +17,13 @@
 package org.graylog.integrations.ipfix.codecs;
 
 import com.github.joschi.jadconfig.util.Size;
+import com.google.common.annotations.VisibleForTesting;
+import com.google.common.base.Ticker;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.RemovalListener;
 import com.google.protobuf.ByteString;
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import org.graylog.integrations.ipfix.InformationElementDefinitions;
 import org.graylog.integrations.ipfix.IpfixJournal;
@@ -39,37 +40,67 @@ import javax.annotation.Nullable;
 import java.net.SocketAddress;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 public class IpfixAggregator implements RemoteAddressCodecAggregator {
     private static final Logger LOG = LoggerFactory.getLogger(IpfixAggregator.class);
+    // Maximum distinct template IDs per message.
+    @VisibleForTesting
+    static final int MAX_TEMPLATE_IDS_PER_MESSAGE = 128;
+    // Limit for all exporters of this input.
+    @VisibleForTesting
+    static final long MAX_BUFFERED_BYTES = Size.megabytes(16).toBytes();
+    // Limit for a single exporter.
+    @VisibleForTesting
+    static final long MAX_BUFFERED_BYTES_PER_EXPORTER = Size.megabytes(1).toBytes();
+    @VisibleForTesting
+    static final long MAX_TEMPLATE_CACHE_BYTES = Size.megabytes(16).toBytes();
+    // Minimum template weight, limits the cache to 5000 entries.
+    private static final int TEMPLATE_ENTRY_WEIGHT = (int) (MAX_TEMPLATE_CACHE_BYTES / 5000);
+    // Estimated overhead per entry.
+    private static final int ENTRY_OVERHEAD_BYTES = 128;
+
     private final Cache<TemplateKey, ShallowTemplateSet.Record> templateCache;
     private final Cache<TemplateKey, ShallowOptionsTemplateSet.Record> optionsTemplateCache;
-    private final Cache<TemplateKey, Queue<ShallowDataSet>> packetCache;
+    // Guarded by bufferLock, including the removal listener.
+    private final Cache<TemplateKey, BufferedDataSets> packetCache;
+    private final Object bufferLock = new Object();
+    private long bufferedBytes = 0; // guarded by bufferLock
     private final IpfixParser shallowParser = new IpfixParser(InformationElementDefinitions.empty());
 
     public IpfixAggregator() {
+        this(Ticker.systemTicker());
+    }
+
+    @VisibleForTesting
+    IpfixAggregator(Ticker ticker) {
         this.templateCache = CacheBuilder.newBuilder()
-                                         .maximumSize(5000)
+                                         .maximumWeight(MAX_TEMPLATE_CACHE_BYTES)
+                                         .weigher((TemplateKey key, ShallowTemplateSet.Record value) -> Math.max(value.getRecordBytes().length, TEMPLATE_ENTRY_WEIGHT))
                                          .removalListener(notification -> LOG.debug("Removed [{}] from template cache for reason [{}]", notification.getKey(), notification.getCause()))
                                          .recordStats()
                                          .build();
         this.optionsTemplateCache = CacheBuilder.newBuilder()
-                                                .maximumSize(5000)
+                                                .maximumWeight(MAX_TEMPLATE_CACHE_BYTES)
+                                                .weigher((TemplateKey key, ShallowOptionsTemplateSet.Record value) -> Math.max(value.getRecordBytes().length, TEMPLATE_ENTRY_WEIGHT))
                                                 .removalListener(notification -> LOG.debug("Removed [{}] from options template cache for reason [{}]", notification.getKey(), notification.getCause()))
                                                 .build();
         this.packetCache = CacheBuilder.newBuilder()
                                        .expireAfterWrite(1, TimeUnit.MINUTES)
-                                       .maximumWeight(Size.megabytes(1).toBytes())
-                                       .removalListener((RemovalListener<TemplateKey, Queue<ShallowDataSet>>) notification -> LOG.debug("Removed [{}] from packet cache for reason [{}]", notification.getKey(), notification.getCause()))
-                                       .weigher((key, value) -> value.stream().map(shallowDataSet -> shallowDataSet.content().length).reduce(0, Integer::sum))
+                                       .ticker(ticker)
+                                       .removalListener((RemovalListener<TemplateKey, BufferedDataSets>) notification -> {
+                                           LOG.debug("Removed [{}] from packet cache for reason [{}]", notification.getKey(), notification.getCause());
+                                           final BufferedDataSets removed = notification.getValue();
+                                           if (removed != null) {
+                                               bufferedBytes -= removed.clear();
+                                           }
+                                       })
                                        .recordStats()
                                        .build();
     }
@@ -83,6 +114,12 @@ public class IpfixAggregator implements RemoteAddressCodecAggregator {
         try {
             final IpfixParser.MessageDescription messageDescription = shallowParser.shallowParseMessage(buf);
             final long observationDomainId = messageDescription.getHeader().observationDomainId();
+            final long distinctTemplateIds = messageDescription.dataSets().stream().map(ShallowDataSet::templateId).distinct().count();
+            if (distinctTemplateIds > MAX_TEMPLATE_IDS_PER_MESSAGE) {
+                LOG.debug("IPFIX message from [{}] references [{}] template IDs, more than the limit of [{}], discarding message.",
+                        remoteAddress, distinctTemplateIds, MAX_TEMPLATE_IDS_PER_MESSAGE);
+                return new Result(null, false);
+            }
             addTemplateKeyInCache(remoteAddress, messageDescription, observationDomainId);
             addOptionsTemplateKeyInCache(remoteAddress, messageDescription, observationDomainId);
 
@@ -106,8 +143,8 @@ public class IpfixAggregator implements RemoteAddressCodecAggregator {
                 final Set<Integer> knownTemplateIdsList = new HashSet<>();
                 collectAllTemplateIds(remoteAddress, observationDomainId, knownTemplateIdsList);
 
-                final Queue<ShallowDataSet> bufferedPackets = packetCache.getIfPresent(TemplateKey.idForExporter(remoteAddress, observationDomainId));
-                handleBufferedPackets(packetsToSendCollection, bufferedTemplateIdList, knownTemplateIdsList, bufferedPackets);
+                handleBufferedPackets(packetsToSendCollection, bufferedTemplateIdList, knownTemplateIdsList,
+                        TemplateKey.idForExporter(remoteAddress, observationDomainId));
             }
             boolean packetBuffered = false;
 
@@ -129,26 +166,21 @@ public class IpfixAggregator implements RemoteAddressCodecAggregator {
 
                 if (template == null) {
                     LOG.debug("Template is null, packet needs to be buffered until templates have been received.");
-                    try {
-                        final TemplateKey newTemplateKey = TemplateKey.idForExporter(remoteAddress, observationDomainId);
-                        final Queue<ShallowDataSet> bufferedPackets = packetCache.get(newTemplateKey, ConcurrentLinkedQueue::new);
-                        final byte[] bytes = ByteBufUtil.getBytes(buf);
-                        bufferedPackets.addAll(dataSets);
-                        packetBuffered = true;
-                    } catch (ExecutionException ignored) {
-                        // the loader cannot fail, it only creates a new queue
-                    }
+                    packetBuffered = true;
                 } else {
                     LOG.debug("Template [{}] has been added to template list.", templateKey);
                     templatesList.add(templateKey);
-                    packetsToSendCollection.addAll(dataSets);
                 }
             }
 
             // if we have buffered this packet, don't try to process it now. we still need all the templates for it
             if (packetBuffered) {
                 LOG.debug("Packet has been buffered and will not be processed now, returning result.");
-                return new Result(null, true);
+                return new Result(null, bufferDataSets(TemplateKey.idForExporter(remoteAddress, observationDomainId), dataSets));
+            }
+
+            if (!bufferedTemplateIdList.isEmpty()) {
+                packetsToSendCollection.addAll(dataSets);
             }
 
             // if we didn't buffer anything but also didn't have anything queued that can be processed, don't proceed.
@@ -195,30 +227,78 @@ public class IpfixAggregator implements RemoteAddressCodecAggregator {
     }
 
     public void handleBufferedPackets(Set<ShallowDataSet> packetsToSendCollection, Set<Integer> bufferedTemplateIdList,
-                                      Set<Integer> knownTemplateIdsList, Queue<ShallowDataSet> bufferedPackets) {
-        if (bufferedPackets != null) {
+                                      Set<Integer> knownTemplateIdsList, TemplateKey exporterKey) {
+        synchronized (bufferLock) {
+            final BufferedDataSets bufferedDataSets = packetCache.getIfPresent(exporterKey);
+            if (bufferedDataSets == null) {
+                return;
+            }
             LOG.debug("Buffered packets detected in the packet cache.");
-            final List<ShallowDataSet> tempQueue = new ArrayList<>(bufferedPackets.size());
-            ShallowDataSet previousPacket;
             int addedPackets = 0;
-            while (null != (previousPacket = bufferedPackets.poll())) {
+            final Iterator<ShallowDataSet> iterator = bufferedDataSets.dataSets.iterator();
+            while (iterator.hasNext()) {
+                final ShallowDataSet previousPacket = iterator.next();
                 // are all templates the packet references there?
                 if (knownTemplateIdsList.contains(previousPacket.templateId())) {
                     LOG.debug("Packet contains template id from a known template, adding to packets to send set.");
                     packetsToSendCollection.add(previousPacket);
                     bufferedTemplateIdList.add(previousPacket.templateId());
+                    iterator.remove();
+                    bufferedDataSets.bytes -= weight(previousPacket);
+                    bufferedBytes -= weight(previousPacket);
                     addedPackets++;
-                } else {
-                    LOG.debug("Packet contains unknown template id, adding to temporary queue.");
-                    tempQueue.add(previousPacket);
                 }
             }
-            LOG.debug("Processing [{}] previously buffered packets, [{}] packets require more templates.", addedPackets, tempQueue.size());
-            // if we couldn't process some of the buffered packets, add them back to the queue to wait for more templates to come in
-            if (!tempQueue.isEmpty()) {
-                LOG.debug("Buffered packets could not be processed, adding to temporary queue to wait for more templates.");
-                bufferedPackets.addAll(tempQueue);
+            LOG.debug("Processing [{}] previously buffered packets, [{}] packets require more templates.", addedPackets, bufferedDataSets.dataSets.size());
+            if (bufferedDataSets.dataSets.isEmpty()) {
+                packetCache.invalidate(exporterKey);
             }
+        }
+    }
+
+    // Returns false if a buffer limit was reached.
+    private boolean bufferDataSets(TemplateKey exporterKey, Set<ShallowDataSet> dataSets) {
+        final long weight = dataSets.stream().mapToLong(IpfixAggregator::weight).sum();
+        synchronized (bufferLock) {
+            if (bufferedBytes + weight > MAX_BUFFERED_BYTES) {
+                packetCache.cleanUp(); // remove expired entries first
+            }
+            if (bufferedBytes + weight > MAX_BUFFERED_BYTES) {
+                LOG.debug("IPFIX buffer is full ([{}] bytes), discarding message from [{}].", bufferedBytes, exporterKey);
+                return false;
+            }
+            final BufferedDataSets bufferedDataSets;
+            try {
+                bufferedDataSets = packetCache.get(exporterKey, BufferedDataSets::new);
+            } catch (ExecutionException ignored) {
+                return false; // the loader cannot fail, it only creates a new buffer
+            }
+            if (bufferedDataSets.bytes + weight > MAX_BUFFERED_BYTES_PER_EXPORTER) {
+                LOG.debug("IPFIX buffer for [{}] is full ([{}] bytes), discarding message.", exporterKey, bufferedDataSets.bytes);
+                return false;
+            }
+            bufferedDataSets.dataSets.addAll(dataSets);
+            bufferedDataSets.bytes += weight;
+            bufferedBytes += weight;
+            return true;
+        }
+    }
+
+    private static long weight(ShallowDataSet dataSet) {
+        return (long) dataSet.content().length + ENTRY_OVERHEAD_BYTES;
+    }
+
+    // The data sets buffered for one exporter, guarded by bufferLock.
+    private static class BufferedDataSets {
+        private final List<ShallowDataSet> dataSets = new ArrayList<>();
+        private long bytes = 0;
+
+        // Removes all data sets and returns the bytes they accounted for.
+        private long clear() {
+            final long released = bytes;
+            dataSets.clear();
+            bytes = 0;
+            return released;
         }
     }
 

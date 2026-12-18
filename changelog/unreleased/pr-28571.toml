@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix missing horizontal padding of list items on the Input Diagnosis page."
+
+issues = ["28570"]
+pulls = ["28571"]
