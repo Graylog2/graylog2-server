@@ -21,6 +21,7 @@ import org.apache.lucene.index.Term;
 import org.apache.lucene.queryparser.classic.QueryParserConstants;
 import org.apache.lucene.search.BooleanClause;
 import org.apache.lucene.search.FuzzyQuery;
+import org.apache.lucene.search.PhraseQuery;
 import org.apache.lucene.search.PrefixQuery;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.QueryVisitor;
@@ -29,10 +30,12 @@ import org.apache.lucene.search.TermRangeQuery;
 import org.apache.lucene.search.WildcardQuery;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class TermCollectingQueryVisitor extends QueryVisitor {
 
@@ -49,7 +52,14 @@ public class TermCollectingQueryVisitor extends QueryVisitor {
     public void consumeTerms(Query query, Term... terms) {
         super.consumeTerms(query, terms);
         final Collection<ImmutableToken> tokens = tokenLookup.getOrDefault(query, Collections.emptySet());
-        processTerms(tokens, terms);
+        if (query instanceof PhraseQuery && terms.length > 0) {
+            final String joinedValue = Arrays.stream(terms)
+                    .map(Term::text)
+                    .collect(Collectors.joining(" "));
+            processTerms(tokens, new Term(terms[0].field(), joinedValue));
+        } else {
+            processTerms(tokens, terms);
+        }
     }
 
     private void processTerms(Collection<ImmutableToken> tokens, Term... terms) {
