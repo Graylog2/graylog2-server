@@ -26,7 +26,9 @@ import jakarta.inject.Inject;
 import org.graylog.datanode.bootstrap.preflight.DatanodeCertReceiver;
 import org.graylog.datanode.configuration.DatanodeKeystore;
 import org.graylog.datanode.configuration.DatanodeKeystoreException;
+import org.graylog.datanode.configuration.DatanodeKeystorePasswordException;
 import org.graylog.datanode.opensearch.CsrRequester;
+import org.graylog2.bootstrap.preflight.PasswordSecretPreflightCheck;
 import org.graylog2.plugin.certificates.RenewalPolicy;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.slf4j.Logger;
@@ -41,6 +43,10 @@ import java.util.concurrent.TimeUnit;
  * This init verifies that each datanode has a private key configured. It may be needed right now, but at the moment
  * we'll start provisioning and create certificate signing requests, we may be sure that there is one private key
  * available.
+ * ·<br>
+ * If the existing keystore can't be opened because the password_secret has been changed, the node gets a new private
+ * key and requests a new certificate, regardless of the renewal policy. The old key may have leaked together with the
+ * old secret, so it isn't worth keeping.
  */
 public class DatanodeKeystoreInitService implements DatanodeBlockingInit {
 
@@ -51,18 +57,20 @@ public class DatanodeKeystoreInitService implements DatanodeBlockingInit {
     private final DatanodeCertReceiver datanodeCertReceiver;
 
     private final ClusterConfigService clusterConfigService;
+    private final PasswordSecretPreflightCheck passwordSecretCheck;
 
     @Inject
     public DatanodeKeystoreInitService(
             DatanodeKeystore datanodeKeystore,
             CsrRequester csrRequester,
-            DatanodeCertReceiver datanodeCertReceiver, ClusterConfigService clusterConfigService
-
+            DatanodeCertReceiver datanodeCertReceiver, ClusterConfigService clusterConfigService,
+            PasswordSecretPreflightCheck passwordSecretCheck
     ) {
         this.datanodeKeystore = datanodeKeystore;
         this.csrRequester = csrRequester;
         this.datanodeCertReceiver = datanodeCertReceiver;
         this.clusterConfigService = clusterConfigService;
+        this.passwordSecretCheck = passwordSecretCheck;
     }
 
     @Override
@@ -74,19 +82,45 @@ public class DatanodeKeystoreInitService implements DatanodeBlockingInit {
             } catch (DatanodeKeystoreException e) {
                 throw new RuntimeException(e);
             }
-        } else {
+        } else if (upgradeKeystoreIfNeeded()) {
             LOG.debug("Private key for this data node already exists, skipping creation.");
-            upgradeKeystoreIfNeeded();
             checkCertificateRenewal();
+        } else {
+            replaceKeystoreAfterPasswordSecretChange();
         }
     }
 
-    private void upgradeKeystoreIfNeeded() {
+    /**
+     * @return false if the keystore can't be opened with the configured password_secret
+     */
+    private boolean upgradeKeystoreIfNeeded() {
         try {
             datanodeKeystore.upgradeIfNeeded();
+            return true;
+        } catch (DatanodeKeystorePasswordException e) {
+            return false;
         } catch (DatanodeKeystoreException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private void replaceKeystoreAfterPasswordSecretChange() {
+        // Never give up the private key because of a mistyped password_secret. The preflight check verifies the
+        // secret as well, but it can be skipped by configuration.
+        if (!passwordSecretCheck.storedSecretMatches()) {
+            throw new IllegalStateException("The data node keystore can't be opened with the configured password_secret, "
+                    + "and the password_secret doesn't match the one used by the cluster. Check the password_secret of this node.");
+        }
+        LOG.warn("The data node keystore can't be opened with the configured password_secret, the password_secret has been changed. "
+                + "Creating a new private key and requesting a new certificate.");
+        try {
+            datanodeKeystore.initWithSelfSignedCertificate();
+        } catch (DatanodeKeystoreException e) {
+            throw new RuntimeException(e);
+        }
+        // Requested regardless of the renewal policy: without a signed certificate the node can't start opensearch,
+        // and with all data nodes waiting there is no running Graylog server whose UI could request it manually.
+        csrRequester.triggerCertificateSigningRequest();
     }
 
     private void checkCertificateRenewal() {

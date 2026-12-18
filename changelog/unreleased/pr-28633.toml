@@ -1,0 +1,11 @@
+type = "a"
+message = "Add the `rotate-password-secret` command to change `password_secret` across Graylog servers, Data Nodes and MongoDB."
+
+details.user = """
+With the whole cluster stopped, configure the new `password_secret` on every Graylog server and Data Node, then run `graylog-server rotate-password-secret` once.
+The command reads the previous secret from `previous_password_secret`, the console or stdin, and re-encrypts all values stored in MongoDB with the new secret.
+Use `--dry-run` to see what would change. An interrupted run can be resumed by running the command again.
+On their next start, Data Nodes create a new private key and request a new certificate, also under the manual renewal policy.
+"""
+
+pulls = ["28633"]
