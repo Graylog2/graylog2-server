@@ -250,7 +250,12 @@ public class IndicesDirectoryParser {
     }
 
     private Optional<Path> findStateFile(Path stateDir, String stateFilePrefix) {
-        try (Stream<Path> stateFiles = Files.list(stateDir.resolve(STATE_DIR_NAME))) {
+        final Path stateFilesDir = stateDir.resolve(STATE_DIR_NAME);
+        if (!Files.isDirectory(stateFilesDir)) {
+            // OpenSearch recreates a missing _state directory on startup, so treat it like a missing state file
+            return Optional.empty();
+        }
+        try (Stream<Path> stateFiles = Files.list(stateFilesDir)) {
             return stateFiles
                     .filter(Files::isRegularFile)
                     .filter(file -> file.getFileName().toString().startsWith(stateFilePrefix))
