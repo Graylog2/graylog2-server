@@ -42,6 +42,7 @@ import jakarta.inject.Provider;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -52,6 +53,8 @@ import static java.util.Objects.requireNonNull;
 @Priority(Priorities.AUTHENTICATION - 10)
 public class ShiroSecurityContextFilter implements ContainerRequestFilter {
     public static final String SESSION_COOKIE_NAME = "authentication";
+    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String BEARER_AUTH = "BEARER";
 
     private final DefaultSecurityManager securityManager;
     private final Provider<Request> grizzlyRequestProvider;
@@ -76,7 +79,8 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
 
         final String host = RestTools.getRemoteAddrFromRequest(grizzlyRequest, trustedProxies);
         final String authHeader = headers.getFirst(HttpHeaders.AUTHORIZATION);
-        final Set<Class<?>> matchedResources = requestContext.getUriInfo().getMatchedResources().stream()
+        final List<Object> matchedResourceInstances = requestContext.getUriInfo().getMatchedResources();
+        final Set<Class<?>> matchedResources = matchedResourceInstances.stream()
                 .map(Object::getClass).collect(Collectors.toSet());
 
         final SecurityContext securityContext;
@@ -99,6 +103,9 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
                     cookies,
                     matchedResources);
 
+        } else if (authHeader != null && authHeader.startsWith(BEARER_PREFIX) && acceptsBearerAccessToken(matchedResourceInstances)) {
+            final AuthenticationToken bearerToken = new AccessTokenAuthToken(authHeader.substring(BEARER_PREFIX.length()).trim(), host, true);
+            securityContext = new ShiroSecurityContext(buildSubject(host), bearerToken, secure, BEARER_AUTH, headers);
         } else {
             securityContext = createSecurityContext(null, null, secure, null, host,
                     grizzlyRequest.getRemoteAddr(),
@@ -108,6 +115,11 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
         }
 
         requestContext.setSecurityContext(securityContext);
+    }
+
+    private boolean acceptsBearerAccessToken(List<Object> matchedResources) {
+        return matchedResources.stream()
+                .anyMatch(resource -> resource instanceof AcceptsBearerAccessToken accepting && accepting.acceptsBearerAccessToken());
     }
 
     private String decodeBase64(String s) {
@@ -130,12 +142,14 @@ public class ShiroSecurityContextFilter implements ContainerRequestFilter {
         final AuthenticationToken authToken = createAuthenticationToken(userName, credential, host, remoteAddr, cookies,
                 matchedResources);
 
-        final Subject subject = new Subject.Builder(securityManager)
+        return new ShiroSecurityContext(buildSubject(host), authToken, isSecure, authcScheme, headers);
+    }
+
+    private Subject buildSubject(String host) {
+        return new Subject.Builder(securityManager)
                 .host(host)
                 .sessionCreationEnabled(true)
                 .buildSubject();
-
-        return new ShiroSecurityContext(subject, authToken, isSecure, authcScheme, headers);
     }
 
     private AuthenticationToken createAuthenticationToken(String userName, String credential, String host,

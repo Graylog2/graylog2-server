@@ -19,6 +19,8 @@ package org.graylog2.security;
 import org.graylog2.plugin.database.Persisted;
 import org.joda.time.DateTime;
 
+import java.util.Optional;
+
 /**
  * @author Dennis Oelkers <dennis@torch.sh>
  */
@@ -40,4 +42,9 @@ public interface AccessToken extends Persisted {
     String getName();
 
     void setName(String name);
+
+    /**
+     * @return the OAuth client this token was issued to. Such tokens are only accepted by MCP.
+     */
+    Optional<String> getOAuthClientId();
 }

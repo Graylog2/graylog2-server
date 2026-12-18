@@ -44,6 +44,7 @@ import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.shared.rest.PublicCloudAPI;
 import org.graylog2.shared.rest.SkipCSRFProtection;
 import org.graylog2.shared.rest.resources.RestResource;
+import org.graylog2.shared.security.AcceptsBearerAccessToken;
 import org.graylog2.shared.security.RestPermissions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,10 +58,10 @@ import java.util.UUID;
 @Path("/mcp")
 @PublicCloudAPI
 @Tag(name = "MCP", description = "Endpoints allowing MCP clients to connect to")
-public class McpRestResource extends RestResource {
+public class McpRestResource extends RestResource implements AcceptsBearerAccessToken {
     private static final Logger LOG = LoggerFactory.getLogger(McpRestResource.class);
-    private static final String HEADER_MCP_SESSION_ID = "Mcp-Session-Id";
-    private static final String HEADER_MCP_PROTOCOL_VERSION = "MCP-Protocol-Version";
+    public static final String HEADER_MCP_SESSION_ID = "Mcp-Session-Id";
+    public static final String HEADER_MCP_PROTOCOL_VERSION = "MCP-Protocol-Version";
 
     private final McpService mcpService;
 
@@ -73,6 +74,11 @@ public class McpRestResource extends RestResource {
         this.clusterConfig = clusterConfig;
         this.mcpService = mcpService;
         this.securityContext = securityContext;
+    }
+
+    @Override
+    public boolean acceptsBearerAccessToken() {
+        return clusterConfig.getOrDefault(McpConfiguration.class, McpConfiguration.DEFAULT_VALUES).oauthAvailable();
     }
 
     @POST
