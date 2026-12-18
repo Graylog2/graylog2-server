@@ -191,6 +191,27 @@ class IndicesDirectoryParserTest {
                 });
     }
 
+    @Test
+    void testIndexWithoutStateDirectoryFallsBackToIndexId(@TempDir Path tempDir) throws Exception {
+        final Path fixture = Path.of(getClass().getResource("/indices/opensearch2").toURI());
+        copyDirectory(fixture, tempDir);
+        final Path indexDir = tempDir.resolve("nodes/0/indices/7z16oEKPTjivI0qd4tv36Q");
+        final Path stateDir = indexDir.resolve(IndicesDirectoryParser.STATE_DIR_NAME);
+        try (Stream<Path> files = Files.list(stateDir)) {
+            for (Path file : files.toList()) {
+                Files.delete(file);
+            }
+        }
+        Files.delete(stateDir);
+
+        final List<IndexInformation> indices = parser.parse(tempDir).info().nodes().getFirst().indices();
+        Assertions.assertThat(indices).hasSize(6);
+        Assertions.assertThat(indices)
+                .filteredOn(i -> "7z16oEKPTjivI0qd4tv36Q".equals(i.indexName()))
+                .singleElement()
+                .satisfies(index -> Assertions.assertThat(index.shards()).hasSize(1));
+    }
+
     private static void copyDirectory(Path source, Path target) throws IOException {
         try (Stream<Path> paths = Files.walk(source)) {
             for (Path path : paths.toList()) {
