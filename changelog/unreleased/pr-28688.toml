@@ -1,0 +1,4 @@
+type = "c"
+message = "Accept ISO 8601 and epoch millis values for Graylog-managed date fields in newly created indices."
+
+pulls = ["28688"]
