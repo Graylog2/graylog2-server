@@ -17,5 +17,4 @@
 import { defineConfig } from 'oxfmt';
 import config from '@graylog/oxfmt-config' with { type: 'json' };
 
-// The Bootstrap less files are copied from `bootstrap@3.4.1` and stay as they are upstream.
-export default defineConfig({ ...config, ignorePatterns: ['src/theme/bootstrap/**'] });
+export default defineConfig(config);

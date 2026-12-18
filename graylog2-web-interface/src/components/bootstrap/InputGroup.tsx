@@ -25,7 +25,7 @@ type BsSize = 'small' | 'large';
 export const sizeClass = (bsClass: string, bsSize: BsSize | undefined) =>
   bsSize ? `${bsClass}-${bsSize === 'large' ? 'lg' : 'sm'}` : undefined;
 
-// The Bootstrap classes keep the input group layout from `input-groups.less`.
+// The Bootstrap classes keep the input group layout from `theme/bootstrap/input-groups.css`.
 // Its rules for joined borders only target `.form-control`, so they are repeated for `TextInput`.
 const StyledInputGroup = styled.span`
   > ${StyledTextInput}:not(:first-child) > input {
