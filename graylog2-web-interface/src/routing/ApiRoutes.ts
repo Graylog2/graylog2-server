@@ -445,11 +445,7 @@ const ApiRoutes = {
     updateRouting: () => ({ url: '/system/pipelines/pipeline/routing' }),
   },
   RulesController: {
-    list: () => ({ url: '/system/pipelines/rule' }),
     paginatedList: () => ({ url: '/system/pipelines/rule/paginated' }),
-    create: () => ({ url: '/system/pipelines/rule' }),
-    get: (ruleId: string) => ({ url: `/system/pipelines/rule/${ruleId}` }),
-    update: (ruleId: string) => ({ url: `/system/pipelines/rule/${ruleId}` }),
     delete: (ruleId: string) => ({ url: `/system/pipelines/rule/${ruleId}` }),
     multiple: () => ({ url: '/system/pipelines/rule/multiple' }),
     parse: () => ({ url: '/system/pipelines/rule/parse' }),
@@ -459,7 +455,6 @@ const ApiRoutes = {
   RuleBuilderController: {
     create: () => ({ url: '/system/pipelines/rulebuilder' }),
     update: (ruleId: string) => ({ url: `/system/pipelines/rulebuilder/${ruleId}` }),
-    validate: () => ({ url: '/system/pipelines/rulebuilder/validate' }),
     simulate: () => ({ url: '/system/pipelines/rulebuilder/simulate' }),
     listConditionsDict: () => ({ url: '/system/pipelines/rulebuilder/conditions' }),
     listActionsDict: () => ({ url: '/system/pipelines/rulebuilder/actions' }),
