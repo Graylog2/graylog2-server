@@ -7420,10 +7420,10 @@ escodegen@^1.11.1:
     eslint "9.39.2"
     eslint-import-resolver-webpack "0.13.11"
     eslint-plugin-compat "7.0.2"
-    eslint-plugin-graylog "file:../../../../.cache/yarn/v6/npm-eslint-config-graylog-1.3.0-02166aa7-fd4d-4015-bcc0-fdeb6c64d0c6-1797423230194/node_modules/eslint-plugin-graylog"
+    eslint-plugin-graylog "file:../../../../.cache/yarn/v6/npm-eslint-config-graylog-1.3.0-1690e01e-2c89-45ef-922f-f710563bf152-1797553585516/node_modules/eslint-plugin-graylog"
     eslint-plugin-import "2.32.0"
     eslint-plugin-jest "29.17.4"
-    eslint-plugin-jest-dom "5.12.0"
+    eslint-plugin-jest-dom "5.12.1"
     eslint-plugin-jest-formatting "4.0.0"
     eslint-plugin-jsx-a11y "6.10.2"
     eslint-plugin-react "7.37.5"
@@ -7504,10 +7504,10 @@ eslint-plugin-import@2.32.0:
     string.prototype.trimend "^1.0.9"
     tsconfig-paths "^3.15.0"
 
-eslint-plugin-jest-dom@5.12.0:
-  version "5.12.0"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-jest-dom/-/eslint-plugin-jest-dom-5.12.0.tgz#0184184f8fbf448fbc4490978a85a14abe60950d"
-  integrity sha512-BjrUlnrjJn7qLEDXBVUv1OtkaAOupp+FxR5q2Qwjq4lsXp8elJvcd8QA9b2Nb4bChIX9C5G+QQvwFWmFQiPC0g==
+eslint-plugin-jest-dom@5.12.1:
+  version "5.12.1"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-jest-dom/-/eslint-plugin-jest-dom-5.12.1.tgz#a8df4dba99178785e945c3a924385f919e2a7740"
+  integrity sha512-mAPLdt7pWGymCD/qHwlaw3o5GGMiAbuY36UKppKfz52PRq1w2gg3yH1XXJfJzgsZdX7AvoGicE4FUDCy/5xBFA==
   dependencies:
     requireindex "^1.2.0"
 
@@ -8760,11 +8760,11 @@ graphemer@^1.4.0:
     "@tanstack/react-query" "5.108.7"
     "@types/react" "18.3.12"
     "@types/react-dom" "18.3.7"
-    eslint-config-graylog "file:../../../../.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-35a8f2f5-2eb2-4269-ba97-4dfa3bed02e2-1797423230055/node_modules/eslint-config-graylog"
+    eslint-config-graylog "file:../../../../.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-a92b8e1d-8c01-4b94-ae62-a481b3d53f33-1797553585471/node_modules/eslint-config-graylog"
     formik "2.4.9"
     history "^5.3.0"
     html-webpack-plugin "^5.5.0"
-    jest-preset-graylog "file:../../../../.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-35a8f2f5-2eb2-4269-ba97-4dfa3bed02e2-1797423230055/node_modules/jest-preset-graylog"
+    jest-preset-graylog "file:../../../../.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-a92b8e1d-8c01-4b94-ae62-a481b3d53f33-1797553585471/node_modules/jest-preset-graylog"
     moment "2.31.0"
     moment-timezone "0.6.6"
     react "18.3.1"
@@ -8772,7 +8772,6 @@ graphemer@^1.4.0:
     react-redux "^9.2.0"
     react-router-dom "6.30.6"
     redux "^5.0.1"
-    reflux "0.2.13"
     styled-components "6.1.1"
     typescript "6.0.3"
     use-query-params "^2.2.0"
