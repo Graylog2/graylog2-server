@@ -48,6 +48,8 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  *     keystore is protected with the new secret as well</li>
  *     <li>access tokens, encrypted by the {@link AccessTokenCipher}</li>
  *     <li>the legacy AWS plugin configuration, encrypted with {@link AESTools} directly</li>
+ *     <li>the drawdown license contract keystore of the enterprise plugin, stored as separate value and salt fields.
+ *     Like the CA keystore, the keystore itself is protected by the password_secret as well</li>
  * </ul>
  * The {@link PreflightEncryptedSecret} is skipped, it holds the secret itself and is replaced at the end of the rotation.
  * <p>
@@ -65,6 +67,10 @@ class EncryptedValuesRotator {
     static final String AWS_PLUGIN_CONFIG_TYPE = AWSPluginConfiguration.class.getCanonicalName();
     static final String AWS_SECRET_KEY_FIELD = "secret_key";
     static final String AWS_SECRET_KEY_SALT_FIELD = "secret_key_salt";
+    // The enterprise plugin's ContractDbService and ContractDto, not available here
+    static final String CONTRACTS_COLLECTION = "contracts";
+    static final String CONTRACT_KEYSTORE_VALUE_FIELD = "encrypted_keystore_value";
+    static final String CONTRACT_KEYSTORE_SALT_FIELD = "encrypted_keystore_salt";
 
     private final String oldSecret;
     private final String newSecret;
@@ -105,6 +111,9 @@ class EncryptedValuesRotator {
         if (AccessTokenImpl.COLLECTION_NAME.equals(collection)) {
             rotateAccessToken(document, outcome);
         }
+        if (CONTRACTS_COLLECTION.equals(collection)) {
+            rotateContractKeystore(document, outcome);
+        }
         rotateEncryptedValues(document, "", outcome);
         return outcome.build();
     }
@@ -138,20 +147,28 @@ class EncryptedValuesRotator {
             // An unset value, nothing is encrypted
             return;
         }
+        final Optional<EncryptedValue> rotated = reEncrypt(value, salt);
+        if (rotated.isEmpty()) {
+            outcome.problem(path);
+            return;
+        }
+        document.put(ENCRYPTED_VALUE_FIELD, rotated.get().value());
+        document.put(SALT_FIELD, rotated.get().salt());
+        outcome.rotated();
+    }
+
+    /**
+     * @return the value encrypted with the new secret, or empty if it can't be decrypted with the old secret
+     */
+    private Optional<EncryptedValue> reEncrypt(String value, String salt) {
         final String plainValue = oldValues.decrypt(EncryptedValue.builder()
                 .value(value)
                 .salt(salt)
                 .isKeepValue(false)
                 .isDeleteValue(false)
                 .build());
-        if (plainValue == null) {
-            outcome.problem(path);
-            return;
-        }
-        final EncryptedValue rotated = newValues.encrypt(rotateKeystore(plainValue).orElse(plainValue));
-        document.put(ENCRYPTED_VALUE_FIELD, rotated.value());
-        document.put(SALT_FIELD, rotated.salt());
-        outcome.rotated();
+        return Optional.ofNullable(plainValue)
+                .map(plain -> newValues.encrypt(rotateKeystore(plain).orElse(plain)));
     }
 
     /**
@@ -188,6 +205,20 @@ class EncryptedValuesRotator {
                 return;
             }
             document.put(AccessTokenImpl.TOKEN, newTokens.encrypt(plainToken));
+            outcome.rotated();
+        }
+    }
+
+    private void rotateContractKeystore(Document document, OutcomeBuilder outcome) {
+        if (document.get(CONTRACT_KEYSTORE_VALUE_FIELD) instanceof String value && !value.isEmpty()
+                && document.get(CONTRACT_KEYSTORE_SALT_FIELD) instanceof String salt) {
+            final Optional<EncryptedValue> rotated = reEncrypt(value, salt);
+            if (rotated.isEmpty()) {
+                outcome.problem(CONTRACT_KEYSTORE_VALUE_FIELD);
+                return;
+            }
+            document.put(CONTRACT_KEYSTORE_VALUE_FIELD, rotated.get().value());
+            document.put(CONTRACT_KEYSTORE_SALT_FIELD, rotated.get().salt());
             outcome.rotated();
         }
     }
