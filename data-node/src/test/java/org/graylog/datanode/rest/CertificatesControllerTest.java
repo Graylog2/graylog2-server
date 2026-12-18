@@ -23,13 +23,11 @@ import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.configuration.DatanodeKeystore;
 import org.graylog.datanode.configuration.OpensearchKeystoreProvider;
-import org.graylog.security.certutil.CertRequest;
 import org.graylog.security.certutil.CertificateDto;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
 import org.graylog.security.certutil.KeyStoreDto;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrSigner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,8 +44,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 public class CertificatesControllerTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     private CertificatesController certificatesController;
 
@@ -84,22 +80,14 @@ public class CertificatesControllerTest {
         datanodeKeystore.create(DatanodeTestUtils.generateKeyPair(Duration.ofDays(31)));
 
 
-        final KeyPair rootCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("root")
-                .isCA(true)
-                .validity(Duration.ofDays(365)));
+        final KeyPair rootCa = TestCertificates.ca("root", Duration.ofDays(365));
 
-        final KeyPair intermediate = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate", rootCa)
-                .isCA(true)
-                .validity(Duration.ofDays(365)));
+        final KeyPair intermediate = TestCertificates.intermediateCa("intermediate", rootCa, Duration.ofDays(365));
 
-        final KeyPair server = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("server", intermediate)
-                .isCA(false)
-                .validity(Duration.ofDays(365)));
+        final KeyPair server = TestCertificates.intermediateCa("server", intermediate, Duration.ofDays(365));
 
         final PKCS10CertificationRequest csr = datanodeKeystore.createCertificateSigningRequest("my-hostname", List.of("second-hostname"));
-
-        final CsrSigner signer = new CsrSigner();
-        final X509Certificate datanodeCert = signer.sign(server.privateKey(), server.certificate(), csr, 30);
+        final X509Certificate datanodeCert = TestCertificates.signCsr(server, csr, Duration.ofDays(30));
         final CertificateChain certChain = new CertificateChain(datanodeCert, List.of(server.certificate(), intermediate.certificate(), rootCa.certificate()));
 
         datanodeKeystore.replaceCertificatesInKeystore(certChain);

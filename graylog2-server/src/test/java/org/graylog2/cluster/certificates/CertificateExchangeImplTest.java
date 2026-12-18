@@ -20,13 +20,9 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.assertj.core.api.Assertions;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.security.certutil.CertConstants;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrGenerator;
-import org.graylog.security.certutil.csr.CsrSigner;
-import org.graylog.security.certutil.csr.InMemoryKeystoreInformation;
 import org.graylog.security.certutil.csr.exceptions.CSRGenerationException;
 import org.graylog.testing.mongodb.MongoDBExtension;
 import org.graylog2.database.MongoCollections;
@@ -36,18 +32,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 @ExtendWith(MongoDBExtension.class)
 public class CertificateExchangeImplTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     public static final String FIRST_NODE_ID = "5ca1ab1e-0000-4000-a000-000000000000";
     public static final String SECOND_NODE_ID = "5ca1ab1e-0000-4000-a000-111111111111";
@@ -149,8 +144,7 @@ public class CertificateExchangeImplTest {
 
     private CertificateChain signCertificate(CertificateSigningRequest csr) {
         try {
-            final CsrSigner signer = new CsrSigner();
-            final X509Certificate cert = signer.sign(ca.privateKey(), ca.certificate(), csr.request(), 30);
+            final X509Certificate cert = TestCertificates.signCsr(ca, csr.request(), Duration.ofDays(30));
             return new CertificateChain(cert, List.of(ca.certificate()));
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -158,23 +152,20 @@ public class CertificateExchangeImplTest {
     }
 
     private PKCS10CertificationRequest createCertificateSigningRequest(String hostname) throws CSRGenerationException {
-        final InMemoryKeystoreInformation keystore = new InMemoryKeystoreInformation(this.keystore, keystorePassword);
-        return CsrGenerator.generateCSR(keystore, keyAlias, hostname, Collections.emptyList());
+        try {
+            final KeyPair nodeKey = new KeyPair((PrivateKey) keystore.getKey(keyAlias, keystorePassword), null,
+                    (X509Certificate) keystore.getCertificate(keyAlias));
+            return TestCertificates.csr(nodeKey, hostname, List.of());
+        } catch (GeneralSecurityException e) {
+            throw new CSRGenerationException("Failed to read the node key", e);
+        }
     }
 
     private KeyPair generateNodeKeypair() throws Exception {
-        final CertRequest certRequest = CertRequest.selfSigned(keyAlias)
-                .isCA(false)
-                .validity(Duration.ofDays(99 * 365));
-
-        return CERTIFICATE_GENERATOR.generateKeyPair(certRequest);
+        return TestCertificates.selfSigned(keyAlias, Duration.ofDays(99 * 365));
     }
 
     private static KeyPair generateCa() throws Exception {
-        final CertRequest certRequest = CertRequest.selfSigned(CertConstants.CA_KEY_ALIAS)
-                .isCA(true)
-                .validity(Duration.ofDays(99 * 365));
-
-        return CERTIFICATE_GENERATOR.generateKeyPair(certRequest);
+        return TestCertificates.ca(CertConstants.CA_KEY_ALIAS, Duration.ofDays(99 * 365));
     }
 }

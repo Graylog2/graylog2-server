@@ -30,6 +30,7 @@ import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.graylog2.shared.SuppressForbidden;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -342,6 +343,7 @@ public final class CertificateIssuer {
                         Duration lifetime) {
     }
 
+    @SuppressForbidden("The one place that builds certificates")
     private X509Certificate build(Spec spec) {
         final Instant now = Instant.now(clock);
         final X509Certificate issuerCertificate = spec.issuerCertificate();

@@ -25,9 +25,8 @@ import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.openssl.jcajce.JcaMiscPEMGenerator;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
 import org.bouncycastle.openssl.jcajce.JcePEMEncryptorBuilder;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog2.plugin.inputs.transports.util.KeyUtil;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -228,8 +227,7 @@ class OAuth2ClientAssertionTest {
      */
     record ClientCertificate(KeyPair keyPair, Path certificateFile, Path keyFile) {
         static ClientCertificate write(Path dir) throws Exception {
-            final KeyPair keyPair = new CertificateGenerator(2048)
-                    .generateKeyPair(CertRequest.selfSigned("graylog-smtp").validity(Duration.ofDays(1)));
+            final KeyPair keyPair = TestCertificates.selfSignedRsa("graylog-smtp", Duration.ofDays(1));
             final Path certificateFile = Files.writeString(dir.resolve("client.crt"), pem(keyPair.certificate()));
             final Path keyFile = Files.writeString(dir.resolve("client.key"),
                     pem(new JcaPKCS8Generator(keyPair.privateKey(), null).generate()));

@@ -50,6 +50,7 @@ import org.graylog2.jackson.InputConfigurationBeanDeserializerModifier;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.plugin.cluster.ClusterIdService;
 import org.graylog2.security.encryption.EncryptedValueService;
+import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.web.customization.CustomizationConfig;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,6 +76,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MongoDBExtension.class)
 @ExtendWith(ClusterConfigServiceExtension.class)
+@SuppressForbidden("Builds test certificates and requests the PKI core does not issue")
 class AgentTokenServiceTest {
     private static final String TEST_CLUSTER_ID = "test-cluster-id-12345";
 

@@ -18,15 +18,21 @@ package org.graylog.security.certutil;
 
 import com.github.rvesse.airline.annotations.Command;
 import com.github.rvesse.airline.annotations.Option;
-import org.graylog.security.certutil.ca.CAKeyPair;
 import org.graylog.security.certutil.console.CommandLineConsole;
 import org.graylog.security.certutil.console.SystemConsole;
 import org.graylog.security.certutil.keystore.storage.KeystoreFileStorage;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.SubjectName;
 import org.graylog2.bootstrap.CliCommand;
 
 import java.nio.file.Path;
 import java.security.KeyStore;
-import java.time.Duration;
+import java.security.cert.X509Certificate;
+import java.time.Clock;
+
+import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
+import static org.graylog.security.certutil.CertConstants.PKCS12;
 
 @Command(name = "ca", description = "Manage certificate authority for data-node", groupNames = {"certutil"})
 public class CertutilCa implements CliCommand {
@@ -56,10 +62,13 @@ public class CertutilCa implements CliCommand {
             char[] password = this.console.readPassword(PROMPT_ENTER_CA_PASSWORD);
             console.printLine("Generating datanode CA");
 
-            final Duration certificateValidity = Duration.ofDays(10 * 365);
-            KeyStore caKeystore = CAKeyPair.create(DEFAULT_ORGANIZATION_NAME, password, certificateValidity).toKeyStore();
+            final GeneratedCertificate ca = new CertificateIssuer(Clock.systemUTC()).createRootCa(
+                    DataNodeProfiles.ca(CertutilSupport.CA_VALIDITY), SubjectName.cn(DEFAULT_ORGANIZATION_NAME));
+            final KeyStore caKeystore = KeyStore.getInstance(PKCS12);
+            caKeystore.load(null, null);
+            caKeystore.setKeyEntry(CA_KEY_ALIAS, ca.privateKey(), password, new X509Certificate[]{ca.certificate()});
 
-            console.printLine("Private keys and certificates for root and intermediate CA generated");
+            console.printLine("Private key and certificate for the CA generated");
 
             final Path keystorePath = Path.of(keystoreFilename);
             caKeystoreStorage.writeKeyStore(keystorePath, caKeystore, password, null);

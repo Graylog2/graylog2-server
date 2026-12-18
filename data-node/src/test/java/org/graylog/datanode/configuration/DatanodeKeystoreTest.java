@@ -21,11 +21,9 @@ import com.google.common.eventbus.Subscribe;
 import org.assertj.core.api.Assertions;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.datanode.DatanodeTestUtils;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrSigner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,8 +36,6 @@ import java.util.LinkedList;
 import java.util.List;
 
 class DatanodeKeystoreTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     private EventBus eventBus;
     private final List<Object> receivedEvents = new LinkedList<>();
@@ -86,10 +82,8 @@ class DatanodeKeystoreTest {
         Assertions.assertThat(datanodeKeystore.hasSignedCertificate()).isFalse();
         final PKCS10CertificationRequest csr = datanodeKeystore.createCertificateSigningRequest("my-hostname", List.of("second-hostname"));
         Assertions.assertThat(csr.getSubject().toString()).isEqualTo("CN=my-hostname");
-
-        final CsrSigner signer = new CsrSigner();
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("Graylog CA").isCA(true).validity(Duration.ofDays(365)));
-        final X509Certificate datanodeCert = signer.sign(ca.privateKey(), ca.certificate(), csr, 30);
+        final KeyPair ca = TestCertificates.ca("Graylog CA", Duration.ofDays(365));
+        final X509Certificate datanodeCert = TestCertificates.signCsr(ca, csr, Duration.ofDays(30));
         final CertificateChain certChain = new CertificateChain(datanodeCert, List.of(ca.certificate()));
 
         datanodeKeystore.replaceCertificatesInKeystore(certChain);
@@ -107,22 +101,14 @@ class DatanodeKeystoreTest {
         final DatanodeKeystore datanodeKeystore = new DatanodeKeystore(DatanodeTestUtils.tempDirectories(tempDir), "foobar", this.eventBus);
         datanodeKeystore.create(DatanodeTestUtils.generateKeyPair(Duration.ofDays(30)));
 
-        final KeyPair rootCa = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("root")
-                .isCA(true)
-                .validity(Duration.ofDays(365)));
+        final KeyPair rootCa = TestCertificates.ca("root", Duration.ofDays(365));
 
-        final KeyPair intermediate = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("intermediate", rootCa)
-                .isCA(true)
-                .validity(Duration.ofDays(365)));
+        final KeyPair intermediate = TestCertificates.intermediateCa("intermediate", rootCa, Duration.ofDays(365));
 
-        final KeyPair server = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.signed("server", intermediate)
-                .isCA(true)
-                .validity(Duration.ofDays(365)));
+        final KeyPair server = TestCertificates.intermediateCa("server", intermediate, Duration.ofDays(365));
 
         final PKCS10CertificationRequest csr = datanodeKeystore.createCertificateSigningRequest("my-hostname", List.of("second-hostname"));
-
-        final CsrSigner signer = new CsrSigner();
-        final X509Certificate datanodeCert = signer.sign(server.privateKey(), server.certificate(), csr, 30);
+        final X509Certificate datanodeCert = TestCertificates.signCsr(server, csr, Duration.ofDays(30));
         final CertificateChain certChain = new CertificateChain(datanodeCert, List.of(server.certificate(), intermediate.certificate(), rootCa.certificate()));
 
         datanodeKeystore.replaceCertificatesInKeystore(certChain);
@@ -172,10 +158,8 @@ class DatanodeKeystoreTest {
         // Create initial keystore with a CA-signed certificate
         datanodeKeystore.create(DatanodeTestUtils.generateKeyPair(Duration.ofDays(30)));
         final PKCS10CertificationRequest csr = datanodeKeystore.createCertificateSigningRequest("my-hostname", List.of());
-
-        final CsrSigner signer = new CsrSigner();
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("Graylog CA").isCA(true).validity(Duration.ofDays(365)));
-        final X509Certificate datanodeCert = signer.sign(ca.privateKey(), ca.certificate(), csr, 30);
+        final KeyPair ca = TestCertificates.ca("Graylog CA", Duration.ofDays(365));
+        final X509Certificate datanodeCert = TestCertificates.signCsr(ca, csr, Duration.ofDays(30));
         final CertificateChain certChain = new CertificateChain(datanodeCert, List.of(ca.certificate()));
 
         datanodeKeystore.replaceCertificatesInKeystore(certChain);

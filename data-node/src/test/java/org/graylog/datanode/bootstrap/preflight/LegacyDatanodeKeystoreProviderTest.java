@@ -25,15 +25,10 @@ import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.bson.Document;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.configuration.DatanodeConfiguration;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog.security.certutil.ca.exceptions.KeyStoreStorageException;
 import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrGenerator;
-import org.graylog.security.certutil.csr.CsrSigner;
-import org.graylog.security.certutil.csr.InMemoryKeystoreInformation;
-import org.graylog.security.certutil.csr.exceptions.CSRGenerationException;
 import org.graylog.testing.mongodb.MongoDBExtension;
 import org.graylog2.database.MongoConnection;
 import org.graylog2.plugin.system.SimpleNodeId;
@@ -48,11 +43,11 @@ import java.security.Key;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
+import java.security.PrivateKey;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -63,8 +58,6 @@ import static org.graylog.datanode.configuration.DatanodeKeystore.DATANODE_KEY_A
 
 @ExtendWith(MongoDBExtension.class)
 class LegacyDatanodeKeystoreProviderTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     @Test
     void testReadLegacyKeystore(MongoConnection mongoConnection) throws Exception {
@@ -120,16 +113,16 @@ class LegacyDatanodeKeystoreProviderTest {
 
     private static CertificateChain singCertChain(KeyStore keystore, String passwordSecret) throws Exception {
         final PKCS10CertificationRequest csr = csr(keystore, passwordSecret);
-        final CsrSigner signer = new CsrSigner();
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("Graylog CA").isCA(true).validity(Duration.ofDays(365)));
-        final X509Certificate datanodeCert = signer.sign(ca.privateKey(), ca.certificate(), csr, 30);
+        final KeyPair ca = TestCertificates.ca("Graylog CA", Duration.ofDays(365));
+        final X509Certificate datanodeCert = TestCertificates.signCsr(ca, csr, Duration.ofDays(30));
         final CertificateChain certChain = new CertificateChain(datanodeCert, List.of(ca.certificate()));
         return certChain;
     }
 
-    private static PKCS10CertificationRequest csr(KeyStore keystore, String passwordSecret) throws CSRGenerationException {
-        final InMemoryKeystoreInformation keystoreInformation = new InMemoryKeystoreInformation(keystore, passwordSecret.toCharArray());
-        return CsrGenerator.generateCSR(keystoreInformation, DATANODE_KEY_ALIAS, "my-hostname", Collections.emptyList());
+    private static PKCS10CertificationRequest csr(KeyStore keystore, String passwordSecret) throws Exception {
+        final KeyPair nodeKey = new KeyPair((PrivateKey) keystore.getKey(DATANODE_KEY_ALIAS, passwordSecret.toCharArray()), null,
+                (X509Certificate) keystore.getCertificate(DATANODE_KEY_ALIAS));
+        return TestCertificates.csr(nodeKey, "my-hostname", List.of());
     }
 
 

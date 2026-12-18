@@ -23,11 +23,8 @@ import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.configuration.DatanodeKeystore;
 import org.graylog.datanode.opensearch.CsrRequester;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
-import org.graylog.security.certutil.cert.CertificateChain;
-import org.graylog.security.certutil.csr.CsrSigner;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog2.plugin.certificates.RenewalPolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +32,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
 
 import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.List;
@@ -42,8 +41,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 class DataNodeCertRenewalPeriodicalTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     private Path tempDir;
 
@@ -70,11 +67,12 @@ class DataNodeCertRenewalPeriodicalTest {
 
     @Test
     void testExpiringSoon() throws Exception {
+        // Still valid for a minute, which is less than the renewal threshold of a one-hour policy.
         final DatanodeKeystore datanodeKeystore = datanodeKeystore(Duration.ofMinutes(1));
         final CsrRequester csrRequester = Mockito.mock(CsrRequester.class);
         final DataNodeCertRenewalPeriodical periodical = new DataNodeCertRenewalPeriodical(
                 datanodeKeystore,
-                autoRenewalPolicy("PT1M"),
+                autoRenewalPolicy("PT1H"),
                 csrRequester,
                 () -> false,
                 Set.of("my-hostname"));
@@ -188,17 +186,21 @@ class DataNodeCertRenewalPeriodicalTest {
 
     private DatanodeKeystore datanodeKeystore(Duration certValidity, List<String> altNames) throws Exception {
         final DatanodeKeystore datanodeKeystore = new DatanodeKeystore(DatanodeTestUtils.tempDirectories(tempDir), "foobar", new EventBus());
-        datanodeKeystore.create(DatanodeTestUtils.generateKeyPair(certValidity));
+        final KeyPair nodeKey = DatanodeTestUtils.generateKeyPair(certValidity);
+        datanodeKeystore.create(nodeKey);
 
         final PKCS10CertificationRequest csr = datanodeKeystore.createCertificateSigningRequest("my-hostname", altNames);
         Assertions.assertThat(csr.getSubject().toString()).isEqualTo("CN=my-hostname");
+        final KeyPair ca = TestCertificates.ca("Graylog CA", Duration.ofDays(365));
+        final X509Certificate datanodeCert = TestCertificates.signCsr(ca, csr, certValidity);
 
-        final CsrSigner signer = new CsrSigner();
-        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("Graylog CA").isCA(true).validity(Duration.ofDays(365)));
-        final X509Certificate datanodeCert = signer.sign(ca.privateKey(), ca.certificate(), csr, (int) certValidity.toDays());
-        final CertificateChain certChain = new CertificateChain(datanodeCert, List.of(ca.certificate()));
-
-        datanodeKeystore.replaceCertificatesInKeystore(certChain);
+        // Written straight into the keystore: the node refuses to accept a certificate that has already expired,
+        // but one it accepted earlier can expire while stored.
+        final KeyStore keystore = KeyStore.getInstance("PKCS12");
+        keystore.load(null, null);
+        keystore.setKeyEntry(DatanodeKeystore.DATANODE_KEY_ALIAS, nodeKey.privateKey(), "foobar".toCharArray(),
+                new Certificate[]{datanodeCert, ca.certificate()});
+        datanodeKeystore.create(keystore);
 
         return datanodeKeystore;
     }

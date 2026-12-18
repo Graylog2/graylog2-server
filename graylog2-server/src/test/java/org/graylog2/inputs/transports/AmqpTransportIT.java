@@ -42,6 +42,7 @@ import org.graylog2.plugin.inputs.MisfireException;
 import org.graylog2.plugin.journal.RawMessage;
 import org.graylog2.plugin.system.SimpleNodeId;
 import org.graylog2.security.encryption.EncryptedValueService;
+import org.graylog2.shared.SuppressForbidden;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -96,6 +97,7 @@ import static org.mockito.Mockito.when;
 @Testcontainers
 @ExtendWith(MockitoExtension.class)
 @Isolated("Modifies the JVM-wide SSLContext")
+@SuppressForbidden("Builds test certificates and requests the PKI core does not issue")
 class AmqpTransportIT {
     private static final DockerImageName IMAGE = DockerImageName.parse("rabbitmq:4.0-management-alpine");
 

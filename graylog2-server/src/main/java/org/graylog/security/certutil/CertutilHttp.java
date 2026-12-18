@@ -19,36 +19,35 @@ package org.graylog.security.certutil;
 import com.github.rvesse.airline.annotations.Command;
 import com.github.rvesse.airline.annotations.Option;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
-import org.bouncycastle.operator.ContentSigner;
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
-import org.bouncycastle.pkcs.PKCS10CertificationRequest;
-import org.bouncycastle.pkcs.PKCS10CertificationRequestBuilder;
-import org.bouncycastle.pkcs.jcajce.JcaPKCS10CertificationRequestBuilder;
 import org.graylog.security.certutil.console.CommandLineConsole;
 import org.graylog.security.certutil.console.SystemConsole;
+import org.graylog.security.pki.Algorithms;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.Csrs;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.Issuer;
+import org.graylog.security.pki.KeyUtils;
+import org.graylog.security.pki.PemUtils;
+import org.graylog.security.pki.San;
+import org.graylog.security.pki.SubjectName;
 import org.graylog2.bootstrap.CliCommand;
 import org.graylog2.plugin.Tools;
 import org.graylog2.shared.SuppressForbidden;
 
-import javax.security.auth.x500.X500Principal;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
-import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
+import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
-
-import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
-import static org.graylog.security.certutil.CertConstants.SIGNING_ALGORITHM;
 
 @Command(name = "http", description = "Manage certificates for data-node", groupNames = {"certutil"})
 public class CertutilHttp implements CliCommand {
@@ -87,16 +86,11 @@ public class CertutilHttp implements CliCommand {
         if (useOwnCertificateEntity) {
             try {
                 console.printLine("Generating certificate signing request for this datanode");
-                final CertRequest certReq = CertRequest.selfSigned("localhost");
-                KeyPair keyPair = CertificateGenerator.generate(certReq);
-                PKCS10CertificationRequestBuilder p10Builder = new JcaPKCS10CertificationRequestBuilder(
-                        new X500Principal("CN=Requested Test Certificate"), keyPair.publicKey());
-                JcaContentSignerBuilder csBuilder = new JcaContentSignerBuilder(SIGNING_ALGORITHM);
-                ContentSigner signer = csBuilder.build(keyPair.privateKey());
-                PKCS10CertificationRequest csr = p10Builder.build(signer);
+                final String csr = PemUtils.toPem(Csrs.create(KeyUtils.generateKeyPair(Algorithms.RSA_4096),
+                        SubjectName.cn("Requested Test Certificate"), List.of()));
 
                 final Path csrPath = Path.of("datanode.csr");
-                writePem(csrPath, csr);
+                Files.writeString(csrPath, csr, StandardCharsets.UTF_8);
 
                 console.printLine("CSR written to file " + csrPath.toAbsolutePath());
 
@@ -111,36 +105,28 @@ public class CertutilHttp implements CliCommand {
             final Path caKeystorePath = Path.of(caKeystoreFilename);
             console.printLine("Using certificate authority " + caKeystorePath.toAbsolutePath());
 
-            try (FileInputStream fis = new FileInputStream(caKeystoreFilename)) {
+            try {
 
                 char[] password = console.readPassword(PROMPT_ENTER_CA_PASSWORD);
-                KeyStore caKeystore = KeyStore.getInstance("PKCS12");
-                caKeystore.load(fis, password);
-
-                final PrivateKey caPrivateKey = (PrivateKey) caKeystore.getKey(CA_KEY_ALIAS, password);
-                final X509Certificate caCertificate = (X509Certificate) caKeystore.getCertificate(CA_KEY_ALIAS);
-
-                final KeyPair caKeyPair = new KeyPair(caPrivateKey, null, caCertificate);
+                final Issuer ca = CertutilSupport.loadCa(caKeystorePath, password);
 
                 final int validityDays = console.readInt(PROMPT_ENTER_CERTIFICATE_VALIDITY_IN_DAYS);
 
                 final String cnName = Tools.getLocalCanonicalHostname();
 
-                CertRequest certificateRequest = CertRequest.signed(cnName, caKeyPair)
-                        .withSubjectAlternativeName("localhost")
-                        .withSubjectAlternativeName(Tools.getLocalHostname())
-                        .withSubjectAlternativeName(String.valueOf(InetAddress.getLocalHost()))
-                        .withSubjectAlternativeName("127.0.0.1")
-                        .withSubjectAlternativeName("ip6-localhost")
-                        .validity(Duration.ofDays(validityDays));
+                final List<String> names = new ArrayList<>(List.of(
+                        "localhost",
+                        Tools.getLocalHostname(),
+                        String.valueOf(InetAddress.getLocalHost()),
+                        "127.0.0.1",
+                        "ip6-localhost"));
+                names.addAll(Arrays.asList(console.readLine(PROMPT_ENTER_CERTIFICATE_ALTERNATIVE_NAMES).split(",")));
+                final List<San> sans = CertutilSupport.toSans(names);
 
-                final String alternativeNames = console.readLine(PROMPT_ENTER_CERTIFICATE_ALTERNATIVE_NAMES);
-                Arrays.stream(alternativeNames.split(","))
-                        .filter(StringUtils::isNotBlank)
-                        .forEach(certificateRequest::withSubjectAlternativeName);
-
-                console.printLine(String.format(Locale.ROOT, "Generating certificate for CN=%s, with validity %d days and subject alternative names %s", cnName, certificateRequest.validity().toDays(), certificateRequest.subjectAlternativeNames()));
-                KeyPair nodePair = CertificateGenerator.generate(certificateRequest);
+                console.printLine(String.format(Locale.ROOT, "Generating certificate for CN=%s, with validity %d days and subject alternative names %s", cnName, validityDays, sans));
+                final GeneratedCertificate node = new CertificateIssuer(Clock.systemUTC()).issue(
+                        CertutilSupport.NODE_KEYSTORE, ca,
+                        IssuanceRequest.of(SubjectName.cn(cnName), sans, Duration.ofDays(validityDays)));
                 console.printLine("Successfully generated CA from the keystore");
 
                 KeyStore nodeKeystore = KeyStore.getInstance("PKCS12");
@@ -150,8 +136,8 @@ public class CertutilHttp implements CliCommand {
 
                 // This will be the only key in the keystore, we don't care much about the alias. To make sure we are
                 // not dependent on a specific alias, we can generate a random alphabetic sequence.
-                nodeKeystore.setKeyEntry(RandomStringUtils.secure().nextAlphabetic(10), nodePair.privateKey(), nodeKeystorePassword,
-                        new X509Certificate[]{nodePair.certificate(), caKeyPair.certificate()});
+                nodeKeystore.setKeyEntry(RandomStringUtils.secure().nextAlphabetic(10), node.privateKey(), nodeKeystorePassword,
+                        new X509Certificate[]{node.certificate(), ca.certificate()});
 
 
                 final Path nodeKeystorePath = Path.of(nodeKeystoreFilename);
@@ -168,10 +154,4 @@ public class CertutilHttp implements CliCommand {
         }
     }
 
-    private static void writePem(Path path, Object object) throws IOException {
-        try (JcaPEMWriter pemWriter = new JcaPEMWriter(new FileWriter(path.toFile(), StandardCharsets.UTF_8))) {
-            pemWriter.writeObject(object);
-            pemWriter.flush();
-        }
-    }
 }
