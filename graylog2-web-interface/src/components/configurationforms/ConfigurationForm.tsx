@@ -134,6 +134,9 @@ const ConfigurationForm = <Configuration extends object>(
     () => initialShow && hasChangedAdvancedValue(configFields, initialValues),
   );
   const [submitting, setSubmitting] = useState(false);
+  // A new object for every rejection, so that the same field is focused again when it is rejected again.
+  const [rejectedAdvancedField, setRejectedAdvancedField] = useState<{ key: string } | undefined>(undefined);
+  const focusedRejection = useRef<{ key: string } | undefined>(undefined);
   const advancedSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -179,6 +182,14 @@ const ConfigurationForm = <Configuration extends object>(
 
     return () => section.removeEventListener('invalid', onInvalid, true);
   }, [advancedOpen, showConfigurationModal]);
+
+  // Moves the focus to the advanced field the server rejected, once the section shows it.
+  useEffect(() => {
+    if (advancedOpen && rejectedAdvancedField && focusedRejection.current !== rejectedAdvancedField) {
+      focusedRejection.current = rejectedAdvancedField;
+      document.getElementById(`${typeName}-${rejectedAdvancedField.key}`)?.focus();
+    }
+  }, [advancedOpen, rejectedAdvancedField, typeName]);
 
   const getFormData = (): ConfigurationFormData<Configuration> => {
     const data: ConfigurationFormData<Configuration> = {
@@ -286,12 +297,13 @@ const ConfigurationForm = <Configuration extends object>(
 
         // The server names a rejected field by its label. When that field is in the collapsed section, open it.
         const message = String((error as Error)?.message ?? error ?? '');
-        const namesAdvancedField = Object.values(configFields).some(
-          (field) => isAdvancedField(field) && message.includes(`"${field.human_name}"`),
+        const rejectedKey = Object.keys(configFields).find(
+          (key) => isAdvancedField(configFields[key]) && message.includes(`"${configFields[key].human_name}"`),
         );
 
-        if (namesAdvancedField) {
+        if (rejectedKey) {
           setAdvancedOpen(true);
+          setRejectedAdvancedField({ key: rejectedKey });
         }
       },
     );

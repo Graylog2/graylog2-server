@@ -23,6 +23,7 @@ import { ConfigurationForm } from 'components/configurationforms';
 import { isPromiseLike } from 'components/configurationforms/ConfigurationForm';
 import HideOnCloud from 'util/conditional/HideOnCloud';
 import AppConfig from 'util/AppConfig';
+import useIsMountedRef from 'hooks/useIsMountedRef';
 import type { Input } from 'components/messageloaders/Types';
 import { Alert } from 'components/bootstrap';
 
@@ -63,6 +64,7 @@ const InputForm = ({
   const [global, setGlobal] = useState<boolean>(globalValue ?? true);
   const [node, setNode] = useState<string | undefined>(nodeValue);
   const configFormRef = useRef(null);
+  const isMountedRef = useIsMountedRef();
 
   useEffect(() => {
     configFormRef.current?.open();
@@ -90,7 +92,12 @@ const InputForm = ({
     const result = handleSubmit(newData);
 
     if (isPromiseLike(result)) {
-      return result.then(() => setShowModal(false));
+      // The form may have been cancelled and opened again in the meantime: only close it if it is still this one.
+      return result.then(() => {
+        if (isMountedRef.current) {
+          setShowModal(false);
+        }
+      });
     }
 
     setShowModal(false);

@@ -248,7 +248,7 @@ describe('ConfigurationForm', () => {
       expect(screen.getByRole('heading', { name: /edit entity/i })).toBeInTheDocument();
     });
 
-    it('opens the advanced section when the server rejects a field in it', async () => {
+    it('opens the advanced section and focuses the field when the server rejects a field in it', async () => {
       const submitAction = jest.fn(() =>
         Promise.reject(new Error('Mandatory configuration field "Bearer token" (bearer_token) is missing')),
       );
@@ -290,6 +290,7 @@ describe('ConfigurationForm', () => {
       );
 
       expect(screen.getByLabelText(/bearer token/i)).toBeVisible();
+      await waitFor(() => expect(screen.getByLabelText(/bearer token/i)).toHaveFocus());
     });
 
     it('closes the modal when the submit action resolves', async () => {
