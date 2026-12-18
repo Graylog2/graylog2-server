@@ -16,7 +16,10 @@
  */
 import type { IndexSet } from 'stores/indices/IndexSetsStore';
 
-export type ProfileTargetIndexSet = Pick<IndexSet, 'id' | 'title' | 'writable' | 'field_type_profile'> & {
+export type ProfileTargetIndexSet = Pick<
+  IndexSet,
+  'id' | 'title' | 'writable' | 'field_type_profile' | 'field_limit'
+> & {
   can_have_profile: boolean;
 };
 
