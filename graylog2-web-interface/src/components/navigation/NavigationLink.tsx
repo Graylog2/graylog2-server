@@ -39,15 +39,20 @@ type Props = {
   description: React.ReactNode;
   path: string;
   topLevel?: boolean;
+  active?: boolean;
   Badge?: React.ComponentType<{ text: string }>;
 };
 
-const NavigationLink = ({ Badge = undefined, description, path, topLevel = false, ...rest }: Props) => {
+const NavigationLink = ({ Badge = undefined, description, path, topLevel = false, active = false, ...rest }: Props) => {
   const title = Badge && typeof description === 'string' ? <Badge text={description} /> : description;
 
   return (
     <LinkContainer key={path} to={path} relativeActive {...rest}>
-      {topLevel ? <NavItem>{title}</NavItem> : <DropdownOption>{title}</DropdownOption>}
+      {topLevel ? (
+        <NavItem className={active ? 'active' : undefined}>{title}</NavItem>
+      ) : (
+        <DropdownOption>{title}</DropdownOption>
+      )}
     </LinkContainer>
   );
 };
