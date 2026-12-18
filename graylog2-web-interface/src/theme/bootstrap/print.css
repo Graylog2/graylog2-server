@@ -47,11 +47,7 @@
   h3 {
     page-break-after: avoid;
   }
-  .navbar {
-    display: none;
-  }
-  .btn > .caret,
-  .dropup > .btn > .caret {
+  .btn > .caret {
     border-top-color: #000 !important;
   }
   .label {
@@ -63,9 +59,5 @@
   .table td,
   .table th {
     background-color: #fff !important;
-  }
-  .table-bordered th,
-  .table-bordered td {
-    border: 1px solid #ddd !important;
   }
 }

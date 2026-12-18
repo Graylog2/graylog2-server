@@ -46,7 +46,3 @@ pre code {
   background-color: transparent;
   border-radius: 0;
 }
-.pre-scrollable {
-  max-height: 340px;
-  overflow-y: scroll;
-}

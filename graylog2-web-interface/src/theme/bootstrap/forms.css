@@ -134,26 +134,6 @@ textarea.form-control {
   input[type='month'].form-control {
     line-height: 33.84px;
   }
-  input[type='date'].input-sm,
-  input[type='time'].input-sm,
-  input[type='datetime-local'].input-sm,
-  input[type='month'].input-sm,
-  .input-group-sm input[type='date'],
-  .input-group-sm input[type='time'],
-  .input-group-sm input[type='datetime-local'],
-  .input-group-sm input[type='month'] {
-    line-height: 29px;
-  }
-  input[type='date'].input-lg,
-  input[type='time'].input-lg,
-  input[type='datetime-local'].input-lg,
-  input[type='month'].input-lg,
-  .input-group-lg input[type='date'],
-  .input-group-lg input[type='time'],
-  .input-group-lg input[type='datetime-local'],
-  .input-group-lg input[type='month'] {
-    line-height: 44px;
-  }
 }
 .form-group {
   margin-bottom: 15px;
@@ -218,85 +198,6 @@ fieldset[disabled] .checkbox-inline {
   padding-bottom: 7px;
   margin-bottom: 0;
 }
-.form-control-static.input-lg,
-.form-control-static.input-sm {
-  padding-right: 0;
-  padding-left: 0;
-}
-.input-sm {
-  height: 29px;
-  padding: 5px 10px;
-  font-size: 14.048px;
-  line-height: 1.24;
-  border-radius: 0;
-}
-select.input-sm {
-  height: 29px;
-  line-height: 29px;
-}
-textarea.input-sm,
-select[multiple].input-sm {
-  height: auto;
-}
-.form-group-sm .form-control {
-  height: 29px;
-  padding: 5px 10px;
-  font-size: 14.048px;
-  line-height: 1.24;
-  border-radius: 0;
-}
-.form-group-sm select.form-control {
-  height: 29px;
-  line-height: 29px;
-}
-.form-group-sm textarea.form-control,
-.form-group-sm select[multiple].form-control {
-  height: auto;
-}
-.form-group-sm .form-control-static {
-  height: 29px;
-  min-height: 33.888px;
-  padding: 6px 10px;
-  font-size: 14.048px;
-  line-height: 1.24;
-}
-.input-lg {
-  height: 44px;
-  padding: 10px 16px;
-  font-size: 17.072px;
-  line-height: 1.24;
-  border-radius: 0;
-}
-select.input-lg {
-  height: 44px;
-  line-height: 44px;
-}
-textarea.input-lg,
-select[multiple].input-lg {
-  height: auto;
-}
-.form-group-lg .form-control {
-  height: 44px;
-  padding: 10px 16px;
-  font-size: 17.072px;
-  line-height: 1.24;
-  border-radius: 0;
-}
-.form-group-lg select.form-control {
-  height: 44px;
-  line-height: 44px;
-}
-.form-group-lg textarea.form-control,
-.form-group-lg select[multiple].form-control {
-  height: auto;
-}
-.form-group-lg .form-control-static {
-  height: 44px;
-  min-height: 36.912px;
-  padding: 11px 16px;
-  font-size: 17.072px;
-  line-height: 1.24;
-}
 .has-feedback {
   position: relative;
 }
@@ -314,20 +215,6 @@ select[multiple].input-lg {
   line-height: 33.84px;
   text-align: center;
   pointer-events: none;
-}
-.input-lg + .form-control-feedback,
-.input-group-lg + .form-control-feedback,
-.form-group-lg .form-control + .form-control-feedback {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-}
-.input-sm + .form-control-feedback,
-.input-group-sm + .form-control-feedback,
-.form-group-sm .form-control + .form-control-feedback {
-  width: 29px;
-  height: 29px;
-  line-height: 29px;
 }
 .has-success .help-block,
 .has-success .control-label,
@@ -518,16 +405,4 @@ select[multiple].input-lg {
 }
 .form-horizontal .has-feedback .form-control-feedback {
   right: 15px;
-}
-@media (min-width: 992px) {
-  .form-horizontal .form-group-lg .control-label {
-    padding-top: 11px;
-    font-size: 17.072px;
-  }
-}
-@media (min-width: 992px) {
-  .form-horizontal .form-group-sm .control-label {
-    padding-top: 6px;
-    font-size: 14.048px;
-  }
 }

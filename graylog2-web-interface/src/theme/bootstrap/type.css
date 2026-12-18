@@ -116,28 +116,13 @@ h6,
 p {
   margin: 0 0 9.92px;
 }
-.lead {
-  margin-bottom: 19.84px;
-  font-size: 18px;
-  font-weight: 300;
-  line-height: 1.4;
-}
-@media (min-width: 992px) {
-  .lead {
-    font-size: 24px;
-  }
-}
 small,
 .small {
   font-size: 87%;
 }
-mark,
-.mark {
+mark {
   padding: 0.2em;
   background-color: #fcf8e3;
-}
-.text-left {
-  text-align: left;
 }
 .text-right {
   text-align: right;
@@ -145,20 +130,8 @@ mark,
 .text-center {
   text-align: center;
 }
-.text-justify {
-  text-align: justify;
-}
 .text-nowrap {
   white-space: nowrap;
-}
-.text-lowercase {
-  text-transform: lowercase;
-}
-.text-uppercase {
-  text-transform: uppercase;
-}
-.text-capitalize {
-  text-transform: capitalize;
 }
 .text-muted {
   color: #aaaaaa;
@@ -198,47 +171,6 @@ a.text-danger:hover,
 a.text-danger:focus {
   color: #843534;
 }
-.bg-primary {
-  color: #fff;
-  background-color: #9e1f63;
-}
-a.bg-primary:hover,
-a.bg-primary:focus {
-  background-color: #731748;
-}
-.bg-success {
-  background-color: #dff0d8;
-}
-a.bg-success:hover,
-a.bg-success:focus {
-  background-color: #c1e2b3;
-}
-.bg-info {
-  background-color: #d9edf7;
-}
-a.bg-info:hover,
-a.bg-info:focus {
-  background-color: #afd9ee;
-}
-.bg-warning {
-  background-color: #fcf8e3;
-}
-a.bg-warning:hover,
-a.bg-warning:focus {
-  background-color: #f7ecb5;
-}
-.bg-danger {
-  background-color: #f2dede;
-}
-a.bg-danger:hover,
-a.bg-danger:focus {
-  background-color: #e4b9b9;
-}
-.page-header {
-  padding-bottom: 8.92px;
-  margin: 39.68px 0 19.84px;
-  border-bottom: 1px solid #ffffff;
-}
 ul,
 ol {
   margin-top: 0;
@@ -249,10 +181,6 @@ ol ul,
 ul ol,
 ol ol {
   margin-bottom: 0;
-}
-.list-unstyled {
-  padding-left: 0;
-  list-style: none;
 }
 .list-inline {
   padding-left: 0;
@@ -296,10 +224,6 @@ abbr[title],
 abbr[data-original-title] {
   cursor: help;
 }
-.initialism {
-  font-size: 90%;
-  text-transform: uppercase;
-}
 blockquote {
   padding: 9.92px 19.84px;
   margin: 0 0 19.84px;
@@ -324,7 +248,6 @@ blockquote small:before,
 blockquote .small:before {
   content: '\2014 \00A0';
 }
-.blockquote-reverse,
 blockquote.pull-right {
   padding-right: 15px;
   padding-left: 0;
@@ -332,19 +255,13 @@ blockquote.pull-right {
   border-right: 5px solid #ffffff;
   border-left: 0;
 }
-.blockquote-reverse footer:before,
 blockquote.pull-right footer:before,
-.blockquote-reverse small:before,
 blockquote.pull-right small:before,
-.blockquote-reverse .small:before,
 blockquote.pull-right .small:before {
   content: '';
 }
-.blockquote-reverse footer:after,
 blockquote.pull-right footer:after,
-.blockquote-reverse small:after,
 blockquote.pull-right small:after,
-.blockquote-reverse .small:after,
 blockquote.pull-right .small:after {
   content: '\00A0 \2014';
 }

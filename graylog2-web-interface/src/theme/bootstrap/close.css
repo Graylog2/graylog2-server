@@ -37,9 +37,7 @@ button.close {
 .form-horizontal .form-group:before,
 .form-horizontal .form-group:after,
 .btn-toolbar:before,
-.btn-toolbar:after,
-.btn-group-vertical > .btn-group:before,
-.btn-group-vertical > .btn-group:after {
+.btn-toolbar:after {
   display: table;
   content: ' ';
 }
@@ -49,7 +47,6 @@ button.close {
 .container-fluid:after,
 .row:after,
 .form-horizontal .form-group:after,
-.btn-toolbar:after,
-.btn-group-vertical > .btn-group:after {
+.btn-toolbar:after {
   clear: both;
 }
