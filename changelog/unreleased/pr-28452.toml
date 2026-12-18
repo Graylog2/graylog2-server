@@ -1,0 +1,5 @@
+type = "fixed"
+message = "Stop renewing the internal Data Node certificate and restarting OpenSearch when user-provided certificates are configured."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16566"]
+pulls = ["28452"]
