@@ -24,7 +24,6 @@ import {
   ButtonToolbar,
   Col,
   ControlLabel,
-  FormControl,
   FormGroup,
   HelpBlock,
   InputGroup,
@@ -285,7 +284,7 @@ class FieldForm extends React.Component<
 
           <FormGroup>
             <ControlLabel>Field Data Type</ControlLabel>
-            <FormControl.Static>String</FormControl.Static>
+            <p>String</p>
           </FormGroup>
 
           <FormGroup
