@@ -20,21 +20,21 @@ import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Projections;
+import jakarta.inject.Inject;
 import org.bson.Document;
 import org.bson.conversions.Bson;
+import org.bson.types.ObjectId;
 import org.graylog.plugins.views.search.permissions.EntityPermissions;
 import org.graylog2.database.MongoConnection;
 import org.graylog2.database.dbcatalog.DbEntitiesCatalog;
-import org.graylog2.database.utils.CompositeDisplayFormatter;
 import org.graylog2.database.dbcatalog.DbEntityCatalogEntry;
+import org.graylog2.database.utils.CompositeDisplayFormatter;
 import org.graylog2.rest.resources.system.contentpacks.titles.model.EntitiesTitleResponse;
 import org.graylog2.rest.resources.system.contentpacks.titles.model.EntityIdentifier;
 import org.graylog2.rest.resources.system.contentpacks.titles.model.EntityTitleRequest;
 import org.graylog2.rest.resources.system.contentpacks.titles.model.EntityTitleResponse;
 import org.graylog2.search.SearchQueryField;
 import org.graylog2.shared.security.EntityPermissionsUtils;
-
-import jakarta.inject.Inject;
 
 import java.util.HashSet;
 import java.util.List;
@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 import static java.util.stream.Collectors.groupingBy;
 import static org.graylog2.database.DbEntity.NO_TITLE;
 import static org.graylog2.rest.resources.system.contentpacks.titles.model.EntitiesTitleResponse.EMPTY_RESPONSE;
+import static org.graylog2.shared.security.EntityPermissionsUtils.ID_FIELD;
 import static org.graylog2.users.UserImpl.COLLECTION_NAME;
 import static org.graylog2.users.UserImpl.LocalAdminUser.LOCAL_ADMIN_ID;
 
@@ -118,60 +119,16 @@ public class EntityTitleServiceImpl implements EntityTitleService {
                 );
             }
 
-            final MongoCollection<Document> mongoCollection = mongoConnection.getMongoDatabase().getCollection(collection);
-
-            final String idField = entities.get(0).effectiveIdentifierField();
-            final SearchQueryField.Type idType = entities.get(0).effectiveIdentifierType();
-            final Function<String, Object> converter = idType.getMongoValueConverter();
-
-            Bson bsonFilter = Filters.or(
-                    entities.stream()
-                            .map(e -> Filters.eq(idField, converter.apply(e.id())))
-                            .collect(Collectors.toList())
-            );
-
-            final List<String> displayFields = entities.get(0).displayFields();
-            final String displayTemplate = entities.get(0).displayTemplate();
-            final boolean useCompositeDisplay = displayFields != null && !displayFields.isEmpty();
-
-            Set<String> projectionFields = new HashSet<>();
-            projectionFields.add(idField);
-            projectionFields.add(titleField);
-            if (useCompositeDisplay) {
-                projectionFields.addAll(displayFields);
+            final String identifierField = entities.getFirst().effectiveIdentifierField();
+            if (ID_FIELD.equals(identifierField) || entityPermissionsUtils.areAllFieldsReadable(collection, List.of(identifierField))) {
+                resolveTitles(permissions, dbEntityCatalogEntry.get(), collection, identifierField, entities, titles, notPermitted);
+            } else {
+                // Querying by a field that is not readable would let the caller probe its values, so don't query at all.
+                entities.forEach(e -> {
+                    titles.add(new EntityTitleResponse(e.id(), collection, TITLE_IF_NOT_PERMITTED));
+                    notPermitted.add(e.id());
+                });
             }
-
-            final FindIterable<Document> documents = mongoCollection
-                    .find(bsonFilter)
-                    .projection(Projections.include(projectionFields.toArray(new String[0])));
-
-            documents.forEach(doc -> {
-                final String idAsString;
-                if ("_id".equals(idField)) {
-                    idAsString = doc.getObjectId("_id").toString();
-                } else {
-                    Object val = doc.get(idField);
-                    idAsString = val != null ? val.toString() : null;
-                }
-                if (idAsString == null) {
-                    return;
-                }
-
-                final boolean canReadTitle = checkCanReadTitle(permissions, dbEntityCatalogEntry.get().readPermission(), idAsString)
-                        && (!useCompositeDisplay || entityPermissionsUtils.areAllFieldsReadable(collection, displayFields));
-                final String title;
-                if (!canReadTitle) {
-                    title = TITLE_IF_NOT_PERMITTED;
-                } else if (useCompositeDisplay) {
-                    title = CompositeDisplayFormatter.format(doc, displayFields, displayTemplate);
-                } else {
-                    title = doc.getString(titleField);
-                }
-                titles.add(new EntityTitleResponse(idAsString, collection, title));
-                if (!canReadTitle) {
-                    notPermitted.add(idAsString);
-                }
-            });
         }
 
         if(adminIdAndUsersCollectionFound) {
@@ -179,6 +136,78 @@ public class EntityTitleServiceImpl implements EntityTitleService {
         }
 
         return new EntitiesTitleResponse(titles, notPermitted);
+    }
+
+    private void resolveTitles(final EntityPermissions permissions,
+                               final DbEntityCatalogEntry catalogEntry,
+                               final String collection,
+                               final String identifierField,
+                               final List<EntityIdentifier> entities,
+                               final Set<EntityTitleResponse> titles,
+                               final Set<String> notPermitted) {
+        final String titleField = catalogEntry.titleField();
+        final MongoCollection<Document> mongoCollection = mongoConnection.getMongoDatabase().getCollection(collection);
+
+        final SearchQueryField.Type identifierType = entities.getFirst().effectiveIdentifierType();
+        final Function<String, Object> converter = identifierType.getMongoValueConverter();
+
+        // Maps each queried value back to the ids the caller sent, so only those are ever echoed in the response.
+        final Map<Object, Set<String>> requestedIdsByValue = entities.stream()
+                .collect(groupingBy(e -> converter.apply(e.id()), Collectors.mapping(EntityIdentifier::id, Collectors.toSet())));
+
+        Bson bsonFilter = Filters.or(
+                requestedIdsByValue.keySet().stream()
+                        .map(value -> Filters.eq(identifierField, value))
+                        .collect(Collectors.toList())
+        );
+
+        final List<String> displayFields = entities.getFirst().displayFields();
+        final String displayTemplate = entities.getFirst().displayTemplate();
+        final boolean useCompositeDisplay = displayFields != null && !displayFields.isEmpty();
+
+        Set<String> projectionFields = new HashSet<>();
+        projectionFields.add(ID_FIELD);
+        projectionFields.add(identifierField);
+        projectionFields.add(titleField);
+        if (useCompositeDisplay) {
+            projectionFields.addAll(displayFields);
+        }
+
+        final FindIterable<Document> documents = mongoCollection
+                .find(bsonFilter)
+                .projection(Projections.include(projectionFields.toArray(new String[0])));
+
+        documents.forEach(doc -> {
+            final Set<String> requestedIds = requestedIdsByValue.get(doc.get(identifierField));
+            if (requestedIds == null) {
+                // Array fields match on any element, so a document can match without its value being one the caller asked for.
+                // Such documents have `requestedIds == null` and are skipped instead of echoing their raw field value.
+                return;
+            }
+            final Object entityId = doc.get(ID_FIELD);
+
+            // Permissions are granted per entity, so check them against the entity's own id, not the identifier field.
+            final boolean canReadTitle = checkCanReadTitle(permissions, catalogEntry.readPermission(), idAsString(entityId))
+                    && (!useCompositeDisplay || entityPermissionsUtils.areAllFieldsReadable(collection, displayFields));
+            final String title;
+            if (!canReadTitle) {
+                title = TITLE_IF_NOT_PERMITTED;
+            } else if (useCompositeDisplay) {
+                title = CompositeDisplayFormatter.format(doc, displayFields, displayTemplate);
+            } else {
+                title = doc.getString(titleField);
+            }
+            requestedIds.forEach(requestedId -> {
+                titles.add(new EntityTitleResponse(requestedId, collection, title));
+                if (!canReadTitle) {
+                    notPermitted.add(requestedId);
+                }
+            });
+        });
+    }
+
+    private static String idAsString(final Object id) {
+        return id instanceof ObjectId objectId ? objectId.toHexString() : id.toString();
     }
 
     private boolean checkCanReadTitle(final EntityPermissions permissions,
