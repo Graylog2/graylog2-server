@@ -61,7 +61,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaWithEd25519() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Test Root CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Test Root CA", Algorithms.ED25519, Duration.ofDays(365));
 
         assertThat(entry).isNotNull();
         assertThat(entry.id()).isNull(); // Not saved yet
@@ -73,7 +73,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaWithRsa4096() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("RSA Root CA", Algorithm.RSA_4096, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("RSA Root CA", Algorithms.RSA_4096, Duration.ofDays(365));
 
         assertThat(entry).isNotNull();
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
@@ -82,7 +82,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaCertificateIsSelfSigned() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Self Signed CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Self Signed CA", Algorithms.ED25519, Duration.ofDays(365));
 
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
         assertThat(cert.getSubjectX500Principal()).isEqualTo(cert.getIssuerX500Principal());
@@ -90,7 +90,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaCertificateHasCABasicConstraints() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("CA Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("CA Test", Algorithms.ED25519, Duration.ofDays(365));
 
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
         assertThat(cert.getBasicConstraints()).isGreaterThanOrEqualTo(0);
@@ -99,7 +99,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaCertificateHasKeyUsageExtension() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("KeyUsage Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("KeyUsage Test", Algorithms.ED25519, Duration.ofDays(365));
 
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
         final boolean[] keyUsage = cert.getKeyUsage();
@@ -110,7 +110,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaCertificateHasSkiButNoAki() throws Exception {
-        final var entry = builder.createRootCa("SKI Test", Algorithm.ED25519, Duration.ofDays(365));
+        final var entry = builder.createRootCa("SKI Test", Algorithms.ED25519, Duration.ofDays(365));
         final var cert = PemUtils.parseCertificate(entry.certificate());
 
         assertThat(PemUtils.extractSubjectKeyIdentifier(cert)).isPresent();
@@ -119,7 +119,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaCertificateValidityMatchesDuration() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Validity Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Validity Test", Algorithms.ED25519, Duration.ofDays(365));
 
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
         final Duration actualValidity = Duration.between(
@@ -131,7 +131,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaStoresEncryptedPrivateKey() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Encrypted Key Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Encrypted Key Test", Algorithms.ED25519, Duration.ofDays(365));
 
         assertThat(entry.privateKey()).isNotNull();
         assertThat(entry.privateKey().isSet()).isTrue();
@@ -141,7 +141,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaWithEd25519() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(365));
 
@@ -153,7 +153,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaHasCorrectIssuer() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Test Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Test Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Test Intermediate CA", rootCa, Duration.ofDays(365));
 
@@ -164,7 +164,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaHasPathLen0BasicConstraints() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(365));
 
@@ -174,7 +174,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaBuildsIssuerChain() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(365));
 
@@ -184,7 +184,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaIsSignedByIssuer() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(365));
 
@@ -196,7 +196,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaHasSkiAndAkiMatchingIssuerSki() throws Exception {
-        final var rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final var rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final var intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(365));
 
         final var rootCert = PemUtils.parseCertificate(rootCa.certificate());
@@ -209,7 +209,7 @@ class CertificateBuilderTest {
 
     @Test
     void createIntermediateCaInheritsAlgorithmFromIssuer() throws Exception {
-        final CertificateEntry rsaRootCa = builder.createRootCa("RSA Root CA", Algorithm.RSA_4096, Duration.ofDays(3650));
+        final CertificateEntry rsaRootCa = builder.createRootCa("RSA Root CA", Algorithms.RSA_4096, Duration.ofDays(3650));
 
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rsaRootCa, Duration.ofDays(365));
 
@@ -221,7 +221,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertWithEd25519() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "Token Signing Key", rootCa, KeyUsage.digitalSignature, Duration.ofDays(365)
@@ -235,7 +235,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertHasCAFalseBasicConstraints() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "End Entity", rootCa, KeyUsage.digitalSignature, Duration.ofDays(365)
@@ -247,7 +247,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertHasConfigurableKeyUsage() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "End Entity", rootCa, KeyUsage.digitalSignature, Duration.ofDays(365)
@@ -261,7 +261,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertBuildsIssuerChainFromIntermediateCa() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(1825));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
@@ -275,7 +275,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertHasSkiAndAkiMatchingIssuerSki() throws Exception {
-        final var rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final var rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final var intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(1825));
         final var endEntity = builder.createEndEntityCert(
                 "Agent", intermediateCa, KeyUsage.digitalSignature, Duration.ofDays(365));
@@ -290,7 +290,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertIsSignedByIssuer() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "End Entity", rootCa, KeyUsage.digitalSignature, Duration.ofDays(365)
@@ -306,7 +306,7 @@ class CertificateBuilderTest {
     void createFullCaHierarchy() throws Exception {
         // Test the full hierarchy: Root CA -> Intermediate CA -> End Entity
         final CertificateEntry rootCa = builder.createRootCa(
-                "Graylog Root CA", Algorithm.ED25519, Duration.ofDays(30 * 365)
+                "Graylog Root CA", Algorithms.ED25519, Duration.ofDays(30 * 365)
         );
         final CertificateEntry intermediateCa = builder.createIntermediateCa(
                 "Graylog Enrollment CA", rootCa, Duration.ofDays(5 * 365)
@@ -328,7 +328,7 @@ class CertificateBuilderTest {
 
     @Test
     void createRootCaIncludesProductNameInSubject() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry rootCa = builder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(365));
         final X509Certificate cert = PemUtils.parseCertificate(rootCa.certificate());
 
         final String subjectDn = cert.getSubjectX500Principal().getName();
@@ -340,7 +340,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertWithServerAuthEku() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "OTLP Server", rootCa, KeyUsage.digitalSignature | KeyUsage.keyEncipherment,
@@ -360,7 +360,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertWithClientAuthEku() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "Client Cert", rootCa, KeyUsage.digitalSignature,
@@ -377,7 +377,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertWithoutEkuHasNoExtendedKeyUsage() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         // Use the original 4-arg method (no EKU)
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
@@ -394,7 +394,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertWithDnsSans() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
                 "OTLP Server", rootCa, KeyUsage.digitalSignature | KeyUsage.keyEncipherment,
@@ -415,7 +415,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertWithoutSansHasNoSanExtension() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
 
         // Use the 4-arg method (no EKU, no SAN)
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
@@ -432,7 +432,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertCapsLifetimeToIssuerRemainingLifetime() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry shortIssuer = builder.createIntermediateCa("Short CA", rootCa, Duration.ofDays(30));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
@@ -447,7 +447,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertUsesRequestedLifetimeWhenIssuerHasEnoughRemaining() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final CertificateEntry endEntityCert = builder.createEndEntityCert(
@@ -462,7 +462,7 @@ class CertificateBuilderTest {
 
     @Test
     void createEndEntityCertRejectsExpiredIssuer() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry shortIssuer = builder.createIntermediateCa("Expired CA", rootCa, Duration.ofDays(1));
 
         final var futureBuilder = new CertificateBuilder(
@@ -480,7 +480,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrCertHasSkiAndAkiMatchingIssuerSki() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -496,7 +496,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrSetsSubjectCnAndIssuerDn() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -510,7 +510,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrCertIsVerifiableByIssuer() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -523,7 +523,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrCertHasBasicConstraintsCaFalse() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -535,7 +535,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrCertHasDigitalSignatureKeyUsage() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -550,7 +550,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrCertHasClientAuthEku() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -562,7 +562,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrAcceptsEdDSAKeyAlgorithmName() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         // The JDK reports "EdDSA" (not "Ed25519") when using the "EdDSA" generator name
@@ -578,7 +578,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrRejectsRsaKey() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair rsaKeyPair = KeyPairGenerator.getInstance("RSA").generateKeyPair();
@@ -591,7 +591,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrRejectsInvalidCsrSignature() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         // Create a CSR with one key pair, then tamper by creating another CSR and mixing PEM
@@ -607,7 +607,7 @@ class CertificateBuilderTest {
     @Test
     void signCsrCapsLifetimeToIssuerRemainingLifetime() throws Exception {
         // Create an issuer with only 30 days of validity
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry shortLivedIssuer = builder.createIntermediateCa("Short Signing CA", rootCa, Duration.ofDays(30));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -625,7 +625,7 @@ class CertificateBuilderTest {
 
     @Test
     void signCsrUsesRequestedLifetimeWhenIssuerHasEnoughRemaining() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry issuer = builder.createIntermediateCa("Signing CA", rootCa, Duration.ofDays(1825));
 
         final KeyPair agentKeyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
@@ -643,7 +643,7 @@ class CertificateBuilderTest {
     @Test
     void signCsrRejectsExpiredIssuer() throws Exception {
         // Create an issuer with 1 day validity, then use a clock past that
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(3650));
         final CertificateEntry shortLivedIssuer = builder.createIntermediateCa("Expired CA", rootCa, Duration.ofDays(1));
 
         final var futureBuilder = new CertificateBuilder(
@@ -662,7 +662,7 @@ class CertificateBuilderTest {
 
     @Test
     void pkixAcceptsEndEntityCertSignedByIntermediateCa() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(1));
         final CertificateEntry endEntity = builder.createEndEntityCert("test-agent", intermediateCa,
                 KeyUsage.digitalSignature, KeyPurposeId.id_kp_clientAuth, Duration.ofDays(1));
@@ -682,7 +682,7 @@ class CertificateBuilderTest {
 
     @Test
     void pkixValidatesFullChainFromEndEntityToRoot() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(1));
         final CertificateEntry endEntity = builder.createEndEntityCert("test-agent", intermediateCa,
                 KeyUsage.digitalSignature, KeyPurposeId.id_kp_clientAuth, Duration.ofDays(1));
@@ -703,12 +703,12 @@ class CertificateBuilderTest {
 
     @Test
     void pkixRejectsEndEntityCertNotSignedByTrustedCa() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(1));
         final X509Certificate intermediateCert = PemUtils.parseCertificate(intermediateCa.certificate());
 
         // Create a rogue CA and sign an end-entity cert with it
-        final CertificateEntry rogueRootCa = builder.createRootCa("Rogue CA", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rogueRootCa = builder.createRootCa("Rogue CA", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry rogueCert = builder.createEndEntityCert("rogue-agent", rogueRootCa,
                 KeyUsage.digitalSignature, KeyPurposeId.id_kp_clientAuth, Duration.ofDays(1));
 
@@ -726,7 +726,7 @@ class CertificateBuilderTest {
 
     @Test
     void pkixAcceptsRsaEndEntityCertSignedByIntermediateCa() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithm.RSA_4096, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root CA", Algorithms.RSA_4096, Duration.ofDays(1));
         final CertificateEntry intermediateCa = builder.createIntermediateCa("Intermediate CA", rootCa, Duration.ofDays(1));
         final CertificateEntry endEntity = builder.createEndEntityCert("test-agent", intermediateCa,
                 KeyUsage.digitalSignature, KeyPurposeId.id_kp_clientAuth, Duration.ofDays(1));

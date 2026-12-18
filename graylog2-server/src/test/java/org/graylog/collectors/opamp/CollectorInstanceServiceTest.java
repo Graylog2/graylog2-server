@@ -34,7 +34,7 @@ import org.graylog.collectors.db.FleetReassignedPayload;
 import org.graylog.collectors.db.MarkerType;
 import org.graylog.collectors.db.TransactionMarker;
 import org.graylog.collectors.events.CollectorInstanceCertsChangedEvent;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.testing.TestClocks;
@@ -80,7 +80,7 @@ class CollectorInstanceServiceTest {
     @BeforeAll
     static void beforeAll() throws Exception {
         certBuilder = new CertificateBuilder(encryptedValueService, "Graylog", TestClocks.fixedEpoch());
-        final CertificateEntry caCert = certBuilder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(7)).withId("100000000000000000000000");
+        final CertificateEntry caCert = certBuilder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(7)).withId("100000000000000000000000");
         issuerCert = certBuilder.createIntermediateCa("Test Issuer", caCert, Duration.ofDays(5)).withId("200000000000000000000000");
     }
 

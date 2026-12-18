@@ -143,7 +143,7 @@ class CertificateServiceTest {
     @Test
     void saveExtractsDnForIntermediateCa() throws Exception {
         final CertificateEntry rootCa = certificateService.insert(
-                certificateService.builder().createRootCa("Root", Algorithm.ED25519, Duration.ofDays(365)));
+                certificateService.builder().createRootCa("Root", Algorithms.ED25519, Duration.ofDays(365)));
 
         final CertificateEntry intermediate = certificateService.builder()
                 .createIntermediateCa("Intermediate", rootCa, Duration.ofDays(180));
@@ -161,7 +161,7 @@ class CertificateServiceTest {
     @Test
     void findBySubjectKeyIdentifierReturnsSavedCertificateEntry() throws Exception {
         final CertificateEntry saved = certificateService.insert(
-                certificateService.builder().createRootCa("SKI Test CA", Algorithm.ED25519, Duration.ofDays(365)));
+                certificateService.builder().createRootCa("SKI Test CA", Algorithms.ED25519, Duration.ofDays(365)));
 
         final var result = certificateService.findBySubjectKeyIdentifier(saved.subjectKeyIdentifier());
 
@@ -211,7 +211,7 @@ class CertificateServiceTest {
     void integrationTestWithBuilder() throws Exception {
         // Test the full workflow: create cert with builder, save, retrieve
         final CertificateEntry rootCa = certificateService.insert(
-                certificateService.builder().createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(365))
+                certificateService.builder().createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(365))
         );
 
         assertThat(rootCa.id()).isNotNull();
@@ -227,6 +227,6 @@ class CertificateServiceTest {
     }
 
     private CertificateEntry createCertificateEntry(String id, String commonName) throws Exception {
-        return certificateService.builder().createRootCa(commonName, Algorithm.ED25519, Duration.ofDays(1)).withId(id);
+        return certificateService.builder().createRootCa(commonName, Algorithms.ED25519, Duration.ofDays(1)).withId(id);
     }
 }

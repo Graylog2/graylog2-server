@@ -53,7 +53,7 @@ import org.graylog.collectors.CollectorsConfigService;
 import org.graylog.collectors.input.transport.AgentCertChannelHandler;
 import org.graylog.collectors.input.transport.CollectorIngestHttpHandler;
 import org.graylog.collectors.opamp.IssuedCertificate;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.CertificateService;
@@ -350,7 +350,7 @@ class CollectorIngestMtlsIT {
         // An attacker who knows the instance UID but signs with their own CA: the cert carries the right
         // CN but does not chain to the collectors root, so the trust manager rejects it at the crypto
         // gate before the binding is even consulted.
-        final CertificateEntry foreignCa = certBuilder.createRootCa("Foreign CA", Algorithm.ED25519, CERT_VALIDITY);
+        final CertificateEntry foreignCa = certBuilder.createRootCa("Foreign CA", Algorithms.ED25519, CERT_VALIDITY);
         final AgentCert foreign = mintClientCert(AGENT_INSTANCE_UID, foreignCa);
         final X509Certificate foreignCaCert = PemUtils.parseCertificate(foreignCa.certificate());
 
