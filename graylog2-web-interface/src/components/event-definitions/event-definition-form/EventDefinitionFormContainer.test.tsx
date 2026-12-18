@@ -21,7 +21,7 @@ import { act, render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { defaultUser as mockDefaultUser } from 'defaultMockValues';
 
-import { EventsDefinitions, EventsEntityTypes } from '@graylog/server-api';
+import { EventsEntityTypes } from '@graylog/server-api';
 
 import selectEvent from 'helpers/selectEvent';
 import EntityShareDomain from 'domainActions/permissions/EntityShareDomain';
@@ -87,7 +87,6 @@ jest.mock('logic/rest/FetchProvider', () => {
 jest.mock('@graylog/server-api', () => ({
   ...jest.requireActual('@graylog/server-api'),
   EventsEntityTypes: { all: jest.fn() },
-  EventsDefinitions: { create: jest.fn() },
 }));
 
 jest.mock('util/UserNotification', () => ({ error: jest.fn(), success: jest.fn() }));
@@ -373,17 +372,23 @@ describe('EventDefinitionFormContainer', () => {
   });
 
   it('drops the save error of an edited condition field and keeps the others', async () => {
-    asMock(EventsDefinitions.create).mockRejectedValue({
-      status: 400,
-      additional: {
-        body: {
-          failed: true,
-          errors: {
-            search_within_ms: ['Search within must be greater than 0.'],
-            series: ['Series is required.'],
+    asMock(useEventDefinitionMutations).mockReturnValue({
+      createEventDefinition: jest.fn(() =>
+        Promise.reject({
+          status: 400,
+          additional: {
+            body: {
+              failed: true,
+              errors: {
+                search_within_ms: ['Search within must be greater than 0.'],
+                series: ['Series is required.'],
+              },
+            },
           },
-        },
-      },
+        }),
+      ),
+      enableEventDefinition: jest.fn(),
+      deleteEventDefinition: jest.fn(),
     });
     const StubConditionForm = ({
       eventDefinition,
