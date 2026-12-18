@@ -15,20 +15,31 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { InputGroup as BootstrapInputGroup } from 'react-bootstrap';
 import styled, { css } from 'styled-components';
 import classNames from 'classnames';
 
-type StyledBootstrapInputAddonProps = {
-  className?: string;
-};
+import { StyledTextInput } from 'components/common/TextInput';
 
-const StyledBootstrapInputAddon = ({ className = undefined, ...rest }: StyledBootstrapInputAddonProps) => (
-  <BootstrapInputGroup.Addon bsClass={className} {...rest} />
-);
+type BsSize = 'small' | 'large';
 
-export const StyledAddon = styled(StyledBootstrapInputAddon)(
+export const sizeClass = (bsClass: string, bsSize: BsSize | undefined) =>
+  bsSize ? `${bsClass}-${bsSize === 'large' ? 'lg' : 'sm'}` : undefined;
+
+// The Bootstrap classes keep the input group layout from `input-groups.less`.
+// Its rules for joined borders only target `.form-control`, so they are repeated for `TextInput`.
+const StyledInputGroup = styled.span`
+  > ${StyledTextInput}:not(:first-child) > input {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  > ${StyledTextInput}:not(:last-child) > input {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+`;
+
+export const StyledAddon = styled.span(
   ({ theme }) => css`
     color: ${theme.colors.input.color};
     background-color: ${theme.colors.input.background};
@@ -36,34 +47,26 @@ export const StyledAddon = styled(StyledBootstrapInputAddon)(
   `,
 );
 
-type AddonProps = {
-  bsClass?: string;
-  className?: string;
-  children: React.ReactNode;
-};
+type PartProps = React.PropsWithChildren<
+  React.ComponentPropsWithoutRef<'span'> & {
+    bsClass?: string;
+  }
+>;
 
-const Addon = ({ bsClass = 'input-group-addon', className = undefined, ...addonProps }: AddonProps) => (
-  <StyledAddon className={classNames(bsClass, className)} {...addonProps} />
+const Addon = ({ bsClass = 'input-group-addon', className = undefined, ...props }: PartProps) => (
+  <StyledAddon className={classNames(bsClass, className)} {...props} />
 );
 
-type ButtonProps = {
-  bsClass?: string;
-  className?: string;
-  children: React.ReactNode;
-};
-
-const Button = ({ bsClass = 'input-group-btn', className = undefined, ...addonProps }: ButtonProps) => (
-  <BootstrapInputGroup.Button bsClass={classNames(bsClass, className)} {...addonProps} />
+const Button = ({ bsClass = 'input-group-btn', className = undefined, ...props }: PartProps) => (
+  <span className={classNames(bsClass, className)} {...props} />
 );
 
-type InputGroupProps = React.ComponentProps<typeof BootstrapInputGroup> & {
-  bsClass?: string;
-  className?: string;
-  children: React.ReactNode;
+type Props = PartProps & {
+  bsSize?: BsSize;
 };
 
-const InputGroup = ({ bsClass = 'input-group', className = undefined, ...restProps }: InputGroupProps) => (
-  <BootstrapInputGroup bsClass={classNames(bsClass, className)} {...restProps} />
+const InputGroup = ({ bsClass = 'input-group', bsSize = undefined, className = undefined, ...props }: Props) => (
+  <StyledInputGroup className={classNames(bsClass, sizeClass(bsClass, bsSize), className)} {...props} />
 );
 
 InputGroup.Addon = Addon;

@@ -15,77 +15,98 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React, { createContext, memo } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { FormGroup as BootstrapFormGroup } from 'react-bootstrap';
 import styled, { css } from 'styled-components';
 import chroma from 'chroma-js';
+import classNames from 'classnames';
 
 import { CONTROL_CLASS as COMMON_SELECT_CONTROL_CLASS } from 'components/common/Select/index';
 import { StyledTextArea } from 'components/common/TextArea';
 import { StyledTextInput } from 'components/common/TextInput';
 
-import { StyledAddon } from './InputGroup';
+import { StyledAddon, sizeClass } from './InputGroup';
 
-const StyledFormGroup = styled(BootstrapFormGroup)(({ theme, validationState }) => {
-  const variant = validationState === 'error' ? 'danger' : validationState;
+type ValidationState = 'error' | 'success' | 'warning';
 
-  if (!variant) {
-    return undefined;
-  }
+const StyledFormGroup = styled.div<{ $validationState: ValidationState | undefined }>(
+  ({ theme, $validationState: validationState }) => {
+    const variant = validationState === 'error' ? 'danger' : validationState;
 
-  const text = theme.colors.variant.dark[variant];
-  const border = theme.colors.variant.light[variant];
-  const background = theme.colors.variant.lightest[variant];
+    if (!variant) {
+      return undefined;
+    }
 
-  return css`
-    &.has-${validationState} {
-      .help-block,
-      .control-label,
-      .radio,
-      .checkbox,
-      .radio-inline,
-      .checkbox-inline,
-      &.radio label,
-      &.checkbox label,
-      &.radio-inline label,
-      &.checkbox-inline label {
-        color: ${text};
-      }
+    const text = theme.colors.variant.dark[variant];
+    const border = theme.colors.variant.light[variant];
+    const background = theme.colors.variant.lightest[variant];
 
-      .${COMMON_SELECT_CONTROL_CLASS}, ${StyledTextInput} > input, ${StyledTextArea} > textarea {
-        border-color: ${border};
+    return css`
+      &.has-${validationState} {
+        .help-block,
+        .control-label,
+        .radio,
+        .checkbox,
+        .radio-inline,
+        .checkbox-inline,
+        &.radio label,
+        &.checkbox label,
+        &.radio-inline label,
+        &.checkbox-inline label {
+          color: ${text};
+        }
 
-        &:focus {
-          border-color: ${chroma(border).darken(0.1).toString()};
-          box-shadow:
-            inset 0 1px 1px rgb(0 0 0 / 7.5%),
-            0 0 6px ${chroma(border).brighten(0.2).toString()};
+        .${COMMON_SELECT_CONTROL_CLASS}, ${StyledTextInput} > input, ${StyledTextArea} > textarea {
+          border-color: ${border};
+
+          &:focus {
+            border-color: ${chroma(border).darken(0.1).toString()};
+            box-shadow:
+              inset 0 1px 1px rgb(0 0 0 / 7.5%),
+              0 0 6px ${chroma(border).brighten(0.2).toString()};
+          }
+        }
+
+        ${StyledAddon} {
+          color: ${text};
+          background-color: ${background};
+          border-color: ${border};
+        }
+
+        .form-control-feedback {
+          color: ${text};
         }
       }
+    `;
+  },
+);
 
-      ${StyledAddon} {
-        color: ${text};
-        background-color: ${background};
-        border-color: ${border};
-      }
-
-      .form-control-feedback {
-        color: ${text};
-      }
-    }
-  `;
-});
-
-type Props = React.ComponentProps<typeof StyledFormGroup> & {
-  children?: React.ReactNode;
-  validationState?: 'error' | 'success' | 'warning';
-};
+type Props = React.PropsWithChildren<
+  React.ComponentPropsWithoutRef<'div'> & {
+    bsClass?: string;
+    bsSize?: 'small' | 'large';
+    controlId?: string;
+    validationState?: ValidationState | null;
+  }
+>;
 
 export const FormGroupControlIdContext = createContext<string | undefined>(undefined);
 
-const FormGroup = ({ children = undefined, validationState = null, controlId, ...props }: Props) => (
+// Keeps the Bootstrap classes (`form-group`, `has-error`, …), the form layout and other styles still rely on them.
+const FormGroup = ({
+  bsClass = 'form-group',
+  bsSize = undefined,
+  children = undefined,
+  className = undefined,
+  controlId = undefined,
+  validationState = undefined,
+  ...props
+}: Props) => (
   <FormGroupControlIdContext.Provider value={controlId}>
-    <StyledFormGroup validationState={validationState} controlId={controlId} {...props}>
+    <StyledFormGroup
+      {...props}
+      $validationState={validationState ?? undefined}
+      className={classNames(className, bsClass, sizeClass(bsClass, bsSize), {
+        [`has-${validationState}`]: validationState,
+      })}>
       {children}
     </StyledFormGroup>
   </FormGroupControlIdContext.Provider>
