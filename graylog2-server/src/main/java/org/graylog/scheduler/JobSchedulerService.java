@@ -55,6 +55,9 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
     private final InterruptibleSleeper sleeper = new InterruptibleSleeper();
     private final ScheduledExecutorService jobHeartbeatExecutor;
     private Thread executionThread;
+    // True while the scheduler loop takes the next job, from its drain check until the job occupies a worker slot.
+    private volatile boolean takingJob = false;
+    private boolean drainingLogged = false;
 
     public JobSchedulerService(Logger log,
                                BiFunction<JobWorkerPool, JobSchedulerEventBus, JobExecutionEngine> engineFunction,
@@ -125,8 +128,8 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
 
             log.debug("Starting scheduler loop iteration");
             try {
-                if (!jobExecutionEngine.execute() && isRunning()) {
-                    // When the execution engine returned false, there are either no free worker threads or no
+                if (!takeNextJob() && isRunning()) {
+                    // When no job was taken, the node is draining, or there are either no free worker threads or no
                     // runnable triggers. To avoid busy spinning we sleep for the configured duration or until
                     // we receive a job completion event via the scheduler event bus.
                     if (sleeper.sleep(loopSleepDuration.getQuantity(), loopSleepDuration.getUnit())) {
@@ -141,6 +144,41 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
             }
             log.debug("Ending scheduler loop iteration");
         }
+    }
+
+    /**
+     * Hands the next runnable trigger to the worker pool, unless the node is draining. A draining node finishes its
+     * running jobs but takes no new ones, so other nodes run them instead.
+     * <p>
+     * Until the job occupies a worker slot, it counts as running, see {@link #runningJobs()}. Otherwise, a node that
+     * starts draining while the trigger is being fetched could report that it is drained and then start the job.
+     *
+     * @return true if a job was handed to the worker pool
+     */
+    private boolean takeNextJob() {
+        takingJob = true;
+        try {
+            if (serverStatus.isDraining()) {
+                if (!drainingLogged) {
+                    log.info("Node is draining. Not starting new jobs, waiting for {} running jobs to finish.",
+                            workerPool.usedSlots());
+                    drainingLogged = true;
+                }
+                return false;
+            }
+            return jobExecutionEngine.execute();
+        } finally {
+            takingJob = false;
+        }
+    }
+
+    /**
+     * Returns the number of jobs that are currently running on this node, including a job that is being taken.
+     */
+    public int runningJobs() {
+        // Read the flag first: once it is cleared, a job that was taken occupies a worker slot.
+        final boolean jobBeingTaken = takingJob;
+        return workerPool.usedSlots() + (jobBeingTaken ? 1 : 0);
     }
 
     @Subscribe

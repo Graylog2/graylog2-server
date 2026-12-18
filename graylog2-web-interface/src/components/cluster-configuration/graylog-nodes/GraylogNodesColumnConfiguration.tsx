@@ -62,7 +62,7 @@ export const createColumnDefinitions = (): Array<ColumnSchema> => [
   { id: 'throughput', title: 'Throughput', isDerived: true, sortable: false },
 ];
 
-export const createColumnRenderers = (): ColumnRenderers<GraylogNode> => ({
+export const createColumnRenderers = (refetchInterval?: number): ColumnRenderers<GraylogNode> => ({
   attributes: {
     node_id: {
       staticWidth: 300,
@@ -89,7 +89,7 @@ export const createColumnRenderers = (): ColumnRenderers<GraylogNode> => ({
       staticWidth: 150,
     },
     lifecycle: {
-      renderCell: (_value, entity) => <LifecycleCell node={entity} />,
+      renderCell: (_value, entity) => <LifecycleCell node={entity} refetchInterval={refetchInterval} />,
       staticWidth: 130,
     },
     is_processing: {

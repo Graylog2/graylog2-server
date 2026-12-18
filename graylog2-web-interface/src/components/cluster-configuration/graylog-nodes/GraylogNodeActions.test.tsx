@@ -15,8 +15,15 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import * as Immutable from 'immutable';
+import type { Permission } from 'graylog-web-plugin/plugin';
 import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
+
+import { startDraining } from 'api/system-drain';
+import asMock from 'helpers/mocking/AsMock';
+import useCurrentUser from 'hooks/useCurrentUser';
+import { adminUser } from 'fixtures/users';
 
 import { LOAD_BALANCER_STATUS } from '../graylog-nodes/fetchClusterGraylogNodes';
 import type { ClusterGraylogNode as GraylogNode } from '../graylog-nodes/fetchClusterGraylogNodes';
@@ -44,7 +51,17 @@ const nodeMock: GraylogNode = {
   metrics: {},
 };
 
+jest.mock('api/system-drain', () => ({
+  startDraining: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('hooks/useCurrentUser');
+
 describe('GraylogNodeActions', () => {
+  beforeEach(() => {
+    asMock(useCurrentUser).mockReturnValue(adminUser);
+  });
+
   it('opens upon click on More button', async () => {
     render(<GraylogNodeActions node={nodeMock} />);
 
@@ -88,5 +105,41 @@ describe('GraylogNodeActions', () => {
     await userEvent.click(button);
 
     await screen.findByRole('menuitem', { name: /Override load balancer status to ALIVE/i });
+  });
+
+  it('drains the node after confirming', async () => {
+    render(<GraylogNodeActions node={nodeMock} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /More/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Drain node/i }));
+    await screen.findByText(/Drain mode can only be ended by restarting the node/i);
+    await userEvent.click(await screen.findByRole('button', { name: /Drain node/i }));
+
+    expect(startDraining).toHaveBeenCalledWith(nodeMock.node_id);
+  });
+
+  it('hides the drain action without the node:drain permission', async () => {
+    asMock(useCurrentUser).mockReturnValue(
+      adminUser
+        .toBuilder()
+        .permissions(Immutable.List(['processing:changestate', 'lbstatus:change'] as Array<Permission>))
+        .build(),
+    );
+    render(<GraylogNodeActions node={nodeMock} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /More/i }));
+    await screen.findByRole('menuitem', { name: /Pause message processing/i });
+
+    expect(screen.queryByRole('menuitem', { name: /Drain node/i })).not.toBeInTheDocument();
+  });
+
+  it('hides drain and load balancer actions when the node is draining', async () => {
+    render(<GraylogNodeActions node={{ ...nodeMock, is_draining: true, lb_status: LOAD_BALANCER_STATUS.DEAD }} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /More/i }));
+    await screen.findByRole('menuitem', { name: /Metrics/i });
+
+    expect(screen.queryByRole('menuitem', { name: /Drain node/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Override load balancer status/i })).not.toBeInTheDocument();
   });
 });

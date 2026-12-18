@@ -83,7 +83,7 @@ public class TelemetryClusterService {
                 .startedAt(Optional.ofNullable(serverStatus.getStartedAt()).orElseGet(Tools::nowUTC))
                 .hostname(Tools.getLocalCanonicalHostname())
                 .lifecycle(serverStatus.getLifecycle().getDescription().toLowerCase(Locale.ENGLISH))
-                .lbStatus(serverStatus.getLifecycle().getLoadbalancerStatus().toString().toLowerCase(Locale.ENGLISH))
+                .lbStatus(serverStatus.getLoadBalancerStatus().toString().toLowerCase(Locale.ENGLISH))
                 .timezone(serverStatus.getTimezone().getID())
                 .operatingSystem(System.getProperty("os.name", UNKNOWN) + " " + System.getProperty("os.version", UNKNOWN))
                 .isLeader(leaderElectionService.isLeader())

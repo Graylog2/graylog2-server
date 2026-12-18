@@ -97,7 +97,7 @@ class TelemetryClusterServiceTest {
         when(clusterConfigService.get(ClusterId.class)).thenReturn(clusterId);
         when(leaderElectionService.isLeader()).thenReturn(IS_LEADER);
         when(serverStatus.isProcessing()).thenReturn(IS_PROCESSING);
-        when(serverStatus.getLifecycle().getLoadbalancerStatus()).thenReturn(LB_STATUS);
+        when(serverStatus.getLoadBalancerStatus()).thenReturn(LB_STATUS);
         when(serverStatus.getLifecycle()).thenReturn(LIFECYCLE);
         when(serverStatus.getStartedAt()).thenReturn(STARTED_AT);
         when(serverStatus.getTimezone()).thenReturn(TIMEZONE);

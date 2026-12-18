@@ -30,6 +30,7 @@ import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.graylog2.cluster.nodes.ServerNodeDto.FIELD_IS_DRAINING;
 import static org.graylog2.cluster.nodes.ServerNodeDto.FIELD_IS_PROCESSING;
 import static org.graylog2.shared.security.EntityPermissionsUtils.ID_FIELD;
 
@@ -39,12 +40,13 @@ import static org.graylog2.shared.security.EntityPermissionsUtils.ID_FIELD;
 @JsonDeserialize(builder = ServerNodeDto.Builder.class)
 @DbEntity(collection = ServerNodeDto.COLLECTION_NAME, titleField = NodeDto.FIELD_NODE_ID,
           readableFields = {ID_FIELD, "node_id", "hostname", "transport_address", "is_leader", "last_seen",
-                  FIELD_IS_PROCESSING})
+                  FIELD_IS_PROCESSING, FIELD_IS_DRAINING})
 public abstract class ServerNodeDto extends NodeDto {
 
     public static final String COLLECTION_NAME = "nodes";
 
     public static final String FIELD_IS_PROCESSING = "is_processing";
+    public static final String FIELD_IS_DRAINING = "is_draining";
     public static final String FIELD_LOAD_BALANCER_STATUS = "lb_status";
     public static final String FIELD_LIFECYCLE = "lifecycle";
     public static final String FIELD_VERSION = "version";
@@ -52,9 +54,19 @@ public abstract class ServerNodeDto extends NodeDto {
     @JsonProperty(FIELD_IS_PROCESSING)
     public abstract boolean isProcessing();
 
+    /**
+     * Whether the node is in drain mode. Usually the lifecycle is then {@link Lifecycle#DRAINING}, but it stays
+     * {@link Lifecycle#PAUSED} while message processing is paused.
+     */
+    @JsonProperty(FIELD_IS_DRAINING)
+    public abstract boolean isDraining();
+
     @Nullable
     @JsonProperty(FIELD_LOAD_BALANCER_STATUS)
     public LoadBalancerStatus getLoadBalancerStatus() {
+        if (isDraining()) {
+            return LoadBalancerStatus.DEAD;
+        }
         return Optional.ofNullable(getLifecycle())
                 .map(Lifecycle::getLoadbalancerStatus)
                 .orElse(null);
@@ -74,6 +86,7 @@ public abstract class ServerNodeDto extends NodeDto {
     public Map<String, Object> toEntityParameters() {
         final Map<String, Object> entityParameters = super.toEntityParameters();
         entityParameters.put(FIELD_IS_PROCESSING, isProcessing());
+        entityParameters.put(FIELD_IS_DRAINING, isDraining());
         if(getLifecycle() != null) {
             entityParameters.put(FIELD_LIFECYCLE, getLifecycle().name());
         }
@@ -90,6 +103,9 @@ public abstract class ServerNodeDto extends NodeDto {
         @JsonProperty(FIELD_IS_PROCESSING)
         public abstract ServerNodeDto.Builder setProcessing(boolean isProcessing);
 
+        @JsonProperty(FIELD_IS_DRAINING)
+        public abstract Builder setDraining(boolean isDraining);
+
         @JsonProperty(FIELD_LIFECYCLE)
         public abstract Builder setLifecycle(@Nullable Lifecycle lifecycle);
 
@@ -99,7 +115,8 @@ public abstract class ServerNodeDto extends NodeDto {
         @JsonCreator
         public static Builder builder() {
             return new AutoValue_ServerNodeDto.Builder()
-                    .setProcessing(false);
+                    .setProcessing(false)
+                    .setDraining(false);
         }
 
         public abstract ServerNodeDto build();

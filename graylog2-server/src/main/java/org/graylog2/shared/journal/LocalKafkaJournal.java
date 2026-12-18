@@ -466,19 +466,24 @@ public class LocalKafkaJournal extends AbstractIdleService implements Journal {
 
     private void registerUncommittedGauge(MetricRegistry metricRegistry, String name) {
         try {
-            metricRegistry.register(name,
-                    (Gauge<Long>) () -> {
-                        if (size() == 0) {
-                            return 0L;
-                        }
-                        if (committedOffset.get() == DEFAULT_COMMITTED_OFFSET) {
-                            return getLogEndOffset() - getLogStartOffset();
-                        }
-                        return Math.max(0, getLogEndOffset() - 1 - committedOffset.get());
-                    });
+            metricRegistry.register(name, (Gauge<Long>) this::getUncommittedEntries);
         } catch (IllegalArgumentException ignored) {
             // already registered, we'll ignore that.
         }
+    }
+
+    /**
+     * Returns the number of journal entries that have been written but not committed yet, i.e. the entries that
+     * still have to be processed.
+     */
+    public long getUncommittedEntries() {
+        if (size() == 0) {
+            return 0L;
+        }
+        if (committedOffset.get() == DEFAULT_COMMITTED_OFFSET) {
+            return getLogEndOffset() - getLogStartOffset();
+        }
+        return Math.max(0, getLogEndOffset() - 1 - committedOffset.get());
     }
 
     public int getPurgedSegmentsInLastRetention() {
@@ -1151,7 +1156,8 @@ public class LocalKafkaJournal extends AbstractIdleService implements Journal {
          * that's where this is called from.
          */
         private void updateLoadBalancerStatus(double utilizationPercentage) {
-            final LoadBalancerStatus currentStatus = serverStatus.getLifecycle().getLoadbalancerStatus();
+            // A draining node is always DEAD, so throttling never flips its status.
+            final LoadBalancerStatus currentStatus = serverStatus.getLoadBalancerStatus();
 
             // Flip the status. The next lifecycle events may change status. This should be good enough, because
             // throttling does not offer hard guarantees.

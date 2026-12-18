@@ -25,6 +25,12 @@ public enum Lifecycle {
     HALTING("Halting", LoadBalancerStatus.DEAD),
     FAILED("Failed", LoadBalancerStatus.DEAD),
     THROTTLED("Throttled", LoadBalancerStatus.THROTTLED),
+    /**
+     * The node is being drained before it gets removed from the cluster: it reports itself DEAD to load balancers,
+     * its inputs are stopped and it takes no new scheduler jobs, but it keeps processing the messages in its journals.
+     * Draining ends only when the node is shut down.
+     */
+    DRAINING("Draining", LoadBalancerStatus.DEAD),
 
     // Manual lifecycle override, usually set by REST calls.
     OVERRIDE_LB_DEAD("Override lb:DEAD", LoadBalancerStatus.DEAD),
@@ -39,6 +45,11 @@ public enum Lifecycle {
         this.loadBalancerStatus = loadBalancerStatus;
     }
 
+    /**
+     * Returns the load balancer status of this lifecycle on its own. A draining node whose message processing is
+     * paused stays {@link #PAUSED} but is {@link LoadBalancerStatus#DEAD} for load balancers, so use
+     * {@link org.graylog2.plugin.ServerStatus#getLoadBalancerStatus()} for the status of the local node.
+     */
     public LoadBalancerStatus getLoadbalancerStatus() {
         return loadBalancerStatus;
     }

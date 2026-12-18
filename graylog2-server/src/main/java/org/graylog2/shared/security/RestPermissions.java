@@ -129,6 +129,7 @@ public class RestPermissions implements PluginPermissions {
     public static final String METRICS_READ = "metrics:read";
     public static final String METRICS_READALL = "metrics:readall";
     public static final String METRICS_READHISTORY = "metrics:readhistory";
+    public static final String NODE_DRAIN = "node:drain";
     @Deprecated
     public static final String NODE_SHUTDOWN = "node:shutdown";
     public static final String MONITORING_READ = "monitoring:read";
@@ -299,6 +300,7 @@ public class RestPermissions implements PluginPermissions {
             .add(create(METRICS_READ, ""))
             .add(create(METRICS_READALL, ""))
             .add(create(METRICS_READHISTORY, ""))
+            .add(create(NODE_DRAIN, ""))
             .add(create(NODE_SHUTDOWN, ""))
             .add(create(NOTIFICATIONS_DELETE, ""))
             .add(create(NOTIFICATIONS_READ, ""))

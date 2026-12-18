@@ -18,6 +18,9 @@ package org.graylog2.shared.inputs;
 
 import com.codahale.metrics.InstrumentedExecutorService;
 import com.codahale.metrics.MetricRegistry;
+import com.google.common.collect.ConcurrentHashMultiset;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Multiset;
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import jakarta.inject.Inject;
 import org.graylog2.Configuration;
@@ -26,6 +29,7 @@ import org.graylog2.featureflag.FeatureFlags;
 import org.graylog2.inputs.Input;
 import org.graylog2.plugin.IOState;
 import org.graylog2.plugin.InputFailureRecorder;
+import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.buffers.InputBuffer;
 import org.graylog2.plugin.inputs.MessageInput;
 import org.graylog2.shared.metrics.SlidingWindowCounter;
@@ -33,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -54,11 +59,15 @@ public class InputLauncher {
     private final LeaderElectionService leaderElectionService;
     private final FeatureFlags featureFlags;
     private final MetricRegistry metricRegistry;
+    private final ServerStatus serverStatus;
+    // The IDs of the inputs that are being launched, from before the drain check until the launch task has finished.
+    private final Multiset<String> launchingInputs = ConcurrentHashMultiset.create();
 
     @Inject
     public InputLauncher(IOState.Factory<MessageInput> inputStateFactory, InputBuffer inputBuffer, PersistedInputs persistedInputs,
                          InputRegistry inputRegistry, MetricRegistry metricRegistry, Configuration configuration, LeaderElectionService leaderElectionService,
-                         FeatureFlags featureFlags) {
+                         FeatureFlags featureFlags, ServerStatus serverStatus) {
+        this.serverStatus = serverStatus;
         this.inputStateFactory = inputStateFactory;
         this.inputBuffer = inputBuffer;
         this.persistedInputs = persistedInputs;
@@ -103,24 +112,58 @@ public class InputLauncher {
             return inputState;
         }
 
+        // Count the launch before checking for drain mode, so that a node that starts draining meanwhile waits for it
+        // to finish.
+        launchingInputs.add(input.getId());
+
+        // A draining node takes no new messages, so its inputs stay stopped until the node is restarted.
+        if (serverStatus.isDraining()) {
+            launchingInputs.remove(input.getId());
+            LOG.info("Not launching input {} because the node is draining.", input.toIdentifier());
+            inputState.setState(IOState.Type.STOPPED);
+            return inputState;
+        }
+
         executor.submit(new Runnable() {
             @Override
             public void run() {
-                LOG.debug("Starting [{}] input {}", input.getClass().getCanonicalName(), input.toIdentifier());
                 try {
+                    if (serverStatus.isDraining()) {
+                        // The node started draining while the launch was queued.
+                        LOG.info("Not launching input {} because the node is draining.", input.toIdentifier());
+                        inputState.setState(IOState.Type.STOPPED);
+                        return;
+                    }
+                    LOG.debug("Starting [{}] input {}", input.getClass().getCanonicalName(), input.toIdentifier());
                     input.checkConfiguration();
                     inputState.setState(IOState.Type.STARTING);
                     input.launch(inputBuffer, new InputFailureRecorder(inputState));
                     inputState.setState(IOState.Type.RUNNING);
                     String msg = "Completed starting [" + input.getClass().getCanonicalName() + "] input " + input.toIdentifier();
                     LOG.debug(msg);
+                    if (serverStatus.isDraining()) {
+                        // The node started draining while the input was launching, possibly after the drain
+                        // stopped all inputs.
+                        LOG.info("Stopping input {} because the node is draining.", input.toIdentifier());
+                        inputRegistry.stop(input);
+                    }
                 } catch (Exception e) {
                     handleLaunchException(e, inputState);
+                } finally {
+                    launchingInputs.remove(input.getId());
                 }
             }
         });
 
         return inputState;
+    }
+
+    /**
+     * Returns the IDs of the inputs that are being launched. While the node is draining, a launch ends with the input
+     * stopped, see {@link #launch(MessageInput)}.
+     */
+    public Set<String> launchingInputIds() {
+        return ImmutableSet.copyOf(launchingInputs.elementSet());
     }
 
     protected void handleLaunchException(Throwable e, IOState<MessageInput> inputState) {

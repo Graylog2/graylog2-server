@@ -53,6 +53,8 @@ public abstract class AbstractMessageQueueReader extends AbstractExecutionThread
                 break;
             case RUNNING:
             case THROTTLED:
+            // A draining node keeps processing until its journal is empty.
+            case DRAINING:
                 shouldBeReading = true;
                 break;
             case FAILED:
