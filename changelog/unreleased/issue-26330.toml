@@ -1,0 +1,4 @@
+type = "r"
+message = "Removed the `react-bootstrap` library from the web interface. Plugins can no longer import it from the vendor bundle the web interface shares with them."
+
+issues = ["26330"]
