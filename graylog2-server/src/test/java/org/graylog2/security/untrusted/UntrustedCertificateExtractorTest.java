@@ -28,9 +28,8 @@ import org.glassfish.grizzly.ssl.SSLEngineConfigurator;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.graylog.security.certutil.CertConstants;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.TestCertificates;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,8 +55,6 @@ import java.util.Collections;
 import java.util.List;
 
 class UntrustedCertificateExtractorTest {
-
-    private static final CertificateGenerator CERTIFICATE_GENERATOR = new CertificateGenerator(1024);
 
     private HttpServer httpsServer;
 
@@ -93,7 +90,7 @@ class UntrustedCertificateExtractorTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        final KeyPair keyPair = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("junit-extractor-test").validity(Duration.ofDays(1)));
+        final KeyPair keyPair = TestCertificates.selfSigned("junit-extractor-test", Duration.ofDays(1));
         final char[] password = "my-password".toCharArray();
         final KeyStore keystore = keyPair.toKeystore("ca", password);
         httpsServer = startServer(keystore, "my-password");

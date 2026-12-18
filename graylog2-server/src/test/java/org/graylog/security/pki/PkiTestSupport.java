@@ -26,6 +26,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.ContentSigner;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.graylog2.shared.SuppressForbidden;
 
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -45,6 +46,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Shared fixtures for the PKI core tests. Key pairs and CAs are cached per algorithm, because generating RSA keys
  * is slow.
  */
+@SuppressForbidden("Builds test certificates and requests the PKI core does not issue")
 final class PkiTestSupport {
     static final Instant NOW = Instant.parse("2026-06-01T12:00:00Z");
     static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);

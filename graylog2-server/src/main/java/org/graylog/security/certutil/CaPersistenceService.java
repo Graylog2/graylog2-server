@@ -23,11 +23,13 @@ import jakarta.inject.Singleton;
 import org.glassfish.jersey.media.multipart.BodyPart;
 import org.glassfish.jersey.media.multipart.FormDataBodyPart;
 import org.graylog.security.certutil.ca.CA;
-import org.graylog.security.certutil.ca.CAKeyPair;
 import org.graylog.security.certutil.ca.PemCaReader;
 import org.graylog.security.certutil.ca.exceptions.CACreationException;
 import org.graylog.security.certutil.ca.exceptions.CaDecodeException;
 import org.graylog.security.certutil.ca.exceptions.KeyStoreStorageException;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.SubjectName;
 import org.graylog2.Configuration;
 import org.graylog2.bootstrap.preflight.web.resources.model.CAType;
 import org.graylog2.bootstrap.preflight.web.resources.model.CertificateAuthorityInformation;
@@ -53,6 +55,8 @@ import java.security.NoSuchAlgorithmException;
 import java.security.Security;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -61,6 +65,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
+import static org.graylog.security.certutil.CertConstants.CN_MAX_LENGTH;
 import static org.graylog.security.certutil.CertConstants.PKCS12;
 
 @Singleton
@@ -109,11 +114,27 @@ class CaPersistenceService {
 
     public CertificateAuthorityInformation create(final String organization, final Integer daysValid) throws CACreationException, KeyStoreStorageException, KeyStoreException {
         final Duration certificateValidity = Duration.ofDays(daysValid == null || daysValid == 0 ? CaKeystore.DEFAULT_SELFSIGNED_VALIDITY_DAYS : daysValid);
-        KeyStore keyStore = CAKeyPair.create(organization, passwordSecret.toCharArray(), certificateValidity).toKeyStore();
-        writeToDatabase(keyStore);
+        writeToDatabase(generateCaKeystore(organization, certificateValidity));
         LOG.debug("Generated a new CA.");
         triggerCaChangedEvent();
         return get().orElseThrow(() -> new IllegalStateException("Failed to obtain CA information, but a CA has been just created. Inconsistent state!"));
+    }
+
+    /**
+     * @param organization the common name of the new CA, cut to the longest length a common name may have
+     */
+    private KeyStore generateCaKeystore(String organization, Duration validity) throws CACreationException {
+        try {
+            final String commonName = organization.length() > CN_MAX_LENGTH ? organization.substring(0, CN_MAX_LENGTH) : organization;
+            final GeneratedCertificate ca = new CertificateIssuer(Clock.systemUTC())
+                    .createRootCa(DataNodeProfiles.ca(validity), SubjectName.cn(commonName));
+            final KeyStore keyStore = KeyStore.getInstance(PKCS12);
+            keyStore.load(null, null);
+            keyStore.setKeyEntry(CA_KEY_ALIAS, ca.privateKey(), passwordSecret.toCharArray(), new X509Certificate[]{ca.certificate()});
+            return keyStore;
+        } catch (Exception e) {
+            throw new CACreationException("Failed to create a Certificate Authority", e);
+        }
     }
 
     public void upload(@Nullable String password, List<FormDataBodyPart> parts) throws CACreationException {

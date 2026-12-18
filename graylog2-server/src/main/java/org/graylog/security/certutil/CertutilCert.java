@@ -19,29 +19,31 @@ package org.graylog.security.certutil;
 import com.github.rvesse.airline.annotations.Command;
 import com.github.rvesse.airline.annotations.Option;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.graylog.security.certutil.console.CommandLineConsole;
 import org.graylog.security.certutil.console.SystemConsole;
+import org.graylog.security.pki.CertificateIssuer;
+import org.graylog.security.pki.GeneratedCertificate;
+import org.graylog.security.pki.IssuanceRequest;
+import org.graylog.security.pki.Issuer;
+import org.graylog.security.pki.SubjectName;
 import org.graylog2.bootstrap.CliCommand;
 import org.graylog2.plugin.Tools;
 
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.file.Path;
-import java.security.Key;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
-import java.security.PrivateKey;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
-import java.time.Duration;
+import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
-import static org.graylog.security.certutil.CertConstants.CA_KEY_ALIAS;
 import static org.graylog.security.certutil.CertConstants.PKCS12;
 
 
@@ -80,35 +82,24 @@ public class CertutilCert implements CliCommand {
 
         try {
             char[] password = console.readPassword(PROMPT_ENTER_CA_PASSWORD);
-            KeyStore caKeystore = KeyStore.getInstance(PKCS12);
-            try (FileInputStream fis = new FileInputStream(caKeystorePath.toFile())) {
-                caKeystore.load(fis, password);
-            }
-
-            final Key caPrivateKey = caKeystore.getKey(CA_KEY_ALIAS, password);
-
-            final X509Certificate caCertificate = (X509Certificate) caKeystore.getCertificate(CA_KEY_ALIAS);
+            final Issuer ca = CertutilSupport.loadCa(caKeystorePath, password);
 
             console.printLine("Successfully read CA from the keystore");
 
-            final KeyPair caPair = new KeyPair((PrivateKey) caPrivateKey, null, caCertificate);
-
             console.printLine("Generating private key and certificate for this datanode");
 
-            final CertRequest req = CertRequest.signed(Tools.getLocalCanonicalHostname(), caPair)
-                    .withSubjectAlternativeName("localhost")
-                    .withSubjectAlternativeName(Tools.getLocalHostname())
-                    .withSubjectAlternativeName(String.valueOf(InetAddress.getLocalHost()))
-                    .withSubjectAlternativeName("127.0.0.1")
-                    .withSubjectAlternativeName("ip6-localhost")
-                    .validity(Duration.ofDays(10 * 365));
+            final List<String> names = new ArrayList<>(List.of(
+                    "localhost",
+                    Tools.getLocalHostname(),
+                    String.valueOf(InetAddress.getLocalHost()),
+                    "127.0.0.1",
+                    "ip6-localhost"));
+            names.addAll(Arrays.asList(console.readLine(PROMPT_ENTER_CERT_ALTERNATIVE_NAMES).split(",")));
 
-            final String alternativeNames = console.readLine(PROMPT_ENTER_CERT_ALTERNATIVE_NAMES);
-            Arrays.stream(alternativeNames.split(","))
-                    .filter(StringUtils::isNotBlank)
-                    .forEach(req::withSubjectAlternativeName);
-
-            KeyPair nodePair = CertificateGenerator.generate(req);
+            final GeneratedCertificate node = new CertificateIssuer(Clock.systemUTC()).issue(
+                    CertutilSupport.NODE_KEYSTORE, ca,
+                    IssuanceRequest.of(SubjectName.cn(Tools.getLocalCanonicalHostname()), CertutilSupport.toSans(names),
+                            CertutilSupport.MAX_NODE_LIFETIME));
 
             KeyStore nodeKeystore = KeyStore.getInstance(PKCS12);
             nodeKeystore.load(null, null);
@@ -117,8 +108,8 @@ public class CertutilCert implements CliCommand {
 
             // This will be the only key in the keystore, we don't care much about the alias. To make sure we are
             // not dependent on a specific alias, we can generate a random alphabetic sequence.
-            nodeKeystore.setKeyEntry(RandomStringUtils.secure().nextAlphabetic(10), nodePair.privateKey(), nodeKeystorePassword,
-                    new X509Certificate[]{nodePair.certificate(), caPair.certificate()});
+            nodeKeystore.setKeyEntry(RandomStringUtils.secure().nextAlphabetic(10), node.privateKey(), nodeKeystorePassword,
+                    new X509Certificate[]{node.certificate(), ca.certificate()});
 
 
             final Path nodeKeystorePath = Path.of(nodeKeystoreFilename);

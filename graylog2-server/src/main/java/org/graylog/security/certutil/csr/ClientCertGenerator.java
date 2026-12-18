@@ -19,7 +19,6 @@ package org.graylog.security.certutil.csr;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.bouncycastle.openssl.PKCS8Generator;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
@@ -28,17 +27,12 @@ import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.OutputEncryptor;
 import org.bouncycastle.util.io.pem.PemObject;
 import org.graylog.security.certutil.CaKeystore;
-import org.graylog.security.certutil.CertRequest;
-import org.graylog.security.certutil.CertificateGenerator;
-import org.graylog.security.certutil.KeyPair;
-import org.graylog.security.certutil.cert.CertificateChain;
 import org.graylog.security.certutil.csr.exceptions.ClientCertGenerationException;
-import org.graylog2.cluster.certificates.CertificateSigningRequest;
+import org.graylog.security.pki.GeneratedCertificate;
 import org.graylog2.indexer.security.SecurityAdapter;
 
 import java.io.IOException;
 import java.io.StringWriter;
-import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -61,39 +55,21 @@ public class ClientCertGenerator {
                                          Duration certificateLifetime) throws ClientCertGenerationException {
 
         try {
-            final String alias = createKeyAlias();
-            final String randomKeystorePassword = RandomStringUtils.secure().nextAlphanumeric(96);
-            final KeyPair keyPair = CertificateGenerator.generate(getCertRequest(principal, certificateLifetime));
-            final KeyStore keystore = keyPair.toKeystore(alias, randomKeystorePassword.toCharArray());
-            final InMemoryKeystoreInformation keystoreInformation = new InMemoryKeystoreInformation(keystore, randomKeystorePassword.toCharArray());
-            var csr = CsrGenerator.generateCSR(keystoreInformation, alias, principal, List.of(principal));
-            final CertificateChain certChain = caKeystore.signCertificateRequest(new CertificateSigningRequest(principal, csr), certificateLifetime);
+            final GeneratedCertificate generated = caKeystore.issueRestClientCertificate(principal, certificateLifetime);
             roles.forEach(role -> {
                 securityAdapter.addUserToRoleMapping(role, principal);
             });
-            return toClientCert(principal, roles, certChain, keyPair, privateKeyPassword);
+            return toClientCert(principal, roles, generated, privateKeyPassword);
         } catch (Exception e) {
             throw new ClientCertGenerationException("Failed to generate client certificate: " + e.getMessage(), e);
         }
     }
 
-    /**
-     * This will be the only key in the keystore, we don't care much about the alias. To make sure we are
-     * not dependent on a specific alias, we can generate a random alphabetic sequence.
-     */
-    private static String createKeyAlias() {
-        return RandomStringUtils.secure().nextAlphanumeric(10);
-    }
-
-    private static CertRequest getCertRequest(String principal, Duration certificateLifetime) {
-        return CertRequest.selfSigned(principal).isCA(false).validity(certificateLifetime);
-    }
-
     @Nonnull
-    private ClientCert toClientCert(String principal, List<String> roles, CertificateChain certChain, KeyPair keyPair, @Nullable String privateKeyPassword) throws IOException, OperatorCreationException {
-        final String caCertificate = serializeAsPEM(certChain.caCertificates().iterator().next());
-        final String privateKey = serializePrivateKey(keyPair.privateKey(), privateKeyPassword);
-        final String certificate = serializeAsPEM(certChain.signedCertificate());
+    private ClientCert toClientCert(String principal, List<String> roles, GeneratedCertificate generated, @Nullable String privateKeyPassword) throws IOException, OperatorCreationException {
+        final String caCertificate = serializeAsPEM(generated.chain().getFirst());
+        final String privateKey = serializePrivateKey(generated.privateKey(), privateKeyPassword);
+        final String certificate = serializeAsPEM(generated.certificate());
         return new ClientCert(principal, roles, caCertificate, privateKey, certificate);
     }
 
