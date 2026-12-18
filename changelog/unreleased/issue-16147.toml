@@ -1,0 +1,5 @@
+type = "f"
+message = "Add an option to the `Markdown` component to keep bare URLs and domain names as text, used for AI answers and reports."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16147"]
+pulls = ["28434"]
