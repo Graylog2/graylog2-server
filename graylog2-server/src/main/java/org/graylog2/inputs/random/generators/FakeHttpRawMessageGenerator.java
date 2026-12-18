@@ -64,6 +64,10 @@ public class FakeHttpRawMessageGenerator {
     }
 
     public static int rateDeviation(int val, int maxDeviation, Random rand) {
+        if (maxDeviation <= 0) {
+            return val;
+        }
+
         final int deviationPercent = rand.nextInt(maxDeviation);
         final double x = val / 100.0 * deviationPercent;
 
