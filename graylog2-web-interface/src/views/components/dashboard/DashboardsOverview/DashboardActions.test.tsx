@@ -131,9 +131,7 @@ describe('DashboardActions', () => {
   it('does not offer deletion when user can edit but not delete the dashboard', async () => {
     const currentUser = adminUser
       .toBuilder()
-      .permissions(
-        Immutable.List<Permission>([`view:read:${simpleDashboard.id}`, `view:edit:${simpleDashboard.id}`]),
-      )
+      .permissions(Immutable.List<Permission>([`view:read:${simpleDashboard.id}`, `view:edit:${simpleDashboard.id}`]))
       .build();
     asMock(useCurrentUser).mockReturnValue(currentUser);
 
