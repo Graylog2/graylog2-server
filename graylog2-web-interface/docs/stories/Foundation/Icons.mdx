@@ -29,11 +29,9 @@ Icons don't have their own color tokens. By default an icon takes the text color
 - **In plain text**, it uses the surrounding text color, usually `text.primary` or `text.secondary`.
 - **When disabled**, it uses `text.disabled`, the same as the label next to it.
 
-There's one exception. `Icon` takes an optional `bsStyle` of `success`, `warning` or `info`, which colors it with `theme.colors.button[bsStyle].background`. That means a green, yellow or blue icon reuses the background color of the old filled button styles. A few status messages use it, for example `<Icon name="check_circle" bsStyle="success" />` in `UpgradeStatusAlert.tsx` and `PlatformPicker.tsx`, and `warning` in the Data Node upgrade alerts.
-
 ## Icon Sizes
 
-Set a size with the `size` prop of `Icon`. Without one, icons are `xl`. Sizes are fixed and don't change with the surrounding text, so pick the size that fits the design.
+Set a size with the `size` prop of `Icon`. Without one, icons are `md`. Sizes are fixed and don't change with the surrounding text, so pick the size that fits the design.
 
 <Unstyled>
   <IconSizesDoc />
