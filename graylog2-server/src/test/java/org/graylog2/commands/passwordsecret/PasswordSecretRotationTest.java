@@ -125,7 +125,9 @@ class PasswordSecretRotationTest {
 
         assertThat(newValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(NEW_SECRET);
         assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
-        assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "contracts: 1", "inputs: 2", "keystores: 1");
+        assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "contracts: 1", "inputs: 2", "keystores: 1",
+                "Total: 6 values in 5 documents.", "2 of them are keystores",
+                "previous password_secret matches the stored check value", "every Data Node will create a new private key");
     }
 
     @Test
