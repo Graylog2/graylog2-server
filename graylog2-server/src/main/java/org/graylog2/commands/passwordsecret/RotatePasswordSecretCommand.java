@@ -20,8 +20,11 @@ import com.github.joschi.jadconfig.Parameter;
 import com.github.joschi.jadconfig.documentation.Documentation;
 import com.github.rvesse.airline.annotations.Command;
 import com.github.rvesse.airline.annotations.Option;
+import com.google.common.annotations.VisibleForTesting;
 import com.google.inject.Module;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
+import org.graylog.security.certutil.console.CommandLineConsole;
 import org.graylog.security.certutil.console.SystemConsole;
 import org.graylog2.Configuration;
 import org.graylog2.bindings.ConfigurationModule;
@@ -43,6 +46,12 @@ import static org.graylog2.shared.utilities.StringUtils.f;
 @Command(name = "rotate-password-secret", description = "Re-encrypts all values in MongoDB, encrypted with the previous "
         + "password_secret, with the configured password_secret. All Graylog servers and Data Nodes must be stopped.")
 public class RotatePasswordSecretCommand extends AbstractNodeCommand {
+    static final CommandLineConsole.Prompt PREVIOUS_SECRET_PROMPT = prompt("Previous password_secret: ");
+    static final String BACKUP_WARNING = "WARNING: Make sure you have a backup of MongoDB, taken after all nodes were "
+            + "stopped. Keep the previous password_secret with it: values that this command doesn't know, for example of "
+            + "third-party plugins, stay encrypted with it.";
+    static final String REMOVE_PREVIOUS_SECRET_HINT = "Remove previous_password_secret from the configuration, it is not "
+            + "needed anymore.";
 
     @Option(name = "--dry-run", description = "Only report the values that would be re-encrypted, change nothing.")
     private boolean dryRun = false;
@@ -54,6 +63,13 @@ public class RotatePasswordSecretCommand extends AbstractNodeCommand {
 
     public RotatePasswordSecretCommand() {
         super("rotate-password-secret", new RotationConfiguration());
+    }
+
+    @VisibleForTesting
+    RotatePasswordSecretCommand(boolean dryRun, boolean force) {
+        this();
+        this.dryRun = dryRun;
+        this.force = force;
     }
 
     @Override
@@ -71,33 +87,40 @@ public class RotatePasswordSecretCommand extends AbstractNodeCommand {
 
     @Override
     protected void startCommand() {
-        if (!dryRun) {
-            // Before anything else, so that there is still time to stop the command
-            System.out.println("WARNING: Make sure you have a backup of MongoDB, taken after all nodes were stopped. Keep "
-                    + "the previous password_secret with it: values that this command doesn't know, for example of "
-                    + "third-party plugins, stay encrypted with it.");
-        }
-        final String configuredPreviousSecret = ((RotationConfiguration) configuration).previousPasswordSecret;
-        final String previousSecret = configuredPreviousSecret != null ? configuredPreviousSecret : readPreviousSecret();
-        try {
-            injector.getInstance(PasswordSecretRotation.class).run(previousSecret, dryRun, force, System.out);
-        } catch (PasswordSecretRotation.RotationException e) {
-            System.err.println(f("ERROR: %s", e.getMessage()));
-            System.exit(1);
-        }
-        if (configuredPreviousSecret != null && !dryRun) {
-            System.out.println("Remove previous_password_secret from the configuration, it is not needed anymore.");
-        }
-        System.exit(0);
+        System.exit(execute(new SystemConsole(), injector.getInstance(PasswordSecretRotation.class),
+                ((RotationConfiguration) configuration).previousPasswordSecret));
     }
 
-    private static String readPreviousSecret() {
-        final char[] secret = new SystemConsole().readPassword(prompt("Previous password_secret: "));
-        if (secret == null) {
-            System.err.println("ERROR: Set previous_password_secret in the configuration or enter it when prompted.");
-            System.exit(1);
+    /**
+     * @param configuredPreviousSecret the previous_password_secret setting, the console asks for it if it isn't set
+     * @return the exit code
+     */
+    int execute(CommandLineConsole console, PasswordSecretRotation rotation, @Nullable String configuredPreviousSecret) {
+        if (!dryRun) {
+            // Before anything else, so that there is still time to stop the command
+            console.printLine(BACKUP_WARNING);
         }
-        return new String(secret);
+        final String previousSecret;
+        if (configuredPreviousSecret != null) {
+            previousSecret = configuredPreviousSecret;
+        } else {
+            final char[] secret = console.readPassword(PREVIOUS_SECRET_PROMPT);
+            if (secret == null) {
+                console.printLine("ERROR: Set previous_password_secret in the configuration or enter it when prompted.");
+                return 1;
+            }
+            previousSecret = new String(secret);
+        }
+        try {
+            rotation.run(previousSecret, dryRun, force, System.out);
+        } catch (PasswordSecretRotation.RotationException e) {
+            console.printLine(f("ERROR: %s", e.getMessage()));
+            return 1;
+        }
+        if (configuredPreviousSecret != null && !dryRun) {
+            console.printLine(REMOVE_PREVIOUS_SECRET_HINT);
+        }
+        return 0;
     }
 
     private static class RotationConfiguration extends Configuration {
