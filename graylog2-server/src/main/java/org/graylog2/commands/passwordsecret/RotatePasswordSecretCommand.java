@@ -48,7 +48,8 @@ public class RotatePasswordSecretCommand extends AbstractNodeCommand {
     private boolean dryRun = false;
 
     @Option(name = "--force", description = "Rotate even if users with legacy SHA-1 password hashes exist, "
-            + "which can't log in afterwards, or the stored password_secret check value is missing.")
+            + "which can't log in afterwards, or the previous password_secret can't be verified, because Graylog hasn't "
+            + "stored a check of the password_secret yet.")
     private boolean force = false;
 
     public RotatePasswordSecretCommand() {

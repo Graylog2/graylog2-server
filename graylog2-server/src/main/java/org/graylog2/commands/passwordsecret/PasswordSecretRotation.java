@@ -108,6 +108,12 @@ public class PasswordSecretRotation {
         }
         checkLegacyPasswordHashes(oldSecret, force, out);
 
+        if (!dryRun) {
+            out.println("WARNING: Make sure you have a backup of MongoDB, taken after all nodes were stopped. Keep the previous "
+                    + "password_secret with it: values that this command doesn't know, for example of third-party plugins, "
+                    + "stay encrypted with it.");
+        }
+
         if (!restoreInterruptedRotation(journal, dryRun, out)) {
             return;
         }
@@ -117,31 +123,42 @@ public class PasswordSecretRotation {
         final List<String> problems = new ArrayList<>();
         int rotatedDocuments = 0;
         int rotatedKeystores = 0;
-        for (String collectionName : collectionNames()) {
-            // A collection scan can return a document a second time after it has been changed
-            final Set<Object> rotatedIds = new HashSet<>();
-            final MongoCollection<Document> collection = database.getCollection(collectionName);
-            try (MongoCursor<Document> documents = collection.find().iterator()) {
-                while (documents.hasNext()) {
-                    final Document document = documents.next();
-                    final Object id = document.get(ID_FIELD);
-                    if (rotatedIds.contains(id)) {
-                        continue;
-                    }
-                    final RawBsonDocument original = new RawBsonDocument(document, collection.getCodecRegistry().get(Document.class));
-                    final EncryptedValuesRotator.Outcome outcome = rotator.rotate(collectionName, document);
-                    problems.addAll(outcome.problems());
-                    if (outcome.rotatedValues() > 0) {
-                        rotatedIds.add(id);
-                        rotatedDocuments++;
-                        rotatedKeystores += outcome.rotatedKeystores();
-                        rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
-                        if (!dryRun) {
-                            journal.replace(collection, id, original, document);
+        try {
+            for (String collectionName : collectionNames()) {
+                // A collection scan can return a document a second time after it has been changed
+                final Set<Object> rotatedIds = new HashSet<>();
+                final MongoCollection<Document> collection = database.getCollection(collectionName);
+                try (MongoCursor<Document> documents = collection.find().iterator()) {
+                    while (documents.hasNext()) {
+                        final Document document = documents.next();
+                        final Object id = document.get(ID_FIELD);
+                        if (rotatedIds.contains(id)) {
+                            continue;
+                        }
+                        final RawBsonDocument original = new RawBsonDocument(document, collection.getCodecRegistry().get(Document.class));
+                        final EncryptedValuesRotator.Outcome outcome = rotator.rotate(collectionName, document);
+                        problems.addAll(outcome.problems());
+                        if (outcome.rotatedValues() > 0) {
+                            rotatedIds.add(id);
+                            rotatedDocuments++;
+                            rotatedKeystores += outcome.rotatedKeystores();
+                            rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
+                            if (!dryRun) {
+                                journal.replace(collection, id, original, document);
+                            }
                         }
                     }
                 }
             }
+        } catch (EncryptedValuesRotator.VerificationException e) {
+            throw abort(journal, dryRun, f("%s. Nothing was changed, report this as a bug.", e.getMessage()));
+        }
+
+        // A node started meanwhile could have written values encrypted with the previous secret
+        final Set<String> startedNodes = activeNodes();
+        if (!startedNodes.isEmpty()) {
+            throw abort(journal, dryRun, f("These nodes were started during the rotation: %s. Nothing was changed. Stop them "
+                    + "and run the command again.", String.join(", ", startedNodes)));
         }
 
         report(rotatedValues, rotatedDocuments, rotatedKeystores, problems, dryRun, out);
@@ -170,9 +187,24 @@ public class PasswordSecretRotation {
         }
     }
 
-    private void checkNoActiveNodes() {
+    /**
+     * Puts back the originals of all documents changed so far.
+     */
+    private static RotationException abort(RotationJournal journal, boolean dryRun, String message) {
+        if (!dryRun) {
+            journal.restore();
+        }
+        return new RotationException(message);
+    }
+
+    private Set<String> activeNodes() {
         final Set<String> activeNodes = new HashSet<>(serverNodes.allActive().keySet());
         activeNodes.addAll(dataNodes.allActive().keySet());
+        return activeNodes;
+    }
+
+    private void checkNoActiveNodes() {
+        final Set<String> activeNodes = activeNodes();
         if (!activeNodes.isEmpty()) {
             throw new RotationException(f("All Graylog servers and Data Nodes must be stopped. These nodes are still running: %s",
                     String.join(", ", activeNodes)));
@@ -186,14 +218,16 @@ public class PasswordSecretRotation {
         final PreflightEncryptedSecret stored = clusterConfigService.get(PreflightEncryptedSecret.class);
         if (stored == null) {
             if (!force) {
-                throw new RotationException("The stored password_secret check value is missing, so the previous password_secret "
-                        + "can't be verified. Make sure it is the one the data is encrypted with and run again with --force.");
+                throw new RotationException("Graylog hasn't stored a check of the password_secret yet, so the previous "
+                        + "password_secret can't be verified. Make sure it is the one the data is encrypted with and run "
+                        + "again with --force.");
             }
-            out.println("WARNING: The stored password_secret check value is missing, the previous password_secret is not verified.");
+            out.println("WARNING: Graylog hasn't stored a check of the password_secret yet, the previous password_secret "
+                    + "is not verified.");
             return true;
         }
         if (stored.holdsSecret(oldSecret)) {
-            out.println("The previous password_secret matches the stored check value.");
+            out.println("The previous password_secret is correct, the data is encrypted with it.");
             return true;
         }
         if (stored.holdsSecret(newSecret)) {

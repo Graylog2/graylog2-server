@@ -24,6 +24,7 @@ import org.graylog.testing.mongodb.MongoJackExtension;
 import org.graylog2.Configuration;
 import org.graylog2.bootstrap.preflight.PreflightEncryptedSecret;
 import org.graylog2.cluster.nodes.DataNodeClusterService;
+import org.graylog2.cluster.nodes.DataNodeDto;
 import org.graylog2.cluster.nodes.ServerNodeClusterService;
 import org.graylog2.database.MongoCollections;
 import org.graylog2.plugin.cluster.ClusterConfigService;
@@ -43,6 +44,7 @@ import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import javax.crypto.spec.SecretKeySpec;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -64,6 +66,8 @@ class PasswordSecretRotationTest {
 
     private MongoDBTestService mongodb;
     private ClusterConfigService clusterConfigService;
+    private Configuration configuration;
+    private ServerNodeClusterService serverNodes;
     private PasswordSecretRotation rotation;
     private ByteArrayOutputStream output;
 
@@ -71,11 +75,11 @@ class PasswordSecretRotationTest {
     void setUp(MongoDBTestService mongodb, MongoCollections mongoCollections, ClusterConfigService clusterConfigService) {
         this.mongodb = mongodb;
         this.clusterConfigService = clusterConfigService;
-        final Configuration configuration = mock(Configuration.class);
+        configuration = mock(Configuration.class);
         when(configuration.getPasswordSecret()).thenReturn(NEW_SECRET);
         when(configuration.getStaleLeaderTimeout()).thenReturn(2000);
-        rotation = new PasswordSecretRotation(configuration, mongodb.mongoConnection(), clusterConfigService,
-                new ServerNodeClusterService(mongoCollections, configuration),
+        serverNodes = new ServerNodeClusterService(mongoCollections, configuration);
+        rotation = new PasswordSecretRotation(configuration, mongodb.mongoConnection(), clusterConfigService, serverNodes,
                 new DataNodeClusterService(mongoCollections, configuration));
         output = new ByteArrayOutputStream();
     }
@@ -127,7 +131,8 @@ class PasswordSecretRotationTest {
         assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
         assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "contracts: 1", "inputs: 2", "keystores: 1",
                 "Total: 6 values in 5 documents.", "2 of them are keystores",
-                "previous password_secret matches the stored check value", "every Data Node will create a new private key");
+                "previous password_secret is correct", "every Data Node will create a new private key",
+                "backup of MongoDB");
     }
 
     @Test
@@ -141,7 +146,42 @@ class PasswordSecretRotationTest {
         assertThat(mongodb.mongoCollection("inputs").find().first()).isEqualTo(input);
         assertThat(oldValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(OLD_SECRET);
         assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
-        assertThat(output()).contains("inputs: 1");
+        assertThat(output()).contains("inputs: 1").doesNotContain("backup of MongoDB");
+    }
+
+    @Test
+    void undoesTheRotationIfANodeIsStartedMeanwhile() {
+        final DataNodeClusterService dataNodes = mock(DataNodeClusterService.class);
+        when(dataNodes.allActive()).thenReturn(Map.of(), Map.of("datanode-1", mock(DataNodeDto.class)));
+        final PasswordSecretRotation rotation = new PasswordSecretRotation(configuration, mongodb.mongoConnection(),
+                clusterConfigService, serverNodes, dataNodes);
+        storePreflightSecret(oldValues, OLD_SECRET);
+        final Document input = new Document("_id", "input").append("password", toDocument(oldValues.encrypt("input-password")));
+        mongodb.mongoCollection("inputs").insertOne(input);
+
+        assertThatThrownBy(() -> rotation.run(OLD_SECRET, false, false, printStream()))
+                .isInstanceOf(PasswordSecretRotation.RotationException.class)
+                .hasMessageContaining("datanode-1");
+
+        assertThat(mongodb.mongoCollection("inputs").find().first()).isEqualTo(input);
+        assertThat(oldValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(OLD_SECRET);
+        assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
+    }
+
+    @Test
+    void verifiesThatAKeystoreCopyHoldsAllEntries() throws Exception {
+        final KeyStore original = loadKeystore(keystore(OLD_SECRET), OLD_SECRET);
+        final byte[] copy = Base64.getDecoder().decode(keystore(NEW_SECRET));
+        final KeyStore empty = KeyStore.getInstance("PKCS12");
+        empty.load(null, NEW_SECRET.toCharArray());
+        final ByteArrayOutputStream emptyCopy = new ByteArrayOutputStream();
+        empty.store(emptyCopy, NEW_SECRET.toCharArray());
+
+        EncryptedValuesRotator.verifyKeystoreCopy(original, OLD_SECRET, copy, NEW_SECRET);
+        assertThatThrownBy(() -> EncryptedValuesRotator.verifyKeystoreCopy(original, OLD_SECRET, emptyCopy.toByteArray(), NEW_SECRET))
+                .isInstanceOf(EncryptedValuesRotator.VerificationException.class);
+        assertThatThrownBy(() -> EncryptedValuesRotator.verifyKeystoreCopy(original, OLD_SECRET, copy, OLD_SECRET))
+                .isInstanceOf(EncryptedValuesRotator.VerificationException.class);
     }
 
     @Test
@@ -283,6 +323,14 @@ class PasswordSecretRotationTest {
             keystore.store(out, password.toCharArray());
             return Base64.getEncoder().encodeToString(out.toByteArray());
         }
+    }
+
+    private static KeyStore loadKeystore(String keystoreBase64, String password) throws Exception {
+        final KeyStore keystore = KeyStore.getInstance("PKCS12");
+        try (ByteArrayInputStream in = new ByteArrayInputStream(Base64.getDecoder().decode(keystoreBase64))) {
+            keystore.load(in, password.toCharArray());
+        }
+        return keystore;
     }
 
     private static byte[] keystoreKey(String keystoreBase64, String password) throws Exception {

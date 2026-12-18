@@ -30,12 +30,18 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.security.Key;
 import java.security.KeyStore;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.graylog.security.certutil.CertConstants.PKCS12;
 import static org.graylog2.shared.utilities.StringUtils.f;
@@ -86,6 +92,20 @@ class EncryptedValuesRotator {
      */
     record Outcome(int rotatedValues, int rotatedKeystores, List<String> problems) {}
 
+    /**
+     * A re-encrypted value doesn't decrypt with the new secret to its original value. Nothing of the document may be
+     * written then.
+     */
+    static class VerificationException extends RuntimeException {
+        VerificationException(String message) {
+            super(message);
+        }
+
+        VerificationException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     EncryptedValuesRotator(String oldSecret, String newSecret) {
         this.oldSecret = oldSecret;
         this.newSecret = newSecret;
@@ -96,10 +116,20 @@ class EncryptedValuesRotator {
     }
 
     /**
-     * Re-encrypts the values of the given document in place.
+     * Re-encrypts the values of the given document in place. Every re-encrypted value is verified first.
+     *
+     * @throws VerificationException if a re-encrypted value doesn't decrypt to its original value, the document must not be written then
      */
     Outcome rotate(String collection, Document document) {
-        final OutcomeBuilder outcome = new OutcomeBuilder(f("%s %s", collection, document.get("_id")));
+        final String documentName = f("%s %s", collection, document.get("_id"));
+        try {
+            return rotateDocument(collection, document, new OutcomeBuilder(documentName));
+        } catch (VerificationException e) {
+            throw new VerificationException(f("%s: %s", documentName, e.getMessage()), e);
+        }
+    }
+
+    private Outcome rotateDocument(String collection, Document document, OutcomeBuilder outcome) {
         if (CLUSTER_CONFIG_COLLECTION.equals(collection)) {
             final Object type = document.get(CLUSTER_CONFIG_TYPE_FIELD);
             if (PREFLIGHT_SECRET_TYPE.equals(type)) {
@@ -173,7 +203,10 @@ class EncryptedValuesRotator {
         }
         final Optional<String> keystore = rotateKeystore(plainValue);
         keystore.ifPresent(k -> outcome.rotatedKeystore());
-        return Optional.of(newValues.encrypt(keystore.orElse(plainValue)));
+        final String newPlainValue = keystore.orElse(plainValue);
+        final EncryptedValue encrypted = newValues.encrypt(newPlainValue);
+        verify(newPlainValue.equals(newValues.decrypt(encrypted)), "An encrypted value");
+        return Optional.of(encrypted);
     }
 
     /**
@@ -194,9 +227,38 @@ class EncryptedValuesRotator {
             keystore.load(in, oldSecret.toCharArray());
             KeystoreUtils.newStoreCopyContent(keystore, oldSecret.toCharArray(), newSecret.toCharArray())
                     .store(out, newSecret.toCharArray());
+            verifyKeystoreCopy(keystore, oldSecret, out.toByteArray(), newSecret);
             return Optional.of(Base64.getEncoder().encodeToString(out.toByteArray()));
         } catch (GeneralSecurityException | IOException e) {
             return Optional.empty();
+        }
+    }
+
+    /**
+     * Checks that the stored copy opens with the new secret and holds exactly the entries of the original keystore.
+     */
+    static void verifyKeystoreCopy(KeyStore original, String oldSecret, byte[] copyBytes, String newSecret) {
+        try (ByteArrayInputStream in = new ByteArrayInputStream(copyBytes)) {
+            final KeyStore copy = KeyStore.getInstance(PKCS12);
+            copy.load(in, newSecret.toCharArray());
+            final Set<String> originalAliases = new HashSet<>(Collections.list(original.aliases()));
+            verify(originalAliases.equals(new HashSet<>(Collections.list(copy.aliases()))), "A keystore");
+            for (String alias : originalAliases) {
+                final Key originalKey = original.getKey(alias, oldSecret.toCharArray());
+                final Key copiedKey = copy.getKey(alias, newSecret.toCharArray());
+                verify(originalKey == null ? copiedKey == null : copiedKey != null
+                        && Arrays.equals(originalKey.getEncoded(), copiedKey.getEncoded()), "A keystore");
+                verify(Objects.equals(original.getCertificate(alias), copy.getCertificate(alias))
+                        && Arrays.equals(original.getCertificateChain(alias), copy.getCertificateChain(alias)), "A keystore");
+            }
+        } catch (GeneralSecurityException | IOException e) {
+            throw new VerificationException("A keystore doesn't open with the new password_secret", e);
+        }
+    }
+
+    private static void verify(boolean valid, String what) {
+        if (!valid) {
+            throw new VerificationException(f("%s doesn't decrypt with the new password_secret to its original value", what));
         }
     }
 
@@ -209,7 +271,9 @@ class EncryptedValuesRotator {
                 outcome.problem(AccessTokenImpl.TOKEN);
                 return;
             }
-            document.put(AccessTokenImpl.TOKEN, newTokens.encrypt(plainToken));
+            final String encrypted = newTokens.encrypt(plainToken);
+            verify(plainToken.equals(newTokens.decrypt(encrypted)), "An access token");
+            document.put(AccessTokenImpl.TOKEN, encrypted);
             outcome.rotated();
         }
     }
@@ -237,7 +301,9 @@ class EncryptedValuesRotator {
                 return;
             }
             final String newSalt = AESTools.generateNewSalt();
-            payload.put(AWS_SECRET_KEY_FIELD, AESTools.encrypt(plainSecretKey, newSecret, newSalt));
+            final String encrypted = AESTools.encrypt(plainSecretKey, newSecret, newSalt);
+            verify(plainSecretKey.equals(AESTools.decrypt(encrypted, newSecret, newSalt)), "The AWS secret key");
+            payload.put(AWS_SECRET_KEY_FIELD, encrypted);
             payload.put(AWS_SECRET_KEY_SALT_FIELD, newSalt);
             outcome.rotated();
         }
