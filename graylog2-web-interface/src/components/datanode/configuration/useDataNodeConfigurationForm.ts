@@ -45,7 +45,7 @@ type Options = {
 };
 
 const useDataNodeConfigurationForm = ({ categories, nodeId, basePath }: Options) => {
-  const { updateConfiguration } = useUpdateManagedConfiguration(nodeId);
+  const { updateConfiguration, fetchAfterApplyingLiveSettings } = useUpdateManagedConfiguration(nodeId);
   const { data: configuration } = useManagedConfiguration(nodeId);
   const { canRestart, isRestarting, isRestartPaused, restartProgress, restart, forceRestart } =
     useConfigurationRestart(nodeId);
@@ -83,11 +83,23 @@ const useDataNodeConfigurationForm = ({ categories, nodeId, basePath }: Options)
       const needsRestart = needsRestartAfterSave(parameters, changes, saved, nodeId);
 
       if (!needsRestart) {
-        UserNotification.success(
-          hasChangedLiveParameter(parameters, changes)
-            ? 'Configuration saved. These changes do not need a Data Node restart.'
-            : 'Configuration saved.',
-        );
+        if (!hasChangedLiveParameter(parameters, changes)) {
+          UserNotification.success('Configuration saved.');
+
+          return;
+        }
+
+        // The Data Nodes apply these settings after saving, OpenSearch can still refuse them
+        const applied = await fetchAfterApplyingLiveSettings().catch(() => undefined);
+
+        if (Object.keys(applied?.live_settings_errors ?? {}).length > 0) {
+          UserNotification.error(
+            'OpenSearch did not accept some of the saved settings. The page shows why.',
+            'Configuration saved, but not applied',
+          );
+        } else {
+          UserNotification.success('Configuration saved. These changes do not need a Data Node restart.');
+        }
 
         return;
       }

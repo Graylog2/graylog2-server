@@ -27,7 +27,7 @@ const PENDING_RESTART_REFETCH_INTERVAL = 10000;
 const RESTARTING_REFETCH_INTERVAL = 5000;
 // While Data Nodes fail to apply settings, refetch so the error disappears once they succeed.
 const LIVE_SETTINGS_ERROR_REFETCH_INTERVAL = 10000;
-// Data Nodes apply settings which need no restart after saving, so check for errors shortly afterwards.
+// Data Nodes apply settings which need no restart after saving, so check for errors once they had time to.
 const LIVE_SETTINGS_CHECK_DELAY = 3000;
 
 type ManagedConfigurationResult = {
@@ -40,6 +40,7 @@ type ManagedConfigurationResult = {
 
 type UpdateManagedConfigurationResult = {
   updateConfiguration: (values: ConfigurationValues) => Promise<ManagedConfiguration>;
+  fetchAfterApplyingLiveSettings: () => Promise<ManagedConfiguration>;
 };
 
 type RestartDataNodesResult = {
@@ -71,13 +72,21 @@ export const useUpdateManagedConfiguration = (nodeId: string | null = null): Upd
     onSuccess: async (data) => {
       await queryClient.cancelQueries({ queryKey: getQueryKey(nodeId), exact: true });
       queryClient.setQueryData(getQueryKey(nodeId), data);
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: getQueryKey(nodeId), exact: true });
-      }, LIVE_SETTINGS_CHECK_DELAY);
     },
   });
 
-  return { updateConfiguration: mutateAsync };
+  const fetchAfterApplyingLiveSettings = async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, LIVE_SETTINGS_CHECK_DELAY);
+    });
+
+    return queryClient.fetchQuery({
+      queryKey: getQueryKey(nodeId),
+      queryFn: () => managedConfigurationApi.get(nodeId),
+    });
+  };
+
+  return { updateConfiguration: mutateAsync, fetchAfterApplyingLiveSettings };
 };
 
 export const useRestartDataNodes = (nodeId: string | null = null): RestartDataNodesResult => {
