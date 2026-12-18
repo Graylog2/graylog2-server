@@ -25,9 +25,12 @@ import useFetchEntities from 'components/common/PaginatedEntityTable/useFetchEnt
 import useUserLayoutPreferences from 'components/common/EntityDataTable/hooks/useUserLayoutPreferences';
 import useScopePermissions from 'hooks/useScopePermissions';
 import useNotificationsByIds from 'components/event-notifications/hooks/useNotificationsByIds';
+import useShareSummary from 'components/permissions/SharedWithOthers/useShareSummary';
+import useEntityGrantees from 'components/permissions/SharedWithOthers/useEntityGrantees';
 import { fetchEventDefinitions } from 'components/event-definitions/hooks/useEventDefinitions';
 import { layoutPreferences } from 'fixtures/entityListLayoutPreferences';
 import { simpleEventDefinition } from 'fixtures/eventDefinition';
+import { jane } from 'fixtures/entityShareState';
 import type { EventDefinition } from 'components/event-definitions/event-definitions-types';
 import type { SearchParams } from 'stores/PaginationTypes';
 
@@ -37,6 +40,8 @@ jest.mock('components/common/PaginatedEntityTable/useFetchEntities');
 jest.mock('components/common/EntityDataTable/hooks/useUserLayoutPreferences');
 jest.mock('hooks/useScopePermissions');
 jest.mock('components/event-notifications/hooks/useNotificationsByIds');
+jest.mock('components/permissions/SharedWithOthers/useShareSummary');
+jest.mock('components/permissions/SharedWithOthers/useEntityGrantees');
 jest.mock('components/event-definitions/hooks/useEventDefinitions', () => ({
   ...jest.requireActual('components/event-definitions/hooks/useEventDefinitions'),
   fetchEventDefinitions: jest.fn(),
@@ -310,5 +315,54 @@ describe('EventDefinitionsContainer', () => {
     } finally {
       PluginStore.unregister(manifest);
     }
+  });
+
+  it('hides sharing counts and the sharing section by default', async () => {
+    asMock(useFetchEntities).mockReturnValue(paginatedEventDefinitions());
+    asMock(useUserLayoutPreferences).mockReturnValue({
+      data: {},
+      isInitialLoading: false,
+      refetch: () => {},
+    });
+
+    render(<EventDefinitionsContainer />);
+
+    const row = await screen.findByTestId(`table-row-${simpleEventDefinition.id}`);
+
+    expect(screen.queryByRole('columnheader', { name: /shared with others/i })).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Expand row' })).not.toBeInTheDocument();
+  });
+
+  it('shows the count and opens the event definition sharing section', async () => {
+    asMock(useFetchEntities).mockReturnValue(paginatedEventDefinitions());
+    asMock(useUserLayoutPreferences).mockReturnValue({
+      data: {
+        ...layoutPreferences,
+        attributes: { title: { status: 'show' }, shared_with_others: { status: 'show' } },
+      },
+      isInitialLoading: false,
+      refetch: () => {},
+    });
+    asMock(useShareSummary).mockReturnValue({
+      data: { own: 0, manage: 0, view: 1 },
+      isInitialLoading: false,
+      isError: false,
+    });
+    asMock(useEntityGrantees).mockReturnValue({
+      data: [{ grantee: jane.toJSON(), capability: 'view' }],
+      isInitialLoading: false,
+      isError: false,
+    });
+
+    render(<EventDefinitionsContainer />);
+
+    await screen.findByRole('columnheader', { name: /shared with others/i });
+    const row = await screen.findByTestId(`table-row-${simpleEventDefinition.id}`);
+    await userEvent.click(within(row).getByRole('button', { name: /1 Viewer/ }));
+    await within(row).findByText(jane.title);
+
+    const grn = `grn::::event_definition:${simpleEventDefinition.id}`;
+    expect(useShareSummary).toHaveBeenCalledWith(grn);
+    expect(useEntityGrantees).toHaveBeenCalledWith(grn);
   });
 });
