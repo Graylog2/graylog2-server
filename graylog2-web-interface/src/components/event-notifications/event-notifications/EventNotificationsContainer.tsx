@@ -28,6 +28,11 @@ import usePluggableEntityTableElements from 'hooks/usePluggableEntityTableElemen
 import type { SearchParams } from 'stores/PaginationTypes';
 import CurrentUser from 'logic/users/CurrentUser';
 import type { PaginatedResponse } from 'components/common/PaginatedEntityTable/useFetchEntities';
+import { COLUMN_WIDTH } from 'components/common/EntityDataTable/Constants';
+import SharedWithOthersCell from 'components/permissions/SharedWithOthers/SharedWithOthersCell';
+import { SHARED_WITH_OTHERS_ID } from 'components/permissions/SharedWithOthers/Constants';
+import useSharedWithOthersSection from 'components/permissions/SharedWithOthers/useSharedWithOthersSection';
+import { createGRN } from 'logic/permissions/GRN';
 
 import NotificationConfigTypeCell from './NotificationConfigTypeCell';
 import NotificationTitle from './NotificationTitle';
@@ -52,6 +57,12 @@ const customColumnRenderers = (
       renderCell: (_type: string, notification) => <NotificationConfigTypeCell notification={notification} />,
       staticWidth: 230,
     },
+    [SHARED_WITH_OTHERS_ID]: {
+      renderCell: (_value: unknown, notification) => (
+        <SharedWithOthersCell entityId={notification.id} grn={createGRN('notification', notification.id)} />
+      ),
+      staticWidth: COLUMN_WIDTH.tags,
+    },
     ...(pluggableColumnRenderers || {}),
   },
 });
@@ -61,6 +72,7 @@ const EventNotificationsContainer = () => {
   const sendTelemetry = useSendTelemetry('event-notification');
   const { pluggableColumnRenderers, pluggableAttributes, pluggableExpandedSections } =
     usePluggableEntityTableElements<EventNotification>(null, 'notification');
+  const sharedWithOthersSection = useSharedWithOthersSection<EventNotification>('notification', 'notification');
 
   const { defaultLayout, additionalAttributes } = getEventNotificationTableElements(pluggableAttributes);
   const columnRenderers = useMemo(
@@ -80,13 +92,6 @@ const EventNotificationsContainer = () => {
     },
     [getNotificationTest, queryClient, sendTelemetry],
   );
-  const expandedSections = useMemo(
-    () => ({
-      ...pluggableExpandedSections,
-    }),
-    [pluggableExpandedSections],
-  );
-
   const renderEvenNotificationActions = useCallback(
     (listItem: EventNotification) => (
       <EventNotificationActions notification={listItem} isTestLoading={isLoadingTest} onTest={handleTest} />
@@ -108,7 +113,7 @@ const EventNotificationsContainer = () => {
       tableLayout={defaultLayout}
       fetchEntities={fetchEntities}
       additionalAttributes={additionalAttributes}
-      expandedSectionRenderers={expandedSections}
+      expandedSectionRenderers={{ ...pluggableExpandedSections, ...sharedWithOthersSection }}
       keyFn={keyFn}
       bulkSelection={{ actions: <BulkActions /> }}
       entityAttributesAreCamelCase
