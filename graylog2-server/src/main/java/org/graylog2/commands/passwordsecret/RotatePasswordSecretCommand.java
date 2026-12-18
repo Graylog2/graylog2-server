@@ -22,6 +22,7 @@ import com.github.rvesse.airline.annotations.Command;
 import com.github.rvesse.airline.annotations.Option;
 import com.google.inject.Module;
 import jakarta.annotation.Nonnull;
+import org.graylog.security.certutil.console.SystemConsole;
 import org.graylog2.Configuration;
 import org.graylog2.bindings.ConfigurationModule;
 import org.graylog2.cluster.ClusterConfigServiceImpl;
@@ -29,14 +30,9 @@ import org.graylog2.commands.AbstractNodeCommand;
 import org.graylog2.featureflag.FeatureFlags;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 
-import java.io.BufferedReader;
-import java.io.Console;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
 import java.util.List;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.graylog.security.certutil.console.CommandLineConsole.prompt;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 /**
@@ -89,25 +85,12 @@ public class RotatePasswordSecretCommand extends AbstractNodeCommand {
     }
 
     private static String readPreviousSecret() {
-        final Console console = System.console();
-        if (console != null) {
-            final char[] secret = console.readPassword("Previous password_secret: ");
-            if (secret == null) {
-                System.err.println("ERROR: No previous password_secret entered.");
-                System.exit(1);
-            }
-            return new String(secret);
+        final char[] secret = new SystemConsole().readPassword(prompt("Previous password_secret: "));
+        if (secret == null) {
+            System.err.println("ERROR: Set previous_password_secret in the configuration or enter it when prompted.");
+            System.exit(1);
         }
-        try {
-            final String secret = new BufferedReader(new InputStreamReader(System.in, UTF_8)).readLine();
-            if (secret == null) {
-                System.err.println("ERROR: Set previous_password_secret in the configuration or pass it as the first line of the standard input.");
-                System.exit(1);
-            }
-            return secret;
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to read the previous password_secret", e);
-        }
+        return new String(secret);
     }
 
     private static class RotationConfiguration extends Configuration {
