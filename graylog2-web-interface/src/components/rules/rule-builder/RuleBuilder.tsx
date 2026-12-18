@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 
 import useHistory from 'routing/useHistory';
@@ -75,12 +75,16 @@ const RuleBuilder = () => {
   const [ruleSourceCodeToShow, setRuleSourceCodeToShow] = useState<RuleBuilderRule | null>(null);
   const [lastOutputIndex, setLastOutputIndex] = useState<number>(0);
 
-  useEffect(() => {
+  const [loadedRule, setLoadedRule] = useState<typeof initialRule>(undefined);
+
+  if (initialRule !== loadedRule) {
+    setLoadedRule(initialRule);
+
     if (initialRule) {
       setRule(initialRule);
       setLastOutputIndex(getLastOutputIndexFromRule(initialRule));
     }
-  }, [initialRule]);
+  }
 
   const history = useHistory();
   const sendTelemetry = useSendTelemetry('pipeline-rules');
