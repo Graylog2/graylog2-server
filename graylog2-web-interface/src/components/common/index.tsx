@@ -37,6 +37,7 @@ export { default as ClipboardButton } from './ClipboardButton';
 export { default as Collapsible } from './Collapsible';
 export { default as ClipboardIconButton } from './ClipboardIconButton';
 export { default as ColorPicker } from './ColorPicker';
+export { default as HexColorPicker } from './color-picker/HexColorPicker';
 export { default as ColorPickerPopover } from './ColorPickerPopover';
 export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as ConfirmLeaveDialog } from './ConfirmLeaveDialog';
