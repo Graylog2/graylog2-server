@@ -36,7 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 import static java.util.Objects.requireNonNull;
@@ -57,7 +57,7 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
     private Thread executionThread;
 
     public JobSchedulerService(Logger log,
-                               Function<JobWorkerPool, JobExecutionEngine> engineFunction,
+                               BiFunction<JobWorkerPool, JobSchedulerEventBus, JobExecutionEngine> engineFunction,
                                JobWorkerPool workerPool,
                                Supplier<Boolean> canExecuteSupplier,
                                JobSchedulerClock clock,
@@ -70,9 +70,11 @@ public abstract class JobSchedulerService extends AbstractExecutionThreadService
         this.canExecuteSupplier = canExecuteSupplier;
         this.jobHeartbeatExecutor = createJobHeartbeatExecutor();
         this.workerPool = workerPool;
-        this.jobExecutionEngine = engineFunction.apply(workerPool);
-        this.clock = clock;
         this.schedulerEventBus = schedulerEventBus;
+        // The engine must post JobCompletedEvent to the same bus this service listens on, otherwise the
+        // scheduler loop is never woken early when a job finishes.
+        this.jobExecutionEngine = engineFunction.apply(workerPool, schedulerEventBus);
+        this.clock = clock;
         this.serverStatus = serverStatus;
         this.gracefulShutdownService = gracefulShutdownService;
         this.shutdownTimeout = java.time.Duration.ofMillis(shutdownTimeoutMs);

@@ -31,6 +31,9 @@ const spinAnimation = keyframes`
   }
 `;
 
+// The font family of the icon font loaded in preload.ts.
+export const ICON_FONT_FAMILY = 'Material Symbols Rounded';
+
 type ColorVariants = 'success' | 'warning' | 'info';
 
 const StyledSpan = styled.span<{
@@ -42,6 +45,7 @@ const StyledSpan = styled.span<{
   $bsStyle: ColorVariants | undefined;
 }>(
   ({ $bsStyle, $size, $spin, $rotation, $flip, $fill, theme }) => css`
+    font-family: '${ICON_FONT_FAMILY}';
     font-variation-settings:
       'opsz' 48,
       'wght' 500,

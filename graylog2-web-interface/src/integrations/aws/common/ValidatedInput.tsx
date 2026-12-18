@@ -98,12 +98,13 @@ const ValidatedInput = ({
       onBlur={checkValidity}
       className={className}
       bsStyle={(error && dirty && 'error') || undefined}
-      defaultValue={(type !== 'select' && value) || undefined}
-      value={(type === 'select' && value) || undefined}
+      defaultValue={value || undefined}
       label={<Label label={label} error={error} />}
       help={help}
     />
   );
 };
+
+export { Label };
 
 export default ValidatedInput;

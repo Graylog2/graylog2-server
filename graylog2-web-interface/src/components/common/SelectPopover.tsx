@@ -19,9 +19,10 @@ import concat from 'lodash/concat';
 import isEqual from 'lodash/isEqual';
 import without from 'lodash/without';
 
-import { FormControl, FormGroup, ListGroup, ListGroupItem } from 'components/bootstrap';
+import { FormGroup, ListGroup, ListGroupItem } from 'components/bootstrap';
 import Icon from 'components/common/Icon';
 import OverlayTrigger from 'components/common/OverlayTrigger';
+import TextInput from 'components/common/TextInput';
 
 import style from './SelectPopover.css';
 
@@ -157,8 +158,8 @@ class SelectPopover extends React.Component<
 
     return (
       <FormGroup controlId="dataFilterInput" className={style.dataFilterInput}>
-        <FormControl
-          type="text"
+        <TextInput
+          id="dataFilterInput"
           placeholder={filterPlaceholder}
           value={filterText}
           onChange={this.handleFilterChange(items)}
