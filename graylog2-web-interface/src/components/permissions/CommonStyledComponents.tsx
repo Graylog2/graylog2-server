@@ -131,16 +131,21 @@ export const GranteeListHeader = styled.div`
   margin-bottom: 10px;
 `;
 
-export const StyledGranteeList = styled.div(
-  ({ theme }) => `
-  >:nth-child(even) {
-    background: ${theme.colors.table.row.backgroundStriped};
-  };
+// Preserves list semantics for VoiceOver in Safari when using list-style: none.
+export const StyledGranteeList = styled.ul.attrs({ role: 'list' })(
+  ({ theme }) => css`
+    list-style: none;
+    margin: 0;
+    padding: 0;
 
-  >:nth-child(odd) {
-    background: ${theme.colors.table.row.background};
-  };
-`,
+    > :nth-child(even) {
+      background: ${theme.colors.table.row.backgroundStriped};
+    }
+
+    > :nth-child(odd) {
+      background: ${theme.colors.table.row.background};
+    }
+  `,
 );
 
 export const GranteeListPaginationWrapper = styled.ul`

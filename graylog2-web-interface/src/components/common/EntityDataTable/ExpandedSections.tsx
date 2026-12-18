@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useContext } from 'react';
+import { useContext, useEffect } from 'react';
 import styled, { css } from 'styled-components';
 
 import { ButtonToolbar, Tabs } from 'components/bootstrap';
@@ -83,15 +83,22 @@ const ExpandedSections = <Entity extends EntityBase>({
   entity: Entity;
   visibleCellCount: number;
 }) => {
-  const { expandedSections, toggleSection } = useContext(ExpandedEntitiesSectionsContext);
+  const { expandedSections, toggleSection, collapseSection } = useContext(ExpandedEntitiesSectionsContext);
   const activeSectionName = expandedSections?.[entity.id]?.[0];
-  const activeSection = activeSectionName ? expandedSectionRenderers?.[activeSectionName] : undefined;
+  const sectionNames = activeSectionName ? getAvailableSectionNames(expandedSectionRenderers, entity) : [];
+  const isActiveSectionAvailable = sectionNames.includes(activeSectionName);
 
-  if (!activeSection) {
+  useEffect(() => {
+    if (activeSectionName && !isActiveSectionAvailable) {
+      collapseSection(entity.id, activeSectionName);
+    }
+  }, [activeSectionName, collapseSection, entity.id, isActiveSectionAvailable]);
+
+  if (!isActiveSectionAvailable) {
     return null;
   }
 
-  const sectionNames = getAvailableSectionNames(expandedSectionRenderers, entity);
+  const activeSection = expandedSectionRenderers[activeSectionName];
   const hasMultipleSections = sectionNames.length > 1;
   const actions = activeSection.actions?.(entity);
 

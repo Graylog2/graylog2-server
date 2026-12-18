@@ -210,6 +210,30 @@ describe('<EntityDataTable />', () => {
     await screen.findByText('Details content');
   });
 
+  it('collapses the row when its open section requires a column that was hidden', async () => {
+    const details = { title: 'Details', content: () => 'Details content', requiredVisibleColumn: 'stream' };
+    const other = { title: 'Other', content: () => 'Other content' };
+    const expandedSectionRenderers = { details, other };
+    const layoutPreferences = { attributes: { ...columnPreferences, stream: { status: ATTRIBUTE_STATUS.show } } };
+    const { rerender } = render(
+      <EntityDataTable
+        {...defaultProps}
+        layoutPreferences={layoutPreferences}
+        expandedSectionRenderers={expandedSectionRenderers}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Expand row' }));
+    await screen.findByText('Details content');
+
+    rerender(<EntityDataTable {...defaultProps} expandedSectionRenderers={expandedSectionRenderers} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Expand row' }));
+    await screen.findByText('Other content');
+
+    expect(screen.queryByRole('tab', { name: 'Details' })).not.toBeInTheDocument();
+  });
+
   it('renders headers of columns whose schema is provided after the initial render', async () => {
     const layoutPreferences = {
       attributes: { title: { status: ATTRIBUTE_STATUS.show }, stream: { status: ATTRIBUTE_STATUS.show } },
@@ -245,10 +269,18 @@ describe('<EntityDataTable />', () => {
   it('should not render column if user does not have required permissions', () => {
     asMock(useCurrentUser).mockReturnValue(defaultUser.toBuilder().permissions(Immutable.List()).build());
 
-    render(<EntityDataTable {...defaultProps} />);
+    render(
+      <EntityDataTable
+        {...defaultProps}
+        expandedSectionRenderers={{
+          status: { title: 'Status details', content: () => 'Status content', requiredVisibleColumn: 'status' },
+        }}
+      />,
+    );
 
     expect(screen.queryByRole('columnheader', { name: /status/i })).not.toBeInTheDocument();
     expect(screen.queryByText('enabled')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Expand row' })).not.toBeInTheDocument();
   });
 
   it('should display active sort', async () => {

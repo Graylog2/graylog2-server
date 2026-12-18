@@ -108,6 +108,7 @@ const Dot = styled.span<{ $color: string; $size: SupportedMantineSize }>(
 );
 
 export type BadgeProps = React.PropsWithChildren<{
+  'aria-expanded'?: boolean;
   'aria-label'?: string;
   /** @deprecated Legacy size alias — prefer `size`. Only used as a fallback when `size` is not set. */
   bsSize?: BsSize;
@@ -133,6 +134,7 @@ export type BadgeProps = React.PropsWithChildren<{
 
 const Badge = (
   {
+    'aria-expanded': ariaExpanded = undefined,
     'aria-label': ariaLabel = undefined,
     bsSize = undefined,
     bsStyle = 'default',
@@ -173,6 +175,7 @@ const Badge = (
   const rightSection = rightIcon ? <Icon name={rightIcon} size={iconSize} /> : undefined;
 
   const sharedProps = {
+    'aria-expanded': ariaExpanded,
     'aria-label': ariaLabel,
     $background: background,
     $color: textColor,

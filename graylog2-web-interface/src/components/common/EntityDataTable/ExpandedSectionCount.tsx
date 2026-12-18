@@ -16,27 +16,41 @@
  */
 import * as React from 'react';
 import { forwardRef } from 'react';
+import styled from 'styled-components';
 
 import { Badge } from 'components/bootstrap';
 import Icon from 'components/common/Icon';
 import useExpandedSections from 'components/common/EntityDataTable/hooks/useExpandedSections';
 import { formatReadableNumber } from 'util/NumberFormatting';
 
+const CountText = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const ExpandIcon = styled(Icon)`
+  flex-shrink: 0;
+`;
+
 type Props = {
   entityId: string;
   section: string;
-  count: number;
   // Names the section's content in the button title, e.g. "stream rules" for "Show stream rules".
   label: string;
-  abbreviate?: boolean;
-};
+} & (
+  | { count: number; abbreviate?: boolean; children?: never }
+  // Custom content replaces the count, e.g. a count per category.
+  | { children: React.ReactNode; count?: never; abbreviate?: never }
+);
 
 /**
  * Count of the items in an expanded section. Clicking it opens the row on that section.
+ * Instead of a single count, it can render custom content passed as children.
  */
 // Forwards the ref, since cells wrap the count in a tooltip.
 const ExpandedSectionCount = (
-  { entityId, section, count, label, abbreviate = false }: Props,
+  { entityId, section, count = undefined, label, abbreviate = false, children = undefined }: Props,
   ref: React.ForwardedRef<HTMLElement>,
 ) => {
   const { expandedSections, toggleSection } = useExpandedSections();
@@ -45,12 +59,13 @@ const ExpandedSectionCount = (
   return (
     <Badge
       ref={ref}
+      aria-expanded={isActive}
       color={isActive ? 'primary' : undefined}
       variant={isActive ? 'filled' : undefined}
       onClick={() => toggleSection(entityId, section)}
       title={`${isActive ? 'Hide' : 'Show'} ${label}`}>
-      {abbreviate ? formatReadableNumber(count) : count}
-      <Icon name="dock_to_bottom" size="xs" type="regular" />
+      <CountText>{children ?? (abbreviate ? formatReadableNumber(count) : count)}</CountText>
+      <ExpandIcon name="dock_to_bottom" size="xs" type="regular" />
     </Badge>
   );
 };
