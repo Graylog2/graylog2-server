@@ -29,7 +29,7 @@ disable_plugins=true yarn start
 # Build (without plugins)
 yarn build
 
-# Run all tests (DO NOT use `yarn jest`)
+# Run all tests. Use this, not `yarn jest`: it limits Jest to half the CPU cores (`--maxWorkers=50%`).
 yarn test
 
 # Run specific tests (file or folder path)
@@ -61,8 +61,8 @@ yarn format
 yarn oxfmt <file>
 
 # Regenerate the API types in target/api (@graylog/server-api) from the backend's swagger output.
-# `tsgo` errors about `@graylog/server-api` can mean target/api is stale: compile the backend
-# (see the root AGENTS.md, it writes the swagger output), then run this.
+# `tsgo` errors about `@graylog/server-api` can mean target/api is stale: compile the backend first, which
+# writes the swagger output (see "Regenerating Backend API Types" in the graylog-project-internal AGENTS.md), then run this.
 yarn generate:apidefs
 
 # Regenerate the default themes after changing the theme in src/theme/sawmill
@@ -90,5 +90,5 @@ When a change touches UI, consult the graylog-luma design system in `docs/storie
 
 Before finishing current work, please make sure that:
 - Type-checking passes
-- Tests are passing (use `yarn test`, never `yarn jest`)
+- Tests are passing (run them with `yarn test`, see Commands)
 - Generated code adheres to [CONVENTIONS.md](./CONVENTIONS.md)
