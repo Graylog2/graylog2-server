@@ -101,6 +101,11 @@ const differsFromDefault = (field: ConfigurationField, value: unknown) => {
   return value !== undefined && !isEqual(value, field.default_value);
 };
 
+const withDefaultValues = (configFields: { [key: string]: ConfigurationField }, values: { [key: string]: any }) => ({
+  ...Object.fromEntries(Object.entries(configFields ?? {}).map(([name, field]) => [name, field.default_value])),
+  ...values,
+});
+
 // The advanced section starts open when it holds a value that differs from its default, so that changed settings are
 // not hidden.
 const hasChangedAdvancedValue = (configFields: { [key: string]: ConfigurationField }, values: { [key: string]: any }) =>
@@ -127,9 +132,19 @@ const ConfigurationForm = <Configuration extends object>(
   ref: React.ForwardedRef<RefType<Configuration>>,
 ) => {
   const [showConfigurationModal, setShowConfigurationModal] = useState(initialShow);
-  const [titleValue, setTitleValue] = useState(undefined);
-  const [values, setValues] = useState<{ [key: string]: any } | undefined>(undefined);
+  const [titleValue, setTitleValue] = useState(initialTitleValue);
+  const [values, setValues] = useState<{ [key: string]: any } | undefined>(() =>
+    withDefaultValues(configFields, initialValues),
+  );
   const [fieldStates, setFieldStates] = useState<{ [key: string]: any } | undefined>({});
+  // The form is reset when it is opened or closed and when its fields or initial values change. This is done during
+  // render, as React recommends for state that depends on props, instead of in an effect.
+  const [resetDependencies, setResetDependencies] = useState({
+    showConfigurationModal,
+    configFields,
+    initialValues,
+    initialTitleValue,
+  });
   const [advancedOpen, setAdvancedOpen] = useState(
     () => initialShow && hasChangedAdvancedValue(configFields, initialValues),
   );
@@ -139,22 +154,25 @@ const ConfigurationForm = <Configuration extends object>(
   const focusedRejection = useRef<{ key: string } | undefined>(undefined);
   const advancedSectionRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const defaultValues = {};
+  const shownChanged = resetDependencies.showConfigurationModal !== showConfigurationModal;
+  const resetValues =
+    shownChanged ||
+    resetDependencies.configFields !== configFields ||
+    resetDependencies.initialValues !== initialValues;
+  const resetTitle = shownChanged || resetDependencies.initialTitleValue !== initialTitleValue;
 
-    if (configFields) {
-      Object.keys(configFields).forEach((field) => {
-        defaultValues[field] = configFields[field].default_value;
-      });
-    }
+  if (resetValues || resetTitle) {
+    setResetDependencies({ showConfigurationModal, configFields, initialValues, initialTitleValue });
+  }
 
-    setValues({ ...defaultValues, ...initialValues });
+  if (resetValues) {
+    setValues(withDefaultValues(configFields, initialValues));
     setFieldStates({});
-  }, [showConfigurationModal, configFields, initialValues]);
+  }
 
-  useEffect(() => {
+  if (resetTitle) {
     setTitleValue(initialTitleValue);
-  }, [initialTitleValue, showConfigurationModal]);
+  }
 
   // The browser cannot show the validation message of a field in the collapsed section and blocks the submit without
   // any message. When such a field is invalid, the section opens and the message is shown once the field is visible.

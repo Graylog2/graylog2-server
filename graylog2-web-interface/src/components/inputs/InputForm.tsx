@@ -109,41 +109,14 @@ const InputForm = ({
     setShowModal(false);
   };
 
-  const getValues = () => {
-    if (values) {
-      return values;
-    }
-
-    if (configFormRef.current) {
-      return configFormRef.current.getValue().configuration;
-    }
-
-    return {};
-  };
-
-  const getTitleValue = () => {
-    if (titleValue) {
-      return titleValue;
-    }
-
-    if (configFormRef.current) {
-      return configFormRef.current.getValue().titleValue;
-    }
-
-    return '';
-  };
-
-  const formValues = getValues();
-  const formTitleValue = getTitleValue();
-
   return (
     <ConfigurationForm<FormValues>
       ref={configFormRef}
       configFields={configFields}
       includeTitleField={includeTitleField}
       title={title}
-      values={formValues}
-      titleValue={formTitleValue}
+      values={values}
+      titleValue={titleValue}
       submitButtonText={submitButtonText}
       submitAction={onSubmit}
       typeName={typeName}
