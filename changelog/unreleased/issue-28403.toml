@@ -1,0 +1,5 @@
+type = "f"
+message = "Preserve existing pipeline connections to streams or pipelines that the editing user cannot read."
+
+issues = ["28403"]
+pulls = ["28416"]

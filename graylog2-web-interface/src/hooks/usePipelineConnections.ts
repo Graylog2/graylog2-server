@@ -47,11 +47,26 @@ export const usePipelineConnectionMutation = () => {
   const queryClient = useQueryClient();
 
   const connectToPipeline = useMutation({
-    mutationFn: (reverseConnection: { pipeline: string; streams: string[] }) =>
-      PipelinesConnections.connectStreams({
-        pipeline_id: reverseConnection.pipeline,
-        stream_ids: reverseConnection.streams,
-      }),
+    mutationFn: async ({
+      pipeline,
+      connectStreams,
+      disconnectStreams,
+    }: {
+      pipeline: string;
+      connectStreams: string[];
+      disconnectStreams: string[];
+    }) => {
+      if (connectStreams.length > 0) {
+        await PipelinesConnections.connectStreamsToPipeline({ pipeline_id: pipeline, stream_ids: connectStreams });
+      }
+
+      if (disconnectStreams.length > 0) {
+        await PipelinesConnections.disconnectStreamsFromPipeline({
+          pipeline_id: pipeline,
+          stream_ids: disconnectStreams,
+        });
+      }
+    },
     onSuccess: () => {
       UserNotification.success('Pipeline connections updated successfully');
       queryClient.invalidateQueries({ queryKey: PIPELINE_CONNECTIONS_QUERY_KEY });
