@@ -15,8 +15,12 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
+import { ClusterInputState } from '@graylog/server-api';
+
+import UserNotification from 'util/UserNotification';
 import useFeature from 'hooks/useFeature';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import useLocation from 'routing/useLocation';
@@ -35,6 +39,10 @@ jest.mock('routing/useLocation', () => ({
   default: jest.fn(),
 }));
 jest.mock('hooks/useFeature');
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
+jest.mock('@graylog/server-api', () => ({
+  ClusterInputState: { start: jest.fn(), stop: jest.fn(), get: jest.fn() },
+}));
 
 const baseInput: Input = {
   id: 'input-id',
@@ -123,5 +131,57 @@ describe('InputStateControl', () => {
     renderSUT({});
 
     expect(await screen.findByRole('button', { name: /start input/i })).toBeInTheDocument();
+  });
+
+  describe('starting an input', () => {
+    const nodeState = (state: string, lastFailedAt: string | null = null, detailedMessage: string | null = null) => ({
+      node1: [
+        {
+          ...messageInput,
+          state,
+          last_failed_at: lastFailedAt,
+          detailed_message: detailedMessage,
+          message_input: messageInput,
+        },
+      ],
+    });
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      asMock(ClusterInputState.start).mockResolvedValue({ node1: { id: baseInput.id } } as any);
+    });
+
+    it('shows an error with the failure reason when the input fails to start', async () => {
+      asMock(ClusterInputState.get)
+        .mockResolvedValueOnce(nodeState('FAILED', '2026-12-09T10:00:00.000Z', 'Address already in use') as any)
+        .mockResolvedValue(nodeState('FAILED', '2026-12-09T10:05:00.000Z', 'Address already in use') as any);
+
+      renderSUT({}, false);
+      await userEvent.click(await screen.findByRole('button', { name: /start input/i }));
+
+      await waitFor(() =>
+        expect(UserNotification.error).toHaveBeenCalledWith(
+          expect.stringContaining('Address already in use'),
+          expect.stringContaining('could not be started'),
+        ),
+      );
+
+      expect(UserNotification.success).not.toHaveBeenCalled();
+    });
+
+    it('shows success once the input is running', async () => {
+      asMock(ClusterInputState.get)
+        .mockResolvedValueOnce(nodeState('STOPPED') as any)
+        .mockResolvedValue(nodeState('RUNNING') as any);
+
+      renderSUT({}, false);
+      await userEvent.click(await screen.findByRole('button', { name: /start input/i }));
+
+      await waitFor(() =>
+        expect(UserNotification.success).toHaveBeenCalledWith('Input has been successfully started.', 'Success!'),
+      );
+
+      expect(UserNotification.error).not.toHaveBeenCalled();
+    });
   });
 });
