@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import type { Attribute, Sort } from 'stores/PaginationTypes';
+import { SHARED_WITH_OTHERS_ATTRIBUTE } from 'components/permissions/SharedWithOthers/Constants';
 
 export const SYSTEM_EVENT_DEFINITION_TYPE = 'system-notifications-v1';
 // Matches the backend's tactics_techniques filter on the event definitions list.
@@ -53,6 +54,7 @@ const getEventDefinitionTableElements = (
       'type',
       'scheduling',
       'tags',
+      SHARED_WITH_OTHERS_ATTRIBUTE.id,
       ...(tacticsTechniquesAttribute ? [tacticsTechniquesAttribute.id] : []),
       ...(pluggableAttributes?.attributeNames || []),
     ],
@@ -64,6 +66,7 @@ const getEventDefinitionTableElements = (
   const additionalAttributes: Array<Attribute> = [
     { id: 'scheduling', title: 'Scheduling', sortable: false },
     { id: 'notifications', title: 'Notifications', sortable: false },
+    SHARED_WITH_OTHERS_ATTRIBUTE,
     ...(pluggableAttributes?.attributes || []),
   ];
 
