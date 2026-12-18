@@ -105,6 +105,7 @@ export const createColumnRenderers = (): ColumnRenderers<MongodbNode> => ({
         />
       ),
       staticWidth: 'matchHeader',
+      textAlign: 'left',
     },
     available_connections: {
       renderCell: (_value, entity) => <CountCell count={entity.available_connections} />,
@@ -123,6 +124,7 @@ export const createColumnRenderers = (): ColumnRenderers<MongodbNode> => ({
         />
       ),
       staticWidth: 'matchHeader',
+      textAlign: 'left',
     },
   },
 });
