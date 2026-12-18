@@ -20,6 +20,8 @@ import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.jcajce.interfaces.BCKey;
+import org.bouncycastle.jcajce.interfaces.BCX509Certificate;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 
 import java.io.IOException;
@@ -49,6 +51,7 @@ import static org.graylog2.shared.utilities.StringUtils.f;
  * BouncyCastle's TLS only takes BouncyCastle objects, and the two name Ed25519 keys differently ({@code Ed25519}
  * in BouncyCastle, {@code EdDSA} in the JDK). Everything this package returns is a BouncyCastle object. Objects
  * that come from elsewhere, such as a keystore the JDK loaded or a TLS session, go through {@code toBc} first.
+ * BouncyCastle marks its own objects with the interfaces {@link BCKey} and {@link BCX509Certificate}.
  * To find out what kind of key an object holds, use {@link Algorithm#of(PublicKey)} or
  * {@link Algorithm#isKeyType(String)}, never a comparison of {@link java.security.Key#getAlgorithm()} names.
  */
@@ -101,7 +104,7 @@ public final class KeyUtils {
      * @throws PkiException if the key cannot be exported or its algorithm is not supported
      */
     public static PrivateKey toBc(PrivateKey key) {
-        if (isBc(key)) {
+        if (key instanceof BCKey) {
             return key;
         }
         try {
@@ -117,7 +120,7 @@ public final class KeyUtils {
      * @throws PkiException if the key's algorithm is not supported
      */
     public static PublicKey toBc(PublicKey key) {
-        if (isBc(key)) {
+        if (key instanceof BCKey) {
             return key;
         }
         try {
@@ -133,7 +136,7 @@ public final class KeyUtils {
      * @throws PkiException if the certificate cannot be re-read
      */
     public static X509Certificate toBc(X509Certificate certificate) {
-        if (isBc(certificate)) {
+        if (certificate instanceof BCX509Certificate) {
             return certificate;
         }
         try {
@@ -142,10 +145,6 @@ public final class KeyUtils {
         } catch (IOException | CertificateException e) {
             throw new PkiException(f("Cannot convert certificate <%s>", certificate.getSubjectX500Principal().getName()), e);
         }
-    }
-
-    private static boolean isBc(Object object) {
-        return object.getClass().getName().startsWith("org.bouncycastle.");
     }
 
     private static byte[] requireEncoded(Key key) {

@@ -16,6 +16,8 @@
  */
 package org.graylog.security.pki;
 
+import org.bouncycastle.jcajce.interfaces.BCKey;
+import org.bouncycastle.jcajce.interfaces.BCX509Certificate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -141,7 +143,11 @@ class ProviderContractTest {
 
     private static void assertBc(Object... objects) {
         for (final Object object : objects) {
-            assertThat(object.getClass().getName()).startsWith("org.bouncycastle.");
+            if (object instanceof X509Certificate) {
+                assertThat(object).isInstanceOf(BCX509Certificate.class);
+            } else {
+                assertThat(object).isInstanceOf(BCKey.class);
+            }
         }
     }
 }
