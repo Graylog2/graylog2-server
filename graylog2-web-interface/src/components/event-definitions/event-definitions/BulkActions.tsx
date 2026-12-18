@@ -24,6 +24,7 @@ import { ConfirmDialog } from 'components/common';
 import UserNotification from 'util/UserNotification';
 import { MenuItem, DeleteMenuItem } from 'components/bootstrap';
 import StringUtils from 'util/StringUtils';
+import formatFailureReasons from 'util/formatFailureReasons';
 import BulkActionsDropdown from 'components/common/EntityDataTable/BulkActionsDropdown';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -40,15 +41,12 @@ type ActionType = (typeof ACTION_TYPES)[keyof typeof ACTION_TYPES];
 type BulkFailure = { entity_id: string; failure_explanation?: string };
 const getDescriptor = (count: number) => StringUtils.pluralize(count, 'event definition', 'event definitions');
 
-const MAX_EXPLANATIONS = 3;
-
+// The count sentence, then the reasons. The ticked rows show which definitions failed.
 const getFailureMessage = (failures: Array<BulkFailure>, total: number, actionType: ActionType) => {
   const countLine = `${failures.length} out of ${total} selected ${getDescriptor(total)} could not be ${actionType}d.`;
-  const explanations = [...new Set(failures.map(({ failure_explanation }) => failure_explanation).filter(Boolean))];
-  const hidden = explanations.length - MAX_EXPLANATIONS;
-  const moreLine = hidden > 0 ? [`And ${hidden} more ${StringUtils.pluralize(hidden, 'reason', 'reasons')}.`] : [];
+  const reasons = formatFailureReasons(failures.map(({ failure_explanation }) => failure_explanation));
 
-  return [countLine, ...explanations.slice(0, MAX_EXPLANATIONS), ...moreLine].join(' ');
+  return reasons ? `${countLine} ${reasons}` : countLine;
 };
 
 const ACTION_TEXT = {
