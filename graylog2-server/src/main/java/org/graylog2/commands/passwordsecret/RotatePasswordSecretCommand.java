@@ -71,6 +71,12 @@ public class RotatePasswordSecretCommand extends AbstractNodeCommand {
 
     @Override
     protected void startCommand() {
+        if (!dryRun) {
+            // Before anything else, so that there is still time to stop the command
+            System.out.println("WARNING: Make sure you have a backup of MongoDB, taken after all nodes were stopped. Keep "
+                    + "the previous password_secret with it: values that this command doesn't know, for example of "
+                    + "third-party plugins, stay encrypted with it.");
+        }
         final String configuredPreviousSecret = ((RotationConfiguration) configuration).previousPasswordSecret;
         final String previousSecret = configuredPreviousSecret != null ? configuredPreviousSecret : readPreviousSecret();
         try {

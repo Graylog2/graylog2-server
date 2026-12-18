@@ -108,12 +108,6 @@ public class PasswordSecretRotation {
         }
         checkLegacyPasswordHashes(oldSecret, force, out);
 
-        if (!dryRun) {
-            out.println("WARNING: Make sure you have a backup of MongoDB, taken after all nodes were stopped. Keep the previous "
-                    + "password_secret with it: values that this command doesn't know, for example of third-party plugins, "
-                    + "stay encrypted with it.");
-        }
-
         if (!restoreInterruptedRotation(journal, dryRun, out)) {
             return;
         }

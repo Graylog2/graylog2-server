@@ -131,8 +131,7 @@ class PasswordSecretRotationTest {
         assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
         assertThat(output()).contains("access_tokens: 1", "cluster_config: 1", "contracts: 1", "inputs: 2", "keystores: 1",
                 "Total: 6 values in 5 documents.", "2 of them are keystores",
-                "previous password_secret is correct", "every Data Node will create a new private key",
-                "backup of MongoDB");
+                "previous password_secret is correct", "every Data Node will create a new private key");
     }
 
     @Test
@@ -146,7 +145,7 @@ class PasswordSecretRotationTest {
         assertThat(mongodb.mongoCollection("inputs").find().first()).isEqualTo(input);
         assertThat(oldValues.decrypt(clusterConfigService.get(PreflightEncryptedSecret.class).encryptedSecret())).isEqualTo(OLD_SECRET);
         assertThat(collectionNames()).doesNotContain(RotationJournal.COLLECTION);
-        assertThat(output()).contains("inputs: 1").doesNotContain("backup of MongoDB");
+        assertThat(output()).contains("inputs: 1");
     }
 
     @Test
