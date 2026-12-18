@@ -31,7 +31,7 @@ import org.graylog.collectors.db.EnrollmentTokenDTO;
 import org.graylog.collectors.opamp.auth.AgentTokenService;
 import org.graylog.collectors.opamp.auth.EnrollmentTokenService;
 import org.graylog.collectors.opamp.transport.OpAmpAuthContext;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.CertificateService;
@@ -98,7 +98,7 @@ class OpAmpServiceHandleEnrollmentTest {
     static void beforeAll() throws Exception {
         final var encryptedValueService = new EncryptedValueService("1234567890abcdef");
         certBuilder = new CertificateBuilder(encryptedValueService, "Graylog", TestClocks.fixedEpoch());
-        final var caCert = certBuilder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(3650))
+        final var caCert = certBuilder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(3650))
                 .withId("100000000000000000000000");
         issuerCert = certBuilder.createIntermediateCa("Test Issuer", caCert, Duration.ofDays(1825))
                 .withId("200000000000000000000000");

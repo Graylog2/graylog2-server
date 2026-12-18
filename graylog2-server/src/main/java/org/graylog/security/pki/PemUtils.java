@@ -111,6 +111,21 @@ public final class PemUtils {
     }
 
     /**
+     * Encodes a certificate signing request as PEM.
+     *
+     * @param csr the request to encode
+     * @return the PEM-encoded request
+     * @throws IOException if encoding fails
+     */
+    public static String toPem(PKCS10CertificationRequest csr) throws IOException {
+        final StringWriter writer = new StringWriter();
+        try (JcaPEMWriter pemWriter = new JcaPEMWriter(writer)) {
+            pemWriter.writeObject(csr);
+        }
+        return writer.toString();
+    }
+
+    /**
      * Parses a PEM-encoded X.509 certificate.
      *
      * @param pem the PEM-encoded certificate
@@ -122,7 +137,7 @@ public final class PemUtils {
         try (PEMParser pemParser = new PEMParser(new StringReader(pem))) {
             final Object object = pemParser.readObject();
             if (object instanceof X509CertificateHolder holder) {
-                return new JcaX509CertificateConverter().getCertificate(holder);
+                return new JcaX509CertificateConverter().setProvider(PkiProvider.name()).getCertificate(holder);
             }
             throw new CertificateException("PEM does not contain a valid X.509 certificate");
         }
@@ -136,7 +151,7 @@ public final class PemUtils {
      * verification succeeded; callers do not need to (and cannot forget to) verify it again.
      * <p>
      * This method is algorithm-agnostic — policy such as "CSRs must use Ed25519" is enforced by
-     * higher-level callers (e.g., {@link CertificateBuilder#signCsr}), not here.
+     * the {@link IssuanceProfile} a certificate is issued under, not here.
      *
      * @param pem the PEM-encoded CSR
      * @return the parsed and signature-verified CSR
@@ -151,7 +166,7 @@ public final class PemUtils {
                 throw new CertificateException("PEM does not contain a valid CSR");
             }
 
-            return VerifiedCsr.verify(csr);
+            return VerifiedCsr.of(csr);
         }
     }
 
@@ -166,7 +181,7 @@ public final class PemUtils {
     public static PrivateKey parsePrivateKey(String pem) throws IOException {
         try (PEMParser pemParser = new PEMParser(new StringReader(pem))) {
             final Object object = pemParser.readObject();
-            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter();
+            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider(PkiProvider.name());
             if (object instanceof org.bouncycastle.asn1.pkcs.PrivateKeyInfo privateKeyInfo) {
                 return converter.getPrivateKey(privateKeyInfo);
             } else if (object instanceof PEMKeyPair pemKeyPair) {
@@ -188,7 +203,7 @@ public final class PemUtils {
     public static PublicKey parsePublicKey(String pem) throws IOException {
         try (PEMParser pemParser = new PEMParser(new StringReader(pem))) {
             final Object object = pemParser.readObject();
-            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter();
+            final JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider(PkiProvider.name());
             if (object instanceof org.bouncycastle.asn1.x509.SubjectPublicKeyInfo privateKeyInfo) {
                 return converter.getPublicKey(privateKeyInfo);
             } else if (object == null) {
@@ -306,11 +321,6 @@ public final class PemUtils {
      * @throws IllegalArgumentException if the algorithm is not supported
      */
     public static Algorithm detectAlgorithm(X509Certificate certificate) {
-        final String keyAlgorithm = certificate.getPublicKey().getAlgorithm();
-        return switch (keyAlgorithm) {
-            case "Ed25519", "EdDSA" -> Algorithm.ED25519;
-            case "RSA" -> Algorithm.RSA_4096;
-            default -> throw new IllegalArgumentException("Unsupported key algorithm: " + keyAlgorithm);
-        };
+        return Algorithm.of(certificate.getPublicKey());
     }
 }

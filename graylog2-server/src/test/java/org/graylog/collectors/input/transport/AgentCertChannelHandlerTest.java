@@ -21,7 +21,7 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.ssl.SslHandler;
 import io.netty.handler.ssl.SslHandshakeCompletionEvent;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.PemUtils;
@@ -52,7 +52,7 @@ class AgentCertChannelHandlerTest {
 
     @Test
     void setsChannelAttributeOnSuccessfulHandshake() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry agentCert = builder.createEndEntityCert(
                 "my-agent-uid", rootCa,
                 org.bouncycastle.asn1.x509.KeyUsage.digitalSignature,
@@ -100,7 +100,7 @@ class AgentCertChannelHandlerTest {
 
     @Test
     void propagatesEventToNextHandler() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry agentCert = builder.createEndEntityCert(
                 "propagation-test", rootCa,
                 org.bouncycastle.asn1.x509.KeyUsage.digitalSignature,

@@ -87,7 +87,7 @@ public class CertificateService {
      * Example usage:
      * <pre>{@code
      * CertificateEntry rootCa = certificateService.builder()
-     *     .createRootCa("My Root CA", Algorithm.ED25519, Duration.ofDays(3650));
+     *     .createRootCa("My Root CA", Algorithms.ED25519, Duration.ofDays(3650));
      * rootCa = certificateService.insert(rootCa);
      * }</pre>
      *
