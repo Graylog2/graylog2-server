@@ -41,6 +41,10 @@ following locations where they are displayed:
   To keep the previous behavior, return a `204 No Content` response explicitly.
 - `org.graylog2.plugin.database.users.User#setPermissions` is deprecated and will be removed in Graylog 8.0.
   See [Deprecation of Direct User Permissions](#deprecation-of-direct-user-permissions) for details.
+- `EventProcessorSchedulerConfig#jobDefinitionConfig()` and its `create` and builder methods now use the new
+  `EventProcessorJobConfig` interface instead of `JobDefinitionConfig`. `EventProcessorExecutionJob.Config` implements
+  it and inherits its getters, builder setters and `FIELD_*` constants from it. Plugins that build an
+  `EventProcessorSchedulerConfig` or an `EventProcessorExecutionJob.Config` must be recompiled.
 - The MongoDB object mapper now stores `java.time.Instant` values as BSON dates instead of ISO 8601 strings.
   BSON dates have millisecond precision. This also applies to `Instant` values passed directly to MongoDB filters
   and updates. Existing documents are not migrated, and reading still accepts all formats. Fields with an explicit

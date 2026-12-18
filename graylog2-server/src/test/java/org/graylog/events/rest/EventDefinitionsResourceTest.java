@@ -31,17 +31,24 @@ import org.graylog.events.context.EventDefinitionContextService;
 import org.graylog.events.notifications.EventNotificationSettings;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.DefaultEventResolver;
+import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionConfiguration;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableException;
 import org.graylog.events.processor.EventDefinitionHandler;
+import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorConfig;
 import org.graylog.events.processor.EventProcessorEngine;
 import org.graylog.plugins.views.startpage.recentActivities.RecentActivityService;
 import org.graylog.security.UserContext;
+import org.graylog.security.shares.CreateEntityRequest;
 import org.graylog.security.shares.EntitySharesService;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.database.PaginatedList;
 import org.graylog2.plugin.database.users.User;
+import org.graylog2.plugin.rest.ValidationResult;
+import org.graylog2.rest.bulk.model.BulkOperationRequest;
+import org.graylog2.rest.bulk.model.BulkOperationResponse;
 import org.graylog2.rest.models.SortOrder;
 import org.graylog2.shared.security.RestPermissions;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,15 +62,19 @@ import org.mockito.quality.Strictness;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -321,6 +332,147 @@ public class EventDefinitionsResourceTest {
                 Filters.and(Filters.and(Filters.or(Filters.eq("_id", new ObjectId(definitionId))))));
     }
 
+    @Test
+    public void createNormalizesBeforeValidation() {
+        // An empty title fails validation, so the save only succeeds if the normalizer runs first
+        final EventDefinitionsResource normalizingResource = new TestEventDefinitionsResource(subject,
+                new EventDefinitionConfiguration(),
+                new EventDefinitionNormalizers(Set.of(dto -> dto.toBuilder().title("Normalized").build())));
+        when(config1.validate(any(UserContext.class))).thenReturn(new ValidationResult());
+        when(config1.validate(any(UserContext.class), any(), any())).thenReturn(new ValidationResult());
+        when(eventDefinitionHandler.create(any(), any())).thenAnswer(invocation ->
+                invocation.getArgument(0, EventDefinitionDto.class).toBuilder().id("54e3deadbeefdeadbeefaffe").build());
+        final UserContext userContext = mock(UserContext.class);
+        when(userContext.getUser()).thenReturn(mock(User.class));
+
+        final var response = normalizingResource.create(true,
+                CreateEntityRequest.create(eventDefinitionDto(config1).toBuilder().title("").build(), null), userContext);
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(200);
+        verify(eventDefinitionHandler).create(argThat(dto -> dto.title().equals("Normalized")), any());
+    }
+
+    @Test
+    public void validateChecksTheNormalizedDefinition() {
+        final EventDefinitionsResource normalizingResource = new TestEventDefinitionsResource(subject,
+                new EventDefinitionConfiguration(),
+                new EventDefinitionNormalizers(Set.of(dto -> dto.toBuilder().config(config2).build())));
+        when(config2.validate(any(UserContext.class))).thenReturn(new ValidationResult());
+        when(config2.validate(any(UserContext.class), any(), any())).thenReturn(new ValidationResult());
+
+        normalizingResource.validateEventDefinition(eventDefinitionDto(config1), mock(UserContext.class));
+
+        verify(config2).validate(any(UserContext.class));
+        verify(config1, never()).validate(any(UserContext.class));
+    }
+
+    @Test
+    public void createWithScheduleRejectsDefinitionTheHandlerCannotEnable() {
+        stubValidConfig();
+        when(eventDefinitionHandler.create(any(), any())).thenThrow(enableException());
+
+        final var response = resource.create(true, CreateEntityRequest.create(eventDefinitionDto(config1), null), userContext());
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(400);
+        Assertions.assertThat(((ValidationResult) response.getEntity()).getErrors())
+                .containsEntry("state", List.of("Too many"));
+        verify(recentActivityService, never()).create(any(), any(), any(User.class));
+    }
+
+    @Test
+    public void createWithoutScheduleStoresDefinitionDisabled() {
+        stubValidConfig();
+        when(eventDefinitionHandler.createWithoutSchedule(any(), any())).thenAnswer(invocation ->
+                invocation.getArgument(0, EventDefinitionDto.class).toBuilder().id("54e3deadbeefdeadbeefaffe").build());
+
+        final var response = resource.create(false, CreateEntityRequest.create(eventDefinitionDto(config1), null), userContext());
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(200);
+        verify(eventDefinitionHandler).createWithoutSchedule(argThat(dto -> dto.state() == EventDefinition.State.DISABLED), any());
+        verify(eventDefinitionHandler, never()).create(any(), any());
+    }
+
+    @Test
+    public void updateWithScheduleRejectsDefinitionTheHandlerCannotEnable() {
+        final String definitionId = "54e3deadbeefdeadbeefaffe";
+        stubValidConfig();
+        when(subject.isPermitted(anyString())).thenReturn(true);
+        when(config1.isUserPresentable()).thenReturn(true);
+        final EventDefinitionDto dto = eventDefinitionDto(config1).toBuilder().id(definitionId).build();
+        when(dbService.get(definitionId)).thenReturn(Optional.of(dto));
+        when(eventDefinitionHandler.update(any(), eq(true))).thenThrow(enableException());
+
+        final var response = resource.update(definitionId, true, dto, userContext());
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(400);
+        Assertions.assertThat(((ValidationResult) response.getEntity()).getErrors())
+                .containsEntry("state", List.of("Too many"));
+        verify(recentActivityService, never()).update(any(), any(), any(User.class));
+    }
+
+    @Test
+    public void updateWithoutScheduleStoresDefinitionDisabled() {
+        final String definitionId = "54e3deadbeefdeadbeefaffe";
+        stubValidConfig();
+        when(subject.isPermitted(anyString())).thenReturn(true);
+        when(config1.isUserPresentable()).thenReturn(true);
+        final EventDefinitionDto dto = eventDefinitionDto(config1).toBuilder().id(definitionId).build();
+        when(dbService.get(definitionId)).thenReturn(Optional.of(dto));
+        when(eventDefinitionHandler.update(any(), anyBoolean())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final var response = resource.update(definitionId, false, dto, userContext());
+
+        Assertions.assertThat(response.getStatus()).isEqualTo(200);
+        verify(eventDefinitionHandler).update(argThat(updated -> updated.state() == EventDefinition.State.DISABLED), eq(false));
+    }
+
+    @Test
+    public void scheduleAnswersWithTheMessageWhenTheHandlerCannotEnable() {
+        final String definitionId = "54e3deadbeefdeadbeefaffe";
+        when(subject.isPermitted(anyString())).thenReturn(true);
+        when(dbService.get(definitionId)).thenReturn(Optional.of(eventDefinitionDto(config1).toBuilder().id(definitionId).build()));
+        doThrow(enableException()).when(eventDefinitionHandler).schedule(definitionId);
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () ->
+                resource.schedule(definitionId, userContext()));
+
+        Assertions.assertThat(e.getMessage()).isEqualTo("Too many");
+    }
+
+    @Test
+    public void bulkScheduleReportsDefinitionsTheHandlerCannotEnable() {
+        final String passingId = "54e3deadbeefdeadbeef0001";
+        final String failingId = "54e3deadbeefdeadbeef0002";
+        when(subject.isPermitted(anyString())).thenReturn(true);
+        when(dbService.get(anyString())).thenAnswer(invocation ->
+                Optional.of(eventDefinitionDto(config1).toBuilder().id(invocation.getArgument(0)).build()));
+        doThrow(enableException()).when(eventDefinitionHandler).schedule(failingId);
+
+        final BulkOperationResponse response = resource.bulkSchedule(
+                new BulkOperationRequest(List.of(passingId, failingId)), userContext());
+
+        Assertions.assertThat(response.successfullyPerformed()).isEqualTo(1);
+        Assertions.assertThat(response.failures()).hasSize(1);
+        Assertions.assertThat(response.failures().get(0).entityId()).isEqualTo(failingId);
+        Assertions.assertThat(response.failures().get(0).failureExplanation()).isEqualTo("Too many");
+        verify(eventDefinitionHandler).schedule(passingId);
+    }
+
+    private static EventDefinitionEnableException enableException() {
+        return new EventDefinitionEnableException(new ValidationResult().addError("state", "Too many"));
+    }
+
+    private void stubValidConfig() {
+        when(config1.validate(any(UserContext.class))).thenReturn(new ValidationResult());
+        when(config1.validate(any(UserContext.class), any(), any())).thenReturn(new ValidationResult());
+    }
+
+    private static UserContext userContext() {
+        final UserContext userContext = mock(UserContext.class);
+        when(userContext.getUser()).thenReturn(mock(User.class));
+        return userContext;
+    }
+
     static EventDefinitionDto withTags(String... tags) {
         return eventDefinitionDto(mock(EventProcessorConfig.class)).toBuilder()
                 .id("54e3deadbeefdeadbeefaffe")
@@ -356,9 +508,14 @@ public class EventDefinitionsResourceTest {
         }
 
         TestEventDefinitionsResource(Subject subject, EventDefinitionConfiguration configuration) {
+            this(subject, configuration, EventDefinitionNormalizers.none());
+        }
+
+        TestEventDefinitionsResource(Subject subject, EventDefinitionConfiguration configuration, EventDefinitionNormalizers normalizers) {
             super(dbService, eventDefinitionHandler, contextService, engine, recentActivityService,
                     auditEventSender, objectMapper, new DefaultEventResolver(), configuration,
-                    entitySharesService, new org.graylog.events.processor.TacticsTechniquesValidator.NoOp());
+                    entitySharesService, new org.graylog.events.processor.TacticsTechniquesValidator.NoOp(),
+                    normalizers);
             this.subject = subject;
         }
 
