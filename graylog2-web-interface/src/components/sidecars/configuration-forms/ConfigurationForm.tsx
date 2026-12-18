@@ -119,7 +119,7 @@ const ConfigurationForm = ({
   const _debouncedValidateFormData = debounce(_validateFormData, 200);
 
   const _formDataUpdate =
-    (key: string) => (nextValue, _?: React.ChangeEvent<HTMLInputElement>, hideCallback?: () => void) => {
+    (key: string) => (nextValue, _event?: unknown, hideCallback?: () => void) => {
       const nextFormData = cloneDeep(formData);
 
       nextFormData[key] = nextValue;
