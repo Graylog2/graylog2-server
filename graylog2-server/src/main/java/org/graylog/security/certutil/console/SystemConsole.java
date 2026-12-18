@@ -53,7 +53,8 @@ public class SystemConsole implements CommandLineConsole {
         if (System.console() != null) {
             return System.console().readPassword(prompt.question());
         } else {
-            return readLine(prompt).toCharArray();
+            final String line = readLine(prompt);
+            return line == null ? null : line.toCharArray();
         }
     }
 
