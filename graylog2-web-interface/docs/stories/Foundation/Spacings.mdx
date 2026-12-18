@@ -1,23 +1,35 @@
 import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
 import { Alert } from 'components/bootstrap';
-import { SpacingsDoc } from './Spacings';
+import { RadiusDoc, SpacingsDoc } from './Spacings';
 
-<Meta title="Foundation/Spacings" />
+<Meta title="Foundation/Spacing & Radius" />
 
-# Spacings
+# Spacing & Radius
 
 <Unstyled>
   <Alert bsStyle="warning">
-    {'Spacing theme tokens are for '}
+    {'Spacing and radius tokens are for '}
     <strong>component authors</strong>
     {' building new reusable components in '}
     <code>components/common</code>
     {
-      '. When using an existing component, its internal spacing is already built in. Do not apply spacing tokens manually outside of reusable components.'
+      '. When using an existing component, its internal spacing and corners are already built in. Do not apply these tokens manually outside of reusable components.'
     }
   </Alert>
 </Unstyled>
 
+## Spacing
+
+Spacing tokens follow a Fibonacci scale, so each step is noticeably larger than the one before. Use them for the space between components, and inside components where possible. Click a token to copy it.
+
 <Unstyled>
   <SpacingsDoc />
+</Unstyled>
+
+## Corner Radius
+
+Corner radius tokens are in the Mantine theme. Pass a token to the `radius` prop of a Mantine component, e.g. `radius="md"`, or use `var(--mantine-radius-md)` in styles. Graylog's default radius is 0, so corners are square unless a component sets a radius.
+
+<Unstyled>
+  <RadiusDoc />
 </Unstyled>
