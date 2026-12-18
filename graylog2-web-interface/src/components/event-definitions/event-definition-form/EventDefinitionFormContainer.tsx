@@ -21,6 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmLeaveDialog, Spinner } from 'components/common';
 import CurrentUser from 'logic/users/CurrentUser';
+import UserNotification from 'util/UserNotification';
 import type {
   EventDefinition,
   EventDefinitionFormControlsProps,
@@ -105,7 +106,8 @@ const EventDefinitionFormContainer = ({
   const [isDirty, setIsDirty] = useState(false);
   const queryClient = useQueryClient();
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(eventDefinition);
-  const { createEventDefinition } = useEventDefinitionMutations();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { createEventDefinition } = useEventDefinitionMutations({ showsValidationErrors: true });
   const { entityTypes, loadingEntityTypes } = useGetEntityTypes();
   const { data: eventsClusterConfig, isLoading: loadingEventsClusterConfig } = useClusterConfig(
     ConfigurationType.EVENTS_CONFIG,
@@ -196,16 +198,17 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmitFailureResponse = (errorResponse: any) => {
-    const { body } = errorResponse.additional;
+    setIsSubmitting(false);
+    const body = errorResponse?.additional?.body;
 
-    if (errorResponse.status === 400) {
+    if (errorResponse?.status === 400) {
       if (body && body.failed) {
         showValidationErrors(body);
 
         return;
       }
 
-      if (body.type && body.type === 'ApiError') {
+      if (body?.type === 'ApiError') {
         if (
           body.message.includes('org.graylog.events.conditions.Expression') ||
           body.message.includes('org.graylog.events.conditions.Expr') ||
@@ -228,6 +231,11 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmit = () => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
     setIsDirty(false);
 
     const tacticsTechniquesTelemetry = {
@@ -247,14 +255,24 @@ const EventDefinitionFormContainer = ({
         ...tacticsTechniquesTelemetry,
       });
 
-      updateEventDefinition(eventDefinition.id, eventDefinition).then(
-        handleSubmitSuccessResponse,
-        handleSubmitFailureResponse,
-      );
+      try {
+        updateEventDefinition(eventDefinition.id, eventDefinition).then(
+          handleSubmitSuccessResponse,
+          handleSubmitFailureResponse,
+        );
+      } catch (error) {
+        // A synchronous throw never reaches the promise handlers, so reset the form here.
+        setIsSubmitting(false);
+        UserNotification.error(`Updating event definition failed: ${error}`, 'Could not update event definition');
+      }
     }
   };
 
   const handleCancel = () => {
+    if (isSubmitting) {
+      return;
+    }
+
     sendTelemetry(TELEMETRY_EVENT_TYPE.EVENTDEFINITION_SUMMARY.CANCEL_CLICKED, {
       app_action_value: 'cancel-button',
     });
@@ -263,6 +281,10 @@ const EventDefinitionFormContainer = ({
   };
 
   const changeStep = (step: string) => {
+    if (isSubmitting) {
+      return;
+    }
+
     onChangeStep?.(step);
     setActiveStep(step);
   };
@@ -284,6 +306,7 @@ const EventDefinitionFormContainer = ({
         onCancel={handleCancel}
         onChangeStep={changeStep}
         onSubmit={handleSubmit}
+        isSubmitting={isSubmitting}
       />
     </>
   );
