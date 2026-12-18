@@ -66,7 +66,7 @@ const MoveRangeButton = ({
 
   return (
     <ArrowButton onClick={onClick} disabled={disabled} title={title}>
-      <Icon size="md" name={DIRECTION_ICONS[direction]} />
+      <Icon name={DIRECTION_ICONS[direction]} />
     </ArrowButton>
   );
 };

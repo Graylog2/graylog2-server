@@ -44,7 +44,7 @@ const CellListToggle = ({ isExpanded, hiddenCount, onToggle }: Props) => {
     return (
       <ToggleBadge color="gray" size="sm" onClick={onToggle} $isExpanded>
         Show less
-        <Icon name="keyboard_arrow_up" size="md" />
+        <Icon name="keyboard_arrow_up" />
       </ToggleBadge>
     );
   }
@@ -54,7 +54,7 @@ const CellListToggle = ({ isExpanded, hiddenCount, onToggle }: Props) => {
   return (
     <ToggleBadge color="gray" size="sm" onClick={onToggle} title={title} aria-label={title} $isExpanded={false}>
       +{hiddenCount}
-      <Icon name="keyboard_arrow_down" size="md" />
+      <Icon name="keyboard_arrow_down" />
     </ToggleBadge>
   );
 };

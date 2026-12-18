@@ -55,7 +55,7 @@ const AndMore = styled.span(
 );
 
 const renderIcon = (source: DataSource) =>
-  source.type === 'brand' ? <BrandIcon name={source.name} /> : <MaterialIcon size="md" name={source.name} />;
+  source.type === 'brand' ? <BrandIcon name={source.name} /> : <MaterialIcon name={source.name} />;
 
 // Static, non-interactive list of example data-source icons for the first-use welcome page.
 const DataSourceIcons = () => (

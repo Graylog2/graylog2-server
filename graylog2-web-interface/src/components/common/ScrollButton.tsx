@@ -119,7 +119,7 @@ class ScrollButton extends React.Component<
 
     return (
       <ScrollBtn title="Back to top" type="button" className={position} onClick={this.scrollToTop}>
-        <ArrowUpIcon size="md" name="keyboard_arrow_up" />
+        <ArrowUpIcon name="keyboard_arrow_up" />
       </ScrollBtn>
     );
   }

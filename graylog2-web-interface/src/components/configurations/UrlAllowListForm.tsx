@@ -226,7 +226,7 @@ const UrlAllowListForm = ({ urls = [], onUpdate = () => {}, disabled = false, ne
         </td>
         <td>
           <Button onClick={(event) => _onRemove(event, idx)}>
-            <Icon size="md" name="delete" />
+            <Icon name="delete" />
             <span className="sr-only">Delete entry</span>
           </Button>
         </td>

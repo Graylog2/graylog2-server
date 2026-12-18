@@ -110,7 +110,7 @@ const TimeRangeAddToQuickListForm = ({ children = undefined, addTimerange, toggl
               />
               {!!equalTimerange && (
                 <p>
-                  <Icon size="md" name="warning" />
+                  <Icon name="warning" />
                   You already have similar time range in{' '}
                   <Link to={Routes.SYSTEM.CONFIGURATIONS} target="_blank">
                     Range configuration

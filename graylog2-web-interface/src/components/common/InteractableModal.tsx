@@ -239,7 +239,7 @@ const InteractableModal = ({
         bounds="window">
         <Header ref={dragHandleRef}>
           <Title>
-            <DragBars size="md" name="drag_indicator" />
+            <DragBars name="drag_indicator" />
             {title}
           </Title>
 

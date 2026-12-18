@@ -57,11 +57,7 @@ const SectionLink = ({ name, showCaret }: SectionLinkProps) => {
         <NavItem title={name} withMinHeight={false}>
           {name}
           {showCaret &&
-            (isActive ? (
-              <SubNavIconClosed size="md" name="arrow_right" />
-            ) : (
-              <SubNavIconOpen size="md" name="arrow_drop_down" />
-            ))}
+            (isActive ? <SubNavIconClosed name="arrow_right" /> : <SubNavIconOpen name="arrow_drop_down" />)}
         </NavItem>
       </LinkContainer>
     </SectionNavItem>

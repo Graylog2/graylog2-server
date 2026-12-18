@@ -116,7 +116,7 @@ const NextSteps = ({ instance, onLinkClick = undefined }: Props) => {
       <IconRowList>
         {nextLinks(instance).map(({ key, icon, title, description, to }) => (
           <IconRow key={key}>
-            <Icon size="md" name={icon} />
+            <Icon name={icon} />
             <div>
               <Link to={to} onClick={() => onLinkClick?.(key)}>
                 {title}

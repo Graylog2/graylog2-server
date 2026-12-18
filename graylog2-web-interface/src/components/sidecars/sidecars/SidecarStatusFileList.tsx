@@ -35,7 +35,7 @@ const _dirFormatter = (file) => {
   if (file.is_dir) {
     return (
       <span>
-        <Icon size="md" name="folder_open" />
+        <Icon name="folder_open" />
         &nbsp;&nbsp;{file.path}
       </span>
     );
@@ -43,7 +43,7 @@ const _dirFormatter = (file) => {
 
   return (
     <span>
-      <Icon size="md" name="notes" type="regular" />
+      <Icon name="notes" type="regular" />
       &nbsp;&nbsp;{file.path}
     </span>
   );

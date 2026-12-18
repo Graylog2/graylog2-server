@@ -229,13 +229,13 @@ const QueryValidationDisplay = ({ queryStringErrors = undefined, validationExpla
               $clickable
               tabIndex={0}
               type="button">
-              <ErrorIcon size="md" $status={status} name={isInfo ? 'database' : 'error'} />
+              <ErrorIcon $status={status} name={isInfo ? 'database' : 'error'} />
             </ExplanationTrigger>
           ) : (
             <DocumentationLink
               page={DocsHelper.PAGES.SEARCH_QUERY_LANGUAGE}
               title="Search query syntax documentation"
-              text={<Icon size="md" name="lightbulb_circle" />}
+              text={<Icon name="lightbulb_circle" />}
             />
           )}
         </Container>
@@ -255,7 +255,7 @@ const QueryValidationDisplay = ({ queryStringErrors = undefined, validationExpla
                   <DocumentationLink
                     page={DocsHelper.PAGES.SEARCH_QUERY_ERRORS}
                     title="Query error documentation"
-                    text={<DocumentationIcon size="md" name="lightbulb_circle" />}
+                    text={<DocumentationIcon name="lightbulb_circle" />}
                   />
                 )}
               </Explanation>

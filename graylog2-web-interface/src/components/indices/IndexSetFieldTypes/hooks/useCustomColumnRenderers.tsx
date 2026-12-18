@@ -42,7 +42,7 @@ const useCustomColumnRenderers = () => {
         },
         is_reserved: {
           renderCell: (isReserved: boolean) =>
-            isReserved ? <Icon size="md" title="Field has reserved field type" name="check" /> : null,
+            isReserved ? <Icon title="Field has reserved field type" name="check" /> : null,
           staticWidth: 'matchHeader' as const,
         },
       },

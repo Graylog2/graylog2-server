@@ -115,7 +115,7 @@ const ServerUnavailablePage = ({ server = undefined }: Props) => {
         <Modal show onHide={() => {}}>
           <Modal.Header>
             <Modal.Title>
-              <Icon size="md" name="warning" /> {modalTitle}
+              <Icon name="warning" /> {modalTitle}
             </Modal.Title>
           </Modal.Header>
           <Modal.Body>
@@ -135,7 +135,7 @@ const ServerUnavailablePage = ({ server = undefined }: Props) => {
               <div>
                 <Button bsStyle="primary" tabIndex={0} onClick={_toggleDetails} bsSize="sm">
                   {showDetails ? 'Less details' : 'More details'}
-                  <StyledIcon size="md" name={showDetails ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
+                  <StyledIcon name={showDetails ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
                 </Button>
                 {_formatErrorMessage()}
               </div>

@@ -106,7 +106,7 @@ export const ReplaySearchButtonComponent = ({
 
   const button = children ? (
     <Component title={title} onClick={onClick} {...newTabProps}>
-      {children} <StyledIcon size="md" name={iconName} />
+      {children} <StyledIcon name={iconName} />
     </Component>
   ) : (
     <IconButton name={iconName} title={title} onClick={onClick} {...newTabProps} />

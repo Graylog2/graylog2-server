@@ -63,7 +63,7 @@ const ErrorAlert = ({
           </Col>
           <Col md={1}>
             <Button bsSize="xsmall" bsStyle={finalBsStyle} className="pull-right" onClick={() => onClose(undefined)}>
-              <Icon size="md" name="close" />
+              <Icon name="close" />
             </Button>
           </Col>
         </StyledRow>

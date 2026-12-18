@@ -46,10 +46,10 @@ export enum ICON_NAMES {
   LAST = 'keyboard_double_arrow_right',
 }
 
-const PrevIcon = () => <Icon size="md" name={ICON_NAMES.PREVIOUS} />;
-const NextIcon = () => <Icon size="md" name={ICON_NAMES.NEXT} />;
-const FirstIcon = () => <Icon size="md" name={ICON_NAMES.FIRST} />;
-const LastIcon = () => <Icon size="md" name={ICON_NAMES.LAST} />;
+const PrevIcon = () => <Icon name={ICON_NAMES.PREVIOUS} />;
+const NextIcon = () => <Icon name={ICON_NAMES.NEXT} />;
+const FirstIcon = () => <Icon name={ICON_NAMES.FIRST} />;
+const LastIcon = () => <Icon name={ICON_NAMES.LAST} />;
 
 const StyledPagination = styled(MantinePagination)`
   margin-top: 10px;

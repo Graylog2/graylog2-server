@@ -37,7 +37,7 @@ const UnknownAttributeTitle = () => (
     <OverlayTrigger
       overlay="This attribute is currently not available, because it requires a valid license."
       placement="bottom">
-      <ErrorIcon size="md" name="warning" />
+      <ErrorIcon name="warning" />
     </OverlayTrigger>
   </UnknownFieldTitleContainer>
 );

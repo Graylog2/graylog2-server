@@ -179,7 +179,7 @@ const ActivityEntryList = ({ entries, compareTargets = byName }: Props) => (
   <ActivityList>
     {entries.map((entry) => (
       <Row key={entry.seq}>
-        <Icon size="md" name={ICON_MAP[entry.type] ?? 'info'} />
+        <Icon name={ICON_MAP[entry.type] ?? 'info'} />
         <Content>
           <Description>{renderDescription(entry, compareTargets)}</Description>
           <Meta>

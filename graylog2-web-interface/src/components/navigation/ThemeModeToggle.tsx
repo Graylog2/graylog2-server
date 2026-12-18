@@ -43,7 +43,6 @@ const ThemeModeToggle = () => {
   return (
     <ThemeModeToggleWrap>
       <ModeIcon
-        size="md"
         name={loadingLightMode ? 'progress_activity' : 'light_mode'}
         spin={loadingLightMode}
         $currentMode={currentMode === COLOR_SCHEME_LIGHT}
@@ -54,7 +53,6 @@ const ThemeModeToggle = () => {
         onChange={toggleThemeMode}
       />
       <ModeIcon
-        size="md"
         name={loadingDarkMode ? 'progress_activity' : 'dark_mode'}
         spin={loadingDarkMode}
         $currentMode={currentMode === COLOR_SCHEME_DARK}

@@ -163,9 +163,8 @@ const CAUpload = () => {
                     ?.filter((file) => !!file)
                     .map(({ name: fileName }, index) => (
                       <File key={fileName}>
-                        <Icon size="md" name="draft" /> {fileName}{' '}
+                        <Icon name="draft" /> {fileName}{' '}
                         <DeleteIcon
-                          size="md"
                           name="cancel"
                           onClick={() => {
                             const newValue = value.filter((_ignored, idx) => idx !== index);

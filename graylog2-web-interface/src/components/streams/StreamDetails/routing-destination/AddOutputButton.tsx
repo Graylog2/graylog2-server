@@ -114,7 +114,7 @@ const AddOutputButton = ({ stream, getTypeDefinition, assignableOutputs, availab
   return (
     <>
       <Button bsStyle="default" bsSize="sm" onClick={onShowAddOutput} title="Edit Output">
-        <Icon name="add" size="md" /> Add output
+        <Icon name="add" /> Add output
       </Button>
       {showAddOutput && (
         <BootstrapModalWrapper showModal onHide={() => setShowAddOutput(false)}>

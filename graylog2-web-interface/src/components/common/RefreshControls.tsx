@@ -136,7 +136,7 @@ const RefreshControls = ({
         onClick={toggleEnable}
         title={refreshConfig?.enabled ? 'Pause Refresh' : 'Start Refresh'}
         disabled={disable || isLoadingMinimumInterval || !defaultInterval}>
-        <Icon size="md" name={refreshConfig?.enabled ? 'pause' : 'update'} />
+        <Icon name={refreshConfig?.enabled ? 'pause' : 'update'} />
       </Button>
 
       <DropdownButton title={<ButtonLabel>{children}</ButtonLabel>} disabled={disable} id="refresh-options-dropdown">

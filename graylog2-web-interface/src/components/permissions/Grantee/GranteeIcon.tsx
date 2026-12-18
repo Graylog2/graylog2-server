@@ -54,7 +54,7 @@ const _iconName = (type) => {
 
 const GranteeIcon = ({ type, ...rest }: Props) => (
   <Container {...rest}>
-    <Icon size="md" name={_iconName(type)} />
+    <Icon name={_iconName(type)} />
   </Container>
 );
 

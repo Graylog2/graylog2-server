@@ -57,7 +57,7 @@ const Collapsible = ({ label, children, defaultOpen = false, onToggle = undefine
   return (
     <Container>
       <Toggle type="button" onClick={handleToggle} aria-expanded={opened}>
-        <Icon size="md" name={opened ? 'keyboard_arrow_down' : 'chevron_right'} />
+        <Icon name={opened ? 'keyboard_arrow_down' : 'chevron_right'} />
         {label}
       </Toggle>
       <Collapse in={opened}>{children}</Collapse>

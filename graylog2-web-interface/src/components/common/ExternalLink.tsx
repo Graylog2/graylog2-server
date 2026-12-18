@@ -37,7 +37,7 @@ const ExternalLink = ({ children, className = '', href = '', iconName = 'open_in
     <span className="external-link-inner">
       {children}
       &nbsp;
-      <Icon size="md" name={iconName} />
+      <Icon name={iconName} />
     </span>
   );
 

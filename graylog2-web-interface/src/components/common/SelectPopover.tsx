@@ -173,7 +173,7 @@ class SelectPopover extends React.Component<
 
     return (
       <ListGroupItem onClick={this.clearItemSelection}>
-        <Icon size="md" name="close" className="text-danger" /> {clearSelectionText}
+        <Icon name="close" className="text-danger" /> {clearSelectionText}
       </ListGroupItem>
     );
   };

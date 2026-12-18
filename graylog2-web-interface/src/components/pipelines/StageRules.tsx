@@ -121,7 +121,7 @@ const StageRules = ({
         if (isInvalid) {
           return (
             <span>
-              <Icon size="md" name="warning" className="text-danger" /> {rule.title}
+              <Icon name="warning" className="text-danger" /> {rule.title}
             </span>
           );
         }

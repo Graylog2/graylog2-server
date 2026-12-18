@@ -109,7 +109,7 @@ const TeaserPageLayout = ({ children }: PropsWithChildren) => {
             <span>For more information and booking a full demo of the product visit Graylog website.</span>
           </LeftItems>
           <Button bsStyle="primary" role="link" target="_blank" href="https://graylog.org/explore-security/">
-            Graylog Security <Icon size="md" name="open_in_new" />
+            Graylog Security <Icon name="open_in_new" />
           </Button>
         </Banner>
       </StyledAlert>
@@ -134,7 +134,7 @@ const TeaserPageLayout = ({ children }: PropsWithChildren) => {
               <Col>
                 {LEFT_COLUMN_ITEM_LIST.map((item) => (
                   <Row key={item}>
-                    <StyledIcon size="md" name="check" />
+                    <StyledIcon name="check" />
                     <span>{item}</span>
                   </Row>
                 ))}
@@ -142,7 +142,7 @@ const TeaserPageLayout = ({ children }: PropsWithChildren) => {
               <Col>
                 {RIGHT_COLUMN_ITEM_LIST.map((item) => (
                   <Row key={item}>
-                    <StyledIcon size="md" name="check" />
+                    <StyledIcon name="check" />
                     <span>{item}</span>
                   </Row>
                 ))}

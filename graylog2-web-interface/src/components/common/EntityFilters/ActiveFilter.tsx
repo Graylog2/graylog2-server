@@ -151,7 +151,7 @@ const ActiveFilter = ({
         />
       )}
       <CenteredButton bsSize="xsmall" onClick={() => onDeleteFilter(attribute.id, value)} title="Delete filter">
-        <Icon size="md" name="close" />
+        <Icon name="close" />
       </CenteredButton>
     </Container>
   );

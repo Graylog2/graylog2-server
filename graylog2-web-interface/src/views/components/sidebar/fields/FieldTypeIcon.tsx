@@ -70,7 +70,7 @@ type Props = {
 };
 
 const FieldTypeIcon = ({ type, monospace = true }: Props) => {
-  const icon = <Icon size="md" name={iconName(type.type)} className={styles.fieldTypeIcon} />;
+  const icon = <Icon name={iconName(type.type)} className={styles.fieldTypeIcon} />;
 
   return monospace ? <IconWrapper>{icon}</IconWrapper> : icon;
 };

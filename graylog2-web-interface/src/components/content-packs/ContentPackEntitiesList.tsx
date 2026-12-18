@@ -32,19 +32,14 @@ const EntityIcon = ({ entity }: EntityIconProps) => {
   if (!entity.fromServer) {
     return (
       <span>
-        <Icon
-          size="md"
-          title="Content Pack"
-          name="inventory_2"
-          className={ContentPackEntitiesListStyle.contentPackEntity}
-        />
+        <Icon title="Content Pack" name="inventory_2" className={ContentPackEntitiesListStyle.contentPackEntity} />
       </span>
     );
   }
 
   return (
     <span>
-      <Icon size="md" title="Server" name="dns" />
+      <Icon title="Server" name="dns" />
     </span>
   );
 };

@@ -95,7 +95,7 @@ const DataNodeUpgradeNodes = ({ outdatedNodes, upToDateNodes, upgradedListRef, o
                 </td>
                 <td align="right">
                   <Label bsStyle="success" bsSize="xs">
-                    Upgraded <Icon size="md" name="check" />
+                    Upgraded <Icon name="check" />
                   </Label>
                 </td>
               </tr>

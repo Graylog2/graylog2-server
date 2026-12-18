@@ -75,7 +75,7 @@ const CollectorsAdministrationActions = ({
         bsSize="small"
         disabled={disableConfigButton}
         onClick={() => setShowConfigurationModal(true)}>
-        <Icon size="md" name="edit_square" /> Assign Configurations
+        <Icon name="edit_square" /> Assign Configurations
       </ConfigurationButton>
       <CollectorConfigurationModalContainer
         collectors={collectors}

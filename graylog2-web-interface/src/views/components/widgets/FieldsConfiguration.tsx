@@ -100,7 +100,7 @@ const FieldsConfiguration = ({
           {showSelectedList
             ? `Hide ${selectedFields.length} selected fields`
             : `Show ${selectedFields.length} selected fields`}
-          <ToggleIcon size="md" name={showSelectedList ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
+          <ToggleIcon name={showSelectedList ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
         </ToggleButton>
       )}
       {showSelectedList && (

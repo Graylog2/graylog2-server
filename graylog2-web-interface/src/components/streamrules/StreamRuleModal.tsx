@@ -230,7 +230,7 @@ const StreamRuleModal = ({
                       <DocumentationLink
                         page={DocsHelper.PAGES.STREAMS}
                         title="More information"
-                        text={<Icon size="md" name="lightbulb_circle" type="regular" />}
+                        text={<Icon name="lightbulb_circle" type="regular" />}
                       />
                     </Well>
                   </Col>

@@ -128,7 +128,7 @@ const Trend = (
   return (
     <Background $trend={trend} data-testid="trend-info-background">
       <TextContainer $trend={trend} ref={ref}>
-        <Icon size="md" name={trendIcon} data-testid="trend-icon" />{' '}
+        <Icon name={trendIcon} data-testid="trend-icon" />{' '}
         <span
           data-testid="trend-value"
           aria-label={`Trend: ${absoluteDifference} (${relativeDifference}) compared to previous value of ${previousConverted}`}

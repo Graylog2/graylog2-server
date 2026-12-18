@@ -109,7 +109,7 @@ const ThGhostInner = <Entity extends EntityBase>(
   );
 
   const sliceIndicator = isSliceActive && (
-    <ActiveSliceIcon size="md" name="surgical" title={`Slicing by ${columnLabel}`} $isRightAligned={isRightAligned} />
+    <ActiveSliceIcon name="surgical" title={`Slicing by ${columnLabel}`} $isRightAligned={isRightAligned} />
   );
   const sortIndicator = sortDirection && <SortIcon<Entity> column={column} />;
 

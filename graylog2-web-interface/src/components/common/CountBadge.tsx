@@ -54,7 +54,7 @@ const CountBadge = (
       {iconName ? (
         <BadgeInner>
           {displayCount}
-          <Icon name={iconName} size="md" />
+          <Icon name={iconName} />
         </BadgeInner>
       ) : (
         displayCount

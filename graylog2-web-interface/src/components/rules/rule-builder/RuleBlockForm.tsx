@@ -240,7 +240,7 @@ const RuleBlockForm = ({
                             />
                           }>
                           <Button bsStyle="link">
-                            <Icon size="md" name="help" title="Function Syntax Help" data-testid="funcSyntaxHelpIcon" />
+                            <Icon name="help" title="Function Syntax Help" data-testid="funcSyntaxHelpIcon" />
                           </Button>
                         </OverlayTrigger>
                         {selectedBlockDict.deprecated && (

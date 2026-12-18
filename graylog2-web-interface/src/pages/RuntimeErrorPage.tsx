@@ -72,7 +72,7 @@ const RuntimeErrorPage = ({ error, componentStack }: Props) => {
           <pre className="content" id="render-error">
             <div className="pull-right">
               <ClipboardButton
-                title={<Icon size="md" name="content_copy" />}
+                title={<Icon name="content_copy" />}
                 bsSize="sm"
                 text={`${error.message}\n${errorDetails}`}
                 buttonTitle="Copy error details to clipboard"

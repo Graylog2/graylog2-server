@@ -105,7 +105,7 @@ const CustomMenuItem = <T,>({
     className,
     'data-tab-id': dataTabId,
     disabled,
-    leftSection: icon ? <Icon size="md" name={icon} /> : null,
+    leftSection: icon ? <Icon name={icon} /> : null,
     id,
     onClick: _onClick,
     title,

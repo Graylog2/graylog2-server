@@ -83,7 +83,7 @@ const DropdownButton = ({
         {noCaret ? null : (
           <>
             {' '}
-            <StyledIcon size="md" name="arrow_drop_down" />
+            <StyledIcon name="arrow_drop_down" />
           </>
         )}
       </Button>

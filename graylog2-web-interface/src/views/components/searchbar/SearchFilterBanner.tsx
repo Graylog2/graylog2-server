@@ -77,10 +77,10 @@ const SearchFilterBanner = ({ onHide, pluggableControls }: Props) => {
       </SearchFilterHelp>
       <StyledButtonGroup>
         <Button disabled bsSize="small">
-          <Icon size="md" name="add" />
+          <Icon name="add" />
         </Button>
         <Button disabled bsSize="small">
-          <Icon size="md" name="folder" />
+          <Icon name="folder" />
         </Button>
       </StyledButtonGroup>
     </Container>

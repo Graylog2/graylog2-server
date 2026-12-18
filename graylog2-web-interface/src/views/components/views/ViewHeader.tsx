@@ -249,7 +249,7 @@ const ViewHeader = () => {
             return (
               <TitleWrapper key={`${label}_${link}`}>
                 <CrumbLink link={link} label={label} onClick={onClick} dataTestId={dataTestId} />
-                {!theLast && <StyledIcon size="md" name="chevron_right" />}
+                {!theLast && <StyledIcon name="chevron_right" />}
                 {isSavedView && theLast && (
                   <>
                     <FavoriteIcon
@@ -263,7 +263,7 @@ const ViewHeader = () => {
                         role="button"
                         title={`Edit ${typeText} ${view.title} metadata`}
                         tabIndex={0}>
-                        <Icon size="md" name="edit_square" />
+                        <Icon name="edit_square" />
                       </EditButton>
                     )}
                   </>

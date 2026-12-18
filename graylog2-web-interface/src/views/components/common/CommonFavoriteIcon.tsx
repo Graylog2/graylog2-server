@@ -35,7 +35,6 @@ type Props = {
 
 const CommonFavoriteIcon = ({ className = undefined, onClick, title, isFavorite }: Props) => (
   <StyledIcon
-    size="md"
     className={className}
     onClick={onClick}
     title={title}

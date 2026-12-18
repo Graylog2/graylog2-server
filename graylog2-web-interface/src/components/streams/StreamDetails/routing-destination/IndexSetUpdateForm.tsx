@@ -88,7 +88,7 @@ const IndexSetUpdateForm = ({ initialValues, indexSets, stream }: Props) => {
         bsSize="sm"
         onClick={openModal}
         title="Edit index set">
-        <Icon size="md" name="add" /> Edit Index Set
+        <Icon name="add" /> Edit Index Set
       </Button>
 
       {showModal && (

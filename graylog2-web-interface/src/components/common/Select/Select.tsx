@@ -56,7 +56,7 @@ const IndicatorSeparator = () => null;
 
 const DropdownIndicator = (props) => {
   const {
-    children = <Icon size="md" name="arrow_drop_down" />,
+    children = <Icon name="arrow_drop_down" />,
     getStyles,
     innerProps: { ref, ...restInnerProps },
   } = props;

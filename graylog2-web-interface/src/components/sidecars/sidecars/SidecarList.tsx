@@ -92,7 +92,7 @@ class SidecarList extends React.Component<
 
     return (
       <NoSearchResult>
-        <Icon size="md" name="info" />
+        <Icon name="info" />
         &nbsp;There are no sidecars matching the search criteria. Try adjusting your search filter{showInactiveHint}.
       </NoSearchResult>
     );

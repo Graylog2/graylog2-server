@@ -203,10 +203,8 @@ const CollectorConfigurationModal = ({
           }
         }}>
         <IconTableCell>
-          {selected && <Icon size="md" name="check" title={`${configName} is selected`} />}
-          {partiallySelected && (
-            <Icon size="md" type="regular" name="radio_button_partial" title={`${configName} is selected`} />
-          )}
+          {selected && <Icon name="check" title={`${configName} is selected`} />}
+          {partiallySelected && <Icon type="regular" name="radio_button_partial" title={`${configName} is selected`} />}
         </IconTableCell>
         <IconTableCell>
           <ColorLabel color={configuration.color} size="xsmall" />
@@ -218,9 +216,7 @@ const CollectorConfigurationModal = ({
           </SecondaryText>
         </ConfigurationTableCell>
         <IconTableCell>
-          {isAssignedFromTags && (
-            <Icon size="md" name="lock" title={`Assigned from tags: ${autoAssignedTags.join(', ')}`} />
-          )}
+          {isAssignedFromTags && <Icon name="lock" title={`Assigned from tags: ${autoAssignedTags.join(', ')}`} />}
         </IconTableCell>
         <CollectorTableCell>
           <small>
@@ -233,7 +229,7 @@ const CollectorConfigurationModal = ({
         </CollectorTableCell>
         <UnselectTableCell>
           {(selected || partiallySelected) && !isAssignedFromTags && (
-            <Icon size="md" name="close" title={`Remove ${configName}`} />
+            <Icon name="close" title={`Remove ${configName}`} />
           )}
         </UnselectTableCell>
       </TableRow>
@@ -280,7 +276,7 @@ const CollectorConfigurationModal = ({
                 <td colSpan={6}>
                   <AddNewConfiguration>
                     <Link to={Routes.SYSTEM.SIDECARS.NEW_CONFIGURATION}>
-                      <Icon size="md" name="add" />
+                      <Icon name="add" />
                       &nbsp;Add a new configuration
                     </Link>
                   </AddNewConfiguration>

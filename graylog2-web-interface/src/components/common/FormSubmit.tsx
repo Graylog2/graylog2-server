@@ -106,7 +106,7 @@ const FormSubmit = ({ ...props }: Props) => {
         aria-label={submitButtonText}
         type={submitButtonType}
         onClick={onSubmit}>
-        {submitIcon && !submittingAsync && <StyledIcon size="md" name={submitIcon} />}
+        {submitIcon && !submittingAsync && <StyledIcon name={submitIcon} />}
         {submittingAsync ? <Spinner text={props.submitLoadingText} delay={0} /> : submitButtonText}
       </Button>
     </ButtonToolbar>

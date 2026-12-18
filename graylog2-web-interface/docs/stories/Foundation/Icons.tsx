@@ -58,7 +58,7 @@ export const IconsDoc = () => (
           label={<Token>{name}</Token>}
           preview={
             <SpecPreview $centered $height={48}>
-              <IconSample size="md" name={name} />
+              <IconSample name={name} />
             </SpecPreview>
           }
         />
@@ -79,7 +79,7 @@ export const IconSizesDoc = () => (
       {ICON_SIZE_ROWS.map(({ size, rem }) => (
         <SpecCard
           key={size}
-          label={<Token>{size === 'xl' ? `${size} (default)` : size}</Token>}
+          label={<Token>{size === 'md' ? `${size} (default)` : size}</Token>}
           preview={
             <SizePreview $centered $height={48}>
               <Icon name="circle" type="regular" size={size} />

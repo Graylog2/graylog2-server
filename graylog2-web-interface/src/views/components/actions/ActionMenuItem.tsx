@@ -112,7 +112,7 @@ const ExternalLinkItem = ({ action, disabled, field, handlerArgs, onMenuToggle, 
   return (
     <StyledMenuItem disabled={disabled} eventKey={{ action: type, field }} onSelect={onSelect} {...linkProps}>
       <ActionTitle action={action} handlerArgs={handlerArgs} />
-      <ExternalLinkIcon size="md" name="open_in_new" />
+      <ExternalLinkIcon name="open_in_new" />
     </StyledMenuItem>
   );
 };

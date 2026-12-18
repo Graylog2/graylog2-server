@@ -118,7 +118,7 @@ const SystemJob = ({ job }: SystemJobProps) => {
   return (
     <div>
       <JobWrap>
-        <Icon size="md" name="settings" />{' '}
+        <Icon name="settings" />{' '}
         <span data-toggle="tooltip" title={job.name}>
           {job.info}
         </span>{' '}
@@ -140,7 +140,7 @@ const SystemJob = ({ job }: SystemJobProps) => {
             bsSize="xs"
             className="pull-right"
             title="Acknowledge">
-            <Icon size="md" name="close" />
+            <Icon name="close" />
           </AcknowledgeButton>
         )}
       </JobWrap>

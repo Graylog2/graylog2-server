@@ -36,7 +36,7 @@ const TimeRangePickerButton = ({ hasError = false, disabled = false, onClick = u
     disabled={disabled}
     onClick={onClick}
     aria-label="Open Time Range Selector">
-    <Icon size="md" name={hasError ? 'warning' : 'schedule'} />
+    <Icon name={hasError ? 'warning' : 'schedule'} />
   </StyledButton>
 );
 

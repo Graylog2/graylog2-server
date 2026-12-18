@@ -52,7 +52,7 @@ const ContentPackDownloadControl = ({ contentPackId, revision, show = false, onH
         <p>{infoText}</p>
         <p>
           <a href={getDownloadUrl()} target="_blank" rel="noopener noreferrer">
-            <Icon size="md" name="download" /> Download
+            <Icon name="download" /> Download
           </a>
         </p>
       </Modal.Body>

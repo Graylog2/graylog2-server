@@ -190,7 +190,7 @@ const FirstUseWelcome = () => {
               });
               setShowDismissConfirm(true);
             }}>
-            <Icon size="md" name="close" /> Dismiss onboarding
+            <Icon name="close" /> Dismiss onboarding
           </DismissButton>
         }>
         <span>{productName} connects to dozens of sources; servers, firewalls, cloud apps, and more. </span>
@@ -263,7 +263,7 @@ const FirstUseWelcome = () => {
                 <StyledResourceCol>
                   <ResourceTileContent>
                     <IconCard>
-                      <Icon size="md" name={resource.iconName} />
+                      <Icon name={resource.iconName} />
                     </IconCard>
                     <ResourceTileBody>
                       <ResourceTitle>{resource.title}</ResourceTitle>

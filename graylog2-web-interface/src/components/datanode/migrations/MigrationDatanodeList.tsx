@@ -44,7 +44,7 @@ const MigrationDatanodeList = ({ showProvisioningState = true }: Props) => {
       {!dataNodes || dataNodes?.list.length === 0 ? (
         <>
           <p>
-            <StyledIcon size="md" name="info" />
+            <StyledIcon name="info" />
             There are no Data Nodes found.
           </p>
           <Alert bsStyle="warning" title="No Data Nodes found">
@@ -87,7 +87,6 @@ const MigrationDatanodeList = ({ showProvisioningState = true }: Props) => {
                   <td>
                     {!datanode.version_compatible && (
                       <Icon
-                        size="md"
                         name="warning"
                         title={`This version is incompatible with your current ${productName} version.`}
                       />

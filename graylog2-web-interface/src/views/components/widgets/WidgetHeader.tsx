@@ -197,7 +197,7 @@ const WidgetHeader = ({
       <Col>
         {hideDragHandle || (
           <DragHandleContainer className={widgetDragHandleClass} title={`Drag handle for ${title}`}>
-            <WidgetDragHandle size="md" name="drag_indicator" />
+            <WidgetDragHandle name="drag_indicator" />
           </DragHandleContainer>
         )}
         <WidgetTitle

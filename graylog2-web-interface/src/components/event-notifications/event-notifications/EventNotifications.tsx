@@ -138,7 +138,7 @@ class EventNotifications extends React.Component<
         <LinkContainer to={Routes.ALERTS.NOTIFICATIONS.edit(notification.id)}>
           <IfPermitted permissions={`eventnotifications:edit:${notification.id}`}>
             <Button>
-              <Icon size="md" name="edit_square" /> Edit
+              <Icon name="edit_square" /> Edit
             </Button>
           </IfPermitted>
         </LinkContainer>

@@ -46,10 +46,10 @@ const ContentStreamNewsContentActions = () => {
   return (
     <>
       <Button onClick={() => handlePrev()} disabled={prevBtnDisabled}>
-        <Icon size="md" name="chevron_left" />
+        <Icon name="chevron_left" />
       </Button>
       <Button onClick={() => handleNext()} disabled={nextBtnDisabled}>
-        <Icon size="md" name="chevron_right" />
+        <Icon name="chevron_right" />
       </Button>
     </>
   );

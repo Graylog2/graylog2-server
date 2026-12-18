@@ -179,7 +179,7 @@ const SourceStatus = ({
   if (count === undefined ? receiving : count > 0) {
     return (
       <RowStatus $variant="success">
-        <Icon size="md" name="check_circle" /> Receiving
+        <Icon name="check_circle" /> Receiving
       </RowStatus>
     );
   }

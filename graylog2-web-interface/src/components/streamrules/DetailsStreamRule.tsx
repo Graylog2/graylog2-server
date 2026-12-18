@@ -76,10 +76,10 @@ const DetailsStreamRule = ({ stream, streamRule, onSubmit = () => {}, onDelete =
         bsSize="xsmall"
         onClick={() => setShowStreamRuleForm(true)}
         title="Edit stream rule">
-        <Icon size="md" name="edit_square" type="regular" />
+        <Icon name="edit_square" type="regular" />
       </StyledDeleteButton>
       <Button bsStyle="danger" bsSize="xsmall" onClick={() => setShowConfirmDelete(true)} title="Delete stream rule">
-        <Icon size="md" name="delete" type="regular" />
+        <Icon name="delete" type="regular" />
       </Button>
     </ActionButtonsWrap>
   );

@@ -127,9 +127,7 @@ const OpenSearchRollingUpgradeNodes = ({ job, versionNodes }: Props) => {
         {texts.heading}&nbsp;
         <Label bsStyle={stateStyle}>
           {stateLabel}
-          {showProgress && (
-            <ProgressSpinner size="md" name="progress_activity" spin data-testid="rolling-upgrade-progress" />
-          )}
+          {showProgress && <ProgressSpinner name="progress_activity" spin data-testid="rolling-upgrade-progress" />}
         </Label>
       </SectionHeading>
       {data.paused_reason && <Alert bsStyle="warning">{data.paused_reason}</Alert>}

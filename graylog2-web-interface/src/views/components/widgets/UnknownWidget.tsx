@@ -82,7 +82,7 @@ const UnknownWidget = ({ config, type }: Props) => {
         <Row>
           Either way, you can copy the widget&rsquo;s config to the clipboard:{' '}
           <ClipboardButton
-            title={<Icon name="content_copy" size="md" />}
+            title={<Icon name="content_copy" />}
             text={JSON.stringify(config, null, 2)}
             bsSize="xsmall"
           />

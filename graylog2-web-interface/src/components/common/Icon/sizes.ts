@@ -33,6 +33,6 @@ export const ICON_SCALE_SECONDARY = {
 
 const ICON_SIZES = { ...ICON_SCALE, ...ICON_SCALE_SECONDARY } as const;
 
-export const DEFAULT_ICON_SIZE = ICON_SCALE.xl;
+export const DEFAULT_ICON_SIZE = ICON_SCALE.md;
 
 export default ICON_SIZES;

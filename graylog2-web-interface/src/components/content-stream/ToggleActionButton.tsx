@@ -37,7 +37,7 @@ const StyledButton = styled(Button)(
 const ToggleActionButton = ({ onClick, isOpen }: Props) => (
   <StyledButton bsStyle="link" onClick={() => onClick()} type="button">
     {isOpen ? 'Close' : 'Open'}
-    <Icon size="md" name={isOpen ? 'keyboard_arrow_down' : 'chevron_right'} />
+    <Icon name={isOpen ? 'keyboard_arrow_down' : 'chevron_right'} />
   </StyledButton>
 );
 

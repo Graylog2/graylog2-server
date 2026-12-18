@@ -101,7 +101,7 @@ const ProgressMessage = ({
     return (
       <>
         <p>
-          <ErrorIcon size="md" name="close" title={title ?? errorText[stepName](name)} />
+          <ErrorIcon name="close" title={title ?? errorText[stepName](name)} />
           {title ?? errorText[stepName](name)}
         </p>
         {details ||
@@ -117,7 +117,7 @@ const ProgressMessage = ({
   if (isSuccess) {
     return (
       <p>
-        <SuccessIcon size="md" name="check" title={title ?? successText[stepName](name)} />
+        <SuccessIcon name="check" title={title ?? successText[stepName](name)} />
         {title ?? successText[stepName](name)}
       </p>
     );

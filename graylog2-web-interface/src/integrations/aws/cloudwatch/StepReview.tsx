@@ -277,7 +277,7 @@ const StepReview = ({ onSubmit, onEditClick, externalInputSubmit = false }: Step
           <li>
             <strong>Global Input</strong>
             <span>
-              <Icon size="md" name="check" />
+              <Icon name="check" />
             </span>
           </li>
           <li>

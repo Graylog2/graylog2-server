@@ -59,7 +59,7 @@ const HelpPopoverButton = ({ helpText, bsStyle = 'info', bsSize = 'medium' }: Pr
       withinPortal>
       <Popover.Target>
         <StyledButton bsStyle="transparent" bsSize={bsSize} onClick={toggleHelp}>
-          <StyledIcon size="md" name="help" $bsStyle={bsStyle} />
+          <StyledIcon name="help" $bsStyle={bsStyle} />
         </StyledButton>
       </Popover.Target>
       <StyledOverlay>{helpText}</StyledOverlay>

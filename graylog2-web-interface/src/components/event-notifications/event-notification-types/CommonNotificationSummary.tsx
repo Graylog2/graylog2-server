@@ -49,7 +49,7 @@ const CommonNotificationSummary = ({
         <dd>{type}</dd>
         <dd>
           <Button bsStyle="link" className="btn-text" bsSize="xsmall" onClick={toggleDisplayDetails}>
-            <Icon size="md" name={`arrow_${displayDetails ? 'drop_down' : 'right'}`} />
+            <Icon name={`arrow_${displayDetails ? 'drop_down' : 'right'}`} />
             &nbsp;
             {displayDetails ? 'Less details' : 'More details'}
           </Button>

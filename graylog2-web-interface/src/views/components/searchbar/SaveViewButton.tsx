@@ -46,7 +46,7 @@ const SaveViewButton = (
     return (
       <Tooltip label={disabledInfo} position="bottom" withArrow>
         <Button aria-label={title} aria-disabled ref={ref} disabled allowClickWhenDisabled>
-          <StyledIcon size="md" name="save" type="regular" $isDirty={false} /> Save
+          <StyledIcon name="save" type="regular" $isDirty={false} /> Save
         </Button>
       </Tooltip>
     );
@@ -54,7 +54,7 @@ const SaveViewButton = (
 
   return (
     <Button title={title} ref={ref} onClick={onClick} disabled={disabled}>
-      <StyledIcon size="md" name="save" type={isDirty ? 'solid' : 'regular'} $isDirty={!disabled && isDirty} /> Save
+      <StyledIcon name="save" type={isDirty ? 'solid' : 'regular'} $isDirty={!disabled && isDirty} /> Save
     </Button>
   );
 };

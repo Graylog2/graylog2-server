@@ -28,7 +28,7 @@ const NodeId = styled(Badge)`
 
 const SecureIcon: React.ComponentType<{
   name: 'lock' | 'lock_open';
-  size: React.ComponentProps<typeof Icon>['size'];
+  size?: React.ComponentProps<typeof Icon>['size'];
 }> = styled(Icon)`
   margin-right: 3px;
 `;
@@ -63,7 +63,7 @@ const ConnectingSpinner = () => <Spinner text="" />;
 
 const DataNodeBadge = ({ nodeId, transportAddress, status }: NodeProps) => (
   <NodeId color={colorByState(status, transportAddress)} title="Short node id">
-    <SecureIcon size="md" name={lockIcon(transportAddress)} />
+    <SecureIcon name={lockIcon(transportAddress)} />
     {nodeId}
     {isConnecting(status) ? (
       <>
