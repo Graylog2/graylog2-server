@@ -24,7 +24,7 @@ type DSVHTTPAdapterConfig = {
   ignorechar: string;
   key_column: string;
   value_column: string;
-  check_interval: number;
+  refresh_interval: number;
   case_insensitive_lookup: boolean;
 };
 
@@ -62,7 +62,7 @@ const DSVHTTPAdapterSummary = ({ dataAdapter }: Props) => {
       <dt>Value column</dt>
       <dd>{config.value_column}</dd>
       <dt>Check interval</dt>
-      <dd>{config.check_interval} seconds</dd>
+      <dd>{config.refresh_interval} seconds</dd>
       <dt>Case-insensitive lookup</dt>
       <dd>{config.case_insensitive_lookup ? 'yes' : 'no'}</dd>
     </dl>
