@@ -143,7 +143,8 @@ class EncryptedValuesRotator {
             rotateAccessToken(document, outcome);
         }
         if (CONTRACTS_COLLECTION.equals(collection)) {
-            rotateContractKeystore(document, outcome);
+            rotateValueAndSalt(document, CONTRACT_KEYSTORE_VALUE_FIELD, CONTRACT_KEYSTORE_SALT_FIELD,
+                    CONTRACT_KEYSTORE_VALUE_FIELD, outcome);
         }
         rotateEncryptedValues(document, "", outcome);
         return outcome.build();
@@ -152,7 +153,7 @@ class EncryptedValuesRotator {
     private void rotateEncryptedValues(Object node, String path, OutcomeBuilder outcome) {
         if (node instanceof Document document) {
             if (isEncryptedValue(document)) {
-                rotateEncryptedValue(document, path, outcome);
+                rotateValueAndSalt(document, ENCRYPTED_VALUE_FIELD, SALT_FIELD, path, outcome);
                 return;
             }
             for (Map.Entry<String, Object> entry : document.entrySet()) {
@@ -171,11 +172,13 @@ class EncryptedValuesRotator {
                 && document.get(SALT_FIELD) instanceof String;
     }
 
-    private void rotateEncryptedValue(Document document, String path, OutcomeBuilder outcome) {
-        final String value = document.getString(ENCRYPTED_VALUE_FIELD);
-        final String salt = document.getString(SALT_FIELD);
-        if (value.isEmpty() || salt.isEmpty()) {
-            // An unset value, nothing is encrypted
+    /**
+     * Re-encrypts a value stored as separate value and salt fields of the document. An unset value, with an empty value
+     * or salt, is left alone, nothing is encrypted.
+     */
+    private void rotateValueAndSalt(Document document, String valueField, String saltField, String path, OutcomeBuilder outcome) {
+        if (!(document.get(valueField) instanceof String value) || !(document.get(saltField) instanceof String salt)
+                || value.isEmpty() || salt.isEmpty()) {
             return;
         }
         final Optional<EncryptedValue> rotated = reEncrypt(value, salt, outcome);
@@ -183,8 +186,8 @@ class EncryptedValuesRotator {
             outcome.problem(path);
             return;
         }
-        document.put(ENCRYPTED_VALUE_FIELD, rotated.get().value());
-        document.put(SALT_FIELD, rotated.get().salt());
+        document.put(valueField, rotated.get().value());
+        document.put(saltField, rotated.get().salt());
         outcome.rotated();
     }
 
@@ -274,20 +277,6 @@ class EncryptedValuesRotator {
             final String encrypted = newTokens.encrypt(plainToken);
             verify(plainToken.equals(newTokens.decrypt(encrypted)), "An access token");
             document.put(AccessTokenImpl.TOKEN, encrypted);
-            outcome.rotated();
-        }
-    }
-
-    private void rotateContractKeystore(Document document, OutcomeBuilder outcome) {
-        if (document.get(CONTRACT_KEYSTORE_VALUE_FIELD) instanceof String value && !value.isEmpty()
-                && document.get(CONTRACT_KEYSTORE_SALT_FIELD) instanceof String salt) {
-            final Optional<EncryptedValue> rotated = reEncrypt(value, salt, outcome);
-            if (rotated.isEmpty()) {
-                outcome.problem(CONTRACT_KEYSTORE_VALUE_FIELD);
-                return;
-            }
-            document.put(CONTRACT_KEYSTORE_VALUE_FIELD, rotated.get().value());
-            document.put(CONTRACT_KEYSTORE_SALT_FIELD, rotated.get().salt());
             outcome.rotated();
         }
     }

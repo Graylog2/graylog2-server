@@ -66,6 +66,19 @@ public class PasswordSecretRotation {
     private final ServerNodeClusterService serverNodes;
     private final DataNodeClusterService dataNodes;
 
+    /**
+     * @param rotatedValues    number of re-encrypted values per collection
+     * @param rotatedDocuments number of documents with re-encrypted values
+     * @param rotatedKeystores number of re-encrypted values that are keystores
+     * @param problems         values that couldn't be decrypted with the previous secret and were left unchanged
+     */
+    private record Summary(Map<String, Integer> rotatedValues, int rotatedDocuments, int rotatedKeystores,
+                           List<String> problems) {
+        int totalValues() {
+            return rotatedValues.values().stream().mapToInt(Integer::intValue).sum();
+        }
+    }
+
     public static class RotationException extends RuntimeException {
         public RotationException(String message) {
             super(message);
@@ -89,7 +102,8 @@ public class PasswordSecretRotation {
      * @param previousSecret the previous password_secret, which the data is currently encrypted with
      * @param dryRun    only report what would be rotated, change nothing
      * @param force     rotate even if users with legacy SHA-1 password hashes exist, which can't log in afterwards,
-     *                  or the stored password_secret check value is missing
+     *                  or the previous secret can't be verified, because Graylog hasn't stored a check of the
+     *                  password_secret yet
      * @param out       where to print the progress and the result
      */
     public void run(String previousSecret, boolean dryRun, boolean force, PrintStream out) {
@@ -112,38 +126,9 @@ public class PasswordSecretRotation {
             return;
         }
 
-        final EncryptedValuesRotator rotator = new EncryptedValuesRotator(oldSecret, newSecret);
-        final Map<String, Integer> rotatedValues = new TreeMap<>();
-        final List<String> problems = new ArrayList<>();
-        int rotatedDocuments = 0;
-        int rotatedKeystores = 0;
+        final Summary summary;
         try {
-            for (String collectionName : collectionNames()) {
-                // A collection scan can return a document a second time after it has been changed
-                final Set<Object> rotatedIds = new HashSet<>();
-                final MongoCollection<Document> collection = database.getCollection(collectionName);
-                try (MongoCursor<Document> documents = collection.find().iterator()) {
-                    while (documents.hasNext()) {
-                        final Document document = documents.next();
-                        final Object id = document.get(ID_FIELD);
-                        if (rotatedIds.contains(id)) {
-                            continue;
-                        }
-                        final RawBsonDocument original = new RawBsonDocument(document, collection.getCodecRegistry().get(Document.class));
-                        final EncryptedValuesRotator.Outcome outcome = rotator.rotate(collectionName, document);
-                        problems.addAll(outcome.problems());
-                        if (outcome.rotatedValues() > 0) {
-                            rotatedIds.add(id);
-                            rotatedDocuments++;
-                            rotatedKeystores += outcome.rotatedKeystores();
-                            rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
-                            if (!dryRun) {
-                                journal.replace(collection, id, original, document);
-                            }
-                        }
-                    }
-                }
-            }
+            summary = rotateAll(new EncryptedValuesRotator(oldSecret, newSecret), journal, dryRun);
         } catch (EncryptedValuesRotator.VerificationException e) {
             throw abort(journal, dryRun, f("%s. Nothing was changed, report this as a bug.", e.getMessage()));
         }
@@ -155,7 +140,7 @@ public class PasswordSecretRotation {
                     + "and run the command again.", String.join(", ", startedNodes)));
         }
 
-        report(rotatedValues, rotatedDocuments, rotatedKeystores, problems, dryRun, out);
+        report(summary, dryRun, out);
         out.println("On its next start, every Data Node will create a new private key and request a new certificate, "
                 + "also under the manual renewal policy.");
         if (!dryRun) {
@@ -163,6 +148,43 @@ public class PasswordSecretRotation {
             journal.drop();
             out.println("Done. Make sure every Graylog server and Data Node is configured with the new password_secret before starting it.");
         }
+    }
+
+    /**
+     * Re-encrypts the documents of all collections, each one recorded in the journal first unless it's a dry run.
+     */
+    private Summary rotateAll(EncryptedValuesRotator rotator, RotationJournal journal, boolean dryRun) {
+        final Map<String, Integer> rotatedValues = new TreeMap<>();
+        final List<String> problems = new ArrayList<>();
+        int rotatedDocuments = 0;
+        int rotatedKeystores = 0;
+        for (String collectionName : collectionNames()) {
+            // A collection scan can return a document a second time after it has been changed
+            final Set<Object> rotatedIds = new HashSet<>();
+            final MongoCollection<Document> collection = database.getCollection(collectionName);
+            try (MongoCursor<Document> documents = collection.find().iterator()) {
+                while (documents.hasNext()) {
+                    final Document document = documents.next();
+                    final Object id = document.get(ID_FIELD);
+                    if (rotatedIds.contains(id)) {
+                        continue;
+                    }
+                    final RawBsonDocument original = new RawBsonDocument(document, collection.getCodecRegistry().get(Document.class));
+                    final EncryptedValuesRotator.Outcome outcome = rotator.rotate(collectionName, document);
+                    problems.addAll(outcome.problems());
+                    if (outcome.rotatedValues() > 0) {
+                        rotatedIds.add(id);
+                        rotatedDocuments++;
+                        rotatedKeystores += outcome.rotatedKeystores();
+                        rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
+                        if (!dryRun) {
+                            journal.replace(collection, id, original, document);
+                        }
+                    }
+                }
+            }
+        }
+        return new Summary(rotatedValues, rotatedDocuments, rotatedKeystores, problems);
     }
 
     private void validateSecrets(String oldSecret) {
@@ -278,21 +300,20 @@ public class PasswordSecretRotation {
         return names;
     }
 
-    private static void report(Map<String, Integer> rotatedValues, int rotatedDocuments, int rotatedKeystores,
-                               List<String> problems, boolean dryRun, PrintStream out) {
+    private static void report(Summary summary, boolean dryRun, PrintStream out) {
         out.println(dryRun ? "Values that would be re-encrypted:" : "Re-encrypted values:");
-        if (rotatedValues.isEmpty()) {
+        if (summary.rotatedValues().isEmpty()) {
             out.println("  none");
         }
-        rotatedValues.forEach((collection, count) -> out.println(f("  %s: %d", collection, count)));
-        final int total = rotatedValues.values().stream().mapToInt(Integer::intValue).sum();
-        out.println(f("Total: %d values in %d documents.", total, rotatedDocuments));
-        if (rotatedKeystores > 0) {
-            out.println(f("%d of them are keystores, which are protected with the new password_secret as well.", rotatedKeystores));
+        summary.rotatedValues().forEach((collection, count) -> out.println(f("  %s: %d", collection, count)));
+        out.println(f("Total: %d values in %d documents.", summary.totalValues(), summary.rotatedDocuments()));
+        if (summary.rotatedKeystores() > 0) {
+            out.println(f("%d of them are keystores, which are protected with the new password_secret as well.",
+                    summary.rotatedKeystores()));
         }
-        if (!problems.isEmpty()) {
+        if (!summary.problems().isEmpty()) {
             out.println("WARNING: These values can't be decrypted with the previous password_secret and are left unchanged:");
-            problems.forEach(problem -> out.println(f("  %s", problem)));
+            summary.problems().forEach(problem -> out.println(f("  %s", problem)));
         }
     }
 }
