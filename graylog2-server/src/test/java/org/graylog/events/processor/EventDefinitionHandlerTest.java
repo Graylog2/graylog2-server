@@ -73,6 +73,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -138,7 +139,70 @@ public class EventDefinitionHandlerTest {
         this.jobDefinitionService = spy(new DBJobDefinitionService(mongoCollections, mapperProvider));
         this.jobTriggerService = spy(new DBJobTriggerService(mongoCollections, nodeId, clock, schedulerCapabilitiesService, Duration.minutes(5)));
 
-        this.handler = new EventDefinitionHandler(eventDefinitionService, jobDefinitionService, jobTriggerService, entitySharesServiceProvider, clock, clusterEventBus, entitySourceService);
+        this.handler = handlerWith(EventDefinitionEnableChecks.none());
+    }
+
+    private EventDefinitionHandler handlerWith(EventDefinitionEnableChecks enableChecks) {
+        return new EventDefinitionHandler(eventDefinitionService, jobDefinitionService, jobTriggerService, entitySharesServiceProvider, clock, clusterEventBus, entitySourceService, enableChecks);
+    }
+
+    private static EventDefinitionDto newDefinition() {
+        return EventDefinitionDto.builder()
+                .title("Test")
+                .description("A test event definition")
+                .config(TestEventProcessorConfig.builder()
+                        .message("This is a test event processor")
+                        .searchWithinMs(300000)
+                        .executeEveryMs(60001)
+                        .build())
+                .priority(3)
+                .alert(false)
+                .notificationSettings(EventNotificationSettings.withGracePeriod(60000))
+                .keySpec(ImmutableList.of("a", "b"))
+                .notifications(ImmutableList.of())
+                .build();
+    }
+
+    @Test
+    public void createRejectsDefinitionFailingTheEnableCheck() {
+        final EventDefinitionHandler checkingHandler = handlerWith(new EventDefinitionEnableChecks(Set.of(dto ->
+                new ValidationResult().addError("state", "Too many"))));
+
+        assertThatThrownBy(() -> checkingHandler.create(newDefinition(), Optional.empty()))
+                .isInstanceOf(EventDefinitionEnableException.class)
+                .hasMessage("Too many")
+                .satisfies(e -> assertThat(((EventDefinitionEnableException) e).validationResult().getErrors())
+                        .containsEntry("state", List.of("Too many")));
+        try (var definitions = eventDefinitionService.streamAll(); var jobs = jobDefinitionService.streamAll()) {
+            assertThat(definitions.count()).isZero();
+            assertThat(jobs.count()).isZero();
+        }
+    }
+
+    @Test
+    public void scheduleRejectsDefinitionFailingTheEnableCheck() {
+        final EventDefinitionDto stored = handler.createWithoutSchedule(newDefinition(), Optional.empty());
+        final EventDefinitionHandler checkingHandler = handlerWith(new EventDefinitionEnableChecks(Set.of(dto ->
+                new ValidationResult().addError("state", "Too many"))));
+
+        assertThatThrownBy(() -> checkingHandler.schedule(stored.id()))
+                .isInstanceOf(EventDefinitionEnableException.class)
+                .hasMessage("Too many");
+        assertThat(jobDefinitionService.getByConfigField("event_definition_id", stored.id())).isEmpty();
+    }
+
+    @Test
+    public void updateWithScheduleRejectsDefinitionFailingTheEnableCheck() {
+        final EventDefinitionDto stored = handler.createWithoutSchedule(newDefinition(), Optional.empty());
+        final EventDefinitionHandler checkingHandler = handlerWith(new EventDefinitionEnableChecks(Set.of(dto ->
+                new ValidationResult().addError("state", "Too many"))));
+        final EventDefinitionDto renamed = stored.toBuilder().title("Renamed").build();
+
+        assertThatThrownBy(() -> checkingHandler.update(renamed, true))
+                .isInstanceOf(EventDefinitionEnableException.class);
+        assertThat(eventDefinitionService.get(stored.id())).get().extracting(EventDefinitionDto::title).isEqualTo("Test");
+
+        assertThat(checkingHandler.update(renamed, false).title()).isEqualTo("Renamed");
     }
 
     @Test

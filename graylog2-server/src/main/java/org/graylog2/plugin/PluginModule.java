@@ -27,6 +27,7 @@ import org.graylog.events.contentpack.entities.EventNotificationConfigEntity;
 import org.graylog.events.fields.providers.FieldValueProvider;
 import org.graylog.events.notifications.EventNotification;
 import org.graylog.events.notifications.EventNotificationConfig;
+import org.graylog.events.processor.EventDefinitionEnableCheck;
 import org.graylog.events.processor.EventDefinitionNormalizer;
 import org.graylog.events.processor.EventProcessor;
 import org.graylog.events.processor.EventProcessorConfig;
@@ -280,6 +281,14 @@ public abstract class PluginModule extends Graylog2Module {
 
     protected void addEventDefinitionNormalizer(Class<? extends EventDefinitionNormalizer> normalizerClass) {
         eventDefinitionNormalizerBinder().addBinding().to(normalizerClass);
+    }
+
+    protected Multibinder<EventDefinitionEnableCheck> eventDefinitionEnableCheckBinder() {
+        return Multibinder.newSetBinder(binder(), EventDefinitionEnableCheck.class);
+    }
+
+    protected void addEventDefinitionEnableCheck(Class<? extends EventDefinitionEnableCheck> checkClass) {
+        eventDefinitionEnableCheckBinder().addBinding().to(checkClass);
     }
 
     protected Multibinder<EventQuerySearchTypeSupplier> eventQuerySearchTypeSupplierBinder() {

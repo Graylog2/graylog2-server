@@ -29,6 +29,7 @@ import org.graylog.events.contentpack.entities.EventDefinitionEntity;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableException;
 import org.graylog.events.processor.EventDefinitionHandler;
 import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorExecutionJob;
@@ -112,7 +113,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
     public Optional<Entity> exportEntity(EntityDescriptor entityDescriptor, EntityDescriptorIds entityDescriptorIds) {
         final ModelId modelId = entityDescriptor.id();
         final Optional<EventDefinitionDto> eventDefinition = eventDefinitionService.get(modelId.id());
-        if (!eventDefinition.isPresent()) {
+        if (eventDefinition.isEmpty()) {
             LOG.debug("Couldn't find event definition {}", entityDescriptor);
             return Optional.empty();
         }
@@ -148,7 +149,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
         final EventDefinitionDto eventDefinition = normalizers.normalize(eventDefinitionEntity.toNativeEntity(parameters, nativeEntities));
         final EventDefinitionDto savedDto;
         if (eventDefinitionEntity.isScheduled().asBoolean(parameters)) {
-            savedDto = eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
+            savedDto = createScheduledOrDisabled(eventDefinition, user);
         } else {
             savedDto = eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
         }
@@ -181,7 +182,21 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
         // Scheduling follows the user's enabled/disabled choice, not the pack's is_scheduled flag.
         final boolean schedule = existing.state() == EventDefinition.State.ENABLED;
         // checkMutability = false: installer-driven write, must rewrite immutable Illuminate content in place.
-        eventDefinitionHandler.update(updated, schedule, false);
+        try {
+            eventDefinitionHandler.update(updated, schedule, false);
+        } catch (EventDefinitionEnableException e) {
+            LOG.warn("Storing event definition <{}/{}> disabled, it cannot be enabled: {}", updated.id(), updated.title(), e.getMessage());
+            eventDefinitionHandler.update(updated.toBuilder().state(EventDefinition.State.DISABLED).build(), false, false);
+        }
+    }
+
+    private EventDefinitionDto createScheduledOrDisabled(EventDefinitionDto eventDefinition, User user) {
+        try {
+            return eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
+        } catch (EventDefinitionEnableException e) {
+            LOG.warn("Installing event definition <{}> disabled, it cannot be enabled: {}", eventDefinition.title(), e.getMessage());
+            return eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
+        }
     }
 
     @Override

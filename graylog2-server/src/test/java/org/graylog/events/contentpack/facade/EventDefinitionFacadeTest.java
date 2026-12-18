@@ -40,6 +40,7 @@ import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.DBEventProcessorStateService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableChecks;
 import org.graylog.events.processor.EventDefinitionHandler;
 import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorConfig;
@@ -79,6 +80,7 @@ import org.graylog2.database.entities.source.EntitySourceService;
 import org.graylog2.events.ClusterEventBus;
 import org.graylog2.plugin.PluginMetaData;
 import org.graylog2.plugin.cluster.ClusterConfigService;
+import org.graylog2.plugin.rest.ValidationResult;
 import org.graylog2.security.PasswordAlgorithmFactory;
 import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
@@ -170,13 +172,7 @@ public class EventDefinitionFacadeTest {
                 entityRegistrar,
                 new EntityScopeService(ENTITY_SCOPES),
                 new IgnoreSearchFilters());
-        eventDefinitionHandler = new EventDefinitionHandler(eventDefinitionService,
-                jobDefinitionService,
-                jobTriggerService,
-                mock(Provider.class),
-                jobSchedulerClock,
-                clusterEventBus,
-                entitySourceService);
+        eventDefinitionHandler = handlerWith(EventDefinitionEnableChecks.none());
         Set<PluginMetaData> pluginMetaData = new HashSet<>();
         facade = new EventDefinitionFacade(objectMapper,
                 eventDefinitionHandler,
@@ -185,6 +181,11 @@ public class EventDefinitionFacadeTest {
                 eventDefinitionService,
                 userService,
                 EventDefinitionNormalizers.none());
+    }
+
+    private EventDefinitionHandler handlerWith(EventDefinitionEnableChecks enableChecks) {
+        return new EventDefinitionHandler(eventDefinitionService, jobDefinitionService, jobTriggerService,
+                mock(Provider.class), jobSchedulerClock, clusterEventBus, entitySourceService, enableChecks);
     }
 
     @Test
@@ -297,8 +298,7 @@ public class EventDefinitionFacadeTest {
         when(jobSchedulerClock.nowUTC()).thenReturn(DateTime.now(DateTimeZone.UTC));
         when(jobDefinitionService.save(any(JobDefinitionDto.class))).thenReturn(jobDefinitionDto);
         when(jobTriggerService.create(any(JobTriggerDto.class))).thenReturn(jobTriggerDto);
-        final UserImpl kmerzUser = new UserImpl(mock(PasswordAlgorithmFactory.class), new Permissions(ImmutableSet.of()),
-                mock(ClusterConfigService.class), new ObjectMapperProvider().get(), ImmutableMap.of("username", "kmerz"));
+        final UserImpl kmerzUser = user("kmerz");
         when(userService.load("kmerz")).thenReturn(kmerzUser);
 
 
@@ -316,6 +316,50 @@ public class EventDefinitionFacadeTest {
         assertThat(eventDefinitionDto.config().type()).isEqualTo("aggregation-v1");
         // verify that ownership was registered for this entity
         verify(entityRegistrar, times(1)).registerNewEventDefinition(nativeEntity.entity().id(), kmerzUser);
+    }
+
+    @Test
+    public void createNativeEntityInstallsScheduledDefinitionDisabledWhenTheEnableCheckFails() {
+        final EventDefinitionFacade checkingFacade = facadeWithCheck(new ValidationResult().addError("state", "Too many"));
+        when(userService.load("admin")).thenReturn(user("admin"));
+
+        final NativeEntity<EventDefinitionDto> nativeEntity = checkingFacade.createNativeEntity(
+                upgradedEntity("Capped definition", true), ImmutableMap.of(), ImmutableMap.of(), "admin");
+
+        final Optional<EventDefinitionDto> stored = eventDefinitionService.get(nativeEntity.entity().id());
+        assertThat(stored).isPresent();
+        assertThat(stored.get().state()).isEqualTo(EventDefinition.State.DISABLED);
+        verify(jobDefinitionService, never()).save(any(JobDefinitionDto.class));
+    }
+
+    @Test
+    public void createNativeEntityInstallsScheduledDefinitionEnabledWhenTheEnableCheckPasses() {
+        final EventDefinitionFacade checkingFacade = facadeWithCheck(new ValidationResult());
+        when(userService.load("admin")).thenReturn(user("admin"));
+        final JobDefinitionDto jobDefinitionDto = mock(JobDefinitionDto.class);
+        when(jobDefinitionDto.id()).thenReturn("job-123123");
+        when(jobSchedulerClock.nowUTC()).thenReturn(DateTime.now(DateTimeZone.UTC));
+        when(jobDefinitionService.save(any(JobDefinitionDto.class))).thenReturn(jobDefinitionDto);
+        when(jobTriggerService.create(any(JobTriggerDto.class))).thenReturn(mock(JobTriggerDto.class));
+
+        final NativeEntity<EventDefinitionDto> nativeEntity = checkingFacade.createNativeEntity(
+                upgradedEntity("Fitting definition", true), ImmutableMap.of(), ImmutableMap.of(), "admin");
+
+        final Optional<EventDefinitionDto> stored = eventDefinitionService.get(nativeEntity.entity().id());
+        assertThat(stored).isPresent();
+        assertThat(stored.get().state()).isEqualTo(EventDefinition.State.ENABLED);
+        verify(jobDefinitionService, times(1)).save(any(JobDefinitionDto.class));
+    }
+
+    private EventDefinitionFacade facadeWithCheck(ValidationResult checkResult) {
+        final EventDefinitionHandler checkingHandler = handlerWith(new EventDefinitionEnableChecks(Set.of(dto -> checkResult)));
+        return new EventDefinitionFacade(objectMapper, checkingHandler, new HashSet<>(), jobDefinitionService,
+                eventDefinitionService, userService, EventDefinitionNormalizers.none());
+    }
+
+    private static UserImpl user(String name) {
+        return new UserImpl(mock(PasswordAlgorithmFactory.class), new Permissions(ImmutableSet.of()),
+                mock(ClusterConfigService.class), new ObjectMapperProvider().get(), ImmutableMap.of("username", name));
     }
 
     @Test

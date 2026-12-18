@@ -18,11 +18,11 @@ package org.graylog.events.rest;
 
 
 import com.codahale.metrics.annotation.Timed;
-import com.mongodb.client.model.Filters;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
+import com.mongodb.client.model.Filters;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -53,15 +53,16 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
-import org.bson.conversions.Bson;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
+import org.bson.conversions.Bson;
 import org.graylog.events.audit.EventsAuditEventTypes;
 import org.graylog.events.context.EventDefinitionContextService;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionConfiguration;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableException;
 import org.graylog.events.processor.EventDefinitionHandler;
 import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorConfig;
@@ -84,6 +85,7 @@ import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.database.PaginatedList;
 import org.graylog2.database.entities.NonDeletableSystemScope;
 import org.graylog2.database.entities.source.DBEntitySourceService;
+import org.graylog2.database.filtering.DbQueryCreator;
 import org.graylog2.database.utils.SourcedMongoEntityUtils;
 import org.graylog2.plugin.rest.PluginRestResource;
 import org.graylog2.plugin.rest.ValidationFailureException;
@@ -98,7 +100,6 @@ import org.graylog2.rest.models.SortOrder;
 import org.graylog2.rest.models.tools.responses.PageListResponse;
 import org.graylog2.rest.resources.entities.EntityAttribute;
 import org.graylog2.rest.resources.entities.EntityDefaults;
-import org.graylog2.database.filtering.DbQueryCreator;
 import org.graylog2.rest.resources.entities.FilterOption;
 import org.graylog2.rest.resources.entities.Sorting;
 import org.graylog2.search.SearchQueryField;
@@ -406,9 +407,14 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         if (result.failed()) {
             return Response.status(Response.Status.BAD_REQUEST).entity(result).build();
         }
-        final EventDefinitionDto entity = schedule ?
-                eventDefinitionHandler.create(dto, Optional.of(userContext.getUser())) :
-                eventDefinitionHandler.createWithoutSchedule(dto.toBuilder().state(EventDefinition.State.DISABLED).build(), Optional.of(userContext.getUser()));
+        final EventDefinitionDto entity;
+        try {
+            entity = schedule ?
+                    eventDefinitionHandler.create(dto, Optional.of(userContext.getUser())) :
+                    eventDefinitionHandler.createWithoutSchedule(dto.toBuilder().state(EventDefinition.State.DISABLED).build(), Optional.of(userContext.getUser()));
+        } catch (EventDefinitionEnableException e) {
+            return Response.status(Response.Status.BAD_REQUEST).entity(e.validationResult()).build();
+        }
         recentActivityService.create(entity.id(), GRNTypes.EVENT_DEFINITION, userContext.getUser());
         createEntityRequest.shareRequest().ifPresent(shareRequest -> {
             entitySharesService.updateEntityShares(GRNTypes.EVENT_DEFINITION, entity.id(), shareRequest, userContext.getUser());
@@ -453,8 +459,14 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                     .state(schedule ? EventDefinition.State.ENABLED : EventDefinition.State.DISABLED)
                     .build();
         }
+        final EventDefinitionDto updated;
+        try {
+            updated = eventDefinitionHandler.update(dto, schedule);
+        } catch (EventDefinitionEnableException e) {
+            return Response.status(Response.Status.BAD_REQUEST).entity(e.validationResult()).build();
+        }
         recentActivityService.update(definitionId, GRNTypes.EVENT_DEFINITION, userContext.getUser());
-        return Response.ok().entity(eventDefinitionHandler.update(dto, schedule)).build();
+        return Response.ok().entity(updated).build();
     }
 
     @DELETE
@@ -514,7 +526,11 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         checkPermission(RestPermissions.EVENT_DEFINITIONS_EDIT, definitionId);
         final EventDefinitionDto eventDefinitionDto = dbService.get(definitionId).orElseThrow(() ->
                 new BadRequestException(f("Unable to find event definition '%s' to enable", definitionId)));
-        eventDefinitionHandler.schedule(definitionId);
+        try {
+            eventDefinitionHandler.schedule(definitionId);
+        } catch (EventDefinitionEnableException e) {
+            throw new BadRequestException(e.getMessage());
+        }
         return eventDefinitionDto.toBuilder().state(EventDefinition.State.ENABLED).build();
     }
 
