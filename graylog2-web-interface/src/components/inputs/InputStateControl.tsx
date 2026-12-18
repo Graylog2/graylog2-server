@@ -53,9 +53,11 @@ const InputStateControl = ({ input, openWizard, inputStates }: Props) => {
       app_action_value: 'start-input',
     });
 
-    startInputMutation({ inputId: input.id }).finally(() => {
-      setIsLoading(false);
-    });
+    startInputMutation({ inputId: input.id })
+      .catch(() => undefined) // the mutation's onError already notifies the user
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   const stopInput = () => {
