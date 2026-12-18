@@ -1,0 +1,1143 @@
+{
+  "v": "1",
+  "id": "6f1f0a3e-8a59-4d55-9f3a-b1d2e3f4a5b6",
+  "rev": 1,
+  "name": "Bitdefender Threat Intelligence",
+  "summary": "Lookup tables, caches and an enrichment pipeline for the Bitdefender Intelligence API and IP Blocklist.",
+  "description": "Adds Bitdefender threat intelligence to Graylog's threat intel lookups.\n\n* **Lookup tables** `bitdefender-intel-ip`, `-domain`, `-url`, `-file`, `-cve` (Bitdefender Intelligence API, one request per uncached value) and `bitdefender-ip-blocklist` (downloaded hourly, matched locally).\n* **Pipeline functions** `bitdefender_lookup_ip`, `bitdefender_lookup_domain`, `bitdefender_lookup_url`, `bitdefender_lookup_hash`, `bitdefender_lookup_cve` and `bitdefender_blocklist_lookup_ip` use these tables.\n* **Pipeline** \"Bitdefender Threat Intelligence\" (not connected to any stream) enriches `source_ip`, `destination_ip`, `destination_domain`, `http_uri` and `hash_*` fields.\n\nEnter your Bitdefender API access token when installing. It is stored encrypted. To include the IP Blocklist in `threat_intel_lookup_ip`, enable it under System / Configurations / Threat Intelligence Lookup.",
+  "vendor": "Graylog, Inc. <hello@graylog.com>",
+  "url": "https://github.com/Graylog2/graylog2-server",
+  "parameters": [
+    {
+      "name": "BITDEFENDER_API_TOKEN",
+      "title": "Bitdefender API access token",
+      "description": "Access token for the Bitdefender Intelligence API and IP Blocklist (from the Bitdefender OEM Portal, IntelliZone or your account representative). Stored encrypted.",
+      "type": "string"
+    }
+  ],
+  "entities": [
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "c8647c673f36e3bc4b671b5c",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-ip"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - IP"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks up IP addresses in the Bitdefender Intelligence API. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "bitdefender-intel"
+          },
+          "indicator": {
+            "@type": "string",
+            "@value": "ip"
+          },
+          "api_token": {
+            "@type": "parameter",
+            "@value": "BITDEFENDER_API_TOKEN"
+          },
+          "api_url": {
+            "@type": "string",
+            "@value": "https://reputation.ti.bitdefender.com/reputation"
+          },
+          "http_user_agent": {
+            "@type": "string",
+            "@value": "Graylog Threat Intelligence - Bitdefender"
+          },
+          "http_connect_timeout": {
+            "@type": "long",
+            "@value": 10000
+          },
+          "http_read_timeout": {
+            "@type": "long",
+            "@value": 30000
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "242b1eb3f91840cb1a6d35b4",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-ip-cache"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - IP Cache"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Caches Bitdefender Intelligence API results for IP addresses to limit API usage."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "guava_cache"
+          },
+          "max_size": {
+            "@type": "integer",
+            "@value": 10000
+          },
+          "expire_after_access": {
+            "@type": "long",
+            "@value": 0
+          },
+          "expire_after_access_unit": {
+            "@type": "string",
+            "@value": "SECONDS"
+          },
+          "expire_after_write": {
+            "@type": "long",
+            "@value": 1
+          },
+          "expire_after_write_unit": {
+            "@type": "string",
+            "@value": "DAYS"
+          },
+          "ignore_null": {
+            "@type": "boolean",
+            "@value": false
+          },
+          "ttl_empty": {
+            "@type": "long",
+            "@value": 1
+          },
+          "ttl_empty_unit": {
+            "@type": "string",
+            "@value": "HOURS"
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "d804351078cad7b89ab80c28",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-ip"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - IP"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence API lookups for IP addresses. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "242b1eb3f91840cb1a6d35b4"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "c8647c673f36e3bc4b671b5c"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "cf1238b40b4e8208c39b457d",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-domain"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - Domain"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks up domains in the Bitdefender Intelligence API. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "bitdefender-intel"
+          },
+          "indicator": {
+            "@type": "string",
+            "@value": "domain"
+          },
+          "api_token": {
+            "@type": "parameter",
+            "@value": "BITDEFENDER_API_TOKEN"
+          },
+          "api_url": {
+            "@type": "string",
+            "@value": "https://reputation.ti.bitdefender.com/reputation"
+          },
+          "http_user_agent": {
+            "@type": "string",
+            "@value": "Graylog Threat Intelligence - Bitdefender"
+          },
+          "http_connect_timeout": {
+            "@type": "long",
+            "@value": 10000
+          },
+          "http_read_timeout": {
+            "@type": "long",
+            "@value": 30000
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "116c67faec82d7e70c393f0f",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-domain-cache"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - Domain Cache"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Caches Bitdefender Intelligence API results for domains to limit API usage."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "guava_cache"
+          },
+          "max_size": {
+            "@type": "integer",
+            "@value": 10000
+          },
+          "expire_after_access": {
+            "@type": "long",
+            "@value": 0
+          },
+          "expire_after_access_unit": {
+            "@type": "string",
+            "@value": "SECONDS"
+          },
+          "expire_after_write": {
+            "@type": "long",
+            "@value": 1
+          },
+          "expire_after_write_unit": {
+            "@type": "string",
+            "@value": "DAYS"
+          },
+          "ignore_null": {
+            "@type": "boolean",
+            "@value": false
+          },
+          "ttl_empty": {
+            "@type": "long",
+            "@value": 1
+          },
+          "ttl_empty_unit": {
+            "@type": "string",
+            "@value": "HOURS"
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "2de704807a4dc34415f29ca7",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-domain"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - Domain"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence API lookups for domains. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "116c67faec82d7e70c393f0f"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "cf1238b40b4e8208c39b457d"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "280dab444dbe60d508efbd41",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-url"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - URL"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks up URLs in the Bitdefender Intelligence API. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "bitdefender-intel"
+          },
+          "indicator": {
+            "@type": "string",
+            "@value": "url"
+          },
+          "api_token": {
+            "@type": "parameter",
+            "@value": "BITDEFENDER_API_TOKEN"
+          },
+          "api_url": {
+            "@type": "string",
+            "@value": "https://reputation.ti.bitdefender.com/reputation"
+          },
+          "http_user_agent": {
+            "@type": "string",
+            "@value": "Graylog Threat Intelligence - Bitdefender"
+          },
+          "http_connect_timeout": {
+            "@type": "long",
+            "@value": 10000
+          },
+          "http_read_timeout": {
+            "@type": "long",
+            "@value": 30000
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "b8e92d5afc85ddae7d599fbe",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-url-cache"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - URL Cache"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Caches Bitdefender Intelligence API results for URLs to limit API usage."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "guava_cache"
+          },
+          "max_size": {
+            "@type": "integer",
+            "@value": 10000
+          },
+          "expire_after_access": {
+            "@type": "long",
+            "@value": 0
+          },
+          "expire_after_access_unit": {
+            "@type": "string",
+            "@value": "SECONDS"
+          },
+          "expire_after_write": {
+            "@type": "long",
+            "@value": 1
+          },
+          "expire_after_write_unit": {
+            "@type": "string",
+            "@value": "DAYS"
+          },
+          "ignore_null": {
+            "@type": "boolean",
+            "@value": false
+          },
+          "ttl_empty": {
+            "@type": "long",
+            "@value": 1
+          },
+          "ttl_empty_unit": {
+            "@type": "string",
+            "@value": "HOURS"
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "ae13c2615c6f6b75b1052190",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-url"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - URL"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence API lookups for URLs. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "b8e92d5afc85ddae7d599fbe"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "280dab444dbe60d508efbd41"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "f2b45ab12d8507ef36db0564",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-file"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - File Hash"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks up file hashes (MD5, SHA-1, SHA-256) in the Bitdefender Intelligence API. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "bitdefender-intel"
+          },
+          "indicator": {
+            "@type": "string",
+            "@value": "file"
+          },
+          "api_token": {
+            "@type": "parameter",
+            "@value": "BITDEFENDER_API_TOKEN"
+          },
+          "api_url": {
+            "@type": "string",
+            "@value": "https://reputation.ti.bitdefender.com/reputation"
+          },
+          "http_user_agent": {
+            "@type": "string",
+            "@value": "Graylog Threat Intelligence - Bitdefender"
+          },
+          "http_connect_timeout": {
+            "@type": "long",
+            "@value": 10000
+          },
+          "http_read_timeout": {
+            "@type": "long",
+            "@value": 30000
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "05e7298c074b8e3311d919e6",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-file-cache"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - File Hash Cache"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Caches Bitdefender Intelligence API results for file hashes (MD5, SHA-1, SHA-256) to limit API usage."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "guava_cache"
+          },
+          "max_size": {
+            "@type": "integer",
+            "@value": 10000
+          },
+          "expire_after_access": {
+            "@type": "long",
+            "@value": 0
+          },
+          "expire_after_access_unit": {
+            "@type": "string",
+            "@value": "SECONDS"
+          },
+          "expire_after_write": {
+            "@type": "long",
+            "@value": 1
+          },
+          "expire_after_write_unit": {
+            "@type": "string",
+            "@value": "DAYS"
+          },
+          "ignore_null": {
+            "@type": "boolean",
+            "@value": false
+          },
+          "ttl_empty": {
+            "@type": "long",
+            "@value": 1
+          },
+          "ttl_empty_unit": {
+            "@type": "string",
+            "@value": "HOURS"
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "944680bfd41812aadceab73a",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-file"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - File Hash"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence API lookups for file hashes (MD5, SHA-1, SHA-256). Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "05e7298c074b8e3311d919e6"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "f2b45ab12d8507ef36db0564"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "a771f030f38d605ee998543f",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-cve"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - CVE"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks up CVE identifiers in the Bitdefender Intelligence API. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "bitdefender-intel"
+          },
+          "indicator": {
+            "@type": "string",
+            "@value": "cve"
+          },
+          "api_token": {
+            "@type": "parameter",
+            "@value": "BITDEFENDER_API_TOKEN"
+          },
+          "api_url": {
+            "@type": "string",
+            "@value": "https://reputation.ti.bitdefender.com/reputation"
+          },
+          "http_user_agent": {
+            "@type": "string",
+            "@value": "Graylog Threat Intelligence - Bitdefender"
+          },
+          "http_connect_timeout": {
+            "@type": "long",
+            "@value": 10000
+          },
+          "http_read_timeout": {
+            "@type": "long",
+            "@value": 30000
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "4b376acdddc4ace142c63692",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-cve-cache"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - CVE Cache"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Caches Bitdefender Intelligence API results for CVE identifiers to limit API usage."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "guava_cache"
+          },
+          "max_size": {
+            "@type": "integer",
+            "@value": 10000
+          },
+          "expire_after_access": {
+            "@type": "long",
+            "@value": 0
+          },
+          "expire_after_access_unit": {
+            "@type": "string",
+            "@value": "SECONDS"
+          },
+          "expire_after_write": {
+            "@type": "long",
+            "@value": 1
+          },
+          "expire_after_write_unit": {
+            "@type": "string",
+            "@value": "DAYS"
+          },
+          "ignore_null": {
+            "@type": "boolean",
+            "@value": false
+          },
+          "ttl_empty": {
+            "@type": "long",
+            "@value": 1
+          },
+          "ttl_empty_unit": {
+            "@type": "string",
+            "@value": "HOURS"
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "ae644efb0c8b21e9906479ba",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-intel-cve"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence - CVE"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Bitdefender Intelligence API lookups for CVE identifiers. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "4b376acdddc4ace142c63692"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "a771f030f38d605ee998543f"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "dbc61a74839297d676039c01",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-ip-blocklist"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender IP Blocklist"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Periodically downloaded Bitdefender IP Blocklist (high-risk malicious IP addresses). Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "bitdefender-ip-blocklist"
+          },
+          "api_token": {
+            "@type": "parameter",
+            "@value": "BITDEFENDER_API_TOKEN"
+          },
+          "api_url": {
+            "@type": "string",
+            "@value": "https://reputation.ti.bitdefender.com/network/blocklist"
+          },
+          "min_reputation_score": {
+            "@type": "integer",
+            "@value": 70
+          },
+          "refresh_interval": {
+            "@type": "long",
+            "@value": 3600
+          },
+          "http_user_agent": {
+            "@type": "string",
+            "@value": "Graylog Threat Intelligence - Bitdefender"
+          },
+          "http_connect_timeout": {
+            "@type": "long",
+            "@value": 10000
+          },
+          "http_read_timeout": {
+            "@type": "long",
+            "@value": 300000
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "737380818a69ac8f4476df4c",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-ip-blocklist-cache"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender IP Blocklist Cache"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "No-op cache: the IP Blocklist adapter answers lookups from memory."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "none"
+          }
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "8a09f462bb8a39da6cadf317",
+      "data": {
+        "name": {
+          "@type": "string",
+          "@value": "bitdefender-ip-blocklist"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender IP Blocklist"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Matches IP addresses against the Bitdefender IP Blocklist. Used by the Bitdefender threat intelligence pipeline functions. Do not rename it."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "737380818a69ac8f4476df4c"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "dbc61a74839297d676039c01"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "68ad4d56c83d55075f576a69",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - source_ip on IP Blocklist"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Sets source_ip_bitdefender_blocklisted from the local Bitdefender IP Blocklist (no API request)."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - source_ip on IP Blocklist\"\nwhen\n  has_field(\"source_ip\")\nthen\n  let blocklist = bitdefender_blocklist_lookup_ip(to_string($message.source_ip));\n  set_field(\"source_ip_bitdefender_blocklisted\", blocklist.threat_indicated);\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "c63df5af508dfdfc1b1681e5",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - enrich source_ip"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Adds source_ip_bitdefender_* fields from the Bitdefender Intelligence API. Private addresses are skipped."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - enrich source_ip\"\nwhen\n  has_field(\"source_ip\") && !in_private_net(to_string($message.source_ip))\nthen\n  set_fields(fields: bitdefender_lookup_ip(to_string($message.source_ip)), prefix: \"source_ip_\");\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "f5ff4991aa562abdfdf85373",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - destination_ip on IP Blocklist"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Sets destination_ip_bitdefender_blocklisted from the local Bitdefender IP Blocklist (no API request)."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - destination_ip on IP Blocklist\"\nwhen\n  has_field(\"destination_ip\")\nthen\n  let blocklist = bitdefender_blocklist_lookup_ip(to_string($message.destination_ip));\n  set_field(\"destination_ip_bitdefender_blocklisted\", blocklist.threat_indicated);\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "14a27ed8d06604b592a03d08",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - enrich destination_ip"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Adds destination_ip_bitdefender_* fields from the Bitdefender Intelligence API. Private addresses are skipped."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - enrich destination_ip\"\nwhen\n  has_field(\"destination_ip\") && !in_private_net(to_string($message.destination_ip))\nthen\n  set_fields(fields: bitdefender_lookup_ip(to_string($message.destination_ip)), prefix: \"destination_ip_\");\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "9d161f0f82e764ed4f953fe9",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - enrich destination_domain"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Adds destination_domain_bitdefender_* fields (verdict and web categories) from the Bitdefender Intelligence API."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - enrich destination_domain\"\nwhen\n  has_field(\"destination_domain\")\nthen\n  set_fields(fields: bitdefender_lookup_domain(to_string($message.destination_domain)), prefix: \"destination_domain_\");\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "e4bf10f71e5cdd12900be005",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - enrich http_uri"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Adds http_uri_bitdefender_* fields from the Bitdefender Intelligence API for absolute URLs."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - enrich http_uri\"\nwhen\n  has_field(\"http_uri\") && starts_with(to_string($message.http_uri), \"http\", true)\nthen\n  set_fields(fields: bitdefender_lookup_url(to_string($message.http_uri)), prefix: \"http_uri_\");\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "68da666339372f49132f4144",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender - enrich file hash"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Adds file_bitdefender_* fields from the Bitdefender Intelligence API using hash_sha256, hash_sha1 or hash_md5 (in that order)."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"Bitdefender - enrich file hash\"\nwhen\n  has_field(\"hash_sha256\") || has_field(\"hash_sha1\") || has_field(\"hash_md5\")\nthen\n  let hash = to_string($message.hash_sha256, to_string($message.hash_sha1, to_string($message.hash_md5)));\n  set_fields(fields: bitdefender_lookup_hash(hash), prefix: \"file_\");\nend"
+        }
+      },
+      "constraints": []
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline",
+        "version": "1"
+      },
+      "id": "8cec0a4b996409cb56b63662",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "Bitdefender Threat Intelligence"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Enriches messages using Graylog Information Model fields with Bitdefender threat intelligence. Stage 0 matches IPs against the local IP Blocklist, stage 1 queries the Intelligence API. Connect it to the streams you want to enrich and remove rules you do not need."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "pipeline \"Bitdefender Threat Intelligence\"\nstage 0 match pass\n  rule \"Bitdefender - source_ip on IP Blocklist\";\n  rule \"Bitdefender - destination_ip on IP Blocklist\";\nstage 1 match pass\n  rule \"Bitdefender - enrich source_ip\";\n  rule \"Bitdefender - enrich destination_ip\";\n  rule \"Bitdefender - enrich destination_domain\";\n  rule \"Bitdefender - enrich http_uri\";\n  rule \"Bitdefender - enrich file hash\";\nend"
+        },
+        "connected_streams": []
+      },
+      "constraints": []
+    }
+  ]
+}

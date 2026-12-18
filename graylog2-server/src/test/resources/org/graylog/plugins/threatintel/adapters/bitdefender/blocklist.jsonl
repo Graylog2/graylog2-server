@@ -1,0 +1,5 @@
+{"ip":"192.0.2.1","tags":["CommandInjection","AccessAttempt","Phishing"],"confidence":99,"severity":90,"ip_reputation_score":89}
+{"ip":"192.0.2.254","tags":["AccessAttempt","Malware"],"confidence":80,"severity":70,"ip_reputation_score":75}
+{"ip":"2001:DB8:0:0:0:0:0:42","tags":["Scanner"]}
+
+not json
