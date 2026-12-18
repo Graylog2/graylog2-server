@@ -21,6 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmLeaveDialog, Spinner } from 'components/common';
 import CurrentUser from 'logic/users/CurrentUser';
+import UserNotification from 'util/UserNotification';
 import type {
   EventDefinition,
   EventDefinitionFormControlsProps,
@@ -31,6 +32,8 @@ import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 import useScopePermissions from 'hooks/useScopePermissions';
 import { useEventNotifications } from 'components/event-notifications/hooks/useEventNotifications';
+import useClusterConfig from 'hooks/useClusterConfig';
+import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 
 import useEventDefinitionSteps, { INITIAL_EVENT_DEFINITION } from './useEventDefinitionCommonSteps';
 import EventDetailsForm from './EventDetailsForm';
@@ -38,12 +41,7 @@ import EventConditionForm from './EventConditionForm';
 import EventDefinitionForm, { getStepKeys } from './EventDefinitionForm';
 
 import useEventDefinitionMutations from '../hooks/useEventDefinitionMutations';
-import {
-  updateEventDefinition,
-  useGetEntityTypes,
-  useGetListEventsClusterConfig,
-  EVENT_DEFINITIONS_QUERY_KEY,
-} from '../hooks/useEventDefinitions';
+import { updateEventDefinition, useGetEntityTypes, EVENT_DEFINITIONS_QUERY_KEY } from '../hooks/useEventDefinitions';
 
 const STEP_KEYS = {
   EVENT_DETAILS: 'event-details',
@@ -81,7 +79,8 @@ const EventDefinitionFormContainer = ({
   onSubmit = undefined,
 }: Props) => {
   const [activeStep, setActiveStep] = useState(initialStep);
-  const { configFromLocalStorage, hasLocalStorageConfig } = useEventDefinitionConfigFromLocalStorage();
+  const { configFromLocalStorage, detailsFromLocalStorage, hasLocalStorageConfig } =
+    useEventDefinitionConfigFromLocalStorage();
   // Merge the optional localStorage-stored config into the initial event definition once, at
   // first render. Previously this happened in a useEffect that called setEventDefinition,
   // which trips the react-hooks/set-state-in-effect rule.
@@ -94,6 +93,7 @@ const EventDefinitionFormContainer = ({
 
     return {
       ...cloned,
+      ...detailsFromLocalStorage,
       config: {
         ...defaultConfig,
         ...cloned.config,
@@ -106,9 +106,12 @@ const EventDefinitionFormContainer = ({
   const [isDirty, setIsDirty] = useState(false);
   const queryClient = useQueryClient();
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(eventDefinition);
-  const { createEventDefinition } = useEventDefinitionMutations();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { createEventDefinition } = useEventDefinitionMutations({ showsValidationErrors: true });
   const { entityTypes, loadingEntityTypes } = useGetEntityTypes();
-  const { eventsClusterConfig, loadingEventsClusterConfig } = useGetListEventsClusterConfig();
+  const { data: eventsClusterConfig, isLoading: loadingEventsClusterConfig } = useClusterConfig(
+    ConfigurationType.EVENTS_CONFIG,
+  );
   const { data: eventNotificationsData, isLoading: loadingEventNotifications } = useEventNotifications();
   const notifications = eventNotificationsData?.notifications ?? [];
   const currentUser = useCurrentUser();
@@ -120,7 +123,7 @@ const EventDefinitionFormContainer = ({
 
   const isLoading = !entityTypes || loadingEntityTypes || loadingEventNotifications || loadingEventsClusterConfig;
   const defaults = {
-    default_backlog_size: eventsClusterConfig?.events_notification_default_backlog as number,
+    default_backlog_size: eventsClusterConfig?.events_notification_default_backlog,
   };
 
   const handleChange = useCallback(
@@ -195,16 +198,17 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmitFailureResponse = (errorResponse: any) => {
-    const { body } = errorResponse.additional;
+    setIsSubmitting(false);
+    const body = errorResponse?.additional?.body;
 
-    if (errorResponse.status === 400) {
+    if (errorResponse?.status === 400) {
       if (body && body.failed) {
         showValidationErrors(body);
 
         return;
       }
 
-      if (body.type && body.type === 'ApiError') {
+      if (body?.type === 'ApiError') {
         if (
           body.message.includes('org.graylog.events.conditions.Expression') ||
           body.message.includes('org.graylog.events.conditions.Expr') ||
@@ -227,6 +231,11 @@ const EventDefinitionFormContainer = ({
   };
 
   const handleSubmit = () => {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
     setIsDirty(false);
 
     const tacticsTechniquesTelemetry = {
@@ -246,14 +255,24 @@ const EventDefinitionFormContainer = ({
         ...tacticsTechniquesTelemetry,
       });
 
-      updateEventDefinition(eventDefinition.id, eventDefinition).then(
-        handleSubmitSuccessResponse,
-        handleSubmitFailureResponse,
-      );
+      try {
+        updateEventDefinition(eventDefinition.id, eventDefinition).then(
+          handleSubmitSuccessResponse,
+          handleSubmitFailureResponse,
+        );
+      } catch (error) {
+        // A synchronous throw never reaches the promise handlers, so reset the form here.
+        setIsSubmitting(false);
+        UserNotification.error(`Updating event definition failed: ${error}`, 'Could not update event definition');
+      }
     }
   };
 
   const handleCancel = () => {
+    if (isSubmitting) {
+      return;
+    }
+
     sendTelemetry(TELEMETRY_EVENT_TYPE.EVENTDEFINITION_SUMMARY.CANCEL_CLICKED, {
       app_action_value: 'cancel-button',
     });
@@ -262,6 +281,10 @@ const EventDefinitionFormContainer = ({
   };
 
   const changeStep = (step: string) => {
+    if (isSubmitting) {
+      return;
+    }
+
     onChangeStep?.(step);
     setActiveStep(step);
   };
@@ -283,6 +306,7 @@ const EventDefinitionFormContainer = ({
         onCancel={handleCancel}
         onChangeStep={changeStep}
         onSubmit={handleSubmit}
+        isSubmitting={isSubmitting}
       />
     </>
   );

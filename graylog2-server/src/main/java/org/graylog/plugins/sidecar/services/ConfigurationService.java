@@ -61,7 +61,7 @@ import static com.mongodb.client.model.Filters.eq;
 import static com.mongodb.client.model.Filters.in;
 import static com.mongodb.client.model.Filters.regex;
 import static com.mongodb.client.model.Indexes.ascending;
-import static org.apache.commons.lang.CharEncoding.UTF_8;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.graylog2.database.utils.MongoUtils.idEq;
 
 @Singleton
@@ -99,7 +99,7 @@ public class ConfigurationService {
 
         configuration.setTemplateLoader(templateLoader);
         configuration.setSharedVariable("indent", new IndentTemplateDirective());
-        configuration.setDefaultEncoding(UTF_8);
+        configuration.setDefaultEncoding(UTF_8.name());
         configuration.setTemplateExceptionHandler(TemplateExceptionHandler.RETHROW_HANDLER);
         configuration.setLogTemplateExceptions(false);
 

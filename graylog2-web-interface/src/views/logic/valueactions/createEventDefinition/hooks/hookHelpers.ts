@@ -20,7 +20,8 @@ import Immutable from 'immutable';
 import type { FilterType } from 'views/logic/queries/Query';
 import type { AggregationHandler } from 'views/logic/valueactions/createEventDefinition/types';
 import { seriesToMetrics } from 'views/components/aggregationwizard/metric/MetricElement';
-import type Widget from 'views/logic/widgets/Widget';
+import Widget from 'views/logic/widgets/Widget';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 import type Parameter from 'views/logic/parameters/Parameter';
 import type ValueParameter from 'views/logic/parameters/ValueParameter';
 import type LookupTableParameter from 'views/logic/parameters/LookupTableParameter';
@@ -41,7 +42,7 @@ const searchFromValue = ({
   type,
 }: Pick<Parameters<AggregationHandler>[0], 'field' | 'value' | 'type'>) => {
   if (!Array.isArray(value)) {
-    return `${field}:${formatValueForQuery(value, type)}`;
+    return `${field}:${formatValueForQuery(value, type, field)}`;
   }
 
   if (value.length === 0) {
@@ -49,7 +50,7 @@ const searchFromValue = ({
   }
 
   if (value.length === 1) {
-    return `${field}:${formatValueForQuery(value[0], type)}`;
+    return `${field}:${formatValueForQuery(value[0], type, field)}`;
   }
 
   return fieldValueOrClause(
@@ -150,7 +151,7 @@ export const logsValueHandler: AggregationHandler = ({ value, field, type }) => 
 });
 
 export const getAggregationHandler = ({ widget, field }: { widget: Widget; field: string }): AggregationHandler => {
-  if (widget.type === 'AGGREGATION') {
+  if (Widget.isKnown(widget) && widget.type === AggregationWidget.type) {
     const isMetrics = !!widget.config.series.find((series) => series.function === field);
 
     return isMetrics ? aggregationMetricValueHandler : aggregationValueHandler;

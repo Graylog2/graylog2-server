@@ -1,0 +1,4 @@
+type = "s"
+message = "Update the RabbitMQ Java client (amqp-client) to 5.38.0. [GHSA-jh4v-gfqj-7rhx](https://github.com/advisories/GHSA-jh4v-gfqj-7rhx) [GHSA-68mj-5wr7-6fgg](https://github.com/advisories/GHSA-68mj-5wr7-6fgg) [GHSA-93j5-89vc-pph4](https://github.com/advisories/GHSA-93j5-89vc-pph4) [GHSA-5xwg-cfvj-gff5](https://github.com/advisories/GHSA-5xwg-cfvj-gff5)"
+
+pulls = ["28414"]

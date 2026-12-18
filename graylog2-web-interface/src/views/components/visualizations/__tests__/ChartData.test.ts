@@ -20,13 +20,14 @@ import merge from 'lodash/merge';
 import fill from 'lodash/fill';
 
 import readJsonFixture from 'helpers/readJsonFixture';
+import type { DateTime } from 'util/DateTime';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 
 import type { ExtractedSeries, ValuesBySeries, Generator } from '../ChartData';
 import { chartData, extractSeries, formatSeries, generateChart } from '../ChartData';
 import transformKeys from '../TransformKeys';
 
-const formatTime = (timestamp: string) => timestamp;
+const formatTime = (timestamp: DateTime) => String(timestamp);
 const readFixture = (fixtureName: string) => readJsonFixture(__dirname, fixtureName);
 
 describe('Chart helper functions', () => {

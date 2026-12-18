@@ -20,7 +20,7 @@ import { useFormikContext } from 'formik';
 
 import { FormikFormGroup, TimeUnitInput } from 'components/common';
 import { useValidateDataAdapter } from 'components/lookup-tables/hooks/useLookupTablesAPI';
-import type { LookupTableAdapter, validationErrorsType } from 'logic/lookup-tables/types';
+import type { LookupTableAdapter } from 'logic/lookup-tables/types';
 
 import AdapterConfigFormFields from './AdapterConfigFormFields';
 
@@ -33,7 +33,7 @@ function AdapterFormFields() {
   const _sanitizeName = (inName: string) => inName.trim().replace(/\W+/g, '-').toLocaleLowerCase();
 
   const _runValidations = useCallback(() => {
-    validateDataAdapter(values).then((resp: { errors: validationErrorsType }) => {
+    validateDataAdapter(values).then((resp) => {
       const auxErrors = Object.fromEntries(
         Object.keys(resp.errors).map((key) => [key, errors[key] || resp.errors[key][0]]),
       );

@@ -37,11 +37,8 @@ import org.graylog2.contentpacks.model.entities.EntityExcerpt;
 import org.graylog2.contentpacks.model.entities.EntityV1;
 import org.graylog2.contentpacks.model.entities.NativeEntity;
 import org.graylog2.contentpacks.model.entities.NativeEntityDescriptor;
-import org.graylog2.contentpacks.model.entities.StreamAlarmCallbackEntity;
-import org.graylog2.contentpacks.model.entities.StreamAlertConditionEntity;
 import org.graylog2.contentpacks.model.entities.StreamEntity;
 import org.graylog2.contentpacks.model.entities.StreamRuleEntity;
-import org.graylog2.contentpacks.model.entities.references.ReferenceMapUtils;
 import org.graylog2.contentpacks.model.entities.references.ValueReference;
 import org.graylog2.database.NotFoundException;
 import org.graylog2.indexer.indexset.IndexSetService;
@@ -51,8 +48,6 @@ import org.graylog2.plugin.streams.Output;
 import org.graylog2.plugin.streams.Stream;
 import org.graylog2.plugin.streams.StreamRule;
 import org.graylog2.plugin.streams.StreamRuleType;
-import org.graylog2.rest.models.alarmcallbacks.requests.CreateAlarmCallbackRequest;
-import org.graylog2.rest.models.streams.alerts.requests.CreateConditionRequest;
 import org.graylog2.rest.resources.streams.requests.CreateStreamRequest;
 import org.graylog2.rest.resources.streams.rules.requests.CreateStreamRuleRequest;
 import org.graylog2.shared.security.RestPermissions;
@@ -194,24 +189,6 @@ public class StreamFacade implements EntityFacade<Stream> {
 
         return NativeEntity.create(entity.id(), savedStreamId, TYPE_V1, stream.getTitle(), stream);
     }
-
-    private CreateConditionRequest createStreamAlertConditionRequest(StreamAlertConditionEntity alertCondition,
-                                                                     Map<String, ValueReference> parameters) {
-        return CreateConditionRequest.builder()
-                .setType(alertCondition.type())
-                .setTitle(alertCondition.title().asString(parameters))
-                .setParameters(ReferenceMapUtils.toValueMap(alertCondition.parameters(), parameters))
-                .build();
-    }
-
-    private CreateAlarmCallbackRequest createStreamAlarmCallbackRequest(StreamAlarmCallbackEntity alarmCallback,
-                                                                        Map<String, ValueReference> parameters) {
-        return CreateAlarmCallbackRequest.create(
-                alarmCallback.type(),
-                alarmCallback.title().asString(parameters),
-                ReferenceMapUtils.toValueMap(alarmCallback.configuration(), parameters));
-    }
-
 
     private CreateStreamRuleRequest createStreamRuleRequest(StreamRuleEntity streamRuleEntity, Map<String, ValueReference> parameters) {
         return CreateStreamRuleRequest.create(

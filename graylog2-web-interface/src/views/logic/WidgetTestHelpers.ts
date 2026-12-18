@@ -14,12 +14,23 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { WidgetExport } from 'views/types';
+import type { DefaultWidgetExport, WidgetDefinition, WidgetExport } from 'views/types';
+import type Widget from 'views/logic/widgets/Widget';
+import type { WidgetType } from 'views/logic/widgets/WidgetTypes';
 
-export const createWidget = (type: string): WidgetExport => ({
-  type,
+const widgetExportDefaults = {
   visualizationComponent: () => null,
   editComponent: () => null,
   needsControlledHeight: () => false,
   searchTypes: () => [],
-});
+};
+
+export const createWidget = <K extends WidgetType>(type: K): WidgetExport<K> => ({ ...widgetExportDefaults, type });
+
+export const createDefaultWidget = (): DefaultWidgetExport => ({ ...widgetExportDefaults, type: 'default' });
+
+// Implementation for mocking `withWidgetDefinition`, passing every widget the given definition.
+export const mockWithWidgetDefinition =
+  (definition: Partial<WidgetDefinition>) =>
+  (widget: Widget, callback: (widget: Widget, definition: WidgetDefinition) => unknown) =>
+    callback(widget, { ...createDefaultWidget(), ...definition });

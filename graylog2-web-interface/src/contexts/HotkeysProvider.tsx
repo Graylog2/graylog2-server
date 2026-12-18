@@ -93,6 +93,16 @@ export const hotKeysCollections: HotkeyCollections = {
       copy: { keys: 'shift+mod+c', description: 'Copy scratchpad' },
     },
   },
+  'media-preview': {
+    title: 'Preview',
+    description: 'Keyboard shortcuts for enlarged images and diagrams',
+    actions: {
+      // `+` is a key here, so combinations would be joined by a space.
+      'zoom-in': { keys: ['+', '='], displayKeys: '+', combinationKey: ' ', description: 'Zoom in' },
+      'zoom-out': { keys: '-', description: 'Zoom out' },
+      'reset-zoom': { keys: '0', description: 'Reset zoom' },
+    },
+  },
 };
 
 const addPluginHotkeys = (collections: HotkeyCollections, pluginHotkeys: PluginExports['hotkeys'] = []) => {
@@ -108,7 +118,7 @@ const addPluginHotkeys = (collections: HotkeyCollections, pluginHotkeys: PluginE
 const CustomHotkeysProvider = ({ children }: PropsWithChildren) => {
   const pluginHotkeys = usePluginEntities('hotkeys');
   const [activeHotkeys, setActiveHotkeys] = useState<ActiveHotkeys>(Immutable.Map());
-  const { enabledScopes } = useOriginalHotkeysContext();
+  const { activeScopes: enabledScopes } = useOriginalHotkeysContext();
   const [showHotkeysModal, setShowHotkeysModal] = useState(false);
 
   const addActiveHotkey = useCallback(

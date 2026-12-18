@@ -23,7 +23,7 @@ import { ButtonToolbar, MenuItem, Button, DeleteMenuItem } from 'components/boot
 import Routes from 'routing/Routes';
 import OperatingSystemIcon from 'components/sidecars/common/OperatingSystemIcon';
 import { MoreActions } from 'components/common/EntityDataTable';
-import type { Collector } from 'components/sidecars/types';
+import type { Collector, CollectorValidation } from 'components/sidecars/types';
 
 import CopyCollectorModal from './CopyCollectorModal';
 
@@ -31,7 +31,7 @@ type Props = {
   collector: Collector;
   onClone: (collector: string, name: string, callback: () => void) => void;
   onDelete: (collector: Collector) => void;
-  validateCollector: (collector: Collector) => Promise<{ errors: { name: string[] } }>;
+  validateCollector: (collector: Collector) => Promise<CollectorValidation>;
 };
 
 const CollectorRow = ({ collector, onClone, onDelete, validateCollector }: Props) => {

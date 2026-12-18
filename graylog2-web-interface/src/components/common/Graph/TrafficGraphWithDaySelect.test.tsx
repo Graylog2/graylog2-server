@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 
 import asMock from 'helpers/mocking/AsMock';
@@ -24,6 +23,7 @@ import useGraphDays from 'components/common/Graph/contexts/useGraphDays';
 import useLocation from 'routing/useLocation';
 import useGraphWidth from 'components/common/Graph/useGraphWidth';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
+import selectEvent from 'helpers/selectEvent';
 
 import TrafficGraphWithDaySelect from './TrafficGraphWithDaySelect';
 
@@ -64,15 +64,13 @@ describe('TrafficGraphWithDaySelect', () => {
   });
 
   it('displays traffic graph with total and allows changing days', async () => {
-    const { getByLabelText } = render(<TrafficGraphWithDaySelect traffic={mockTrafficData} />);
+    render(<TrafficGraphWithDaySelect traffic={mockTrafficData} />);
 
     await screen.findByText('Outgoing traffic');
-    expect(screen.getByText(/Last 30 days:/)).toBeInTheDocument();
+    await screen.findByText(/Last 30 days:/);
+    await screen.findByText('30');
 
-    const daysSelect = getByLabelText('Days') as HTMLSelectElement;
-    expect(daysSelect.value).toBe('30');
-
-    await userEvent.selectOptions(daysSelect, '365');
+    await selectEvent.chooseOption('Days', '365');
 
     await waitFor(() => {
       expect(mockSetGraphDays).toHaveBeenCalledWith(365);
@@ -88,14 +86,11 @@ describe('TrafficGraphWithDaySelect', () => {
   });
 
   it('supports both input and output traffic with correct titles and telemetry', async () => {
-    const { getByLabelText, rerender } = render(
-      <TrafficGraphWithDaySelect traffic={mockTrafficData} trafficType="input-indexed" />,
-    ) as any;
+    const { rerender } = render(<TrafficGraphWithDaySelect traffic={mockTrafficData} trafficType="input-indexed" />);
 
     await screen.findByText('Incoming traffic');
 
-    const daysSelect = getByLabelText('Days');
-    await userEvent.selectOptions(daysSelect, '90');
+    await selectEvent.chooseOption('Days', '90');
 
     expect(useSendTelemetry).toHaveBeenCalledWith('incoming-traffic');
     expect(mockSendTelemetry).toHaveBeenCalledWith(
@@ -130,5 +125,16 @@ describe('TrafficGraphWithDaySelect', () => {
     const { container } = render(<TrafficGraphWithDaySelect traffic={mockTrafficData} trafficLimit={1073741824} />);
 
     expect(container).toBeInTheDocument();
+  });
+
+  it('handles BigInt traffic values and traffic limit', async () => {
+    render(
+      <TrafficGraphWithDaySelect
+        traffic={{ '2022-09-21T08:00:00.000Z': BigInt('9007199254740993'), '2022-09-21T09:00:00.000Z': 1024 }}
+        trafficLimit={BigInt('9223372036854775807')}
+      />,
+    );
+
+    await screen.findByText(/8,388,608\.0 GiB/);
   });
 });

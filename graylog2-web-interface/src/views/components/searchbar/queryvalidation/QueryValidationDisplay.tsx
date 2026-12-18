@@ -24,7 +24,7 @@ import Icon from 'components/common/Icon';
 import StringUtils from 'util/StringUtils';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
-import QueryValidationActions from 'views/actions/QueryValidationActions';
+import QueryValidationErrors from 'views/components/searchbar/queryvalidation/QueryValidationErrors';
 import FormWarningsContext from 'contexts/FormWarningsContext';
 import type { QueryValidationState, ValidationExplanations } from 'views/components/searchbar/queryvalidation/types';
 
@@ -94,11 +94,13 @@ type ExtraProps = {
 };
 const StyledPopoverDropdown = styled(Popover.Dropdown)<ExtraProps>(
   ({ $shaking }) => css`
-    animation: ${$shaking
-      ? css`
+    animation: ${
+      $shaking
+        ? css`
           ${shakeAnimation} 0.82s cubic-bezier(0.36, 0.07, 0.19, 0.97) both
         `
-      : 'none'};
+        : 'none'
+    };
   `,
 );
 const ErrorIcon = styled(Icon)<{ $status: string }>(
@@ -110,11 +112,13 @@ const ErrorIcon = styled(Icon)<{ $status: string }>(
       return theme.colors.variant.warning;
     }};
     font-size: 22px;
-    animation: ${$status === 'INFO'
-      ? css`
+    animation: ${
+      $status === 'INFO'
+        ? css`
           ${shakeAnimation} 0.82s cubic-bezier(0.36, 0.07, 0.19, 0.97) both
         `
-      : 'none'};
+        : 'none'
+    };
     animation-iteration-count: 2;
   `,
 );
@@ -139,7 +143,7 @@ const useTriggerIfErrorsPersist = (trigger: () => void) => {
   const toggleShow = useCallback(() => setShowExplanation((prevShow) => !prevShow), []);
 
   useEffect(() => {
-    const unsubscribe = QueryValidationActions.displayValidationErrors.listen(() => {
+    const unsubscribe = QueryValidationErrors.onDisplay(() => {
       if (!showExplanation) {
         toggleShow();
       } else {

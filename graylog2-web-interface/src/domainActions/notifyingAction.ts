@@ -16,7 +16,7 @@
  */
 import UserNotification from 'util/UserNotification';
 import { createNotFoundError } from 'logic/errors/ReportedErrors';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 
 type Notification = {
   title?: string;
@@ -69,7 +69,7 @@ const notifyingAction =
       })
       .catch((error) => {
         if (notFoundRedirect && error?.status === 404) {
-          ErrorsActions.report(createNotFoundError(error));
+          ErrorReporter.report(createNotFoundError(error));
           throw error;
         }
 

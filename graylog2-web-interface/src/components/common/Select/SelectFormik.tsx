@@ -15,75 +15,80 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback } from 'react';
 import { useField } from 'formik';
-import styled from 'styled-components';
 
-import { Select } from 'components/common';
-import { ControlLabel } from 'components/bootstrap';
-
-const Col = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  width: 100%;
-  align-items: stretch;
-  justify-content: flex-start;
-`;
-
-const ErrorMessage = styled.small`
-  color: ${({ theme }) => theme.colors.variant.danger};
-`;
+import Select from 'components/common/Select';
+import { Input } from 'components/bootstrap';
 
 type Props<T> = {
-  field: any;
-  options: { label: string; value: T }[];
-  onChange: (newValue: string) => void;
-  label?: string;
+  name: string;
+  options: Array<{ label: string; value: T }>;
+  onChange?: (newValue: string) => void;
+  label?: React.ReactElement | string;
+  help?: React.ReactElement | string;
+  // Shown instead of the field's validation error.
+  error?: React.ReactElement | string;
+  placeholder?: string;
+  required?: boolean;
   disabled?: boolean;
   clearable?: boolean;
   menuPlacement?: 'bottom' | 'auto' | 'top';
   multi?: boolean;
+  buttonAfter?: React.ReactElement;
+  labelClassName?: string;
+  wrapperClassName?: string;
 };
 
 function SelectFormik<T>({
-  field,
+  name,
   options,
-  onChange,
+  onChange = undefined,
   label = undefined,
+  help = undefined,
+  error = undefined,
+  placeholder = undefined,
+  required = false,
   disabled = false,
   clearable = true,
   menuPlacement = 'bottom',
   multi = false,
+  buttonAfter = undefined,
+  labelClassName = undefined,
+  wrapperClassName = undefined,
 }: Props<T>) {
-  const [{ name, value }, { touched, error }, { setValue, setTouched }] = useField({ name: field.name });
+  const [{ value }, { touched, error: fieldError }, { setValue, setTouched }] = useField(name);
 
-  const handleChange = useCallback(
-    (newValue: string) => {
-      setValue(multi ? newValue.split(',') : newValue);
-      onChange?.(newValue);
-    },
-    [setValue, onChange, multi],
-  );
+  const handleChange = (newValue: string) => {
+    setValue(multi ? newValue.split(',') : newValue);
+    onChange?.(newValue);
+  };
 
   return (
-    <Col>
-      {label && <ControlLabel>{label}</ControlLabel>}
+    <Input
+      id={name}
+      label={label}
+      help={help}
+      error={error ?? (touched ? fieldError : undefined)}
+      buttonAfter={buttonAfter}
+      labelClassName={labelClassName}
+      wrapperClassName={wrapperClassName}>
       <Select
-        id={name}
-        inputProps={{ 'aria-label': name }}
+        inputId={name}
+        aria-label={typeof label === 'string' ? label : name}
         name={name}
         multi={multi}
         onChange={handleChange}
-        onBlur={() => setTouched(true)}
+        // react-select blurs right after a change; validating then would run on the previous value.
+        onBlur={() => setTouched(true, false)}
         value={Array.isArray(value) ? value.join(',') : value}
+        placeholder={placeholder}
+        required={required}
         disabled={disabled}
         options={options}
         menuPlacement={menuPlacement}
         clearable={clearable}
       />
-      {touched && error && <ErrorMessage>{error}</ErrorMessage>}
-    </Col>
+    </Input>
   );
 }
 

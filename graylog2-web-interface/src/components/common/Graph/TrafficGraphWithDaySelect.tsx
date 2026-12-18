@@ -15,12 +15,14 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import reduce from 'lodash/reduce';
+import mapValues from 'lodash/mapValues';
+import sum from 'lodash/sum';
 import styled, { css } from 'styled-components';
 import { useMemo } from 'react';
 
 import { Input } from 'components/bootstrap';
 import { Spinner } from 'components/common';
+import Select from 'components/common/Select';
 import { formatTrafficData } from 'util/TrafficUtils';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -48,17 +50,19 @@ const Wrapper = styled.div(
     .graph-days-select {
       display: flex;
       align-items: baseline;
-
-      select {
-        padding-top: ${theme.spacings.xxs};
-      }
     }
   `,
 );
 
+const DaysSelectContainer = styled.div`
+  width: 90px;
+`;
+
+const DAYS_OPTIONS = DAYS.map((days) => ({ label: String(days), value: days }));
+
 type Props = {
   traffic: Traffic;
-  trafficLimit?: number;
+  trafficLimit?: number | bigint;
   title?: string;
   trafficType?: 'input-indexed' | 'output';
 };
@@ -74,10 +78,7 @@ const TrafficGraphWithDaySelect = ({
 
   const sendTelemetry = useSendTelemetry(trafficType === 'input-indexed' ? 'incoming-traffic' : 'outgoing-traffic');
 
-  const onGraphDaysChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
-    event.preventDefault();
-    const newDays = Number(event.target.value);
-
+  const onGraphDaysChange = (newDays: number): void => {
     setGraphDays(newDays);
 
     sendTelemetry(TELEMETRY_EVENT_TYPE.TRAFFIC_GRAPH_DAYS_CHANGED, {
@@ -86,8 +87,12 @@ const TrafficGraphWithDaySelect = ({
     });
   };
 
-  const bytesOut = useMemo(() => (traffic ? reduce(traffic, (result, value) => result + value) : null), [traffic]);
-  const unixTraffic = useMemo(() => (traffic ? formatTrafficData(traffic) : null), [traffic]);
+  // Values above Number.MAX_SAFE_INTEGER are parsed as BigInt
+  const numericTraffic = traffic ? mapValues(traffic, Number) : null;
+  const numericTrafficLimit = trafficLimit === undefined || trafficLimit === null ? undefined : Number(trafficLimit);
+
+  const bytesOut = numericTraffic ? sum(Object.values(numericTraffic)) : null;
+  const unixTraffic = numericTraffic ? formatTrafficData(numericTraffic) : null;
 
   const formattedTotalTraffic = useMemo(() => {
     const prettified = getPrettifiedValue(bytesOut, { abbrev: 'b', unitType: 'binary_size' });
@@ -98,32 +103,30 @@ const TrafficGraphWithDaySelect = ({
   return (
     <>
       <Wrapper className="form-inline graph-days pull-right">
-        <Input
-          id="graph-days"
-          type="select"
-          bsSize="small"
-          label="Days"
-          value={graphDays}
-          onChange={onGraphDaysChange}
-          formGroupClassName="graph-days-select">
-          {DAYS.map((size) => (
-            <option key={`option-${size}`} value={size}>
-              {size}
-            </option>
-          ))}
+        <Input id="graph-days" label="Days" formGroupClassName="graph-days-select">
+          <DaysSelectContainer>
+            <Select
+              inputId="graph-days"
+              size="small"
+              options={DAYS_OPTIONS}
+              value={graphDays}
+              onChange={onGraphDaysChange}
+              clearable={false}
+            />
+          </DaysSelectContainer>
         </Input>
       </Wrapper>
 
       <StyledH3 ref={graphContainerRef}>
         {title ?? (trafficType === 'input-indexed' ? 'Incoming traffic' : 'Outgoing traffic')}{' '}
-        {bytesOut && (
+        {!!bytesOut && (
           <small>
             Last {graphDays} days: {formattedTotalTraffic}
           </small>
         )}
       </StyledH3>
       {unixTraffic ? (
-        <TrafficGraph trafficLimit={trafficLimit} traffic={unixTraffic} width={graphWidth} />
+        <TrafficGraph trafficLimit={numericTrafficLimit} traffic={unixTraffic} width={graphWidth} />
       ) : (
         <Spinner />
       )}

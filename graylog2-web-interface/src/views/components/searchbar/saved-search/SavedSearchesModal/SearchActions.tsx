@@ -68,7 +68,7 @@ const SearchActions = ({ search, onDeleteSavedSearch, activeSavedSearchId }: Pro
     <>
       <ShareButton bsSize="xsmall" entityId={search.id} entityType="search" onClick={() => setShowShareModal(true)} />
       {scopePermissions?.is_mutable && (
-        <IfPermitted permissions={[`view:edit:${search.id}`, 'view:edit']} anyPermissions>
+        <IfPermitted permissions={[`view:delete:${search.id}`, 'view:delete']} anyPermissions>
           <Button
             onClick={(e) => onDelete(e, search, onDeleteSavedSearch, activeSavedSearchId, refetch, deselectEntity)}
             role="button"

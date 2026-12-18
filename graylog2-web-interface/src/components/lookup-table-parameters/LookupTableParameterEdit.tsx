@@ -17,12 +17,15 @@
 import * as React from 'react';
 import styled from 'styled-components';
 
-import { Panel, Input } from 'components/bootstrap';
+import { Input } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 import Select from 'components/common/Select';
 import { naturalSortIgnoreCase } from 'util/SortUtils';
 import Spinner from 'components/common/Spinner';
 import type { LookupTable } from 'logic/lookup-tables/types';
 import type { ValidationState } from 'components/common/types';
+
+const HELP_TITLE = 'How to use lookup table parameters';
 
 const StyledInlineCode = styled('code')`
   margin: 0 0.25em;
@@ -117,38 +120,33 @@ const LookupTableParameterEdit = ({
         onChange={_handleInputChange('defaultValue')}
       />
 
-      <Panel id="lookup-table-parameter-help" defaultExpanded={defaultExpandHelp}>
-        <Panel.Heading>
-          <Panel.Title toggle>How to use lookup table parameters</Panel.Title>
-        </Panel.Heading>
-        <Panel.Collapse>
-          <Panel.Body>
-            <h5>General Usage</h5>
-            <p>
-              After declaring it, the parameter
-              <StyledInlineCode>{parameterSyntax}</StyledInlineCode>
-              in your query, will be replaced with the list of results from the lookup table. The list of results will
-              be presented in the form of a Lucene BooleanQuery. E.g.:
-              <StyledInlineCode>(&quot;foo&quot; OR &quot;bar&quot; OR &quot;baz&quot;)</StyledInlineCode>
-            </p>
-            <h5>Behaviour on empty lookup result list</h5>
-            <p>
-              The event definition query is only executed if a value for the parameter is present. If the lookup result
-              is empty, the execution will be skipped and treated as if the <i>Search Query</i> found no messages. If an
-              execution is desired a <i>Default Value</i> that yields the desired search result needs to be provided.
-              For example, (depending on the use case) a wildcard like
-              <StyledInlineCode>*</StyledInlineCode>
-              can be a meaningful Default Value.
-            </p>
-            <h5>Limitations</h5>
-            <p>
-              Please note, the maximum number of supported results is depending on the
-              <StyledInlineCode>opensearch_indices_query_bool_max_clause_count</StyledInlineCode> setting. If the lookup
-              table returns more results, the query will fail in your indexer.
-            </p>
-          </Panel.Body>
-        </Panel.Collapse>
-      </Panel>
+      <Accordion id="lookup-table-parameter-help" defaultActiveKey={defaultExpandHelp ? HELP_TITLE : undefined}>
+        <AccordionItem name={HELP_TITLE}>
+          <h5>General Usage</h5>
+          <p>
+            After declaring it, the parameter
+            <StyledInlineCode>{parameterSyntax}</StyledInlineCode>
+            in your query, will be replaced with the list of results from the lookup table. The list of results will be
+            presented in the form of a Lucene BooleanQuery. E.g.:
+            <StyledInlineCode>(&quot;foo&quot; OR &quot;bar&quot; OR &quot;baz&quot;)</StyledInlineCode>
+          </p>
+          <h5>Behaviour on empty lookup result list</h5>
+          <p>
+            The event definition query is only executed if a value for the parameter is present. If the lookup result is
+            empty, the execution will be skipped and treated as if the <i>Search Query</i> found no messages. If an
+            execution is desired a <i>Default Value</i> that yields the desired search result needs to be provided. For
+            example, (depending on the use case) a wildcard like
+            <StyledInlineCode>*</StyledInlineCode>
+            can be a meaningful Default Value.
+          </p>
+          <h5>Limitations</h5>
+          <p>
+            Please note, the maximum number of supported results is depending on the
+            <StyledInlineCode>opensearch_indices_query_bool_max_clause_count</StyledInlineCode> setting. If the lookup
+            table returns more results, the query will fail in your indexer.
+          </p>
+        </AccordionItem>
+      </Accordion>
     </>
   );
 };

@@ -16,12 +16,7 @@
  */
 import union from 'lodash/union';
 
-type Series = {
-  id: string;
-  type?: string;
-  field?: string;
-  strategy?: string;
-};
+import type { EventDefinitionSeries } from 'components/event-definitions/event-definitions-types';
 
 export type Expression = {
   expr: string;
@@ -63,7 +58,7 @@ const flattenValidationTree = (validationTree: ValidationNode, errors: Array<str
 
 const validateExpressionTree = (
   expression: Expression,
-  series: Array<Series>,
+  series: Array<EventDefinitionSeries>,
   validationTree: ValidationNode = {},
 ): ValidationNode => {
   switch (expression.expr) {
@@ -119,7 +114,10 @@ const validateExpressionTree = (
   }
 };
 
-const validateExpression = (expression: Expression | undefined | null, series: Array<Series>): ValidationResult => {
+const validateExpression = (
+  expression: Expression | undefined | null,
+  series: Array<EventDefinitionSeries>,
+): ValidationResult => {
   const validationResults: ValidationResult = { isValid: false };
 
   if (!expression) {

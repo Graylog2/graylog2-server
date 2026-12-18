@@ -34,7 +34,7 @@ const validateUsername = async (value: string | undefined) => {
     return Promise.resolve('');
   }
 
-  return Users.checkUsernameAvailability(value).then((response: UsernameData) => {
+  return (Users.checkUsernameAvailability(value) as Promise<UsernameData>).then((response) => {
     if (response.available) return '';
 
     return 'Username is already taken';

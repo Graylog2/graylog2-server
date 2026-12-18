@@ -31,9 +31,11 @@ import InteractiveContext from 'views/components/contexts/InteractiveContext';
 import type { InteractionMode } from 'views/components/contexts/InteractiveContext';
 import ErrorWidget from 'views/components/widgets/ErrorWidget';
 import type { SearchExecutors } from 'views/logic/slices/searchExecutionSlice';
+import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
 import useIntersectionObserver from 'hooks/useIntersectionObserver';
 
 import createStandaloneView, { STANDALONE_QUERY_ID } from './createStandaloneView';
+import StandaloneFieldTypesContext from './StandaloneFieldTypesContext';
 
 // Stable across renders: the views store is created again whenever its initial execution state changes, which
 // runs the search again.
@@ -131,6 +133,11 @@ type Props = React.PropsWithChildren<{
   titles?: { [widgetId: string]: string };
   /** Runs the search instead of the search page's executors, e.g. to show stored results. Must be stable across renders. */
   searchExecutors?: SearchExecutors;
+  /**
+   * The field types the widgets format their values with, e.g. those stored with stored results, instead of the
+   * current types of the widgets' streams and time range.
+   */
+  fieldTypes?: Array<FieldTypeMapping>;
   /** Shown while the group prepares its search, e.g. skeletons of its widgets. */
   loadingPlaceholder?: React.ReactNode;
   /**
@@ -154,6 +161,7 @@ const StandaloneWidgetGroup = ({
   widgets,
   titles = {},
   searchExecutors = undefined,
+  fieldTypes = undefined,
   loadingPlaceholder = <Spinner text="Loading widgets..." />,
   interactionMode = 'read-only',
   lazy = false,
@@ -164,7 +172,11 @@ const StandaloneWidgetGroup = ({
       {children}
     </Group>
   );
-  const group = lazy ? <RenderWhenNearViewport>{content}</RenderWhenNearViewport> : content;
+  const group = (
+    <StandaloneFieldTypesContext.Provider value={fieldTypes}>
+      {lazy ? <RenderWhenNearViewport>{content}</RenderWhenNearViewport> : content}
+    </StandaloneFieldTypesContext.Provider>
+  );
 
   return (
     <InteractiveContext.Provider value={interactionMode}>

@@ -56,7 +56,7 @@ type Props = {
   openMenuOnFocus?: boolean;
   persistSelection?: boolean;
   placeholder?: string;
-  selectRef?: SelectRef;
+  selectRef?: SelectRef<OptionRendererProps>;
   size?: 'normal' | 'small';
   value: string | undefined;
   onSelectAllRest?: (fieldNames: Array<string>) => void;

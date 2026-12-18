@@ -16,14 +16,14 @@
  */
 import * as JSON from 'util/json';
 import FetchError from 'logic/errors/FetchError';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import CancellablePromise from 'logic/rest/CancellablePromise';
 import { reportError as reportServerError, reportSuccess as reportServerSuccess } from 'api/server-availability';
 import type { Method } from 'routing/types';
 import Session from 'logic/session/Session';
 
-const defaultOnUnauthorizedError = (error: FetchError) => ErrorsActions.report(createFromFetchError(error));
+const defaultOnUnauthorizedError = (error: FetchError) => ErrorReporter.report(createFromFetchError(error));
 
 const emptyToUndefined = (s: any) => (s && s !== '' ? s : undefined);
 
@@ -32,7 +32,12 @@ const onServerError = async (error: Response | undefined, onUnauthorized = defau
   const response = await (contentType?.startsWith('application/json')
     ? error.json().then((body) => body)
     : error?.text?.());
-  const fetchError = new FetchError(error.statusText, error.status, emptyToUndefined(response));
+  // A request that fails without an HTTP response, e.g. because of a network error, rejects with an error instead of a `Response`.
+  const fetchError = new FetchError(
+    error.statusText ?? 'The server could not be reached',
+    error.status,
+    emptyToUndefined(response),
+  );
 
   if (Session.isLoggedIn() && error.status === 401) {
     Session.logout().catch(() => {});
@@ -92,9 +97,9 @@ export class Builder {
 
   private accept: string;
 
-  private responseHandler: (response: unknown) => unknown;
+  private responseHandler: (response: Response) => unknown;
 
-  private errorHandler: (error: unknown) => unknown;
+  private errorHandler: (error: Response) => unknown;
 
   private signal: AbortSignal;
 
@@ -155,7 +160,7 @@ export class Builder {
     this.body = { body: maybeStringify(body), mimeType: 'application/json' };
     this.accept = mimeType;
 
-    this.responseHandler = (resp: { ok: boolean; text: () => string }) => {
+    this.responseHandler = (resp: Response) => {
       if (resp.ok) {
         reportServerSuccess();
 
@@ -174,7 +179,7 @@ export class Builder {
     this.body = { body: maybeStringify(body), mimeType: 'application/json' };
     this.accept = mimeType;
 
-    this.responseHandler = (resp: { ok: boolean; blob: () => Blob }) => {
+    this.responseHandler = (resp: Response) => {
       if (resp.ok) {
         reportServerSuccess();
 
@@ -255,7 +260,7 @@ export class Builder {
       headers.Accept = this.accept;
     }
 
-    return CancellablePromise.of<unknown>(
+    return CancellablePromise.of(
       window.fetch(this.url, {
         method: this.method,
         headers,
@@ -309,6 +314,12 @@ export function fetchPlainText(method: Method, url: string, body?: any) {
 
 export function fetchStreamingPlainText(method: Method, url: string, body?: any) {
   const promise = () => new Builder(method, url).streamingplaintext(body).build();
+
+  return queuePromiseIfNotLoggedin(promise)();
+}
+
+export function fetchIgnoringUnauthorized<T = any>(method: Method, url: string, body?: any): Promise<T> {
+  const promise = () => new Builder(method, url).json(body).ignoreUnauthorized().build();
 
   return queuePromiseIfNotLoggedin(promise)();
 }

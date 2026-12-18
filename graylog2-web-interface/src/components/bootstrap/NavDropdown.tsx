@@ -59,7 +59,7 @@ const NavItem = styled.li`
 `;
 
 type Props = {
-  Badge?: React.ComponentType<{ text: React.ReactNode }>;
+  Badge?: React.ComponentType<{ text: string }>;
   title?: React.ReactNode;
   inactiveTitle?: string;
   noCaret?: boolean;
@@ -81,7 +81,9 @@ const NavDropdown = ({
       <NavItem>
         <Menu.Target>
           <DropdownTrigger $active={isActive} title={hoverTitle}>
-            <NavItemStateIndicator>{Badge ? <Badge text={title} /> : title}</NavItemStateIndicator>{' '}
+            <NavItemStateIndicator>
+              {Badge && typeof title === 'string' ? <Badge text={title} /> : title}
+            </NavItemStateIndicator>{' '}
             {noCaret ? null : <span className="caret" />}
           </DropdownTrigger>
         </Menu.Target>
