@@ -115,6 +115,8 @@ public class PasswordSecretRotation {
         final EncryptedValuesRotator rotator = new EncryptedValuesRotator(oldSecret, newSecret);
         final Map<String, Integer> rotatedValues = new TreeMap<>();
         final List<String> problems = new ArrayList<>();
+        int rotatedDocuments = 0;
+        int rotatedKeystores = 0;
         for (String collectionName : collectionNames()) {
             // A collection scan can return a document a second time after it has been changed
             final Set<Object> rotatedIds = new HashSet<>();
@@ -131,6 +133,8 @@ public class PasswordSecretRotation {
                     problems.addAll(outcome.problems());
                     if (outcome.rotatedValues() > 0) {
                         rotatedIds.add(id);
+                        rotatedDocuments++;
+                        rotatedKeystores += outcome.rotatedKeystores();
                         rotatedValues.merge(collectionName, outcome.rotatedValues(), Integer::sum);
                         if (!dryRun) {
                             journal.replace(collection, id, original, document);
@@ -140,7 +144,9 @@ public class PasswordSecretRotation {
             }
         }
 
-        report(rotatedValues, problems, dryRun, out);
+        report(rotatedValues, rotatedDocuments, rotatedKeystores, problems, dryRun, out);
+        out.println("On its next start, every Data Node will create a new private key and request a new certificate, "
+                + "also under the manual renewal policy.");
         if (!dryRun) {
             clusterConfigService.write(new PreflightEncryptedSecret(new EncryptedValueService(newSecret).encrypt(newSecret)));
             journal.drop();
@@ -187,6 +193,7 @@ public class PasswordSecretRotation {
             return true;
         }
         if (stored.holdsSecret(oldSecret)) {
+            out.println("The previous password_secret matches the stored check value.");
             return true;
         }
         if (stored.holdsSecret(newSecret)) {
@@ -243,12 +250,18 @@ public class PasswordSecretRotation {
         return names;
     }
 
-    private static void report(Map<String, Integer> rotatedValues, List<String> problems, boolean dryRun, PrintStream out) {
+    private static void report(Map<String, Integer> rotatedValues, int rotatedDocuments, int rotatedKeystores,
+                               List<String> problems, boolean dryRun, PrintStream out) {
         out.println(dryRun ? "Values that would be re-encrypted:" : "Re-encrypted values:");
         if (rotatedValues.isEmpty()) {
             out.println("  none");
         }
         rotatedValues.forEach((collection, count) -> out.println(f("  %s: %d", collection, count)));
+        final int total = rotatedValues.values().stream().mapToInt(Integer::intValue).sum();
+        out.println(f("Total: %d values in %d documents.", total, rotatedDocuments));
+        if (rotatedKeystores > 0) {
+            out.println(f("%d of them are keystores, which are protected with the new password_secret as well.", rotatedKeystores));
+        }
         if (!problems.isEmpty()) {
             out.println("WARNING: These values can't be decrypted with the previous password_secret and are left unchanged:");
             problems.forEach(problem -> out.println(f("  %s", problem)));

@@ -80,10 +80,11 @@ class EncryptedValuesRotator {
     private final AccessTokenCipher newTokens;
 
     /**
-     * @param rotatedValues number of values re-encrypted in the document
+     * @param rotatedValues    number of values re-encrypted in the document
+     * @param rotatedKeystores number of those values that are keystores, protected with the new secret as well
      * @param problems      values that couldn't be decrypted with the old secret and were left unchanged
      */
-    record Outcome(int rotatedValues, List<String> problems) {}
+    record Outcome(int rotatedValues, int rotatedKeystores, List<String> problems) {}
 
     EncryptedValuesRotator(String oldSecret, String newSecret) {
         this.oldSecret = oldSecret;
@@ -147,7 +148,7 @@ class EncryptedValuesRotator {
             // An unset value, nothing is encrypted
             return;
         }
-        final Optional<EncryptedValue> rotated = reEncrypt(value, salt);
+        final Optional<EncryptedValue> rotated = reEncrypt(value, salt, outcome);
         if (rotated.isEmpty()) {
             outcome.problem(path);
             return;
@@ -160,15 +161,19 @@ class EncryptedValuesRotator {
     /**
      * @return the value encrypted with the new secret, or empty if it can't be decrypted with the old secret
      */
-    private Optional<EncryptedValue> reEncrypt(String value, String salt) {
+    private Optional<EncryptedValue> reEncrypt(String value, String salt, OutcomeBuilder outcome) {
         final String plainValue = oldValues.decrypt(EncryptedValue.builder()
                 .value(value)
                 .salt(salt)
                 .isKeepValue(false)
                 .isDeleteValue(false)
                 .build());
-        return Optional.ofNullable(plainValue)
-                .map(plain -> newValues.encrypt(rotateKeystore(plain).orElse(plain)));
+        if (plainValue == null) {
+            return Optional.empty();
+        }
+        final Optional<String> keystore = rotateKeystore(plainValue);
+        keystore.ifPresent(k -> outcome.rotatedKeystore());
+        return Optional.of(newValues.encrypt(keystore.orElse(plainValue)));
     }
 
     /**
@@ -212,7 +217,7 @@ class EncryptedValuesRotator {
     private void rotateContractKeystore(Document document, OutcomeBuilder outcome) {
         if (document.get(CONTRACT_KEYSTORE_VALUE_FIELD) instanceof String value && !value.isEmpty()
                 && document.get(CONTRACT_KEYSTORE_SALT_FIELD) instanceof String salt) {
-            final Optional<EncryptedValue> rotated = reEncrypt(value, salt);
+            final Optional<EncryptedValue> rotated = reEncrypt(value, salt, outcome);
             if (rotated.isEmpty()) {
                 outcome.problem(CONTRACT_KEYSTORE_VALUE_FIELD);
                 return;
@@ -242,6 +247,7 @@ class EncryptedValuesRotator {
         private final String documentName;
         private final List<String> problems = new ArrayList<>();
         private int rotatedValues;
+        private int rotatedKeystores;
 
         private OutcomeBuilder(String documentName) {
             this.documentName = documentName;
@@ -251,12 +257,16 @@ class EncryptedValuesRotator {
             rotatedValues++;
         }
 
+        void rotatedKeystore() {
+            rotatedKeystores++;
+        }
+
         void problem(String path) {
             problems.add(f("%s: %s", documentName, path));
         }
 
         Outcome build() {
-            return new Outcome(rotatedValues, List.copyOf(problems));
+            return new Outcome(rotatedValues, rotatedKeystores, List.copyOf(problems));
         }
     }
 }
