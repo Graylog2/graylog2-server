@@ -55,8 +55,7 @@ const createRule = async (rule: RuleBuilderRule) => {
 };
 
 const updateRule = async (rule: RuleBuilderRule) => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { source, errors, ...ruleToUpdate }: any = rule;
+  const { source: _source, ...ruleToUpdate } = rule;
 
   try {
     await PipelinesRulebuilder.updateFromBuilder(ruleToUpdate, rule.id);
@@ -71,7 +70,7 @@ const updateRule = async (rule: RuleBuilderRule) => {
 };
 
 const fetchValidateRule = async (rule: RuleBuilderRule): Promise<RuleBuilderRule> => {
-  const { source: _source, _scope, ...ruleToValidate }: any = rule;
+  const { source: _source, ...ruleToValidate } = rule;
 
   return fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.validate().url), ruleToValidate);
 };

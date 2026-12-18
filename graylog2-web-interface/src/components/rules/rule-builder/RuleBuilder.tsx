@@ -80,9 +80,12 @@ const RuleBuilder = () => {
   if (initialRule !== loadedRule) {
     setLoadedRule(initialRule);
 
-    if (initialRule) {
-      setRule(initialRule);
-      setLastOutputIndex(getLastOutputIndexFromRule(initialRule));
+    if (initialRule?.rule_builder) {
+      const { _scope: _ruleScope, errors: _parseErrors, ...ruleFields } = initialRule;
+      const ruleBuilderRule = { ...ruleFields, rule_builder: initialRule.rule_builder };
+
+      setRule(ruleBuilderRule);
+      setLastOutputIndex(getLastOutputIndexFromRule(ruleBuilderRule));
     }
   }
 
@@ -90,15 +93,15 @@ const RuleBuilder = () => {
   const sendTelemetry = useSendTelemetry('pipeline-rules');
 
   const setOutputVariable = (block: RuleBlock, outputIndex: number): RuleBlock => {
-    const newBlock = block;
     const blockDict = getDictForFunction(actionsDict, block.function);
 
-    if (blockDict?.return_type !== RuleBuilderTypes.Void && !newBlock.outputvariable) {
-      newBlock.outputvariable = `output_${outputIndex}`;
+    if (blockDict?.return_type !== RuleBuilderTypes.Void && !block.outputvariable) {
       setLastOutputIndex(outputIndex);
+
+      return { ...block, outputvariable: `output_${outputIndex}` };
     }
 
-    return newBlock;
+    return block;
   };
 
   const newConditionBlockIndex = rule.rule_builder.conditions.length;
@@ -259,8 +262,7 @@ const RuleBuilder = () => {
         },
       );
 
-      const { _scope, ...updatedRule } = rule;
-      await updateRule(updatedRule);
+      await updateRule(rule);
       if (closeAfter) handleCancel();
     } else {
       sendTelemetry(TELEMETRY_EVENT_TYPE.PIPELINE_RULE_BUILDER.ADD_RULE_CLICKED, {

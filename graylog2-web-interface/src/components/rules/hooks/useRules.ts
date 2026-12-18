@@ -25,20 +25,10 @@ import ApiRoutes from 'routing/ApiRoutes';
 import fetch from 'logic/rest/FetchProvider';
 import type { Pagination, PaginatedListJSON, ListPagination } from 'stores/PaginationTypes';
 import type FetchError from 'logic/errors/FetchError';
+import type { StubResponse } from 'util/UtilityTypes';
 import type { RuleBuilderType, BlockDict } from 'components/rules/rule-builder/types';
 
-export type RuleType = {
-  id?: string;
-  source: string;
-  title: string;
-  description: string;
-  created_at: string;
-  modified_at: string;
-  rule_builder: RuleBuilderType;
-  errors?: [];
-  simulator_message?: string;
-  _scope?: string;
-};
+export type RuleType = StubResponse<typeof PipelinesRules.get>;
 export type MetricsConfigType = {
   metrics_enabled: boolean;
 };
