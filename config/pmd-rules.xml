@@ -51,4 +51,28 @@
         </properties>
     </rule>
 
+    <!-- The MongoDB object mapper registers both classes for every Instant. Referencing them in an annotation
+         potentially applies them on the REST mapper as well, where MongoInstantSerializer writes a java.util.Date
+         with a "+0000" offset. -->
+    <rule name="NoDirectMongoInstantSerde"
+          language="java"
+          message="Do not reference MongoInstantSerializer or MongoInstantDeserializer in @JsonSerialize/@JsonDeserialize. The MongoDB object mapper registers both for every Instant. Use @JsonFormat to choose a different storage format."
+          class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+        <description>
+            Prohibits referencing MongoInstantSerializer or MongoInstantDeserializer in @JsonSerialize or
+            @JsonDeserialize annotations.
+        </description>
+        <priority>1</priority>
+        <properties>
+            <property name="xpath">
+                <value>
+                    <![CDATA[
+                    //Annotation[@SimpleName='JsonSerialize' or @SimpleName='JsonDeserialize']
+                      //ClassLiteral/ClassType[@SimpleName='MongoInstantSerializer' or @SimpleName='MongoInstantDeserializer']
+                    ]]>
+                </value>
+            </property>
+        </properties>
+    </rule>
+
 </ruleset>
