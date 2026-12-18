@@ -132,7 +132,7 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
     <Col sm={7}>
       <b>Examples</b>
       <p>
-        <code>last month</code> searches between one month ago and now
+        <code>last month</code> searches the previous calendar month, e.g. from 1st of November to 1st of December
       </p>
 
       <p>
