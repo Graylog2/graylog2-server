@@ -24,7 +24,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import escapeRegExp from 'lodash/escapeRegExp';
 import omitBy from 'lodash/omitBy';
 import { defaultUser } from 'defaultMockValues';
-import { dataRouterFuture, routerProviderFuture } from 'reactRouterFutureFlags';
+import { routerTestProps } from 'routerTestProps';
 import { PluginManifest, PluginStore } from 'graylog-web-plugin/plugin';
 
 import { DataNodeRollingRestart } from '@graylog/server-api';
@@ -115,14 +115,13 @@ const renderPage = (section = storageSection, children?: React.ReactNode) => {
     ],
     {
       initialEntries: [section ? `${settingsPath}/${section}` : settingsPath],
-      future: dataRouterFuture,
     },
   );
 
   renderUnwrapped(
     <QueryClientProvider client={queryClient}>
       <DefaultProviders env="test">
-        <RouterProvider router={router} future={routerProviderFuture} />
+        <RouterProvider router={router} {...routerTestProps} />
       </DefaultProviders>
     </QueryClientProvider>,
   );
