@@ -28,7 +28,6 @@ export const ICON_SCALE = {
 // or components that build them in. Don't use them for regular icons.
 export const ICON_SCALE_SECONDARY = {
   '2x': '2.25rem',
-  'huge': '10rem',
 } as const;
 
 const ICON_SIZES = { ...ICON_SCALE, ...ICON_SCALE_SECONDARY } as const;
