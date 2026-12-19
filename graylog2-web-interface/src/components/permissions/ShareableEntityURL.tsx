@@ -15,19 +15,11 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
-import { ClipboardButton, Icon } from 'components/common';
-import { FormGroup, InputGroup, FormControl } from 'components/bootstrap';
+import { ClipboardButton, Icon, TextInput } from 'components/common';
+import { FormGroup, InputGroup } from 'components/bootstrap';
 import useShowRouteFromGRN from 'routing/hooks/useShowRouteFromGRN';
-
-const StyledFormControl = styled(FormControl)(
-  ({ theme }) => css`
-    &[readonly] {
-      background-color: ${theme.colors.input.background};
-    }
-  `,
-);
 
 const InputGroupAddon = styled(InputGroup.Addon)`
   padding: 0;
@@ -50,7 +42,7 @@ const ShareableEntityURL = ({ entityGRN }: Props) => {
     <div>
       <FormGroup>
         <InputGroup>
-          <StyledFormControl type="text" value={entityUrl} readOnly />
+          <TextInput value={entityUrl} readOnly />
           <InputGroupAddon>
             <StyledClipboardButton
               text={entityUrl}

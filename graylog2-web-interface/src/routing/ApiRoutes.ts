@@ -452,7 +452,6 @@ const ApiRoutes = {
     update: (ruleId: string) => ({ url: `/system/pipelines/rule/${ruleId}` }),
     delete: (ruleId: string) => ({ url: `/system/pipelines/rule/${ruleId}` }),
     multiple: () => ({ url: '/system/pipelines/rule/multiple' }),
-    functions: () => ({ url: '/system/pipelines/rule/functions' }),
     parse: () => ({ url: '/system/pipelines/rule/parse' }),
     simulate: () => ({ url: '/system/pipelines/rule/simulate' }),
     metricsConfig: () => ({ url: '/system/pipelines/rule/config/metrics' }),

@@ -24,6 +24,13 @@ import type { CustomColors } from '../types';
 
 const PRIMARY_COLOR = 'info';
 const DEFAULT_RADIUS = 0;
+// Luma corner radius tokens from Figma. Mantine adds its defaults for xs (2px) and xl (32px), which are not Luma tokens.
+const RADIUS = {
+  xxs: '0.25rem', // 4px
+  sm: '0.375rem', // 6px
+  md: '0.5rem', // 8px
+  lg: '0.625rem', // 10px
+};
 
 const Sawmill = ({
   colorScheme,
@@ -33,7 +40,10 @@ const Sawmill = ({
   changeColorScheme?: (newColorScheme: MantineTheme['colorScheme']) => void;
   customColors?: CustomColors | undefined;
 }): MantineTheme => ({
+  // No pressed effect: Mantine's default class moves buttons and links down by 1px while they are pressed.
+  activeClassName: '',
   defaultRadius: DEFAULT_RADIUS,
+  radius: RADIUS,
   breakpoints: Theme.breakpoints,
   colors: colorShades(colorScheme, customColors?.variant),
   colorScheme,

@@ -27,7 +27,6 @@ module.exports = [
   'moment',
   'moment-timezone',
   'react',
-  'react-bootstrap',
   'react-dom',
   'react-hotkeys-hook',
   'react-redux',

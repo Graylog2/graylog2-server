@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect } from 'react';
 import styled from 'styled-components';
 
 import { Alert, Button, Modal } from 'components/bootstrap';
@@ -24,9 +24,8 @@ import { ApiContext } from 'integrations/aws/context/Api';
 import { SidebarContext } from 'integrations/aws/context/Sidebar';
 import useFetch from 'integrations/hooks/useFetch';
 import FormWrap from 'integrations/aws/common/FormWrap';
-import ValidatedInput from 'integrations/aws/common/ValidatedInput';
+import ValidatedSelect from 'integrations/aws/common/ValidatedSelect';
 import { ApiRoutes, DocsRoutes } from 'integrations/aws/common/Routes';
-import { renderOptions } from 'integrations/aws/common/Options';
 import formValidation from 'integrations/aws/utils/formValidation';
 import Spinner from 'components/common/Spinner';
 import useProductName from 'brand-customization/useProductName';
@@ -62,7 +61,6 @@ type KinesisStreamsProps = {
 
 const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisStreamsProps) => {
   const { formData } = useContext(FormDataContext);
-  const [formError, setFormError] = useState(null);
   const { availableStreams, setLogData } = useContext(ApiContext);
   const { clearSidebar, setSidebar } = useContext(SidebarContext);
   const productName = useProductName();
@@ -110,15 +108,17 @@ const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisS
   useEffect(() => {
     if (logDataStatus.error) {
       setLogDataUrl(null);
+    }
+  }, [logDataStatus.error, setLogDataUrl]);
 
-      setFormError({
+  const formError = logDataStatus.error
+    ? {
         full_message: logDataStatus.error,
         nice_message: (
           <span>We were unable to find any logs in this Kinesis stream. Please select a different Kinesis stream.</span>
         ),
-      });
-    }
-  }, [logDataStatus.error, setLogDataUrl]);
+      }
+    : null;
 
   const handleSubmit = () => {
     setLogDataUrl(ApiRoutes.INTEGRATIONS.AWS.KINESIS.HEALTH_CHECK);
@@ -153,15 +153,15 @@ const KinesisStreams = ({ onChange, onSubmit, toggleSetup = () => {} }: KinesisS
             </p>
           </>
         }>
-        <ValidatedInput
+        <ValidatedSelect
           id="awsCloudWatchKinesisStream"
-          type="select"
           fieldData={formData.awsCloudWatchKinesisStream}
           onChange={onChange}
           label="Select Stream"
-          required>
-          {renderOptions(availableStreams, 'Select Kinesis Stream')}
-        </ValidatedInput>
+          options={availableStreams}
+          placeholder="Select Kinesis Stream"
+          required
+        />
 
         <FormAdvancedOptions onChange={onChange} />
       </FormWrap>

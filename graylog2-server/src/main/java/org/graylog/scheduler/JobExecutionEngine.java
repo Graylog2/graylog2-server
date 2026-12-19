@@ -66,7 +66,8 @@ public class JobExecutionEngine {
                                   Map<String, Job.Factory<? extends Job>> jobFactories,
                                   JobWorkerPool workerPool,
                                   JobDefinitionLookup jobDefinitionLookup,
-                                  DBJobTriggerService jobTriggerService);
+                                  DBJobTriggerService jobTriggerService,
+                                  JobSchedulerEventBus eventBus);
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(JobExecutionEngine.class);
@@ -95,7 +96,7 @@ public class JobExecutionEngine {
     @Inject
     public JobExecutionEngine(@Assisted DBJobTriggerService jobTriggerService,
                               @Assisted JobDefinitionLookup jobDefinitionLookup,
-                              JobSchedulerEventBus eventBus,
+                              @Assisted JobSchedulerEventBus eventBus,
                               JobScheduleStrategies scheduleStrategies,
                               JobTriggerUpdates.Factory jobTriggerUpdatesFactory,
                               RefreshingLockService.Factory refreshingLockServiceFactory,
