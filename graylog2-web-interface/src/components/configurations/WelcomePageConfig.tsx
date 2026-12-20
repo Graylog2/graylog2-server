@@ -109,7 +109,7 @@ const WelcomePageConfig = () => {
             </p>
           </IfPermitted>
 
-          <Modal show={showModal} onHide={resetConfig}>
+          <Modal isForm show={showModal} onHide={resetConfig}>
             <Formik<FormValues> onSubmit={saveConfig} initialValues={{ metrics_enabled: !viewConfig.disable_metrics }}>
               {({ isSubmitting }) => (
                 <Form>

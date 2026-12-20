@@ -97,6 +97,7 @@ type Props = {
   scrollInContent?: boolean;
   className?: string;
   isConfirmDialog?: boolean;
+  isForm?: boolean;
   rootProps?: Partial<Omit<ModalRootProps, 'opened' | 'onClose'>>;
 };
 
@@ -111,6 +112,7 @@ const Modal = ({
   scrollInContent = false,
   className = undefined,
   isConfirmDialog = false,
+  isForm = false,
   rootProps = {},
 }: Props) => (
   <StyledModalRoot
@@ -120,6 +122,7 @@ const Modal = ({
     size={sizeForMantine(bsSize)}
     trapFocus
     closeOnEscape={closable}
+    closeOnClickOutside={isForm ? false : undefined}
     fullScreen={fullScreen}
     className={className}
     {...(rootProps || {})}>

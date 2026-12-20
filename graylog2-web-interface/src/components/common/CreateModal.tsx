@@ -95,7 +95,7 @@ const CreateModal = <TValues extends object>({
   };
 
   return (
-    <BootstrapModalWrapper showModal={show} onHide={onClose}>
+    <BootstrapModalWrapper isForm showModal={show} onHide={onClose}>
       <Formik<TValues> initialValues={initialValues} onSubmit={handleSubmit} validate={validate} validateOnBlur={false}>
         <CreateModalContent entityName={entityName} onCancel={onClose} submitError={submitError}>
           {children}

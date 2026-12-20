@@ -289,7 +289,7 @@ const LoadingBarrier = ({
   showFieldSelect = false,
   initialData = { fieldName: undefined, type: undefined },
 }: Props & { isLoading?: boolean; show: boolean }) => (
-  <Modal show={show} bsSize="large" onHide={onClose}>
+  <Modal isForm show={show} bsSize="large" onHide={onClose}>
     {isLoading ? (
       <Spinner />
     ) : (

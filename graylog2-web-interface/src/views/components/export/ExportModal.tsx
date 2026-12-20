@@ -142,7 +142,7 @@ const ExportModal = ({ closeModal = () => {}, view, directExportWidgetId = null 
         const setSelectedFields = (newFields) => setFieldValue('selectedFields', newFields);
 
         return (
-          <BootstrapModalWrapper showModal onHide={closeModal}>
+          <BootstrapModalWrapper isForm showModal onHide={closeModal}>
             <Form>
               <Modal.Header>
                 <Modal.Title>{title}</Modal.Title>

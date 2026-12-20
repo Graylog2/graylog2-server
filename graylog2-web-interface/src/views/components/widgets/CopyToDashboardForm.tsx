@@ -109,7 +109,7 @@ const CopyToDashboardForm = ({
   const showCreateNewDashboardCheckbox = typeof onCreateNewDashboard === 'function';
 
   return (
-    <Modal show onHide={onCancel}>
+    <Modal isForm show onHide={onCancel}>
       <Modal.Header>
         <Modal.Title>Copy widget to dashboard</Modal.Title>
       </Modal.Header>

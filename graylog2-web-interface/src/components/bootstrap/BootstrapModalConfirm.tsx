@@ -28,6 +28,7 @@ type Props = {
   confirmButtonDisabled?: boolean;
   confirmButtonText?: string;
   isAsyncSubmit?: boolean;
+  isForm?: boolean;
   isSubmitting?: boolean;
   onCancel: () => void;
   onConfirm: (e: React.BaseSyntheticEvent) => void;

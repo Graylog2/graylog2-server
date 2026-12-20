@@ -99,6 +99,7 @@ const EntityShareModal = ({
 
   return (
     <BootstrapModalConfirm
+      isForm
       confirmButtonDisabled={disableSubmit}
       confirmButtonText="Update sharing"
       onConfirm={_handleSave}

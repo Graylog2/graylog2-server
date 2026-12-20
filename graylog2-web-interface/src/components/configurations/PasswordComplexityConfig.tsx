@@ -128,7 +128,7 @@ const PasswordComplexityConfig = () => {
             </Button>
           </IfPermitted>
 
-          <Modal show={showModal} onHide={resetConfig}>
+          <Modal isForm show={showModal} onHide={resetConfig}>
             <Formik onSubmit={saveConfig} initialValues={viewConfig} validate={validate}>
               {({ isSubmitting }) => (
                 <Form>

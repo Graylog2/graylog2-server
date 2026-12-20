@@ -47,7 +47,7 @@ const FilterRuleForm = ({ title, filterRule, onCancel, handleSubmit }: Props) =>
   };
 
   return (
-    <BootstrapModalWrapper showModal bsSize="lg" onHide={onCancel}>
+    <BootstrapModalWrapper isForm showModal bsSize="lg" onHide={onCancel}>
       <Formik<StreamOutputFilterRule>
         initialValues={filterRule}
         validate={validate}
