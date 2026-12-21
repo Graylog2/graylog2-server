@@ -28,8 +28,9 @@ import java.util.List;
 public interface EventDefinitionListAttributeProvider {
 
     /**
-     * The attributes for one page request. A sort needs an {@link EntityAttribute#sortSpec()} and a filter an
-     * {@link EntityAttribute#bsonFilterCreator()}, unless they map to a stored field.
+     * The attributes for one page request. Without a {@link EntityAttribute#sortSpec()} a sort uses the
+     * {@link EntityAttribute#dbField()} or the id, and without a {@link EntityAttribute#bsonFilterCreator()} a filter
+     * matches the stored field named by the id.
      */
     List<EntityAttribute> attributes();
 }

@@ -89,14 +89,17 @@ class DBEventDefinitionServiceFindPaginatedTest {
         assertThat(page.pagination().total()).isEqualTo(3);
     }
 
-    @Test
-    void ordersEqualSortKeysByIdOnEveryPage() {
-        // Inserted against the order of their ids.
+    private void insertAgainstTheOrderOfTheirIds() {
         insert("66a0000000000000000000a5", 1);
         insert("66a0000000000000000000a4", 1);
         insert("66a0000000000000000000a3", 1);
         insert("66a0000000000000000000a2", 1);
         insert("66a0000000000000000000a1", 1);
+    }
+
+    @Test
+    void ordersEqualSortKeysByIdOnEveryPage() {
+        insertAgainstTheOrderOfTheirIds();
 
         final List<String> ids = Stream.of(1, 2, 3)
                 .flatMap(page -> dbService.findPaginated(Filters.empty(), definition -> true, BY_NEGATED_PRIORITY, page, 2).stream())
@@ -105,6 +108,30 @@ class DBEventDefinitionServiceFindPaginatedTest {
 
         assertThat(ids).containsExactly("66a0000000000000000000a1", "66a0000000000000000000a2", "66a0000000000000000000a3",
                 "66a0000000000000000000a4", "66a0000000000000000000a5");
+    }
+
+    @Test
+    void ordersEqualTitlesByIdOnEveryPageOfSearchPaginated() {
+        insertAgainstTheOrderOfTheirIds();
+
+        final List<String> ids = Stream.of(1, 2, 3)
+                .flatMap(page -> dbService.searchPaginated(Filters.empty(), definition -> true, Sorts.ascending(EventDefinitionDto.FIELD_TITLE), page, 2).stream())
+                .map(EventDefinitionDto::id)
+                .toList();
+
+        assertThat(ids).containsExactly("66a0000000000000000000a1", "66a0000000000000000000a2", "66a0000000000000000000a3",
+                "66a0000000000000000000a4", "66a0000000000000000000a5");
+    }
+
+    @Test
+    void keepsASortThatAlreadyNamesTheId() {
+        insertAgainstTheOrderOfTheirIds();
+
+        final PaginatedList<EventDefinitionDto> page = dbService.findPaginated(Filters.empty(), definition -> true,
+                new DbSortResolver.ResolvedSort(List.of(), Sorts.descending("_id"), List.of()), 1, 10);
+
+        assertThat(page).extracting(EventDefinitionDto::id).containsExactly("66a0000000000000000000a5", "66a0000000000000000000a4",
+                "66a0000000000000000000a3", "66a0000000000000000000a2", "66a0000000000000000000a1");
     }
 
     private void insert(String id, int priority) {
