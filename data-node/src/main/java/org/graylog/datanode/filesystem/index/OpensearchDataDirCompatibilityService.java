@@ -102,7 +102,7 @@ public class OpensearchDataDirCompatibilityService {
             for (IndexInformation index : node.indices()) {
                 final String indexVersionCreated = index.indexVersionCreated();
                 if (indexVersionCreated == null) {
-                    errors.add(f("Unknown index version for index %s", index.indexName()));
+                    // No state file, reported as a warning by collectWarnings
                     continue;
                 }
                 final Version indexVersion = Version.parse(indexVersionCreated);
@@ -120,6 +120,12 @@ public class OpensearchDataDirCompatibilityService {
             return List.of(f("Your configured opensearch_data_location directory %s doesn't contain any indices! " +
                     "Do you want to continue without migrating existing data?", dataDir.toAbsolutePath()));
         }
-        return List.of();
+        // Opensearch recovers an index without a state file and rewrites it. Its segments were still read by the
+        // parser, so data too old for either opensearch distribution already failed the check there.
+        return info.nodes().stream()
+                .flatMap(node -> node.indices().stream())
+                .filter(index -> index.indexVersionCreated() == null)
+                .map(index -> f("Unknown index version for index %s, it has no state file. Opensearch should recover it.", index.indexName()))
+                .toList();
     }
 }

@@ -16,6 +16,7 @@
  */
 package org.graylog.datanode.filesystem.index;
 
+import org.apache.commons.io.FileUtils;
 import org.assertj.core.api.Assertions;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.OpensearchDistribution;
@@ -28,6 +29,7 @@ import org.graylog2.security.jwt.IndexerJwtAuthToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 
@@ -115,6 +117,25 @@ class OpensearchDataDirCompatibilityServiceTest {
         Assertions.assertThat(compatibility.isCompatible()).isFalse();
         Assertions.assertThat(compatibility.errors()).hasSize(1);
         Assertions.assertThat(compatibility.requiredDistribution()).isNull();
+    }
+
+    /**
+     * Opensearch opens an index without a {@code _state} directory and rewrites it, so the datanode must not refuse to
+     * start on one. Without the state file the index version is unknown, which must be a warning, not an error.
+     */
+    @Test
+    void testIndexWithoutStateDirectoryIsCompatible(@TempDir Path dataDir) throws URISyntaxException, IOException {
+        FileUtils.copyDirectory(fixture("opensearch2").toFile(), dataDir.toFile());
+        FileUtils.deleteDirectory(dataDir.resolve("nodes/0/indices/7z16oEKPTjivI0qd4tv36Q/_state").toFile());
+
+        final OpensearchDataDirCompatibility compatibility = serviceFor(dataDir, "2.19.0").check();
+
+        Assertions.assertThat(compatibility.errors()).isEmpty();
+        Assertions.assertThat(compatibility.isCompatible()).isTrue();
+        Assertions.assertThat(compatibility.indicesCount()).isEqualTo(6);
+        Assertions.assertThat(compatibility.warnings())
+                .singleElement()
+                .satisfies(warning -> Assertions.assertThat(warning).contains("7z16oEKPTjivI0qd4tv36Q"));
     }
 
     @Test

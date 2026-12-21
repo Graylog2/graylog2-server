@@ -36,6 +36,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
@@ -256,6 +257,9 @@ public class IndicesDirectoryParser {
                     .filter(file -> file.getFileName().toString().startsWith(stateFilePrefix))
                     .filter(file -> file.getFileName().toString().endsWith(STATE_FILE_EXTENSION))
                     .findFirst();
+        } catch (NoSuchFileException e) {
+            // Opensearch recovers a missing _state directory, same as a missing state file
+            return Optional.empty();
         } catch (IOException e) {
             throw new IndexerInformationParserException("Failed to list state file of index" + stateDir, e);
         }
