@@ -54,8 +54,6 @@ const ColorPickerPopover = ({
     setShow(!show);
   }, [show]);
 
-  const onClose = useCallback(() => setShow(false), []);
-
   const handleChange = useCallback(
     (newColor: string, event: React.MouseEvent<HTMLButtonElement>) => {
       onChange(newColor, event, handleToggle);
@@ -64,7 +62,7 @@ const ColorPickerPopover = ({
   );
 
   return (
-    <Popover id={id} opened={show} position={placement} onClose={onClose}>
+    <Popover id={id} opened={show} onChange={setShow} position={placement}>
       <Popover.Target>
         {cloneElement(triggerNode, {
           onClick: handleToggle,

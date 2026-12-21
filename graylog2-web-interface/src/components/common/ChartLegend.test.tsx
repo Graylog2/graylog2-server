@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
+import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import ChartLegend from './ChartLegend';
@@ -53,5 +53,17 @@ describe('ChartLegend', () => {
     await userEvent.click(await screen.findByTitle('#b71c1c'));
 
     expect(onChange).toHaveBeenCalledWith('openai', '#b71c1c');
+  });
+
+  it('closes the color picker on a click outside of it', async () => {
+    render(<ChartLegend items={items} colorPicker={{ colors: [['#b71c1c', '#ce5246']], onChange: jest.fn() }} />);
+
+    await userEvent.click((await screen.findAllByLabelText('Color Hint'))[0]);
+    await screen.findByRole('heading', { name: /configuration for openai/i });
+    await userEvent.click(document.body);
+
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: /configuration for openai/i })).not.toBeInTheDocument(),
+    );
   });
 });
