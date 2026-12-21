@@ -1,7 +1,9 @@
 # Reminds authors of open PRs without a signed CLA and closes the PR after 14 days.
 #
+# A PR without a signed CLA gets the label `cla-missing` on the next run, so these PRs can be filtered.
+#
 # Timeline (counted from the start of the current cycle, each step also needs the previous one done):
-#   day 1  -> first reminder comment, label `cla-missing`
+#   day 1  -> first reminder comment
 #   day 7  -> second reminder comment (at least 6 days after the first)
 #   day 14 -> closing comment + PR closed (at least 7 days after the second)
 # Once the CLA is signed, the label is removed and nothing else happens.
@@ -46,6 +48,7 @@ jobs:
           # Name of the commit status / check run that signals a signed CLA.
           CLA_CONTEXT: "license/cla"
           CLA_SIGN_URL: "https://cla-assistant.io/${{ github.repository }}"
+          # Added to every PR without a signed CLA, removed once it is signed.
           LABEL: "cla-missing"
           # PRs with this label are never reminded or closed.
           EXEMPT_LABEL: "cla-exempt"
@@ -118,6 +121,9 @@ jobs:
                 continue;
               }
 
+              if (!hasLabel) await act(`#${n}: CLA not signed, adding label`, () =>
+                github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: [env.LABEL] }));
+
               // The current cycle starts at the latest reopen or removal of the label, or at PR creation.
               const events = await github.paginate(github.rest.issues.listEvents, { owner, repo, issue_number: n, per_page: 100 });
               const cycleStart = Math.max(
@@ -140,10 +146,7 @@ jobs:
 
               if (!first) {
                 if (age >= Number(env.FIRST_REMINDER_DAYS)) {
-                  await act(`#${n}: first reminder (age ${age.toFixed(1)}d)`, async () => {
-                    await comment(messages.first(author));
-                    await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: [env.LABEL] });
-                  });
+                  await act(`#${n}: first reminder (age ${age.toFixed(1)}d)`, () => comment(messages.first(author)));
                 }
               } else if (!second) {
                 const gap = Number(env.SECOND_REMINDER_DAYS) - Number(env.FIRST_REMINDER_DAYS);
