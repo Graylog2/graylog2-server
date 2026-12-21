@@ -1,10 +1,16 @@
 # Reminds authors of open PRs without a signed CLA and closes the PR after 14 days.
 #
-# Timeline (counted from PR creation, each step also needs the previous one done):
+# Timeline (counted from the start of the current cycle, each step also needs the previous one done):
 #   day 1  -> first reminder comment, label `cla-missing`
 #   day 7  -> second reminder comment (at least 6 days after the first)
 #   day 14 -> closing comment + PR closed (at least 7 days after the second)
 # Once the CLA is signed, the label is removed and nothing else happens.
+#
+# A cycle starts when the PR is opened, reopened, or loses the `cla-missing` label
+# (the workflow removes it once the CLA is signed). Only reminders posted in the
+# current cycle count, so a reopened PR, or a signed PR that later gets a commit
+# from someone who hasn't signed, starts again at the first reminder.
+# PRs with the `cla-exempt` label are skipped.
 #
 # Place in .github/workflows/cla-check.yml
 
@@ -41,6 +47,8 @@ jobs:
           CLA_CONTEXT: "license/cla"
           CLA_SIGN_URL: "https://cla-assistant.io/${{ github.repository }}"
           LABEL: "cla-missing"
+          # PRs with this label are never reminded or closed.
+          EXEMPT_LABEL: "cla-exempt"
           FIRST_REMINDER_DAYS: "1"
           SECOND_REMINDER_DAYS: "7"
           CLOSE_DAYS: "14"
@@ -95,6 +103,7 @@ jobs:
               const author = pr.user.login;
               if (pr.user.type === 'Bot' || ignoredAuthors.includes(author.toLowerCase())) continue;
               if (ignoredAssoc.includes(pr.author_association)) continue;
+              if (pr.labels.some(l => l.name === env.EXEMPT_LABEL)) continue;
 
               const state = await claSigned(pr.head.sha);
               const hasLabel = pr.labels.some(l => l.name === env.LABEL);
@@ -109,13 +118,22 @@ jobs:
                 continue;
               }
 
+              // The current cycle starts at the latest reopen or removal of the label, or at PR creation.
+              const events = await github.paginate(github.rest.issues.listEvents, { owner, repo, issue_number: n, per_page: 100 });
+              const cycleStart = Math.max(
+                new Date(pr.created_at).getTime(),
+                ...events
+                  .filter(e => e.event === 'reopened' || (e.event === 'unlabeled' && e.label && e.label.name === env.LABEL))
+                  .map(e => new Date(e.created_at).getTime()),
+              );
+
               const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: n, per_page: 100 });
               const markedAt = (m) => {
-                const c = comments.find(c => c.body && c.body.includes(m));
+                const c = comments.find(c => c.body && c.body.includes(m) && new Date(c.created_at).getTime() >= cycleStart);
                 return c ? new Date(c.created_at).getTime() : null;
               };
               const now = Date.now();
-              const age = (now - new Date(pr.created_at).getTime()) / DAY;
+              const age = (now - cycleStart) / DAY;
               const first = markedAt(MARK.first);
               const second = markedAt(MARK.second);
               const comment = (body) => github.rest.issues.createComment({ owner, repo, issue_number: n, body });
