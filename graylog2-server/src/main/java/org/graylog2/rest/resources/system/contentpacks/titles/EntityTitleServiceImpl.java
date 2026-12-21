@@ -120,14 +120,15 @@ public class EntityTitleServiceImpl implements EntityTitleService {
             }
 
             final String identifierField = entities.getFirst().effectiveIdentifierField();
-            if (ID_FIELD.equals(identifierField) || entityPermissionsUtils.areAllFieldsReadable(collection, List.of(identifierField))) {
+            final boolean lookupById = ID_FIELD.equals(identifierField);
+            // Querying by a field that is not readable would let the caller probe its values, so don't query at all.
+            if (lookupById || entityPermissionsUtils.areAllFieldsReadable(collection, List.of(identifierField))) {
                 resolveTitles(permissions, dbEntityCatalogEntry.get(), collection, identifierField, entities, titles, notPermitted);
-            } else {
-                // Querying by a field that is not readable would let the caller probe its values, so don't query at all.
-                entities.forEach(e -> {
-                    titles.add(new EntityTitleResponse(e.id(), collection, TITLE_IF_NOT_PERMITTED));
-                    notPermitted.add(e.id());
-                });
+            }
+            if (!lookupById) {
+                // Lookups by other fields answer "matched but not permitted" and "no match" the same way,
+                // so a caller without read permission can't tell which values exist.
+                markUnresolvedAsNotPermitted(collection, entities, titles, notPermitted);
             }
         }
 
@@ -204,6 +205,23 @@ public class EntityTitleServiceImpl implements EntityTitleService {
                 }
             });
         });
+    }
+
+    private static void markUnresolvedAsNotPermitted(final String collection,
+                                                     final List<EntityIdentifier> entities,
+                                                     final Set<EntityTitleResponse> titles,
+                                                     final Set<String> notPermitted) {
+        final Set<String> resolvedIds = titles.stream()
+                .map(EntityTitleResponse::id)
+                .filter(id -> !notPermitted.contains(id))
+                .collect(Collectors.toSet());
+        entities.stream()
+                .map(EntityIdentifier::id)
+                .filter(id -> !resolvedIds.contains(id))
+                .forEach(id -> {
+                    titles.add(new EntityTitleResponse(id, collection, TITLE_IF_NOT_PERMITTED));
+                    notPermitted.add(id);
+                });
     }
 
     private static String idAsString(final Object id) {
