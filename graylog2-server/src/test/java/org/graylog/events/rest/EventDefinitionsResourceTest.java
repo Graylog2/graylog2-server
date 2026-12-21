@@ -20,7 +20,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import com.mongodb.client.model.Aggregates;
+import com.mongodb.client.model.Field;
 import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Sorts;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import org.apache.shiro.subject.Subject;
@@ -41,8 +44,11 @@ import org.graylog.security.UserContext;
 import org.graylog.security.shares.EntitySharesService;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.database.PaginatedList;
+import org.graylog2.database.filtering.DbSortResolver;
 import org.graylog2.plugin.database.users.User;
 import org.graylog2.rest.models.SortOrder;
+import org.graylog2.rest.resources.entities.AttributeSortSpec;
+import org.graylog2.rest.resources.entities.EntityAttribute;
 import org.graylog2.shared.security.RestPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +61,7 @@ import org.mockito.quality.Strictness;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -212,14 +219,14 @@ public class EventDefinitionsResourceTest {
         when(subject.isPermitted(anyString())).thenReturn(true);
         when(contextService.contextFor(anyList()))
                 .thenReturn(ImmutableMap.of(EventDefinitionContextService.SCHEDULER_KEY, ImmutableMap.of()));
-        when(dbService.searchPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
+        when(dbService.findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PaginatedList<>(List.of(), 0, 1, 50));
 
         resource.getPage(1, 50, "", List.of("tags:phishing", "tags:exfil"), "title", SortOrder.ASCENDING);
 
         @SuppressWarnings("unchecked") final ArgumentCaptor<Predicate<EventDefinitionDto>> predicate =
                 ArgumentCaptor.forClass(Predicate.class);
-        verify(dbService).searchPaginated(any(Bson.class), predicate.capture(), any(), anyInt(), anyInt());
+        verify(dbService).findPaginated(any(Bson.class), predicate.capture(), any(), anyInt(), anyInt());
 
         Assertions.assertThat(predicate.getValue().test(withTags("phishing"))).isTrue();
         Assertions.assertThat(predicate.getValue().test(withTags("exfil"))).isTrue();
@@ -235,14 +242,14 @@ public class EventDefinitionsResourceTest {
         when(subject.isPermitted(anyString())).thenReturn(true);
         when(contextService.contextFor(anyList()))
                 .thenReturn(ImmutableMap.of(EventDefinitionContextService.SCHEDULER_KEY, ImmutableMap.of()));
-        when(dbService.searchPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
+        when(dbService.findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PaginatedList<>(List.of(), 0, 1, 50));
 
         resource.getPage(1, 50, "", List.of(), "title", SortOrder.ASCENDING);
         resource.getPage(1, 50, "", List.of("tactics_techniques:t1059", "tactics_techniques:TA0002"), "title", SortOrder.ASCENDING);
 
         final ArgumentCaptor<Bson> query = ArgumentCaptor.forClass(Bson.class);
-        verify(dbService, times(2)).searchPaginated(query.capture(), any(), any(), anyInt(), anyInt());
+        verify(dbService, times(2)).findPaginated(query.capture(), any(), any(), anyInt(), anyInt());
 
         // Lowercase input is normalized to the stored uppercase form.
         final Bson unfiltered = query.getAllValues().get(0);
@@ -255,7 +262,7 @@ public class EventDefinitionsResourceTest {
         when(subject.isPermitted(anyString())).thenReturn(true);
         when(contextService.contextFor(anyList()))
                 .thenReturn(ImmutableMap.of(EventDefinitionContextService.SCHEDULER_KEY, ImmutableMap.of()));
-        when(dbService.searchPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
+        when(dbService.findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PaginatedList<>(List.of(), 0, 1, 50));
 
         resource.getPage(1, 50, "", List.of("status:ENABLED"), "title", SortOrder.ASCENDING);
@@ -264,7 +271,7 @@ public class EventDefinitionsResourceTest {
         final ArgumentCaptor<Bson> query = ArgumentCaptor.forClass(Bson.class);
         @SuppressWarnings("unchecked") final ArgumentCaptor<Predicate<EventDefinitionDto>> predicate =
                 ArgumentCaptor.forClass(Predicate.class);
-        verify(dbService, times(2)).searchPaginated(query.capture(), predicate.capture(), any(), anyInt(), anyInt());
+        verify(dbService, times(2)).findPaginated(query.capture(), predicate.capture(), any(), anyInt(), anyInt());
 
         // The status filter stays in the DB query, tactics/techniques is ANDed onto it, and tags stay in the predicate.
         final Bson statusOnly = query.getAllValues().get(0);
@@ -281,7 +288,7 @@ public class EventDefinitionsResourceTest {
                 resource.getPage(1, 50, "", List.of("tactics_techniques:T1059", "tactics_techniques:not-an-id"), "title", SortOrder.ASCENDING));
 
         Assertions.assertThat(e.getMessage()).contains("NOT-AN-ID");
-        verify(dbService, never()).searchPaginated(any(Bson.class), any(), any(), anyInt(), anyInt());
+        verify(dbService, never()).findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -292,14 +299,14 @@ public class EventDefinitionsResourceTest {
         when(subject.isPermitted(anyString())).thenReturn(true);
         when(contextService.contextFor(anyList()))
                 .thenReturn(ImmutableMap.of(EventDefinitionContextService.SCHEDULER_KEY, ImmutableMap.of()));
-        when(dbService.searchPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
+        when(dbService.findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PaginatedList<>(List.of(), 0, 1, 50));
 
         unvalidatedResource.getPage(1, 50, "", List.of(), "title", SortOrder.ASCENDING);
         unvalidatedResource.getPage(1, 50, "", List.of("tactics_techniques:custom-id"), "title", SortOrder.ASCENDING);
 
         final ArgumentCaptor<Bson> query = ArgumentCaptor.forClass(Bson.class);
-        verify(dbService, times(2)).searchPaginated(query.capture(), any(), any(), anyInt(), anyInt());
+        verify(dbService, times(2)).findPaginated(query.capture(), any(), any(), anyInt(), anyInt());
         Assertions.assertThat(query.getAllValues().get(1).toBsonDocument()).isEqualTo(
                 Filters.and(query.getAllValues().get(0), Filters.in(EventDefinitionDto.FIELD_TACTICS_TECHNIQUES, List.of("CUSTOM-ID"))).toBsonDocument());
     }
@@ -309,16 +316,43 @@ public class EventDefinitionsResourceTest {
         final String definitionId = "54e3deadbeefdeadbeefaffe";
         when(contextService.contextFor(anyList()))
                 .thenReturn(ImmutableMap.of(EventDefinitionContextService.SCHEDULER_KEY, ImmutableMap.of()));
-        when(dbService.searchPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
+        when(dbService.findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PaginatedList<>(List.of(), 0, 1, 50));
 
         resource.getPage(1, 50, "id:" + definitionId, List.of(), "title", SortOrder.ASCENDING);
 
         final ArgumentCaptor<Bson> query = ArgumentCaptor.forClass(Bson.class);
-        verify(dbService).searchPaginated(query.capture(), any(), any(), anyInt(), anyInt());
+        verify(dbService).findPaginated(query.capture(), any(), any(), anyInt(), anyInt());
 
         Assertions.assertThat(query.getValue()).isEqualTo(
                 Filters.and(Filters.and(Filters.or(Filters.eq("_id", new ObjectId(definitionId))))));
+    }
+
+    @Test
+    public void getPageFiltersAndSortsByTheAttributesOfProviders() {
+        final EntityAttribute attribute = EntityAttribute.builder().id("plugin_count").title("Plugin count")
+                .filterable(true)
+                .bsonFilterCreator((field, value) -> Filters.eq("plugin.field", value.getValue()))
+                .sortSpec(new AttributeSortSpec(List.of(Aggregates.set(new Field<>("_sort_plugin_count", 1))),
+                        "_sort_plugin_count", List.of(Aggregates.unset("_sort_plugin_count"))))
+                .build();
+        final EventDefinitionsResource resourceWithProvider = new TestEventDefinitionsResource(subject,
+                new EventDefinitionConfiguration(), Set.of(() -> List.of(attribute)));
+        when(contextService.contextFor(anyList()))
+                .thenReturn(ImmutableMap.of(EventDefinitionContextService.SCHEDULER_KEY, ImmutableMap.of()));
+        when(dbService.findPaginated(any(Bson.class), any(), any(), anyInt(), anyInt()))
+                .thenReturn(new PaginatedList<>(List.of(), 0, 1, 50));
+
+        final var response = resourceWithProvider.getPage(1, 50, "", List.of("plugin_count:3"), "plugin_count", SortOrder.DESCENDING);
+
+        final ArgumentCaptor<Bson> query = ArgumentCaptor.forClass(Bson.class);
+        final ArgumentCaptor<DbSortResolver.ResolvedSort> sort = ArgumentCaptor.forClass(DbSortResolver.ResolvedSort.class);
+        verify(dbService).findPaginated(query.capture(), any(), sort.capture(), anyInt(), anyInt());
+        Assertions.assertThat(query.getValue()).isEqualTo(Filters.and(Filters.eq("plugin.field", "3")));
+        Assertions.assertThat(sort.getValue().preSortStages()).isEqualTo(attribute.sortSpec().preSortStages());
+        Assertions.assertThat(sort.getValue().sort()).isEqualTo(Sorts.descending("_sort_plugin_count"));
+        Assertions.assertThat(sort.getValue().postSortStages()).isEqualTo(attribute.sortSpec().postSortStages());
+        Assertions.assertThat(response.attributes()).last().isEqualTo(attribute);
     }
 
     static EventDefinitionDto withTags(String... tags) {
@@ -356,9 +390,14 @@ public class EventDefinitionsResourceTest {
         }
 
         TestEventDefinitionsResource(Subject subject, EventDefinitionConfiguration configuration) {
+            this(subject, configuration, Set.of());
+        }
+
+        TestEventDefinitionsResource(Subject subject, EventDefinitionConfiguration configuration,
+                                     Set<EventDefinitionListAttributeProvider> attributeProviders) {
             super(dbService, eventDefinitionHandler, contextService, engine, recentActivityService,
                     auditEventSender, objectMapper, new DefaultEventResolver(), configuration,
-                    entitySharesService, new org.graylog.events.processor.TacticsTechniquesValidator.NoOp());
+                    entitySharesService, new org.graylog.events.processor.TacticsTechniquesValidator.NoOp(), attributeProviders);
             this.subject = subject;
         }
 

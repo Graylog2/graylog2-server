@@ -83,6 +83,7 @@ import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.database.PaginatedList;
 import org.graylog2.database.entities.NonDeletableSystemScope;
 import org.graylog2.database.entities.source.DBEntitySourceService;
+import org.graylog2.database.filtering.DbSortResolver;
 import org.graylog2.database.utils.SourcedMongoEntityUtils;
 import org.graylog2.plugin.rest.PluginRestResource;
 import org.graylog2.plugin.rest.ValidationFailureException;
@@ -114,6 +115,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
@@ -171,7 +173,6 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     private final EventDefinitionContextService contextService;
     private final EventProcessorEngine engine;
     private final EventDefinitionConfiguration eventDefinitionConfiguration;
-    private final DbQueryCreator dbQueryCreator;
     private final RecentActivityService recentActivityService;
     private final BulkExecutor<EventDefinitionDto, UserContext> bulkDeletionExecutor;
     private final BulkExecutor<EventDefinitionDto, UserContext> bulkScheduleExecutor;
@@ -179,6 +180,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     private final EventResolver eventResolver;
     private final EntitySharesService entitySharesService;
     private final TacticsTechniquesValidator tacticsTechniquesValidator;
+    private final Set<EventDefinitionListAttributeProvider> attributeProviders;
 
     @Inject
     public EventDefinitionsResource(DBEventDefinitionService dbService,
@@ -191,24 +193,14 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                                     EventResolver eventResolver,
                                     EventDefinitionConfiguration eventDefinitionConfiguration,
                                     EntitySharesService entitySharesService,
-                                    TacticsTechniquesValidator tacticsTechniquesValidator
+                                    TacticsTechniquesValidator tacticsTechniquesValidator,
+                                    Set<EventDefinitionListAttributeProvider> attributeProviders
     ) {
         this.dbService = dbService;
         this.eventDefinitionHandler = eventDefinitionHandler;
         this.contextService = contextService;
         this.engine = engine;
         this.eventDefinitionConfiguration = eventDefinitionConfiguration;
-        // Tags are registered as extraSearchFields instead of in the attributes list because
-        // the frontend adds a tags attribute with a custom filter_component (EventDefinitionTagsFilter).
-        // Including it in both places would cause a duplicate column.
-        // extraSearchFields makes `tags:phishing` work in the search bar (OR-joined by SearchQueryParser)
-        // while the filter UI applies multi-tag OR via the predicate in `getPage`.
-        // tactics_techniques is also registered here so API search (`tactics_techniques:T1059`) works,
-        // without exposing it as a default column on the Event Definitions list (gated to enterprise UI).
-        this.dbQueryCreator = new DbQueryCreator(EventDefinitionDto.FIELD_TITLE, attributes,
-                Map.of("id", SearchQueryField.create("_id", SearchQueryField.Type.OBJECT_ID),
-                       EventDefinitionDto.FIELD_TAGS, SearchQueryField.create(EventDefinitionDto.FIELD_TAGS),
-                       EventDefinitionDto.FIELD_TACTICS_TECHNIQUES, SearchQueryField.create(EventDefinitionDto.FIELD_TACTICS_TECHNIQUES)));
         this.recentActivityService = recentActivityService;
         this.bulkDeletionExecutor = new SequentialBulkExecutor<>(this::delete, auditEventSender, objectMapper);
         this.bulkScheduleExecutor = new SequentialBulkExecutor<>(this::schedule, auditEventSender, objectMapper);
@@ -216,6 +208,21 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
         this.eventResolver = eventResolver;
         this.entitySharesService = entitySharesService;
         this.tacticsTechniquesValidator = tacticsTechniquesValidator;
+        this.attributeProviders = attributeProviders;
+    }
+
+    private static DbQueryCreator dbQueryCreator(List<EntityAttribute> attributes) {
+        // Tags are registered as extraSearchFields instead of in the attributes list because
+        // the frontend adds a tags attribute with a custom filter_component (EventDefinitionTagsFilter).
+        // Including it in both places would cause a duplicate column.
+        // extraSearchFields makes `tags:phishing` work in the search bar (OR-joined by SearchQueryParser)
+        // while the filter UI applies multi-tag OR via the predicate in `getPage`.
+        // tactics_techniques is also registered here so API search (`tactics_techniques:T1059`) works,
+        // without exposing it as a default column on the Event Definitions list (gated to enterprise UI).
+        return new DbQueryCreator(EventDefinitionDto.FIELD_TITLE, attributes,
+                Map.of("id", SearchQueryField.create("_id", SearchQueryField.Type.OBJECT_ID),
+                       EventDefinitionDto.FIELD_TAGS, SearchQueryField.create(EventDefinitionDto.FIELD_TAGS),
+                       EventDefinitionDto.FIELD_TACTICS_TECHNIQUES, SearchQueryField.create(EventDefinitionDto.FIELD_TACTICS_TECHNIQUES)));
     }
 
     @GET
@@ -228,9 +235,9 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                                                         @Parameter(name = "query") @QueryParam("query") @DefaultValue("") String query,
                                                         @Parameter(name = "filters") @QueryParam("filters") List<String> filters,
                                                         @Parameter(name = "sort",
-                                                                  description = "The field to sort the result on",
+                                                                  description = "The id of a sortable attribute in the response, built-in or added by a plugin",
                                                                   required = true,
-                                                                  schema = @Schema(allowableValues = {"title", "description", "priority", "status", "matched_at"}))
+                                                                  example = DEFAULT_SORT_FIELD)
                                                         @DefaultValue(DEFAULT_SORT_FIELD) @QueryParam("sort") String sort,
                                                         @Parameter(name = "order", description = "The sort direction",
                                                                    schema = @Schema(allowableValues = {"asc", "desc"}))
@@ -270,15 +277,17 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                         || isFilterFor(f, EventDefinitionDto.FIELD_TACTICS_TECHNIQUES)))
                 .toList();
 
-        final Bson baseDbQuery = dbQueryCreator.createDbQuery(dbFilters, query);
+        final List<EntityAttribute> pageAttributes = Stream.concat(attributes.stream(),
+                attributeProviders.stream().flatMap(provider -> provider.attributes().stream())).toList();
+        final Bson baseDbQuery = dbQueryCreator(pageAttributes).createDbQuery(dbFilters, query);
         // Tactics/techniques match in Mongo (any of the selected IDs) rather than in the predicate.
         final Bson dbQuery = tacticsTechniquesFilters.isEmpty() ? baseDbQuery :
                 Filters.and(baseDbQuery, Filters.in(EventDefinitionDto.FIELD_TACTICS_TECHNIQUES, tacticsTechniquesFilters));
 
-        final PaginatedList<EventDefinitionDto> result = dbService.searchPaginated(
+        final PaginatedList<EventDefinitionDto> result = dbService.findPaginated(
                 dbQuery,
                 predicate,
-                order.toBsonSort(sort),
+                DbSortResolver.resolve(pageAttributes, sort, order),
                 page,
                 perPage);
         PaginatedList<EventDefinitionDto> definitionDtos = new PaginatedList<>(
@@ -296,7 +305,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                         .toList();
 
         return PageListResponse.create(query, definitionDtos.pagination(),
-                definitionDtos.pagination().total(), sort, order, eventDefinitionDtos, attributes, settings);
+                definitionDtos.pagination().total(), sort, order, eventDefinitionDtos, pageAttributes, settings);
     }
 
     @GET
@@ -335,7 +344,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
     public PaginatedResponse<EventDefinitionDto> list(@Parameter(name = "page") @QueryParam("page") @DefaultValue("1") int page,
                                                       @Parameter(name = "per_page") @QueryParam("per_page") @DefaultValue("50") int perPage,
                                                       @Parameter(name = "query") @QueryParam("query") @DefaultValue("") String query) {
-        final Bson dbQuery = dbQueryCreator.createDbQuery(List.of(), query);
+        final Bson dbQuery = dbQueryCreator(attributes).createDbQuery(List.of(), query);
         final PaginatedList<EventDefinitionDto> result = dbService.searchPaginated(
                 dbQuery,
                 event -> isPermitted(RestPermissions.EVENT_DEFINITIONS_READ, event.id()),

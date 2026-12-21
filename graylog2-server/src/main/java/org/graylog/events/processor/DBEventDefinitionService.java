@@ -17,6 +17,7 @@
 package org.graylog.events.processor;
 
 import com.google.errorprone.annotations.MustBeClosed;
+import com.mongodb.MongoClientSettings;
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Filters;
@@ -27,6 +28,7 @@ import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
 import org.apache.commons.lang3.StringUtils;
+import org.bson.BsonDocument;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -42,6 +44,7 @@ import org.graylog2.database.entities.DefaultEntityScope;
 import org.graylog2.database.entities.EntityScopeService;
 import org.graylog2.database.entities.NonDeletableSystemScope;
 import org.graylog2.database.entities.ScopedEntity;
+import org.graylog2.database.filtering.DbSortResolver;
 import org.graylog2.database.pagination.MongoPaginationHelper;
 import org.graylog2.database.utils.MongoUtils;
 import org.graylog2.database.utils.ScopedEntityMongoUtils;
@@ -125,9 +128,19 @@ public class DBEventDefinitionService {
 
     public PaginatedList<EventDefinitionDto> searchPaginated(Bson dbQuery, Predicate<EventDefinitionDto> filter,
                                                              Bson sort, int page, int perPage) {
-        final PaginatedList<EventDefinitionDto> list = filter == null ?
-                paginationHelper.filter(dbQuery).includeSourceMetadata(true).sort(sort).perPage(perPage).page(page) :
-                paginationHelper.filter(dbQuery).includeSourceMetadata(true).sort(sort).perPage(perPage).page(page, filter);
+        return findPaginated(dbQuery, filter, new DbSortResolver.ResolvedSort(List.of(), sort, List.of()), page, perPage);
+    }
+
+    /** Pages like {@link #searchPaginated(Bson, Predicate, Bson, int, int)}, for a sort that may need pipeline stages. */
+    public PaginatedList<EventDefinitionDto> findPaginated(Bson dbQuery, Predicate<EventDefinitionDto> filter,
+                                                           DbSortResolver.ResolvedSort sort, int page, int perPage) {
+        final MongoPaginationHelper<EventDefinitionDto> helper = paginationHelper.filter(dbQuery)
+                .includeSourceMetadata(true)
+                .pipeline(sort.preSortStages())
+                .sort(withDeterministicOrder(sort.sort()))
+                .postSortPipeline(sort.postSortStages())
+                .perPage(perPage);
+        final PaginatedList<EventDefinitionDto> list = filter == null ? helper.page(page) : helper.page(page, filter);
         return new PaginatedList<>(
                 list.stream()
                         .map(this::getEventDefinitionWithRefetchedFilters)
@@ -136,6 +149,12 @@ public class DBEventDefinitionService {
                 page,
                 perPage
         );
+    }
+
+    /** Equal sort keys are ordered by {@code _id}, because each page is its own query and MongoDB fixes no order for them. */
+    private static Bson withDeterministicOrder(Bson sort) {
+        final BsonDocument keys = sort.toBsonDocument(BsonDocument.class, MongoClientSettings.getDefaultCodecRegistry());
+        return keys.containsKey("_id") ? sort : Sorts.orderBy(sort, Sorts.ascending("_id"));
     }
 
     public EventDefinitionDto saveWithOwnership(EventDefinitionDto eventDefinitionDto, User user) {

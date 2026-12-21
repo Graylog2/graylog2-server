@@ -80,6 +80,23 @@ class MongoEntitySuggestionServiceTest {
     }
 
     @Test
+    void returnsLaterPagesWhenPermissionsAreCheckedForEachDocument() {
+        doReturn(false).when(entityPermissionsUtils).hasAllPermission(subject);
+        doReturn(false).when(entityPermissionsUtils).hasReadPermissionForWholeCollection(subject, "dashboards");
+
+        final Collection<String> permittedIds = List.of("5a82f5974b900a7a97caa1e5", "5a82f5974b900a7a97caa1e7");
+        doReturn((Predicate<Document>) document -> permittedIds.contains(document.getObjectId(EntityPermissionsUtils.ID_FIELD).toString()))
+                .when(entityPermissionsUtils)
+                .createPermissionCheck(subject, "dashboards");
+
+        final var result = toTest.suggest("dashboards", "_id", "title", null, null, "", 2, 1, subject);
+
+        assertThat(result.pagination().total()).isEqualTo(2);
+        assertThat(result.suggestions().stream().map(EntitySuggestion::id).toList())
+                .containsExactly("5a82f5974b900a7a97caa1e7");
+    }
+
+    @Test
     @MongoDBFixtures("composite-display-fixtures.json")
     void testCompositeDisplayWithTemplate() {
         doReturn(true).when(entityPermissionsUtils).hasAllPermission(subject);
