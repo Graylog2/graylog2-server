@@ -250,7 +250,7 @@ describe('ConfigurationForm', () => {
 
     it('opens the advanced section and focuses the field when the server rejects a field in it', async () => {
       const submitAction = jest.fn(() =>
-        Promise.reject(new Error('Mandatory configuration field "Bearer token" (bearer_token) is missing')),
+        Promise.reject(new Error('Mandatory configuration field "bearer_token" is missing or has the wrong data type')),
       );
       render(
         <SUT

@@ -313,10 +313,13 @@ const ConfigurationForm = <Configuration extends object>(
       (error: unknown) => {
         setSubmitting(false);
 
-        // The server names a rejected field by its label. When that field is in the collapsed section, open it.
+        // The server names a rejected field by its quoted key or label. When that field is in the collapsed section,
+        // open it.
         const message = String((error as Error)?.message ?? error ?? '');
+        const namesField = (key: string) =>
+          message.includes(`"${key}"`) || message.includes(`"${configFields[key].human_name}"`);
         const rejectedKey = Object.keys(configFields).find(
-          (key) => isAdvancedField(configFields[key]) && message.includes(`"${configFields[key].human_name}"`),
+          (key) => isAdvancedField(configFields[key]) && namesField(key),
         );
 
         if (rejectedKey) {
