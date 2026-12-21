@@ -65,20 +65,15 @@ const CopyToDashboardForm = ({
     scope: 'update',
   });
 
-  useEffect(() => {
+  const handleSearch = useCallback((newQuery: string) => {
     setSelectedDashboard(null);
-  }, [searchParams]);
-
-  const handleSearch = useCallback(
-    (newQuery: string) => setSearchParams((cur) => ({ ...cur, query: newQuery, page: 1 })),
-    [],
-  );
+    setSearchParams((cur) => ({ ...cur, query: newQuery, page: 1 }));
+  }, []);
   const handleSearchReset = useCallback(() => handleSearch(''), [handleSearch]);
-  const handlePageChange = useCallback(
-    (newPage: number, newPageSize: number) =>
-      setSearchParams((cur) => ({ ...cur, page: newPage, pageSize: newPageSize })),
-    [],
-  );
+  const handlePageChange = useCallback((newPage: number, newPageSize: number) => {
+    setSelectedDashboard(null);
+    setSearchParams((cur) => ({ ...cur, page: newPage, pageSize: newPageSize }));
+  }, []);
 
   const handleSubmit = () => {
     setIsSubmitting(true);
