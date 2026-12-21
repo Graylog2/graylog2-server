@@ -20,6 +20,7 @@ import type { DocsContainerProps } from '@storybook/addon-docs/blocks';
 import { createGlobalStyle, css } from 'styled-components';
 
 import { COLOR_SCHEME_DARK } from 'theme/sawmill';
+import { ICON_FONT_FAMILY } from 'components/common/Icon';
 import GraylogThemeProvider from 'theme/GraylogThemeProvider';
 import GlobalThemeStyles from 'theme/GlobalThemeStyles';
 
@@ -97,6 +98,11 @@ const DocsOverride = createGlobalStyle(
 
     .sbdocs.sbdocs .docblock-argstable tbody tr:not(:first-child) {
       border-top-color: ${theme.colors.table.row.divider};
+    }
+
+    /* Storybook's DocsContent :where(span) rule sets its own font on every span in the page text, icons included. */
+    .sbdocs .material-symbols-rounded {
+      font-family: '${ICON_FONT_FAMILY}';
     }
 
     /* Storybook's DocsContent :where(a) rule resets margin to 0, overriding OcticonAnchor's margin-left: -24px in dark mode */

@@ -25,6 +25,7 @@ const { CycloneDxWebpackPlugin } = require('@cyclonedx/webpack-plugin');
 const { defineReactCompilerLoaderOption, reactCompilerLoader } = require('react-compiler-webpack');
 
 const UniqueChunkIdPlugin = require('./UniqueChunkIdPlugin');
+const { BOOTSTRAP_CSS } = require('./bootstrap-css');
 
 const disableTsc = process.env.disable_tsc === 'true';
 
@@ -101,7 +102,7 @@ const rules = (target, supportedBrowsers) => [
   },
   {
     test: /\.css$/,
-    exclude: /(\.lazy|leaflet)\.css$/,
+    exclude: [/(\.lazy|leaflet)\.css$/, BOOTSTRAP_CSS],
     use: [
       'style-loader',
       {

@@ -26,8 +26,9 @@ import { Logo } from 'components/navigation/NavigationBrand';
 
 const baseConfiguration = {
   brandTitle: 'Graylog Design System',
-  brandUrl: 'https://graylog.org/',
-  brandTarget: '_block',
+  // Relative, so it also works where Storybook is hosted in a subfolder.
+  brandUrl: './',
+  brandTarget: '_self',
 
   appBorderRadius: 4,
   inputBorderRadius: 2,

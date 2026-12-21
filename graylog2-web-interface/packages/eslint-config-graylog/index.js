@@ -179,10 +179,6 @@ export default [
         {
           paths: [
             {
-              name: 'react-bootstrap',
-              message: 'Please use `components/bootstrap` instead.',
-            },
-            {
               name: 'react-router-dom',
               importNames: ['Link'],
               message: 'Please use Link from `components/common` instead.',

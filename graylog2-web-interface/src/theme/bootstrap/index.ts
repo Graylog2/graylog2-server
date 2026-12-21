@@ -14,14 +14,22 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-
-// eslint-disable-next-line no-restricted-imports
-import {
-  /* 👇 no custom theme colors needed 👇 */
-  Collapse,
-  Dropdown,
-  Form,
-  /* 👆 no custom theme colors needed 👆 */
-} from 'react-bootstrap';
-
-export { Collapse, Dropdown, Form };
+// Styles compiled from Bootstrap 3.4.1 (MIT, see LICENSE) that the product still relies on.
+// The order matters: it is the order of Bootstrap's own build.
+import './normalize.css';
+import './print.css';
+import './scaffolding.css';
+import './type.css';
+import './code.css';
+import './grid.css';
+import './tables.css';
+import './forms.css';
+import './buttons.css';
+import './dropdowns.css';
+import './button-groups.css';
+import './input-groups.css';
+import './alerts.css';
+import './list-group.css';
+import './close.css';
+import './utilities.css';
+import './responsive-utilities.css';

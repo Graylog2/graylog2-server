@@ -50,6 +50,3 @@ export { default as SplitButton } from './SplitButton';
 export { default as Table } from './Table';
 export { default as Tabs } from './Tabs';
 export { default as Well } from './Well';
-
-export * from './imports';
-export * from './importsTypes';
