@@ -48,7 +48,15 @@ public class OpensearchSecurityConfigurationFile implements DatanodeConfigFile {
 
     @Override
     public void write(OutputStream stream) throws IOException {
-         final Map<String, Object> contents;
+        OBJECT_MAPPER.writeValue(stream, configuration());
+    }
+
+    /**
+     * The complete content of the security config.yml. Opensearch reads the file only once, when it initializes
+     * the security index, so the same content is also used to update the index later.
+     */
+    public Map<String, Object> configuration() throws IOException {
+        final Map<String, Object> contents;
         try (final InputStream configSource = getClass().getResourceAsStream("/opensearch/config/common/opensearch-security/config.yml")) {
             contents = OBJECT_MAPPER.readValue(configSource, new TypeReference<>() {});
         }
@@ -56,9 +64,8 @@ public class OpensearchSecurityConfigurationFile implements DatanodeConfigFile {
         config.put("signing_key", signingKey.getBase64Encoded());
         // TODO: this setting is ignored up to opensearch 3.2. See https://github.com/opensearch-project/security/pull/5506
         config.put("jwt_clock_skew_tolerance_seconds", clockSkewTolerance.toSeconds());
-        OBJECT_MAPPER.writeValue(stream, contents);
+        return contents;
     }
-
 
     private Map<String, Object> filterConfigurationMap(final Map<String, Object> map, final String... keys) {
         Map<String, Object> result = map;

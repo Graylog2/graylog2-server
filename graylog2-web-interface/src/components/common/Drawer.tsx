@@ -16,7 +16,6 @@
  */
 import * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
-import ReactDOM from 'react-dom';
 import { Drawer as MantineDrawer } from '@mantine/core';
 import styled, { css } from 'styled-components';
 
@@ -138,7 +137,7 @@ const Drawer = ({
     closeTimeoutRef.current = setTimeout(() => props.onClose?.(), DRAWER_CLOSE_DELAY_MS);
   };
 
-  return ReactDOM.createPortal(
+  return (
     <StyledDrawer
       offset={15}
       padding="lg"
@@ -154,8 +153,7 @@ const Drawer = ({
       {...props}
       opened={opened}
       onClose={handleClose}
-    />,
-    document.body,
+    />
   );
 };
 

@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import { act, render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 import { applyTimeoutMultiplier } from 'jest-preset-graylog/lib/timeouts';
 import { PluginManifest } from 'graylog-web-plugin/plugin';
@@ -32,6 +32,8 @@ import useViewsPlugin from 'views/test/testViewsPlugin';
 import { usePlugin } from 'views/test/testPlugins';
 import asMock from 'helpers/mocking/AsMock';
 import useSearchConfiguration from 'hooks/useSearchConfiguration';
+import createExternalStore from 'logic/createExternalStore';
+import useExternalStore from 'hooks/useExternalStore';
 
 import OriginalSearchBar from './SearchBar';
 
@@ -88,7 +90,7 @@ const testPlugin = new PluginManifest(
   {},
   {
     'views.components.searchBar': [
-      () => ({
+      {
         id: 'pluggable-search-bar-control',
         component: PluggableSearchBarControl,
         useInitialSearchValues: () => ({
@@ -107,7 +109,7 @@ const testPlugin = new PluginManifest(
         },
         onValidate: mockOnValidate,
         placement: 'right',
-      }),
+      },
     ],
   },
 );
@@ -204,5 +206,48 @@ describe('SearchBar pluggable controls', () => {
         'Europe/Berlin',
       ),
     );
+  });
+
+  describe('with a condition', () => {
+    const conditionStore = createExternalStore({ isAvailable: false });
+    const useIsAvailable = () => useExternalStore(conditionStore, (state) => state.isAvailable);
+    const ConditionalControl = () => (
+      <FormikInput label="Conditional Control" name="conditionalControl" id="conditional-control" />
+    );
+
+    usePlugin(
+      new PluginManifest(
+        {},
+        {
+          'views.components.searchBar': [
+            {
+              id: 'conditional-search-bar-control',
+              component: ConditionalControl,
+              useCondition: useIsAvailable,
+              useInitialSearchValues: () => ({ conditionalControl: 'Conditional Value' }),
+              onDashboardWidgetSubmit: jest.fn(),
+              placement: 'left',
+            },
+          ],
+        },
+      ),
+    );
+
+    afterEach(() => {
+      conditionStore.setState({ isAvailable: false });
+    });
+
+    it('shows the control once its condition is met', async () => {
+      render(<SearchBar />);
+      await screen.findByLabelText('Pluggable Control');
+
+      expect(screen.queryByLabelText('Conditional Control')).not.toBeInTheDocument();
+
+      act(() => {
+        conditionStore.setState({ isAvailable: true });
+      });
+
+      expect(await screen.findByLabelText('Conditional Control')).toHaveValue('Conditional Value');
+    });
   });
 });

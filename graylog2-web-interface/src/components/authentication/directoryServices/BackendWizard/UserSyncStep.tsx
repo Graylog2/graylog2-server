@@ -24,7 +24,7 @@ import styled from 'styled-components';
 import type Role from 'logic/roles/Role';
 import { validateField, formHasErrors } from 'util/FormsUtils';
 import { FormikFormGroup, Select, InputList, TimezoneSelect } from 'components/common';
-import { Alert, Button, ButtonToolbar, Row, Col, Panel, Input } from 'components/bootstrap';
+import { Alert, Button, ButtonToolbar, Row, Col, Input } from 'components/bootstrap';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
@@ -175,10 +175,10 @@ const UserSyncStep = ({
 
           <Row>
             <Col sm={9} smOffset={3}>
-              <Panel bsStyle="info">
+              <Alert bsStyle="info">
                 Changing the default role and time zone assignments will only affect new users created via{' '}
                 {stepsState.authBackendMeta.serviceTitle}!
-              </Panel>
+              </Alert>
             </Col>
           </Row>
 

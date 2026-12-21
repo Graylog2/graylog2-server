@@ -54,10 +54,7 @@ const StreamActions = ({ stream, indexSets }: { stream: Stream; indexSets: Array
   const [showCloneModal, setShowCloneModal] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
   const sendTelemetry = useSendTelemetry();
-  const handleSetStartpage = useCallback(
-    () => setStartpage(currentUser.id, 'stream', stream.id),
-    [currentUser.id, stream.id],
-  );
+  const handleSetStartpage = () => setStartpage(currentUser, 'stream', stream.id);
   const { actions: pluggableActions, actionModals: pluggableActionModals } = usePluggableEntitySharedActions<Stream>(
     stream,
     'stream',
@@ -138,7 +135,7 @@ const StreamActions = ({ stream, indexSets }: { stream: Stream; indexSets: Array
     });
 
   const onUpdate = useCallback(
-    (newStream: Stream) =>
+    (newStream: Partial<Stream>) =>
       updateStream({ streamId: stream.id, data: newStream }).then(() => {
         sendTelemetry(TELEMETRY_EVENT_TYPE.STREAMS.STREAM_ITEM_UPDATED, {
           app_pathname: 'streams',
@@ -150,7 +147,7 @@ const StreamActions = ({ stream, indexSets }: { stream: Stream; indexSets: Array
   );
 
   const onCloneSubmit = useCallback(
-    (newStream: Stream) => {
+    (newStream: Partial<Stream>) => {
       sendTelemetry(TELEMETRY_EVENT_TYPE.STREAMS.STREAM_ITEM_CLONED, {
         app_pathname: 'streams',
       });

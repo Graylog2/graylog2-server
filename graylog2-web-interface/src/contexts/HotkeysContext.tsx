@@ -20,7 +20,7 @@ import type Immutable from 'immutable';
 import { singleton } from 'logic/singleton';
 
 export type DefaultScopeName = '*';
-export type ScopeName = 'general' | 'search' | 'dashboard' | 'scratchpad' | 'query-input';
+export type ScopeName = 'general' | 'search' | 'dashboard' | 'scratchpad' | 'query-input' | 'media-preview';
 export type ScopeParam = Array<ScopeName> | ScopeName;
 
 export type KeyboardModifiers = {
@@ -51,6 +51,9 @@ export type Options = {
   preventDefault?: Trigger; // Prevent default browser behavior? (Default: false)
   displayInOverview?: boolean;
   splitKey?: string;
+  useKey?: boolean; // Match `event.key` before `event.code`, so shortcuts follow the keyboard layout. (Default: true)
+  ignoreModifiers?: boolean; // Match keys regardless of modifiers, e.g. `+`, which needs Shift on some layouts. (Default: false)
+  ignoreEventWhen?: (keyboardEvent: KeyboardEvent) => boolean;
 };
 export type ActiveHotkey = {
   options?: Options & { scope: ScopeName };
@@ -59,7 +62,10 @@ export type ActiveHotkeys = Immutable.Map<`${ScopeName}.${string}`, ActiveHotkey
 export type HotkeyCollection = {
   title: string;
   description: string;
-  actions: Record<string, { keys: string | Array<string>; description: string; displayKeys?: string }>;
+  actions: Record<
+    string,
+    { keys: string | Array<string>; description: string; displayKeys?: string; combinationKey?: string }
+  >;
 };
 export type HotkeyCollections = Record<ScopeName, HotkeyCollection>;
 

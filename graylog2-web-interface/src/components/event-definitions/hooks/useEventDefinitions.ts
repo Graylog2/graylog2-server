@@ -27,7 +27,6 @@ import { qualifyUrl } from 'util/URLUtils';
 import PaginationURL from 'util/PaginationURL';
 import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
-import { ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
 import { defaultOnError } from 'util/conditional/onError';
 import FiltersForQueryParams from 'components/common/EntityFilters/FiltersForQueryParams';
 import CurrentUser from 'logic/users/CurrentUser';
@@ -85,6 +84,13 @@ export type EventDefinitionCopyResponse = {
 };
 
 type SubmitError = { status?: number; additional?: { body?: { failed?: boolean } } };
+
+// A refused save whose validation result the form shows inline, so it needs no extra toast.
+export const isValidationFailure = (error: unknown) => {
+  const { status, additional } = (error ?? {}) as SubmitError;
+
+  return status === 400 && !!additional?.body?.failed;
+};
 
 const eventDefinitionsUrl = ({
   segments = [],
@@ -199,31 +205,6 @@ export const getEventDefinition = (
     },
   );
 
-export const createEventDefinition = (newEventDefinition: EventDefinition): Promise<unknown> => {
-  const { eventDefinition, isScheduled } = extractSchedulerInfo(newEventDefinition);
-
-  return fetch('POST', eventDefinitionsUrl({ query: { schedule: isScheduled } }), setAlertFlag(eventDefinition)).then(
-    (response: unknown) => {
-      UserNotification.success(
-        'Event Definition created successfully',
-        `Event Definition "${eventDefinition.title}" was created successfully.`,
-      );
-
-      return response;
-    },
-    (error: SubmitError) => {
-      if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
-        UserNotification.error(
-          `Creating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
-          'Could not save Event Definition',
-        );
-      }
-
-      throw error;
-    },
-  );
-};
-
 export const copyEventDefinition = (eventDefinition: EventDefinition): Promise<EventDefinitionCopyResponse> =>
   EventsDefinitions.duplicate(encodeURIComponent(eventDefinition.id)).then(
     (response) => {
@@ -252,9 +233,9 @@ export const updateEventDefinition = (
 ): Promise<unknown> => {
   const { eventDefinition, isScheduled } = extractSchedulerInfo(updatedEventDefinition);
 
-  return fetch(
-    'PUT',
-    eventDefinitionsUrl({ segments: [eventDefinitionId], query: { schedule: isScheduled } }),
+  return EventsDefinitions.update(
+    encodeURIComponent(eventDefinitionId),
+    isScheduled,
     setAlertFlag(eventDefinition),
   ).then(
     (response: unknown) => {
@@ -266,7 +247,7 @@ export const updateEventDefinition = (
       return response;
     },
     (error: SubmitError) => {
-      if (error.status !== 400 || !error.additional.body || !error.additional.body.failed) {
+      if (!isValidationFailure(error)) {
         UserNotification.error(
           `Updating Event Definition "${eventDefinition.title}" failed with status: ${error}`,
           'Could not update Event Definition',
@@ -421,27 +402,5 @@ export function useGetEntityTypes() {
   return {
     entityTypes: isLoading ? [] : data || [],
     loadingEntityTypes: isLoading,
-  };
-}
-
-export function useGetListEventsClusterConfig(): {
-  eventsClusterConfig: { [key: string]: unknown };
-  loadingEventsClusterConfig: boolean;
-} {
-  const { data, isLoading } = useQuery<{}, Error>({
-    // Deliberately not under EVENT_DEFINITIONS_QUERY_KEY: this is cluster configuration,
-    // not event definition entity data, so it should not be refetched on event definition mutations.
-    queryKey: ['events-cluster-config'],
-    queryFn: () =>
-      defaultOnError(
-        ConfigurationsActions.listEventsClusterConfig(),
-        'Loading event definition list events cluster config failed with status',
-        'Could not load event definition list events cluster config',
-      ),
-  });
-
-  return {
-    eventsClusterConfig: isLoading ? {} : data || {},
-    loadingEventsClusterConfig: isLoading,
   };
 }

@@ -129,6 +129,20 @@
                 <artifactId>hibernate-validator</artifactId>
                 <version>${hibernate-validator.version}</version>
             </dependency>
+            <!--
+                Overrides the Jakarta EL 5 versions from jersey-bean-validation.
+                See the jakarta.el-api dependency in graylog2-server/pom.xml for details.
+            -->
+            <dependency>
+                <groupId>jakarta.el</groupId>
+                <artifactId>jakarta.el-api</artifactId>
+                <version>${jakarta.el-api.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.expressly</groupId>
+                <artifactId>expressly</artifactId>
+                <version>${expressly.version}</version>
+            </dependency>
 
             <dependency>
                 <groupId>commons-codec</groupId>
@@ -347,19 +361,9 @@
                 <version>${geoip2.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.jooq</groupId>
-                <artifactId>jool</artifactId>
-                <version>${jool.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>org.freemarker</groupId>
                 <artifactId>freemarker</artifactId>
                 <version>${freemarker.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>one.util</groupId>
-                <artifactId>streamex</artifactId>
-                <version>${streamex.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.unboundid</groupId>
@@ -418,7 +422,13 @@
             </dependency>
             <dependency>
                 <groupId>io.rest-assured</groupId>
-                <artifactId>json-path</artifactId>
+                <artifactId>json-path-gpath</artifactId>
+                <version>${restassured.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.rest-assured</groupId>
+                <artifactId>xml-path-gpath</artifactId>
                 <version>${restassured.version}</version>
                 <scope>test</scope>
             </dependency>

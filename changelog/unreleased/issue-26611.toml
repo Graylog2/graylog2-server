@@ -1,0 +1,4 @@
+type = "f"
+message = "Stop reporting the org.graylog2.system.cpu.percent metric when disable_native_system_stats_collector is enabled."
+
+issues = ["26611"]

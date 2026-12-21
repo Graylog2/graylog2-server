@@ -25,13 +25,14 @@ import ActionDropdown from './ActionDropdown';
 
 type Props = {
   children: React.ReactNode;
+  className?: string;
   element: React.ComponentType<{ active: boolean }>;
   handlerArgs: ActionHandlerArguments;
   menuContainer: HTMLElement | undefined | null;
   type: 'field' | 'value';
 };
 
-const Action = ({ type, handlerArgs, menuContainer, element: Element, children }: Props) => {
+const Action = ({ type, handlerArgs, menuContainer, element: Element, children, className = undefined }: Props) => {
   const [open, setOpen] = useState(false);
   const { overflowingComponents, setOverflowingComponents, isFromContext } = useOverflowingComponents();
   const _onMenuClose = useCallback(() => setOpen(false), []);
@@ -48,6 +49,7 @@ const Action = ({ type, handlerArgs, menuContainer, element: Element, children }
     <>
       <OverlayDropdown
         show={open}
+        className={className}
         toggleChild={element}
         placement="right"
         onToggle={_onMenuToggle}

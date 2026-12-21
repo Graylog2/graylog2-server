@@ -25,6 +25,7 @@ import com.google.common.io.ByteStreams;
 import io.netty.handler.ssl.PemPrivateKey;
 import io.netty.handler.ssl.PemX509Certificate;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.openssl.PEMEncryptedKeyPair;
 import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.openssl.PKCS8Generator;
@@ -33,6 +34,7 @@ import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
 import org.bouncycastle.openssl.jcajce.JceOpenSSLPKCS8DecryptorProviderBuilder;
 import org.bouncycastle.openssl.jcajce.JceOpenSSLPKCS8EncryptorBuilder;
+import org.bouncycastle.openssl.jcajce.JcePEMDecryptorProviderBuilder;
 import org.bouncycastle.operator.InputDecryptorProvider;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.OutputEncryptor;
@@ -268,6 +270,13 @@ public class KeyUtil {
             privateKey = converter.getPrivateKey((PrivateKeyInfo) object);
         } else if (object instanceof PEMKeyPair) {
             privateKey = converter.getPrivateKey(((PEMKeyPair) object).getPrivateKeyInfo());
+        } else if (object instanceof PEMEncryptedKeyPair encryptedKeyPair) {
+            // Traditional OpenSSL format with a "Proc-Type: 4,ENCRYPTED" header, e.g. created by "openssl genrsa -aes256"
+            // with LibreSSL or OpenSSL 1.x.
+            final PEMKeyPair keyPair = encryptedKeyPair.decryptKeyPair(new JcePEMDecryptorProviderBuilder()
+                    .setProvider("BC")
+                    .build(Strings.nullToEmpty(password).toCharArray()));
+            privateKey = converter.getPrivateKey(keyPair.getPrivateKeyInfo());
         } else {
             throw new PKCSException("Encountered unexpected object type: " + object.getClass().getName());
         }

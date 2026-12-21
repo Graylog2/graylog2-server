@@ -17,12 +17,16 @@
 export {
   AssistantPageContextProvider,
   useAssistantPageContext,
+  useAssistantPageDescription,
   useAssistantPanelContext,
   useAssistantPageTools,
   useAssistantPageSnapshot,
   useAssistantPageSelector,
 } from './AssistantPageContext';
+export { PageToolNotifiedError } from './types';
 export type {
+  ChangedEntity,
+  EntityListPage,
   Page,
   PageContext,
   Panel,

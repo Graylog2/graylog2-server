@@ -16,12 +16,13 @@
  */
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import Accordion from './Accordion';
 import AccordionItem from './AccordionItem';
 
 describe('Accordion', () => {
-  it('should render with all Items closed', () => {
+  it('renders with all items closed', async () => {
     render(
       <Accordion id="accordion-test">
         <AccordionItem name="Example A">
@@ -38,20 +39,14 @@ describe('Accordion', () => {
       </Accordion>,
     );
 
-    const expandedButtons = screen.queryAllByRole('button', { expanded: false });
-    const tab1 = screen.getByLabelText('Example A');
-    const tab2 = screen.getByLabelText('Example 2');
-    const tab3 = screen.getByLabelText('Example III');
+    await screen.findByRole('button', { name: 'Example A', expanded: false });
 
-    expect(expandedButtons.length).toBe(3);
-    expect(tab1).not.toHaveClass('in');
-    expect(tab2).not.toHaveClass('in');
-    expect(tab3).not.toHaveClass('in');
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
   });
 
-  it('should render with one item opened', () => {
+  it('opens the item matching the active key, also when it is the item name', async () => {
     render(
-      <Accordion onSelect={jest.fn()} id="accordion-test" activeKey="example-a">
+      <Accordion id="accordion-test" activeKey="Example 2">
         <AccordionItem name="Example A">
           <h4>A as in Apple</h4>
         </AccordionItem>
@@ -66,20 +61,16 @@ describe('Accordion', () => {
       </Accordion>,
     );
 
-    const expandedButtons = screen.queryAllByRole('button', { expanded: false });
-    const tab1 = screen.getByLabelText('Example A');
-    const tab2 = screen.getByLabelText('Example 2');
-    const tab3 = screen.getByLabelText('Example III');
+    await screen.findByRole('button', { name: 'Example 2', expanded: true });
 
-    expect(expandedButtons.length).toBe(2);
-    expect(tab1).toHaveClass('in');
-    expect(tab2).not.toHaveClass('in');
-    expect(tab3).not.toHaveClass('in');
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(1);
   });
 
-  it('should render with activeKey as regular string', () => {
+  it('calls onSelect with the item key', async () => {
+    const onSelect = jest.fn();
+
     render(
-      <Accordion onSelect={jest.fn()} id="accordion-test" activeKey="Example 2">
+      <Accordion id="accordion-test" activeKey="example-a" onSelect={onSelect}>
         <AccordionItem name="Example A">
           <h4>A as in Apple</h4>
         </AccordionItem>
@@ -94,14 +85,8 @@ describe('Accordion', () => {
       </Accordion>,
     );
 
-    const expandedButtons = screen.queryAllByRole('button', { expanded: false });
-    const tab1 = screen.getByLabelText('Example A');
-    const tab2 = screen.getByLabelText('Example 2');
-    const tab3 = screen.getByLabelText('Example III');
+    await userEvent.click(await screen.findByRole('button', { name: 'Example III' }));
 
-    expect(expandedButtons.length).toBe(2);
-    expect(tab1).not.toHaveClass('in');
-    expect(tab2).toHaveClass('in');
-    expect(tab3).not.toHaveClass('in');
+    expect(onSelect).toHaveBeenCalledWith('example-iii');
   });
 });

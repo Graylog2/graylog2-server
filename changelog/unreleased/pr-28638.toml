@@ -1,0 +1,5 @@
+type = "f"
+message = "Stop logging \"Connection reset by peer\" errors for TCP inputs when a sender such as a load balancer resets the connection."
+
+issues = ["graylog-plugin-integrations#954"]
+pulls = ["28638"]

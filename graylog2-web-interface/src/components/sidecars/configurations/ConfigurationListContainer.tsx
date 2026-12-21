@@ -28,7 +28,7 @@ import {
 } from 'hooks/useCollectorConfigurations';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
-import type { Configuration } from 'components/sidecars/types';
+import type { ConfigurationSummary } from 'components/sidecars/types';
 
 import ConfigurationList from './ConfigurationList';
 
@@ -45,7 +45,7 @@ const ConfigurationListContainer = () => {
   const invalidateConfigurations = () =>
     queryClient.invalidateQueries({ queryKey: COLLECTOR_CONFIGURATIONS_QUERY_KEY });
 
-  const handleDelete = (configuration: Configuration) =>
+  const handleDelete = (configuration: ConfigurationSummary) =>
     deleteConfiguration(configuration).then(invalidateConfigurations);
 
   const handlePageChange = (newPage: number, newPageSize: number) => {

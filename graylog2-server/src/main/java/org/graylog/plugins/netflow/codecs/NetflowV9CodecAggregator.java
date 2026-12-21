@@ -17,6 +17,8 @@
 package org.graylog.plugins.netflow.codecs;
 
 import com.github.joschi.jadconfig.util.Size;
+import com.google.common.annotations.VisibleForTesting;
+import com.google.common.base.Ticker;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.RemovalListener;
@@ -38,12 +40,11 @@ import jakarta.inject.Inject;
 import java.net.SocketAddress;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
@@ -57,22 +58,54 @@ public class NetflowV9CodecAggregator implements RemoteAddressCodecAggregator {
 
     private static final ByteBuf PASSTHROUGH_MARKER = Unpooled.wrappedBuffer(new byte[]{NetFlowCodec.PASSTHROUGH_MARKER});
 
+    // Maximum distinct template IDs per packet.
+    @VisibleForTesting
+    static final int MAX_TEMPLATE_IDS_PER_PACKET = 128;
+    // Limit for all exporters of this input.
+    @VisibleForTesting
+    static final long MAX_BUFFERED_BYTES = Size.megabytes(16).toBytes();
+    // Limit for a single exporter.
+    @VisibleForTesting
+    static final long MAX_BUFFERED_BYTES_PER_EXPORTER = Size.megabytes(1).toBytes();
+    @VisibleForTesting
+    static final long MAX_TEMPLATE_CACHE_BYTES = Size.megabytes(16).toBytes();
+    // Minimum template weight, limits the cache to 5000 entries.
+    private static final int TEMPLATE_ENTRY_WEIGHT = (int) (MAX_TEMPLATE_CACHE_BYTES / 5000);
+    // Estimated overhead per entry.
+    private static final int ENTRY_OVERHEAD_BYTES = 128;
+    // Estimated overhead per template ID.
+    private static final int TEMPLATE_ID_OVERHEAD_BYTES = 48;
+
     private final Cache<TemplateKey, TemplateBytes> templateCache;
-    private final Cache<TemplateKey, Queue<PacketBytes>> packetCache;
+    // Guarded by bufferLock, including the removal listener.
+    private final Cache<TemplateKey, BufferedPackets> packetCache;
+    private final Object bufferLock = new Object();
+    private long bufferedBytes = 0; // guarded by bufferLock
 
     @Inject
     public NetflowV9CodecAggregator() {
+        this(Ticker.systemTicker());
+    }
+
+    @VisibleForTesting
+    NetflowV9CodecAggregator(Ticker ticker) {
         // TODO customize
         this.templateCache = CacheBuilder.newBuilder()
-                .maximumSize(5000)
+                .maximumWeight(MAX_TEMPLATE_CACHE_BYTES)
+                .weigher((TemplateKey key, TemplateBytes value) -> Math.max(value.getBytes().length, TEMPLATE_ENTRY_WEIGHT))
                 .removalListener(notification -> LOG.debug("Removed {} from template cache for reason {}", notification.getKey(), notification.getCause()))
                 .recordStats()
                 .build();
         this.packetCache = CacheBuilder.newBuilder()
                 .expireAfterWrite(1, TimeUnit.MINUTES)
-                .maximumWeight(Size.megabytes(1).toBytes())
-                .removalListener((RemovalListener<TemplateKey, Queue<PacketBytes>>) notification -> LOG.debug("Removed {} from packet cache for reason {}", notification.getKey(), notification.getCause()))
-                .weigher((key, value) -> value.stream().map(PacketBytes::readableBytes).reduce(0, Integer::sum))
+                .ticker(ticker)
+                .removalListener((RemovalListener<TemplateKey, BufferedPackets>) notification -> {
+                    LOG.debug("Removed {} from packet cache for reason {}", notification.getKey(), notification.getCause());
+                    final BufferedPackets removed = notification.getValue();
+                    if (removed != null) {
+                        bufferedBytes -= removed.clear();
+                    }
+                })
                 .recordStats()
                 .build();
     }
@@ -114,6 +147,12 @@ public class NetflowV9CodecAggregator implements RemoteAddressCodecAggregator {
 
             LOG.trace("Incoming NetFlow V9 packet contains: {}", rawNetFlowV9Packet);
 
+            if (rawNetFlowV9Packet.usedTemplates().size() > MAX_TEMPLATE_IDS_PER_PACKET) {
+                LOG.debug("NetFlow V9 packet from {} references {} template IDs, more than the limit of {}, discarding packet.",
+                        remoteAddress, rawNetFlowV9Packet.usedTemplates().size(), MAX_TEMPLATE_IDS_PER_PACKET);
+                return new Result(null, false);
+            }
+
             // register templates and check for buffered flows
             for (Map.Entry<Integer, byte[]> template : rawNetFlowV9Packet.templates().entrySet()) {
                 final int templateId = template.getKey();
@@ -150,25 +189,28 @@ public class NetflowV9CodecAggregator implements RemoteAddressCodecAggregator {
                     }
                 }
 
-                final Queue<PacketBytes> bufferedPackets = packetCache.getIfPresent(TemplateKey.idForExporter(remoteAddress, sourceId));
-                if (bufferedPackets != null) {
-                    final List<PacketBytes> tempQueue = new ArrayList<>(bufferedPackets.size());
-                    PacketBytes previousPacket;
-                    int addedPackets = 0;
-                    while (null != (previousPacket = bufferedPackets.poll())) {
-                        // are all templates the packet references there?
-                        if (knownTemplateIds.containsAll(previousPacket.getUsedTemplates())) {
-                            packetsToSend.add(Unpooled.wrappedBuffer(previousPacket.getBytes()));
-                            bufferedTemplateIds.addAll(previousPacket.getUsedTemplates());
-                            addedPackets++;
-                        } else {
-                            tempQueue.add(previousPacket);
+                synchronized (bufferLock) {
+                    final TemplateKey exporterKey = TemplateKey.idForExporter(remoteAddress, sourceId);
+                    final BufferedPackets bufferedPackets = packetCache.getIfPresent(exporterKey);
+                    if (bufferedPackets != null) {
+                        int addedPackets = 0;
+                        final Iterator<PacketBytes> iterator = bufferedPackets.packets.iterator();
+                        while (iterator.hasNext()) {
+                            final PacketBytes previousPacket = iterator.next();
+                            // are all templates the packet references there?
+                            if (knownTemplateIds.containsAll(previousPacket.getUsedTemplates())) {
+                                packetsToSend.add(Unpooled.wrappedBuffer(previousPacket.getBytes()));
+                                bufferedTemplateIds.addAll(previousPacket.getUsedTemplates());
+                                iterator.remove();
+                                bufferedPackets.bytes -= previousPacket.weight();
+                                bufferedBytes -= previousPacket.weight();
+                                addedPackets++;
+                            }
                         }
-                    }
-                    LOG.debug("Processing {} previously buffered packets, {} packets require more templates.", addedPackets, tempQueue.size());
-                    // if we couldn't process some of the buffered packets, add them back to the queue to wait for more templates to come in
-                    if (!tempQueue.isEmpty()) {
-                        bufferedPackets.addAll(tempQueue);
+                        LOG.debug("Processing {} previously buffered packets, {} packets require more templates.", addedPackets, bufferedPackets.packets.size());
+                        if (bufferedPackets.packets.isEmpty()) {
+                            packetCache.invalidate(exporterKey);
+                        }
                     }
                 }
             }
@@ -186,29 +228,23 @@ public class NetflowV9CodecAggregator implements RemoteAddressCodecAggregator {
 
                 if (template == null) {
                     // we don't have the template, this packet needs to be buffered until we receive the templates
-                    try {
-                        final TemplateKey newTemplateKey = TemplateKey.idForExporter(remoteAddress, sourceId);
-                        final Queue<PacketBytes> bufferedPackets = packetCache.get(newTemplateKey, ConcurrentLinkedQueue::new);
-                        final byte[] bytes = ByteBufUtil.getBytes(buf);
-                        bufferedPackets.add(new PacketBytes(bytes, rawNetFlowV9Packet.usedTemplates()));
-                        packetBuffered = true;
-                    } catch (ExecutionException ignored) {
-                        // the loader cannot fail, it only creates a new queue
-                    }
+                    packetBuffered = true;
                 } else {
                     // include the template in our result
                     templates.add(templateKey);
-
-                    // .slice is enough here, because we convert it into a byte array when creating the result below
-                    // no need to copy or retain anything, the buffer only lives as long as this method's scope
-                    final ByteBuf packet = buf.slice();
-                    packetsToSend.add(packet);
                 }
             }
 
             // if we have buffered this packet, don't try to process it now. we still need all the templates for it
             if (packetBuffered) {
-                return new Result(null, true);
+                final PacketBytes packet = new PacketBytes(ByteBufUtil.getBytes(buf), rawNetFlowV9Packet.usedTemplates());
+                return new Result(null, bufferPacket(TemplateKey.idForExporter(remoteAddress, sourceId), packet));
+            }
+
+            if (!templates.isEmpty()) {
+                // .slice is enough here, because we convert it into a byte array when creating the result below
+                // no need to copy or retain anything, the buffer only lives as long as this method's scope
+                packetsToSend.add(buf.slice());
             }
 
             // if we didn't buffer anything but also didn't have anything queued that can be processed, don't proceed.
@@ -252,6 +288,48 @@ public class NetflowV9CodecAggregator implements RemoteAddressCodecAggregator {
         }
     }
 
+    // Returns false if a buffer limit was reached.
+    private boolean bufferPacket(TemplateKey exporterKey, PacketBytes packet) {
+        final long weight = packet.weight();
+        synchronized (bufferLock) {
+            if (bufferedBytes + weight > MAX_BUFFERED_BYTES) {
+                packetCache.cleanUp(); // remove expired entries first
+            }
+            if (bufferedBytes + weight > MAX_BUFFERED_BYTES) {
+                LOG.debug("NetFlow V9 packet buffer is full ({} bytes), discarding packet from {}.", bufferedBytes, exporterKey);
+                return false;
+            }
+            final BufferedPackets bufferedPackets;
+            try {
+                bufferedPackets = packetCache.get(exporterKey, BufferedPackets::new);
+            } catch (ExecutionException ignored) {
+                return false; // the loader cannot fail, it only creates a new buffer
+            }
+            if (bufferedPackets.bytes + weight > MAX_BUFFERED_BYTES_PER_EXPORTER) {
+                LOG.debug("NetFlow V9 packet buffer for {} is full ({} bytes), discarding packet.", exporterKey, bufferedPackets.bytes);
+                return false;
+            }
+            bufferedPackets.packets.add(packet);
+            bufferedPackets.bytes += weight;
+            bufferedBytes += weight;
+            return true;
+        }
+    }
+
+    // The packets buffered for one exporter, guarded by bufferLock.
+    private static class BufferedPackets {
+        private final List<PacketBytes> packets = new ArrayList<>();
+        private long bytes = 0;
+
+        // Removes all packets and returns the bytes they accounted for.
+        private long clear() {
+            final long released = bytes;
+            packets.clear();
+            bytes = 0;
+            return released;
+        }
+    }
+
     private static class TemplateBytes {
         private final byte[] bytes;
         private final boolean optionTemplate;
@@ -289,6 +367,11 @@ public class NetflowV9CodecAggregator implements RemoteAddressCodecAggregator {
 
         public int readableBytes() {
             return bytes.length;
+        }
+
+        // Estimated heap used by this packet.
+        long weight() {
+            return (long) bytes.length + ENTRY_OVERHEAD_BYTES + (long) usedTemplates.size() * TEMPLATE_ID_OVERHEAD_BYTES;
         }
     }
 }

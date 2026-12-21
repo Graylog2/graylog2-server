@@ -41,6 +41,9 @@ const spinAnimation = keyframes`
   }
 `;
 
+// The font family of the icon font loaded in preload.ts.
+export const ICON_FONT_FAMILY = 'Material Symbols Rounded';
+
 type ColorVariants = 'success' | 'warning' | 'info';
 
 const StyledSpan = styled.span<{
@@ -52,17 +55,20 @@ const StyledSpan = styled.span<{
   $bsStyle: ColorVariants | undefined;
 }>(
   ({ $bsStyle, $size, $spin, $rotation, $flip, $fill, theme }) => css`
+    font-family: '${ICON_FONT_FAMILY}';
     font-variation-settings:
       'opsz' 48,
       'wght' 700 ${$fill ? ", 'FILL' 1" : ''};
     font-size: ${sizeMap[$size] ?? '1.15em'};
     transform: rotate(${$rotation}deg) scaleY(${$flip === 'horizontal' || $flip === 'both' ? -1 : 1})
       scaleX(${$flip === 'vertical' || $flip === 'both' ? -1 : 1});
-    animation: ${$spin
-      ? css`
+    animation: ${
+      $spin
+        ? css`
           ${spinAnimation} 2s infinite linear
         `
-      : 'none'};
+        : 'none'
+    };
     vertical-align: middle;
     color: ${$bsStyle ? theme.colors.button[$bsStyle].background : 'inherit'};
   `,

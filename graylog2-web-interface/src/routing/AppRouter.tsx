@@ -16,7 +16,7 @@
  */
 import React from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import type { PluginRoute } from 'graylog-web-plugin';
+import type { PluginRoute } from 'graylog-web-plugin/plugin';
 
 import {
   AuthenticationCreatePage,
@@ -34,6 +34,7 @@ import {
   SigmaEventDefinitionPage,
   CreateEventNotificationPage,
   CreateExtractorsPage,
+  DataNodeConfigurationPage,
   DataNodePage,
   DataNodeUpgradePage,
   DataNodesClusterManagementPage,
@@ -191,7 +192,6 @@ const AppRouter = () => {
   }
 
   const enableDataNodeMigration = AppConfig.isFeatureEnabled('data_node_migration');
-  const enableCollectors = AppConfig.isFeatureEnabled('collectors');
 
   const router = createBrowserRouter([
     ...pluginRoutesWithNullParent,
@@ -315,6 +315,10 @@ const AppRouter = () => {
 
             !isCloud && { path: RoutePaths.SYSTEM.CLUSTER.NODES, element: <ClusterConfigurationPage /> },
             !isCloud && {
+              path: `${RoutePaths.SYSTEM.CLUSTER.DATANODE_CONFIGURATION}/*`,
+              element: <DataNodeConfigurationPage />,
+            },
+            !isCloud && {
               path: RoutePaths.SYSTEM.CLUSTER.DATANODE_DASHBOARD,
               element: <DataNodesClusterManagementPage />,
             },
@@ -330,7 +334,10 @@ const AppRouter = () => {
               },
 
             !isCloud && { path: RoutePaths.SYSTEM.CLUSTER.NODE_SHOW(':nodeId'), element: <ShowNodePage /> },
-            !isCloud && { path: RoutePaths.SYSTEM.CLUSTER.DATANODE_SHOW(':dataNodeId'), element: <DataNodePage /> },
+            !isCloud && {
+              path: `${RoutePaths.SYSTEM.CLUSTER.DATANODE_SHOW(':dataNodeId')}/*`,
+              element: <DataNodePage />,
+            },
 
             !isCloud && { path: RoutePaths.SYSTEM.LOGGING, element: <LoggersPage /> },
             { path: RoutePaths.SYSTEM.METRICS(':nodeId'), element: <ShowMetricsPage /> },
@@ -396,21 +403,17 @@ const AppRouter = () => {
             { path: RoutePaths.SYSTEM.SIDECARS.NEW_COLLECTOR, element: <SidecarNewCollectorPage /> },
             { path: RoutePaths.SYSTEM.SIDECARS.EDIT_COLLECTOR(':collectorId'), element: <SidecarEditCollectorPage /> },
 
-            ...(enableCollectors
-              ? [
-                  { path: RoutePaths.SYSTEM.COLLECTORS.OVERVIEW, element: <CollectorsOverviewPage /> },
-                  { path: RoutePaths.SYSTEM.COLLECTORS.FLEETS, element: <CollectorsFleetsPage /> },
-                  { path: `${RoutePaths.SYSTEM.COLLECTORS.FLEETS}/new`, element: <CollectorsFleetsPage /> },
-                  { path: `${RoutePaths.SYSTEM.COLLECTORS.FLEETS}/:fleetId`, element: <CollectorsFleetDetailPage /> },
-                  { path: RoutePaths.SYSTEM.COLLECTORS.INSTANCES, element: <CollectorsInstancesPage /> },
-                  {
-                    path: RoutePaths.SYSTEM.COLLECTORS.ONBOARDING_INSTANCE(':instanceUid'),
-                    element: <CollectorsOnboardingInstancePage />,
-                  },
-                  { path: RoutePaths.SYSTEM.COLLECTORS.DEPLOYMENT, element: <CollectorsDeploymentPage /> },
-                  { path: RoutePaths.SYSTEM.COLLECTORS.SETTINGS, element: <CollectorsSettingsPage /> },
-                ]
-              : []),
+            { path: RoutePaths.SYSTEM.COLLECTORS.OVERVIEW, element: <CollectorsOverviewPage /> },
+            { path: RoutePaths.SYSTEM.COLLECTORS.FLEETS, element: <CollectorsFleetsPage /> },
+            { path: `${RoutePaths.SYSTEM.COLLECTORS.FLEETS}/new`, element: <CollectorsFleetsPage /> },
+            { path: `${RoutePaths.SYSTEM.COLLECTORS.FLEETS}/:fleetId`, element: <CollectorsFleetDetailPage /> },
+            { path: RoutePaths.SYSTEM.COLLECTORS.INSTANCES, element: <CollectorsInstancesPage /> },
+            {
+              path: RoutePaths.SYSTEM.COLLECTORS.ONBOARDING_INSTANCE(':instanceUid'),
+              element: <CollectorsOnboardingInstancePage />,
+            },
+            { path: RoutePaths.SYSTEM.COLLECTORS.DEPLOYMENT, element: <CollectorsDeploymentPage /> },
+            { path: RoutePaths.SYSTEM.COLLECTORS.SETTINGS, element: <CollectorsSettingsPage /> },
 
             { path: RoutePaths.KEYBOARD_SHORTCUTS, element: <KeyboardShortcutsPage /> },
             {
