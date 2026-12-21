@@ -44,7 +44,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -109,6 +112,17 @@ class StreamReferenceFacadeTest {
         assertThatThrownBy(() -> facade.createNativeEntity(streamRefEntity(TITLE), Map.of(), Map.of(), "user"))
                 .isInstanceOf(SkippableEntityException.class)
                 .hasMessageContaining(TITLE);
+    }
+
+    @Test
+    void deleteNeverDeletesSystemStreams() throws Exception {
+        // The "All events" system stream must never be deleted, even if its installation record is already gone.
+        final Stream allEvents = mock(Stream.class);
+        lenient().when(allEvents.getId()).thenReturn("000000000000000000000002");
+
+        facade.delete(allEvents);
+
+        verify(streamService, never()).destroy(allEvents);
     }
 
     private EntityV1 streamRefEntity(String title) {
