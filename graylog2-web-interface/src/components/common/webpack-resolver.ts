@@ -14,14 +14,14 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import 'ace-builds/webpack-resolver';
+import ace from 'ace-builds';
 
-import 'ace-builds/src-min-noconflict/mode-json';
-import 'ace-builds/src-min-noconflict/mode-lua';
-import 'ace-builds/src-min-noconflict/mode-markdown';
-import 'ace-builds/src-min-noconflict/mode-text';
-import 'ace-builds/src-min-noconflict/mode-yaml';
-import 'components/rules/mode-pipeline';
+// Extensions Ace loads on demand, e.g. the search box on Ctrl+F.
+ace.config.setModuleLoader('ace/ext/error_marker', () => import('ace-builds/src-noconflict/ext-error_marker'));
+ace.config.setModuleLoader('ace/ext/prompt', () => import('ace-builds/src-noconflict/ext-prompt'));
+ace.config.setModuleLoader('ace/ext/searchbox', () => import('ace-builds/src-noconflict/ext-searchbox'));
 
-import 'ace-builds/src-noconflict/theme-tomorrow';
-import 'ace-builds/src-noconflict/theme-monokai';
+// These commands offer modes, themes and key bindings that are not bundled.
+export const removeUnbundledCommands = (editor: { commands: { removeCommand: (name: string) => void } }) => {
+  ['showSettingsMenu', 'modeSelect'].forEach((name) => editor.commands.removeCommand(name));
+};

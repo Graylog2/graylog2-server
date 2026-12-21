@@ -19,9 +19,9 @@ import styled from 'styled-components';
 
 import { Button } from 'components/bootstrap';
 import ValidatedInput from 'integrations/aws/common/ValidatedInput';
+import ValidatedSelect from 'integrations/aws/common/ValidatedSelect';
 import FormWrap from 'integrations/aws/common/FormWrap';
 import { ApiRoutes } from 'integrations/aws/common/Routes';
-import { renderOptions } from 'integrations/aws/common/Options';
 import useFetch from 'integrations/hooks/useFetch';
 import formValidation from 'integrations/aws/utils/formValidation';
 import FormDataContext from 'integrations/contexts/FormDataContext';
@@ -43,9 +43,7 @@ type KinesisSetupProps = {
 const KinesisSetup = ({ onChange, onSubmit, toggleSetup = null }: KinesisSetupProps) => {
   const { availableGroups, setGroups, clearLogData } = useContext(ApiContext);
   const { formData } = useContext(FormDataContext);
-  const [formError, setFormError] = useState(null);
   const [disabledForm, setDisabledForm] = useState(false);
-  const [disabledGroups, setDisabledGroups] = useState(false);
   const [showTOS, setShowTOS] = useState(false);
   const [groupNamesStatus, setGroupNamesUrl] = useFetch(
     ApiRoutes.INTEGRATIONS.AWS.CLOUDWATCH.GROUPS,
@@ -59,31 +57,28 @@ const KinesisSetup = ({ onChange, onSubmit, toggleSetup = null }: KinesisSetupPr
   useEffect(() => {
     if (groupNamesStatus.error) {
       setGroupNamesUrl(null);
-
-      const noGroups = /No CloudWatch log groups/g;
-
-      if (groupNamesStatus.error.match(noGroups)) {
-        setFormError({
-          full_message: groupNamesStatus.error,
-          nice_message: (
-            <span>
-              We&apos;re unable to find any groups in your chosen region. Please try selecting a different region.
-            </span>
-          ),
-        });
-
-        setDisabledGroups(true);
-      } else {
-        setFormError({
-          full_message: groupNamesStatus.error,
-        });
-      }
     }
 
     return () => {
       setGroups({ log_groups: [] });
     };
   }, [groupNamesStatus.error, setGroupNamesUrl, setGroups]);
+
+  const disabledGroups = !!groupNamesStatus.error?.match(/No CloudWatch log groups/);
+  let formError = null;
+
+  if (disabledGroups) {
+    formError = {
+      full_message: groupNamesStatus.error,
+      nice_message: (
+        <span>
+          We&apos;re unable to find any groups in your chosen region. Please try selecting a different region.
+        </span>
+      ),
+    };
+  } else if (groupNamesStatus.error) {
+    formError = { full_message: groupNamesStatus.error };
+  }
 
   const handleAgreeSubmit = () => {
     clearLogData();
@@ -143,16 +138,16 @@ const KinesisSetup = ({ onChange, onSubmit, toggleSetup = null }: KinesisSetupPr
         required
       />
 
-      <ValidatedInput
+      <ValidatedSelect
         id="awsCloudWatchAwsGroupName"
-        type="select"
         fieldData={formData.awsCloudWatchAwsGroupName}
         onChange={onChange}
         label="CloudWatch Group Name"
+        options={availableGroups}
+        placeholder={groupNamesStatus.loading ? 'Loading...' : 'Choose CloudWatch Group'}
         required
-        disabled={groupNamesStatus.loading || disabledGroups || disabledForm}>
-        {renderOptions(availableGroups, 'Choose CloudWatch Group', groupNamesStatus.loading)}
-      </ValidatedInput>
+        disabled={groupNamesStatus.loading || disabledGroups || disabledForm}
+      />
 
       {toggleSetup && (
         <BackButton onClick={toggleSetup} type="button" disabled={disabledForm}>
