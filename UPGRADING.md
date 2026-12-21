@@ -85,6 +85,7 @@ This release includes the following REST API changes.
 | `GET /opamp/enrollment-tokens`            | Token timestamps use the `Z` UTC designator instead of `+0000`.                |
 | `GET`, `PUT /collectors/config`           | `token_signing_key.created_at` uses the `Z` UTC designator instead of `+0000`. |
 | `/datanodes/restart` (all endpoints)      | Node timestamps use the `Z` UTC designator instead of `+0000`.                 |
+| Paginated list endpoints                  | Top-level `total` matches `pagination.total` instead of `0` or all entries.    |
 
 ## Deprecation of Direct User Permissions
 
