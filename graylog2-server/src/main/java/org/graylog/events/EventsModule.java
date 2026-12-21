@@ -18,6 +18,7 @@ package org.graylog.events;
 
 import com.google.inject.Scopes;
 import com.google.inject.assistedinject.FactoryModuleBuilder;
+import com.google.inject.multibindings.Multibinder;
 import com.google.inject.multibindings.OptionalBinder;
 import org.graylog.events.audit.EventsAuditEventTypes;
 import org.graylog.events.contentpack.entities.AggregationEventProcessorConfigEntity;
@@ -67,6 +68,7 @@ import org.graylog.events.processor.systemnotification.SystemNotificationEventPr
 import org.graylog.events.processor.systemnotification.SystemNotificationRenderResource;
 import org.graylog.events.processor.systemnotification.SystemNotificationRenderService;
 import org.graylog.events.rest.AvailableEntityTypesResource;
+import org.graylog.events.rest.EventDefinitionListAttributeProvider;
 import org.graylog.events.rest.EventDefinitionsResource;
 import org.graylog.events.rest.EventNotificationsResource;
 import org.graylog.events.rest.EventsResource;
@@ -102,6 +104,8 @@ public class EventsModule extends PluginModule {
 
         OptionalBinder.newOptionalBinder(binder(), TacticsTechniquesValidator.class)
                 .setDefault().to(TacticsTechniquesValidator.NoOp.class);
+
+        Multibinder.newSetBinder(binder(), EventDefinitionListAttributeProvider.class);
 
         addSystemRestResource(AvailableEntityTypesResource.class);
         addSystemRestResource(EventDefinitionsResource.class);

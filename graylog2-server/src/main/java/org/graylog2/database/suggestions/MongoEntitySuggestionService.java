@@ -185,8 +185,8 @@ public class MongoEntitySuggestionService implements EntitySuggestionService {
     private Stream<Document> paginateWithPermissionCheck(FindIterable<Document> result, int limit, int skip, Predicate<Document> checkPermission) {
         return MongoUtils.stream(result)
                 .filter(checkPermission)
-                .limit(limit)
-                .skip(skip);
+                .skip(skip)
+                .limit(limit);
     }
 
     @MustBeClosed
