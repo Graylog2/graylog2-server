@@ -26,7 +26,7 @@ type Value = number | Array<number>;
 
 const SliderContainer = styled.div(
   ({ theme }) => css`
-    min-width: 300px;
+    min-width: 10rem;
     padding: ${theme.spacings.xl} 0 ${theme.spacings.md};
   `,
 );
