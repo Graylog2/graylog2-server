@@ -39,6 +39,18 @@ describe('HexColorPicker', () => {
     expect(onChange).toHaveBeenCalledWith('#00ff00');
   });
 
+  it('accepts a hex color without a leading #', async () => {
+    const onChange = jest.fn();
+    render(<HexColorPicker color="#ff0000" onChange={onChange} />);
+
+    const input = await screen.findByRole('textbox', { name: /hex color/i });
+    await userEvent.clear(input);
+    await userEvent.paste('ffa245');
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('#ffa245');
+  });
+
   it('does not call onChange for invalid input', async () => {
     const onChange = jest.fn();
     render(<HexColorPicker color="#ff0000" onChange={onChange} />);

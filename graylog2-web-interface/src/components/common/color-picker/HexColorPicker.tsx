@@ -22,9 +22,13 @@ import chroma from 'chroma-js';
 import Stack from 'components/common/Stack';
 import TextInput from 'components/common/TextInput';
 
-const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const HEX_COLOR = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-const normalizeHex = (value: string) => (HEX_COLOR.test(value) ? chroma(value).hex() : undefined);
+const normalizeHex = (value: string) => {
+  const match = value.match(HEX_COLOR);
+
+  return match ? chroma(`#${match[1]}`).hex() : undefined;
+};
 
 type Props = {
   color: string;
