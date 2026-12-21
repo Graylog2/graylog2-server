@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import { render, waitFor, screen, waitForElementToBeRemoved } from 'wrappedTestingLibrary';
+import { render, waitFor, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import asMock from 'helpers/mocking/AsMock';
@@ -88,11 +88,10 @@ const MigrateFieldCharts = () => {
 
 const renderAndMigrate = async () => {
   render(<MigrateFieldCharts />);
-  const migrateButton = await screen.findByText('Migrate');
 
-  await userEvent.click(migrateButton);
+  await userEvent.click(await screen.findByRole('button', { name: 'Migrate' }));
 
-  await waitForElementToBeRemoved(migrateButton);
+  await waitFor(() => expect(screen.queryByText('Migrate existing search page charts')).not.toBeInTheDocument());
 };
 
 describe('MigrateFieldCharts', () => {
@@ -123,13 +122,13 @@ describe('MigrateFieldCharts', () => {
   describe('migration should', () => {
     it('execute search, when finished', async () => {
       asMock(Store.get).mockImplementation(mockStoreGet());
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(executeActiveQuery).toHaveBeenCalled());
     });
 
     it('hide alert, when finished', async () => {
       asMock(Store.get).mockImplementation(mockStoreGet());
-      renderAndMigrate();
+      await renderAndMigrate();
 
       await waitFor(() => expect(screen.queryByText('Migrate existing search page charts')).toBeNull());
 
@@ -146,7 +145,7 @@ describe('MigrateFieldCharts', () => {
       const expWidgetPos = new WidgetPosition(1, 1, 4, Infinity);
 
       asMock(Store.get).mockImplementation(mockStoreGet());
-      renderAndMigrate();
+      await renderAndMigrate();
 
       await waitFor(() => expect(asMock(updateViewState).mock.calls[0][1].widgets.size).toEqual(3));
 
@@ -157,7 +156,7 @@ describe('MigrateFieldCharts', () => {
       const expPivotConfig = { interval: { type: 'timeunit', unit: 'months', value: 3 } };
 
       asMock(Store.get).mockImplementation(mockStoreGet({ interval: 'quarter' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).rowPivots[0].config).toEqual(expPivotConfig));
     });
 
@@ -165,7 +164,7 @@ describe('MigrateFieldCharts', () => {
       const expPivotConfig = { interval: { type: 'timeunit', unit: 'months', value: 1 } };
 
       asMock(Store.get).mockImplementation(mockStoreGet({ interval: 'month' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).rowPivots[0].config).toEqual(expPivotConfig));
 
       expect(getNewWidgetConfig(updateViewState).rowPivots[0].config).toEqual(expPivotConfig);
@@ -173,13 +172,13 @@ describe('MigrateFieldCharts', () => {
 
     it('set visualization to scatter, if field chart visualization is scatter', async () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ renderer: 'scatterplot' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).visualization).toEqual('scatter'));
     });
 
     it('set visualization to line, if field chart visualization is line', async () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ renderer: 'line' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).visualization).toEqual('line'));
     });
 
@@ -187,7 +186,7 @@ describe('MigrateFieldCharts', () => {
       const expVisualizationConfg = new LineVisualizationConfig('spline');
 
       asMock(Store.get).mockImplementation(mockStoreGet({ interpolation: 'bundle' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() =>
         expect(getNewWidgetConfig(updateViewState).visualizationConfig).toEqual(expVisualizationConfg),
       );
@@ -197,7 +196,7 @@ describe('MigrateFieldCharts', () => {
       const expVisualizationConfg = new LineVisualizationConfig('linear');
 
       asMock(Store.get).mockImplementation(mockStoreGet({ interpolation: 'linear' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() =>
         expect(getNewWidgetConfig(updateViewState).visualizationConfig).toEqual(expVisualizationConfg),
       );
@@ -207,7 +206,7 @@ describe('MigrateFieldCharts', () => {
       const expVisualizationConfg = AreaVisualizationConfig.create('linear');
 
       asMock(Store.get).mockImplementation(mockStoreGet({ renderer: 'area' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() =>
         expect(getNewWidgetConfig(updateViewState).visualizationConfig).toEqual(expVisualizationConfg),
       );
@@ -217,7 +216,7 @@ describe('MigrateFieldCharts', () => {
       const expVisualizationConfg = new LineVisualizationConfig('linear');
 
       asMock(Store.get).mockImplementation(mockStoreGet({ renderer: 'line' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() =>
         expect(getNewWidgetConfig(updateViewState).visualizationConfig).toEqual(expVisualizationConfg),
       );
@@ -225,7 +224,7 @@ describe('MigrateFieldCharts', () => {
 
     it('create no visualization config, if field chart visualization is not line or area', async () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ renderer: 'bar' }));
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).visualizationConfig).toEqual(undefined));
 
       expect(getNewWidgetConfig(updateViewState).visualization).toEqual('bar');
@@ -235,7 +234,7 @@ describe('MigrateFieldCharts', () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ valuetype: 'count', field: 'messageCount' }));
       const newSeries = [new Series('count(messageCount)')];
 
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).series).toEqual(newSeries));
     });
 
@@ -243,7 +242,7 @@ describe('MigrateFieldCharts', () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ valuetype: 'total' }));
       const newSeries = [new Series('sum(level)')];
 
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).series).toEqual(newSeries));
     });
 
@@ -251,7 +250,7 @@ describe('MigrateFieldCharts', () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ valuetype: 'mean' }));
       const newSeries = [new Series('avg(level)')];
 
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).series).toEqual(newSeries));
     });
 
@@ -259,7 +258,7 @@ describe('MigrateFieldCharts', () => {
       asMock(Store.get).mockImplementation(mockStoreGet({ valuetype: 'cardinality' }));
       const newSeries = [new Series('card(level)')];
 
-      renderAndMigrate();
+      await renderAndMigrate();
       await waitFor(() => expect(getNewWidgetConfig(updateViewState).series).toEqual(newSeries));
     });
   });
