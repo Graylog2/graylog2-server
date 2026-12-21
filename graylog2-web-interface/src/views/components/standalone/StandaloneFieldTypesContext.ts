@@ -14,6 +14,11 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import * as React from 'react';
 
-// eslint-disable-next-line no-restricted-imports
-export type { ButtonProps } from 'react-bootstrap';
+import type FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
+
+// The field types of a group's widgets when given, e.g. those stored with their results, instead of looking them up.
+const StandaloneFieldTypesContext = React.createContext<Array<FieldTypeMapping> | undefined>(undefined);
+
+export default StandaloneFieldTypesContext;

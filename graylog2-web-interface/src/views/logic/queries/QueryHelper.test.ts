@@ -14,6 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import moment from 'moment-timezone';
+
 import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
 import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 
@@ -75,11 +77,11 @@ describe('QueryHelper', () => {
 
   describe('formatValueForQuery', () => {
     it('escapes string values', () => {
-      expect(formatValueForQuery('foo:bar', FieldTypes.STRING())).toEqual('foo\\:bar');
+      expect(formatValueForQuery('foo:bar', FieldTypes.STRING(), 'foo')).toEqual('foo\\:bar');
     });
 
     it('quotes string values containing whitespace', () => {
-      expect(formatValueForQuery('foo bar', FieldTypes.STRING())).toEqual('"foo bar"');
+      expect(formatValueForQuery('foo bar', FieldTypes.STRING(), 'foo')).toEqual('"foo bar"');
     });
 
     it('formats dynamic date values as quoted ISO 8601 UTC timestamps', () => {
@@ -100,6 +102,29 @@ describe('QueryHelper', () => {
       expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), field)).toEqual(
         '"2026-10-08 07:05:06.000"',
       );
+    });
+
+    describe('in a non-UTC browser time zone', () => {
+      beforeEach(() => {
+        moment.tz.setDefault('Europe/Berlin');
+      });
+
+      afterEach(() => {
+        moment.tz.setDefault();
+      });
+
+      it.each([
+        [TIMESTAMP_FIELD, '"2026-10-08 07:05:06.000"'],
+        ['custom_date', '"2026-10-08T07:05:06.000Z"'],
+      ])('treats date values without offset of field %s as UTC', (field, expected) => {
+        expect(formatValueForQuery('2026-10-08 07:05:06.000', FieldTypes.DATE(), field)).toEqual(expected);
+      });
+
+      it('keeps the offset of date values with offset', () => {
+        expect(formatValueForQuery('2026-10-08T09:05:06.000+02:00', FieldTypes.DATE(), TIMESTAMP_FIELD)).toEqual(
+          '"2026-10-08 07:05:06.000"',
+        );
+      });
     });
   });
 
