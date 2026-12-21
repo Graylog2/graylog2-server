@@ -30,14 +30,6 @@ import type { LookupTableCache } from 'logic/lookup-tables/types';
 
 import CacheFormFields from './CacheFormFields';
 
-const INIT_CACHE: LookupTableCache = {
-  id: undefined,
-  title: '',
-  description: '',
-  name: '',
-  config: {},
-};
-
 const FlexForm = styled(Form)`
   display: flex;
   flex-direction: column;
@@ -68,10 +60,10 @@ type Props = {
   saved: (response: any) => void;
   onCancel: () => void;
   create?: boolean;
-  cache?: LookupTableCache;
+  cache: LookupTableCache;
 };
 
-function CacheForm({ type, saved, title, onCancel, create = false, cache = INIT_CACHE }: Props) {
+function CacheForm({ type, saved, title, onCancel, create = false, cache }: Props) {
   const sendTelemetry = useSendTelemetry('lut_cache');
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(cache);
   const { createCache, creatingCache } = useCreateCache();

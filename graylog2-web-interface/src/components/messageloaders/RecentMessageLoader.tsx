@@ -14,11 +14,12 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import type * as Immutable from 'immutable';
 import styled from 'styled-components';
 
 import { Row, Col, Input } from 'components/bootstrap';
+import Select from 'components/common/Select';
 import AppConfig from 'util/AppConfig';
 import InputDropdown from 'components/inputs/InputDropdown';
 import UserNotification from 'util/UserNotification';
@@ -36,9 +37,14 @@ const Description = styled.p`
   margin-bottom: 0.5em;
 `;
 
-const StyledSelect = styled(Input)`
+const InputTypeSelectContainer = styled.div`
   width: 200px;
 `;
+
+const INPUT_TYPE_OPTIONS = [
+  { label: 'Server Input', value: 'server' },
+  { label: 'Forwarder Input', value: 'forwarder' },
+];
 
 type ServerInputSelectProps = {
   inputs: Immutable.Map<string, InputType>;
@@ -103,16 +109,12 @@ const RecentMessageLoader = ({ inputs = undefined, onMessageLoaded, selectedInpu
   const [loading, setLoading] = useState<boolean>(false);
   const { ForwarderInputDropdown } = useForwarderMessageLoaders();
 
-  const [selectedInputType, setSelectedInputType] = useState<'forwarder' | 'server'>(
+  const [chosenInputType, setChosenInputType] = useState<'forwarder' | 'server'>(
     ForwarderInputDropdown ? undefined : 'server',
   );
   const isCloud = AppConfig.isCloud();
-
-  useEffect(() => {
-    if (selectedInputId && inputs) {
-      setSelectedInputType(inputs?.get(selectedInputId) ? 'server' : 'forwarder');
-    }
-  }, [inputs, selectedInputId]);
+  const preselectedInputType = inputs?.get(selectedInputId) ? 'server' : 'forwarder';
+  const selectedInputType = selectedInputId && inputs ? preselectedInputType : chosenInputType;
 
   const onClick = async (inputId: string) => {
     const input = inputs && inputs.get(inputId);
@@ -165,19 +167,20 @@ const RecentMessageLoader = ({ inputs = undefined, onMessageLoaded, selectedInpu
         <>
           <fieldset>
             <Description>Select the Input type you want to load the message from.</Description>
-            <StyledSelect
-              id="inputTypeSelect"
-              aria-label="input type select"
-              type="select"
-              value={selectedInputType ?? 'placeholder'}
-              disabled={!!selectedInputId}
-              onChange={(e) => setSelectedInputType(e.target.value as 'forwarder' | 'server')}>
-              <option value="placeholder" disabled>
-                Select an Input type
-              </option>
-              <option value="server">Server Input</option>
-              <option value="forwarder">Forwarder Input</option>
-            </StyledSelect>
+            <Input id="inputTypeSelect">
+              <InputTypeSelectContainer>
+                <Select
+                  inputId="inputTypeSelect"
+                  aria-label="input type select"
+                  options={INPUT_TYPE_OPTIONS}
+                  value={selectedInputType}
+                  disabled={!!selectedInputId}
+                  onChange={(newType: 'forwarder' | 'server') => setChosenInputType(newType)}
+                  placeholder="Select an Input type"
+                  clearable={false}
+                />
+              </InputTypeSelectContainer>
+            </Input>
           </fieldset>
 
           {selectedInputType === 'server' && (

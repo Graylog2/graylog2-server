@@ -20,6 +20,7 @@ import styled from 'styled-components';
 import * as Immutable from 'immutable';
 
 import { Button, Input } from 'components/bootstrap';
+import Select from 'components/common/Select';
 import Spinner from 'components/common/Spinner';
 import useInputTypes from 'components/inputs/useInputTypes';
 
@@ -32,11 +33,9 @@ const LoaderContainer = styled.div`
   }
 `;
 
-const StyledInputDropdown = styled(Input)`
+const SelectContainer = styled.div`
   min-width: 400px;
 `;
-
-const PLACEHOLDER = 'placeholder';
 
 type InputType = {
   id: string;
@@ -44,22 +43,7 @@ type InputType = {
   type: string;
 };
 
-const InputOption = ({ input }: { input: InputType }) => {
-  const inputTypes = useInputTypes();
-  const inputType = inputTypes?.[input.type] ?? 'Unknown Input Type';
-
-  return <option value={input.id}>{`${input.title} (${inputType})`}</option>;
-};
-
-const _formatInput = (input: InputType) => <InputOption key={input.id} input={input} />;
-
 const _sortByTitle = (input1: InputType, input2: InputType) => input1.title.localeCompare(input2.title);
-
-const StaticInput = ({ input }: { input: InputType }) => (
-  <StyledInputDropdown id={`${input.type}-select`} type="select" disabled>
-    <InputOption input={input} />
-  </StyledInputDropdown>
-);
 
 type Props = {
   disabled?: boolean;
@@ -76,18 +60,35 @@ const InputDropdown = ({
   preselectedInputId = undefined,
   title,
 }: Props) => {
-  const [selectedInput, setSelectedInput] = useState(preselectedInputId || PLACEHOLDER);
-  const onSelectedInputChange = useCallback((event) => setSelectedInput(event.target.value), []);
+  const inputTypes = useInputTypes();
+  const [selectedInput, setSelectedInput] = useState<string | undefined>(preselectedInputId);
   const _onLoadMessage = useCallback(() => onLoadMessage(selectedInput), [onLoadMessage, selectedInput]);
   const preselectedInput = useMemo(() => inputs?.get(preselectedInputId), [inputs, preselectedInputId]);
+
+  const formatOption = (input: InputType) => ({
+    label: `${input.title} (${inputTypes?.[input.type] ?? 'Unknown Input Type'})`,
+    value: input.id,
+  });
 
   // When an input is pre-selected, show a static dropdown
   if (preselectedInput) {
     return (
       <LoaderContainer>
-        <StaticInput input={preselectedInput} />
+        <Input id={`${preselectedInput.type}-select`}>
+          <SelectContainer>
+            <Select
+              inputId={`${preselectedInput.type}-select`}
+              aria-label="server input select"
+              options={[formatOption(preselectedInput)]}
+              value={preselectedInput.id}
+              onChange={() => {}}
+              clearable={false}
+              disabled
+            />
+          </SelectContainer>
+        </Input>
 
-        <Button bsStyle="info" disabled={selectedInput === PLACEHOLDER} onClick={_onLoadMessage}>
+        <Button bsStyle="info" disabled={!selectedInput} onClick={_onLoadMessage}>
           {title}
         </Button>
       </LoaderContainer>
@@ -95,22 +96,23 @@ const InputDropdown = ({
   }
 
   if (inputs) {
-    const inputOptions = inputs.sort(_sortByTitle).map(_formatInput);
-
     return (
       <LoaderContainer>
-        <StyledInputDropdown
-          id="placeholder-select"
-          type="select"
-          aria-label="server input select"
-          value={selectedInput}
-          onChange={onSelectedInputChange}
-          placeholder={PLACEHOLDER}>
-          <option value={PLACEHOLDER}>Select an Input</option>
-          {inputOptions.toArray()}
-        </StyledInputDropdown>
+        <Input id="placeholder-select">
+          <SelectContainer>
+            <Select
+              inputId="placeholder-select"
+              aria-label="server input select"
+              options={inputs.sort(_sortByTitle).map(formatOption).toArray()}
+              value={selectedInput}
+              onChange={setSelectedInput}
+              placeholder="Select an Input"
+              clearable={false}
+            />
+          </SelectContainer>
+        </Input>
 
-        <Button bsStyle="info" disabled={disabled || selectedInput === PLACEHOLDER} onClick={_onLoadMessage}>
+        <Button bsStyle="info" disabled={disabled || !selectedInput} onClick={_onLoadMessage}>
           {title}
         </Button>
       </LoaderContainer>

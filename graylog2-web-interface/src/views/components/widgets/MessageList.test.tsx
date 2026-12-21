@@ -37,7 +37,7 @@ import TestStoreProvider from 'views/test/TestStoreProvider';
 import useViewsPlugin from 'views/test/testViewsPlugin';
 import useAutoRefresh from 'views/hooks/useAutoRefresh';
 import useSelectedEntities from 'components/common/EntityDataTable/hooks/useSelectedEntities';
-import useMessageListPluggableBulkActions from 'views/components/widgets/useMessageListPluggableBulkActions';
+import usePluggableBulkActions from 'hooks/usePluggableBulkActions';
 import useSelectedMessageEntities from 'views/hooks/useSelectedMessageEntities';
 
 import type { MessageListResult } from './MessageList';
@@ -95,7 +95,7 @@ jest.mock('views/hooks/useActiveQueryId');
 jest.mock('views/components/widgets/useCurrentSearchTypesResults');
 jest.mock('views/components/widgets/reexecuteSearchTypes');
 jest.mock('views/stores/useViewsDispatch');
-jest.mock('views/components/widgets/useMessageListPluggableBulkActions');
+jest.mock('hooks/usePluggableBulkActions');
 
 describe('MessageList', () => {
   const config = MessagesWidgetConfig.builder().fields([]).build();
@@ -133,7 +133,7 @@ describe('MessageList', () => {
     asMock(useActiveQueryId).mockReturnValue('somequery');
     // @ts-expect-error
     asMock(useCurrentSearchTypesResults).mockReturnValue(searchTypeResults);
-    asMock(useMessageListPluggableBulkActions).mockReturnValue({
+    asMock(usePluggableBulkActions).mockReturnValue({
       pluggableBulkActions: null,
       pluggableBulkActionModals: null,
     });
@@ -306,7 +306,7 @@ describe('MessageList', () => {
       );
     };
 
-    asMock(useMessageListPluggableBulkActions).mockReturnValue({
+    asMock(usePluggableBulkActions).mockReturnValue({
       pluggableBulkActions: <BulkActions />,
       pluggableBulkActionModals: null,
     });
@@ -329,7 +329,7 @@ describe('MessageList', () => {
   it('selects and deselects all visible messages', async () => {
     const secondMessageId = 'feedface';
 
-    asMock(useMessageListPluggableBulkActions).mockReturnValue({
+    asMock(usePluggableBulkActions).mockReturnValue({
       pluggableBulkActions: <div>Example bulk action</div>,
       pluggableBulkActionModals: null,
     });
@@ -385,7 +385,7 @@ describe('MessageList', () => {
       );
     };
 
-    asMock(useMessageListPluggableBulkActions).mockReturnValue({
+    asMock(usePluggableBulkActions).mockReturnValue({
       pluggableBulkActions: <BulkActions />,
       pluggableBulkActionModals: null,
     });
@@ -420,7 +420,7 @@ describe('MessageList', () => {
       return <span>{selectedEntities.map(({ index }) => index).join(',')}</span>;
     };
 
-    asMock(useMessageListPluggableBulkActions).mockReturnValue({
+    asMock(usePluggableBulkActions).mockReturnValue({
       pluggableBulkActions: <BulkActions />,
       pluggableBulkActionModals: null,
     });

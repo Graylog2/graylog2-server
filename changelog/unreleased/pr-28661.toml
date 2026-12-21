@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix empty Data Node logs in support bundles of installations upgraded from before 7.1."
+
+pulls = ["28661"]

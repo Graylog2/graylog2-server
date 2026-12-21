@@ -171,12 +171,21 @@ public class DatanodeKeystore {
         }
     }
 
+    /**
+     * Replaces the certificates of the datanode key with the signed chain. A chain whose certificate doesn't belong to
+     * the private key, e.g. one requested before the key has been replaced by a certificate revocation, is ignored.
+     */
     public synchronized void replaceCertificatesInKeystore(CertificateChain certificateChain) throws DatanodeKeystoreException {
         try {
             final KeyStore keystore = loadKeystore();
             Key privateKey = keystore.getKey(DATANODE_KEY_ALIAS, keystorePassword);
 
             final X509Certificate datanodeCert = (X509Certificate) keystore.getCertificate(DATANODE_KEY_ALIAS);
+            if (!datanodeCert.getPublicKey().equals(certificateChain.signedCertificate().getPublicKey())) {
+                LOG.warn("Ignoring received certificate {}, it doesn't belong to the private key of this datanode.",
+                        certificateChain.signedCertificate().getSubjectX500Principal());
+                return;
+            }
             boolean hasIssuerChanged = !isSameIssuer(datanodeCert, certificateChain.signedCertificate());
 
             // replace the existing self-signed certificates chain with the signed chain from the event
