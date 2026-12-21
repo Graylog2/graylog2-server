@@ -64,7 +64,7 @@ const TimePreview = ({ dateTime, isLoading }: { dateTime: string; isLoading: boo
 
 const useKeywordPreview = (keyword: string, userTZ: string) => {
   const { data, isFetching } = useQuery({
-    queryKey: ['time-range', 'validation', 'keyword', keyword],
+    queryKey: ['time-range', 'validation', 'keyword', keyword, userTZ],
     queryFn: () => debouncedTestNaturalDate(keyword, userTZ),
     retry: 0,
     enabled: !!trim(keyword),
@@ -141,7 +141,7 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
       <Panel>
         <Panel.Body>
           <p>
-            <code>last month</code> searches between one month ago and now
+            <code>last month</code> searches the previous calendar month, e.g. from 1st of November to 1st of December
           </p>
 
           <p>
