@@ -19,6 +19,7 @@ package org.graylog.datanode.filesystem.index;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.apache.lucene.index.IndexFileNames;
 import org.graylog.datanode.filesystem.index.dto.IndexInformation;
 import org.graylog.datanode.filesystem.index.dto.IndexerDirectoryInformation;
 import org.graylog.datanode.filesystem.index.dto.NodeInformation;
@@ -38,6 +39,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 @Singleton
 public class IndicesDirectoryParser {
@@ -124,13 +127,34 @@ public class IndicesDirectoryParser {
             final List<ShardInformation> shards = shardDirs
                     .filter(Files::isDirectory)
                     .filter(p -> p.getFileName().toString().matches("\\d+"))
-                    .filter(p -> Files.exists(p.resolve("index")))
+                    .filter(IndicesDirectoryParser::hasCommittedIndex)
                     .map(this::getShardInformation)
                     .sorted(Comparator.comparing(ShardInformation::name))
                     .collect(Collectors.toList());
             return new IndexInformation(path, indexID, state, shards);
         } catch (IOException e) {
             throw new IndexerInformationParserException("Failed to parse shard information", e);
+        }
+    }
+
+    /**
+     * A shard that was created but never committed, e.g. because the node stopped during index creation or shard
+     * recovery, holds only a write.lock and no segments_N file. Opensearch recovers such a shard from a peer or leaves
+     * it unassigned, there is nothing to read from it, so it must not fail parsing of the whole directory.
+     */
+    private static boolean hasCommittedIndex(Path shardPath) {
+        final Path indexDir = shardPath.resolve("index");
+        if (!Files.isDirectory(indexDir)) {
+            return false;
+        }
+        try (Stream<Path> files = Files.list(indexDir)) {
+            final boolean committed = files.anyMatch(file -> file.getFileName().toString().startsWith(IndexFileNames.SEGMENTS + "_"));
+            if (!committed) {
+                LOG.warn("Shard {} contains no committed Lucene index, skipping it", shardPath);
+            }
+            return committed;
+        } catch (IOException e) {
+            throw new IndexerInformationParserException(f("Failed to list index files of shard %s", shardPath), e);
         }
     }
 
