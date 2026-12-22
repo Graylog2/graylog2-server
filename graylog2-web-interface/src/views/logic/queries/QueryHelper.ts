@@ -64,17 +64,16 @@ export const concatQueryStrings = (
   return withRemovedEmpty.map((s) => (showBracketsForChild ? `(${s})` : s)).join(` ${operator} `);
 };
 
-export const formatTimestamp = (value: string | number, field?: string) => {
-  const utc = moment(value).tz('UTC');
-  const format =
-    field !== undefined && GRAYLOG_MANAGED_DATE_FIELDS.has(field)
-      ? DATE_TIME_FORMATS.internalIndexerManagedFields
-      : DATE_TIME_FORMATS.internalIndexer;
+export const formatTimestamp = (value: string | number, field: string) => {
+  const utc = moment.utc(value);
+  const format = GRAYLOG_MANAGED_DATE_FIELDS.has(field)
+    ? DATE_TIME_FORMATS.internalIndexerManagedFields
+    : DATE_TIME_FORMATS.internalIndexer;
 
   return `"${utc.format(format)}"`;
 };
 
-export const formatValueForQuery = (value: string | number, type: FieldType | undefined, field?: string) =>
+export const formatValueForQuery = (value: string | number, type: FieldType | undefined, field: string) =>
   type?.type === 'date' ? formatTimestamp(value, field) : escape(value);
 
 export const predicate = (field: string, value: string | number) =>

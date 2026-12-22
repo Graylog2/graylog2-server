@@ -14,25 +14,26 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React from 'react';
+import * as React from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import isFinite from 'lodash/isFinite';
 import { Resizable } from 'react-resizable';
+import type { ResizeCallbackData } from 'react-resizable';
 import AceEditor from 'react-ace';
 import styled, { css } from 'styled-components';
 import type { IAnnotation } from 'react-ace';
+import type { Ace } from 'ace-builds';
 
-import { qualifyUrl } from 'util/URLUtils';
-import ApiRoutes from 'routing/ApiRoutes';
-import fetch from 'logic/rest/FetchProvider';
 import OverlayTrigger from 'components/common/OverlayTrigger';
 import { Button, ButtonGroup, ButtonToolbar } from 'components/bootstrap';
 import PipelineRulesMode from 'components/rules/mode-pipeline';
+import { useRuleFunctionDescriptors } from 'components/rules/hooks/useRules';
 import zIndices from 'theme/z-indices';
 
 import ClipboardButton from './ClipboardButton';
 import Icon from './Icon';
+import { removeUnbundledCommands } from './webpack-resolver';
 
-import './webpack-resolver';
 import 'ace-builds/src-min-noconflict/mode-markdown';
 import './ace/theme-graylog';
 
@@ -98,6 +99,7 @@ type Props = {
   onLoad?: () => void;
   onChange?: (value: string) => void;
   onBlur?: () => void;
+  transformPastedText?: (text: string) => string;
   readOnly?: boolean;
   resizable?: boolean;
   toolbar?: boolean;
@@ -105,226 +107,187 @@ type Props = {
   wrapEnabled?: boolean;
 };
 
-type State = {
-  height?: number;
-  width?: number;
-  selectedText?: string;
-};
+const overlay = (
+  <>Press Ctrl+V (&#8984;V in macOS) or select Edit&thinsp;&rarr;&thinsp;Paste to paste from clipboard.</>
+);
 
-class SourceCodeEditor extends React.Component<Props, State> {
-  static defaultProps = {
-    annotations: [],
-    focus: false,
-    fontSize: 13,
-    height: 200,
-    innerRef: undefined,
-    mode: 'text' as const,
-    onChange: () => {},
-    onBlur: () => {},
-    onLoad: () => {},
-    readOnly: false,
-    resizable: true,
-    toolbar: true,
-    value: undefined,
-    width: Infinity,
-    wrapEnabled: false,
-  };
+const SourceCodeEditor = ({
+  annotations = [],
+  focus = false,
+  fontSize = 13,
+  height: initialHeight = 200,
+  width: initialWidth = Infinity,
+  id,
+  innerRef = undefined,
+  mode = 'text',
+  onLoad = () => {},
+  onChange = () => {},
+  onBlur = () => {},
+  transformPastedText = undefined,
+  readOnly = false,
+  resizable = true,
+  toolbar = true,
+  value = undefined,
+  wrapEnabled = false,
+}: Props) => {
+  const reactAce = useRef<AceEditor>(undefined);
+  const [size, setSize] = useState({ height: initialHeight, width: initialWidth });
+  const [selectedText, setSelectedText] = useState('');
+  const [undoState, setUndoState] = useState({ hasUndo: false, hasRedo: false });
 
-  constructor(props) {
-    super(props);
+  useImperativeHandle(innerRef, () => reactAce.current, []);
 
-    this.state = {
-      height: props.height,
-      width: props.width,
-      selectedText: '',
+  const updateUndoState = useCallback(() => {
+    const undoManager = reactAce.current.editor.getSession().getUndoManager();
+
+    setUndoState({ hasUndo: undoManager.hasUndo(), hasRedo: undoManager.hasRedo() });
+  }, []);
+
+  useEffect(() => {
+    const { editor } = reactAce.current;
+
+    removeUnbundledCommands(editor);
+    editor.on('change', updateUndoState);
+    // Keyboard undo and redo update the history only after their changes.
+    editor.commands.on('afterExec', updateUndoState);
+
+    return () => {
+      editor.off('change', updateUndoState);
+      editor.commands.off('afterExec', updateUndoState);
+    };
+  }, [updateUndoState]);
+
+  useEffect(() => {
+    if (!transformPastedText) {
+      return undefined;
+    }
+
+    const { editor } = reactAce.current;
+    // Ace inserts the text of the event object, after its listeners ran.
+    const handlePaste = (event: { text: string }) => {
+      // eslint-disable-next-line no-param-reassign
+      event.text = transformPastedText(event.text);
     };
 
-    this.overlayContainerRef = React.createRef();
-  }
+    editor.on('paste', handlePaste);
 
-  componentDidMount() {
-    const { mode } = this.props;
+    return () => editor.off('paste', handlePaste);
+  }, [transformPastedText]);
 
-    if (mode === 'pipeline') {
-      const url = qualifyUrl(ApiRoutes.RulesController.functions().url);
+  const { data: ruleFunctions } = useRuleFunctionDescriptors({ enabled: mode === 'pipeline' });
 
-      fetch('GET', url).then((response) => {
-        if (!Array.isArray(response)) return '';
-
-        const functions = response.map((res) => res.name).join('|');
-        const pipelineRulesMode = new PipelineRulesMode(functions);
-
-        this.reactAce.editor.getSession().setMode(pipelineRulesMode);
-
-        return functions;
-      });
-    }
-  }
-
-  componentDidUpdate(prevProps) {
-    const { height, width } = this.props;
-
-    if (height !== prevProps.height || width !== prevProps.width) {
-      this.reloadEditor();
-    }
-  }
-
-  private reactAce: AceEditor;
-
-  private readonly overlayContainerRef: React.RefObject<any>;
-
-  handleResize = (_event: React.ChangeEvent<unknown>, { size }) => {
-    const { height, width } = size;
-
-    this.setState({ height: height, width: width }, this.reloadEditor);
-  };
-
-  reloadEditor = () => {
-    const { resizable } = this.props;
-
-    if (resizable) {
-      this.reactAce.editor.resize();
-    }
-  };
-
-  isCopyDisabled = () => this.props.readOnly || this.state.selectedText === '';
-
-  isPasteDisabled = () => this.props.readOnly;
-
-  isRedoDisabled = () =>
-    this.props.readOnly || !this.reactAce || !this.reactAce.editor.getSession().getUndoManager().hasRedo();
-
-  isUndoDisabled = () =>
-    this.props.readOnly || !this.reactAce || !this.reactAce.editor.getSession().getUndoManager().hasUndo();
-
-  handleRedo = () => {
-    this.reactAce.editor.redo();
-    this.focusEditor();
-  };
-
-  handleUndo = () => {
-    this.reactAce.editor.undo();
-    this.focusEditor();
-  };
-
-  handleSelectionChange = (selection) => {
-    const { toolbar, readOnly } = this.props;
-
-    if (!this.reactAce || !toolbar || readOnly) {
+  useEffect(() => {
+    if (mode !== 'pipeline' || !ruleFunctions) {
       return;
     }
 
-    const selectedText = this.reactAce.editor.getSession().getTextRange(selection.getRange());
+    const functionNames = ruleFunctions.map(({ name }) => name).join('|');
 
-    this.setState({ selectedText: selectedText });
+    reactAce.current.editor.getSession().setMode(new PipelineRulesMode(functionNames));
+  }, [mode, ruleFunctions]);
+
+  useEffect(() => {
+    if (resizable) {
+      reactAce.current.editor.resize();
+    }
+  }, [resizable, initialHeight, initialWidth, size.height, size.width]);
+
+  const handleResize = (_event: React.SyntheticEvent, { size: { height, width } }: ResizeCallbackData) =>
+    setSize({ height, width });
+
+  const focusEditor = () => reactAce.current.editor.focus();
+
+  const handleUndo = () => {
+    reactAce.current.editor.undo();
+    updateUndoState();
+    focusEditor();
   };
 
-  focusEditor = () => {
-    this.reactAce.editor.focus();
+  const handleRedo = () => {
+    reactAce.current.editor.redo();
+    updateUndoState();
+    focusEditor();
   };
 
-  render() {
-    const { height, width, selectedText } = this.state;
-    const {
-      resizable,
-      toolbar,
-      annotations,
-      focus,
-      fontSize,
-      mode,
-      id,
-      innerRef,
-      onLoad,
-      onChange,
-      onBlur,
-      readOnly,
-      value,
-      wrapEnabled,
-    } = this.props;
-    const validCssWidth = isFinite(width) ? width : '100%';
-    const overlay = (
-      <>Press Ctrl+V (&#8984;V in macOS) or select Edit&thinsp;&rarr;&thinsp;Paste to paste from clipboard.</>
-    );
+  const handleSelectionChange = (selection: Ace.Selection) => {
+    if (!toolbar || readOnly) {
+      return;
+    }
 
-    return (
-      <div className="source-code-editor">
-        {toolbar && (
-          <Toolbar style={{ width: validCssWidth }}>
-            <ButtonToolbar>
-              <ButtonGroup ref={this.overlayContainerRef}>
-                <ClipboardButton
-                  title={<Icon name="content_copy" />}
-                  bsStyle="link"
-                  bsSize="sm"
-                  onSuccess={this.focusEditor}
-                  text={selectedText}
-                  buttonTitle="Copy (Ctrl+C / &#8984;C)"
-                  disabled={this.isCopyDisabled()}
-                />
-                <OverlayTrigger placement="top" trigger="click" overlay={overlay} rootClose width={250}>
-                  <Button
-                    bsStyle="link"
-                    bsSize="sm"
-                    title="Paste (Ctrl+V / &#8984;V)"
-                    disabled={this.isPasteDisabled()}>
-                    <Icon name="content_copy" />
-                  </Button>
-                </OverlayTrigger>
-              </ButtonGroup>
-              <ButtonGroup>
-                <Button
-                  bsStyle="link"
-                  bsSize="sm"
-                  onClick={this.handleUndo}
-                  title="Undo (Ctrl+Z / &#8984;Z)"
-                  disabled={this.isUndoDisabled()}>
-                  <Icon name="undo" />
+    setSelectedText(reactAce.current.editor.getSession().getTextRange(selection.getRange()));
+  };
+
+  const validCssWidth = isFinite(size.width) ? size.width : '100%';
+
+  return (
+    <div className="source-code-editor">
+      {toolbar && (
+        <Toolbar style={{ width: validCssWidth }}>
+          <ButtonToolbar>
+            <ButtonGroup>
+              <ClipboardButton
+                title={<Icon name="content_copy" />}
+                bsStyle="link"
+                bsSize="sm"
+                onSuccess={focusEditor}
+                text={selectedText}
+                buttonTitle="Copy (Ctrl+C / &#8984;C)"
+                disabled={readOnly || selectedText === ''}
+              />
+              <OverlayTrigger placement="top" trigger="click" overlay={overlay} rootClose width={250}>
+                <Button bsStyle="link" bsSize="sm" title="Paste (Ctrl+V / &#8984;V)" disabled={readOnly}>
+                  <Icon name="content_copy" />
                 </Button>
-                <Button
-                  bsStyle="link"
-                  bsSize="sm"
-                  onClick={this.handleRedo}
-                  title="Redo (Ctrl+Shift+Z / &#8984;&#8679;Z)"
-                  disabled={this.isRedoDisabled()}>
-                  <Icon name="redo" />
-                </Button>
-              </ButtonGroup>
-            </ButtonToolbar>
-          </Toolbar>
-        )}
-        <Resizable height={height} width={width} minConstraints={[200, 200]} onResize={this.handleResize}>
-          <SourceCodeContainer style={{ height: height, width: validCssWidth }} $resizable={resizable}>
-            <AceEditor
-              ref={(c) => {
-                this.reactAce = c;
-                if (innerRef) {
-                  innerRef.current = c;
-                }
-              }}
-              annotations={annotations}
-              // Convert Windows line breaks to Unix. See issue #7889
-              setOptions={{ newLineMode: 'unix' }}
-              focus={focus}
-              fontSize={fontSize}
-              // The pipeline mode is set in `componentDidMount`, once the rule functions are loaded.
-              mode={mode === 'pipeline' ? 'text' : mode}
-              theme="graylog"
-              name={id}
-              height="100%"
-              onLoad={onLoad}
-              onChange={onChange}
-              onBlur={onBlur}
-              onSelectionChange={this.handleSelectionChange}
-              readOnly={readOnly}
-              value={value}
-              width="100%"
-              wrapEnabled={wrapEnabled}
-            />
-          </SourceCodeContainer>
-        </Resizable>
-      </div>
-    );
-  }
-}
+              </OverlayTrigger>
+            </ButtonGroup>
+            <ButtonGroup>
+              <Button
+                bsStyle="link"
+                bsSize="sm"
+                onClick={handleUndo}
+                title="Undo (Ctrl+Z / &#8984;Z)"
+                disabled={readOnly || !undoState.hasUndo}>
+                <Icon name="undo" />
+              </Button>
+              <Button
+                bsStyle="link"
+                bsSize="sm"
+                onClick={handleRedo}
+                title="Redo (Ctrl+Shift+Z / &#8984;&#8679;Z)"
+                disabled={readOnly || !undoState.hasRedo}>
+                <Icon name="redo" />
+              </Button>
+            </ButtonGroup>
+          </ButtonToolbar>
+        </Toolbar>
+      )}
+      <Resizable height={size.height} width={size.width} minConstraints={[200, 200]} onResize={handleResize}>
+        <SourceCodeContainer style={{ height: size.height, width: validCssWidth }} $resizable={resizable}>
+          <AceEditor
+            ref={reactAce}
+            annotations={annotations}
+            // Convert Windows line breaks to Unix. See issue #7889
+            setOptions={{ newLineMode: 'unix' }}
+            focus={focus}
+            fontSize={fontSize}
+            // The pipeline mode is set in an effect, once the rule functions are loaded.
+            mode={mode === 'pipeline' ? 'text' : mode}
+            theme="graylog"
+            name={id}
+            height="100%"
+            onLoad={onLoad}
+            onChange={onChange}
+            onBlur={onBlur}
+            onSelectionChange={handleSelectionChange}
+            readOnly={readOnly}
+            value={value}
+            width="100%"
+            wrapEnabled={wrapEnabled}
+          />
+        </SourceCodeContainer>
+      </Resizable>
+    </div>
+  );
+};
 
 export default SourceCodeEditor;

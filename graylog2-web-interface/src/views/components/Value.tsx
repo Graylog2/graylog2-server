@@ -28,6 +28,7 @@ import TypeSpecificValue from './TypeSpecificValue';
 import { useIsInteractiveMode } from './contexts/InteractiveContext';
 
 type Props = {
+  className?: string;
   field: string;
   value: any;
   render?: ValueRenderer;
@@ -61,6 +62,7 @@ const TypeSpecificValueWithHighlight = ({
 const defaultRenderer: ValueRenderer = ({ value }: ValueRendererProps) => value;
 
 const InteractiveValue = ({
+  className = undefined,
   field,
   value,
   render = defaultRenderer,
@@ -80,7 +82,7 @@ const InteractiveValue = ({
   );
 
   return (
-    <ValueActions element={element} field={field} type={type} value={value}>
+    <ValueActions className={className} element={element} field={field} type={type} value={value}>
       <ValueActionTitle data-testid="value-actions-title">
         {field} = <TypeSpecificValue field={field} value={value} type={type} truncate />
       </ValueActionTitle>
@@ -88,14 +90,21 @@ const InteractiveValue = ({
   );
 };
 
-const Value = ({ field, value, render = defaultRenderer, type = undefined, unit = undefined }: Props) => {
+const Value = ({
+  className = undefined,
+  field,
+  value,
+  render = defaultRenderer,
+  type = undefined,
+  unit = undefined,
+}: Props) => {
   const _type = type ?? FieldType.Unknown;
   const isInteractive = useIsInteractiveMode();
 
   return isInteractive ? (
-    <InteractiveValue field={field} value={value} render={render} type={_type} unit={unit} />
+    <InteractiveValue className={className} field={field} value={value} render={render} type={_type} unit={unit} />
   ) : (
-    <span>
+    <span className={className}>
       <TypeSpecificValueWithHighlight field={field} value={value} render={render} type={_type} unit={unit} />
     </span>
   );

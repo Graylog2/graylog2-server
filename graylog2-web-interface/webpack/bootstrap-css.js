@@ -14,15 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-const path = require('path');
-const fs = require('fs');
-
-const ROOT_PATH = path.resolve(__dirname, '..');
-
-const BOOTSTRAPVARS = JSON.parse(
-  fs.readFileSync(path.resolve(ROOT_PATH, 'public/stylesheets/bootstrap-config.json'), 'utf-8'),
-).vars;
-
+/* eslint-disable no-undef */
+// The Bootstrap styles go to the top of `<head>`, so all other styles override them.
 function insertAtTop(element) {
   const parent = document.querySelector('head');
   // @ts-ignore
@@ -40,18 +33,11 @@ function insertAtTop(element) {
   window._lastElementInsertedByStyleLoader = element;
 }
 
-function createBootstrapLessRule(styleLoaderOptions = {}) {
-  return {
-    test: /bootstrap\.less$/,
-    use: [
-      { loader: 'style-loader', options: { insert: insertAtTop, ...styleLoaderOptions } },
-      'css-loader',
-      { loader: 'less-loader', options: { lessOptions: { modifyVars: BOOTSTRAPVARS } } },
-    ],
-  };
-}
+const BOOTSTRAP_CSS = /src[\\/]theme[\\/]bootstrap[\\/][^\\/]+\.css$/;
 
-const bootstrapLessRule = createBootstrapLessRule();
-const lessRule = { test: /\.less$/, use: ['style-loader', 'css-loader', 'less-loader'], exclude: /bootstrap\.less$/ };
+const bootstrapCssRule = {
+  test: BOOTSTRAP_CSS,
+  use: [{ loader: 'style-loader', options: { insert: insertAtTop } }, 'css-loader'],
+};
 
-module.exports = { createBootstrapLessRule, bootstrapLessRule, lessRule };
+module.exports = { BOOTSTRAP_CSS, bootstrapCssRule };

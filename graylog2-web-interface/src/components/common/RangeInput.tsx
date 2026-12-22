@@ -15,12 +15,21 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import ReactSlider from 'react-slider';
-import type { ReactSliderProps } from 'react-slider';
+import { useState } from 'react';
+import { RangeSlider, Slider } from '@mantine/core';
+import isEqual from 'lodash/isEqual';
 import styled, { css } from 'styled-components';
 
 import { Input } from 'components/bootstrap';
-import Tooltip from 'components/common/Tooltip';
+
+type Value = number | Array<number>;
+
+const SliderContainer = styled.div(
+  ({ theme }) => css`
+    min-width: 10rem;
+    padding: ${theme.spacings.xl} 0 ${theme.spacings.md};
+  `,
+);
 
 type Props = {
   id: string;
@@ -30,50 +39,14 @@ type Props = {
   bsStyle?: 'success' | 'warning' | 'error';
   labelClassName?: string;
   wrapperClassName?: string;
-} & ReactSliderProps<Array<number> | number>;
-
-const StyledSlider = styled(ReactSlider)(
-  ({ theme }) => css`
-    width: 100%;
-    height: 10px;
-    margin: ${theme.spacings.md} 0;
-  `,
-);
-
-const StyledThumb = styled.div(
-  ({ theme }) => css`
-    height: auto;
-    min-height: 25px;
-    line-height: 25px;
-    width: auto;
-    min-width: 25px;
-    text-align: center;
-    background-color: #5082bc;
-    color: ${theme.colors.input.color};
-    border-radius: 50%;
-    cursor: grab;
-    top: -5px;
-  `,
-);
-
-const Thumb = ({ ...props }: React.ComponentProps<typeof StyledThumb>, state: { valueNow: number }) => (
-  <StyledThumb {...props} className={`${state.valueNow}-tooltip`}>
-    <Tooltip label={state.valueNow}>
-      <span className="value">{state.valueNow}</span>
-    </Tooltip>
-  </StyledThumb>
-);
-
-const StyledTrack = styled.div<{ $index: number }>(
-  ({ theme, $index }) => css`
-    top: ${theme.spacings.xxs};
-    bottom: 0;
-    background: ${$index === 1 ? '#5082bc' : theme.colors.variant.default};
-    border-radius: 999px;
-  `,
-);
-
-const Track = (props, state) => <StyledTrack {...props} $index={state.index} />;
+  value: Value;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  onChange?: (value: Value) => void;
+  onAfterChange?: (value: Value) => void;
+};
 
 const RangeInput = ({
   id,
@@ -83,18 +56,52 @@ const RangeInput = ({
   bsStyle = undefined,
   labelClassName = undefined,
   wrapperClassName = undefined,
-  ...otherProps
-}: Props) => (
-  <Input
-    labelClassName={labelClassName}
-    id={id}
-    wrapperClassName={wrapperClassName}
-    help={help}
-    bsStyle={bsStyle}
-    error={error}
-    label={label}>
-    <StyledSlider renderTrack={Track} renderThumb={Thumb} className={error} {...otherProps} />
-  </Input>
-);
+  value,
+  min = undefined,
+  max = undefined,
+  step = undefined,
+  disabled = undefined,
+  onChange = undefined,
+  onAfterChange = undefined,
+}: Props) => {
+  const [currentValue, setCurrentValue] = useState<Value>(value);
+  const [previousValue, setPreviousValue] = useState<Value>(value);
+
+  if (!isEqual(previousValue, value)) {
+    setPreviousValue(value);
+    setCurrentValue(value);
+  }
+
+  const handleChange = (newValue: Value) => {
+    setCurrentValue(newValue);
+    onChange?.(newValue);
+  };
+
+  const sliderProps = { name: id, min, max, step, disabled, labelAlwaysOn: true, onChangeEnd: onAfterChange };
+
+  return (
+    <Input
+      labelClassName={labelClassName}
+      id={id}
+      wrapperClassName={wrapperClassName}
+      help={help}
+      bsStyle={bsStyle}
+      error={error}
+      label={label}>
+      <SliderContainer>
+        {Array.isArray(currentValue) ? (
+          <RangeSlider
+            {...sliderProps}
+            minRange={0}
+            value={[currentValue[0], currentValue[1]]}
+            onChange={handleChange}
+          />
+        ) : (
+          <Slider {...sliderProps} value={currentValue} onChange={handleChange} />
+        )}
+      </SliderContainer>
+    </Input>
+  );
+};
 
 export default RangeInput;

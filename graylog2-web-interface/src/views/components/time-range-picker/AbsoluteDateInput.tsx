@@ -70,7 +70,6 @@ const AbsoluteDateInput = ({
             <Icon name="calendar_clock" />
           </Button>
         }
-        className="mousetrap"
         bsStyle={hasError ? 'error' : null}
       />
     </Wrapper>

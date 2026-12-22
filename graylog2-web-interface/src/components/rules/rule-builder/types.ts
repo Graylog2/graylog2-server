@@ -14,6 +14,9 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import type { PipelinesRulebuilder } from '@graylog/server-api';
+
+import type { StubResponse } from 'util/UtilityTypes';
 
 export type BlockType = 'condition' | 'action';
 
@@ -21,38 +24,10 @@ export interface ObjectWithErrors {
   errors?: Array<string>;
 }
 
-export type RuleBuilderRule = {
-  rule_builder: RuleBuilderType;
-  description?: string;
-  created_at?: string;
-  id?: string;
-  source?: string;
-  title: string;
-  modified_at?: string;
-  simulator_message?: string;
-  _scope?: string;
-};
+export type RuleBuilderRule = StubResponse<typeof PipelinesRulebuilder.validate>;
 
-export type RuleBlockField = {
-  [key: string]: unknown;
-};
-
-export interface RuleBlock extends ObjectWithErrors {
-  function: string;
-  id: string;
-  params: RuleBlockField;
-  outputvariable?: string;
-  negate?: boolean;
-  step_title?: string;
-  errors?: Array<string>;
-}
-
-export interface RuleBuilderType extends ObjectWithErrors {
-  errors?: Array<string>;
-  operator?: 'AND' | 'OR';
-  conditions: Array<RuleBlock>;
-  actions: Array<RuleBlock>;
-}
+export type RuleBuilderType = RuleBuilderRule['rule_builder'];
+export type RuleBlock = RuleBuilderType['conditions'][number];
 
 export const RuleBuilderTypes = {
   Boolean: 'java.lang.Boolean',

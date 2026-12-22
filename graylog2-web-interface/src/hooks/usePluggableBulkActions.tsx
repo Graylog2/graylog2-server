@@ -19,25 +19,32 @@ import { useRef } from 'react';
 
 import usePluginEntities from 'hooks/usePluginEntities';
 
-const useMessageListPluggableBulkActions = (): {
+type BulkActionKey =
+  | 'views.components.widgets.messageTable.messageBulkActions'
+  | 'views.components.dashboardBulkActions'
+  | 'views.components.savedSearchBulkActions';
+
+const usePluggableBulkActions = (
+  pluginKey: BulkActionKey,
+): {
   pluggableBulkActions: React.ReactNode;
   pluggableBulkActionModals: React.ReactNode;
 } => {
   const modalRefs = useRef({});
-  const pluggableActions = usePluginEntities('views.components.widgets.messageTable.messageBulkActions');
+  const pluggableActions = usePluginEntities(pluginKey);
   const availableActions = pluggableActions.filter((action) => (action.useCondition ? !!action.useCondition() : true));
 
   if (!availableActions.length) return { pluggableBulkActions: null, pluggableBulkActionModals: null };
 
-  const actions = availableActions.map(({ component: PluggableMessageBulkAction, key }) => (
-    <PluggableMessageBulkAction key={`bulk-message-action-${key}`} modalRef={() => modalRefs.current[key]} />
+  const actions = availableActions.map(({ component: PluggableBulkAction, key }) => (
+    <PluggableBulkAction key={`bulk-action-${key}`} modalRef={() => modalRefs.current[key]} />
   ));
 
   const actionModals = availableActions
     .filter(({ modal }) => !!modal)
     .map(({ modal: ActionModal, key }) => (
       <ActionModal
-        key={`bulk-message-action-modal-${key}`}
+        key={`bulk-action-modal-${key}`}
         ref={(r) => {
           modalRefs.current[key] = r;
         }}
@@ -47,4 +54,4 @@ const useMessageListPluggableBulkActions = (): {
   return { pluggableBulkActions: actions, pluggableBulkActionModals: actionModals };
 };
 
-export default useMessageListPluggableBulkActions;
+export default usePluggableBulkActions;

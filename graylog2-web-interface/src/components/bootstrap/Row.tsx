@@ -18,11 +18,10 @@ import * as React from 'react';
 import { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 
-// Direct port of Bootstrap 3's `.row`, which is the variant in use per
-// `public/stylesheets/bootstrap-config.json`. The row extends 15px outside its
-// container via horizontal negative margins so a `<Col>`'s 15px horizontal
-// padding aligns the column content with the container's edges, and contains
-// its floated column children with a clearfix.
+// Direct port of Bootstrap 3's `.row` as in `theme/bootstrap/grid.css`. The
+// row extends 15px outside its container via horizontal negative margins so a
+// `<Col>`'s 15px horizontal padding aligns the column content with the
+// container's edges, and contains its floated column children with a clearfix.
 export const RowContentStyles = css(
   ({ theme }) => css`
     background-color: ${theme.colors.global.contentBackground};
