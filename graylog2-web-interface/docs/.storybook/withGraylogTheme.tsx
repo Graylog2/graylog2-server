@@ -17,7 +17,7 @@
 import React from 'react';
 import 'preload';
 import 'theme/theme-styles';
-import 'bootstrap/less/bootstrap.less';
+import 'theme/bootstrap';
 import type { Decorator } from '@storybook/react';
 import { createGlobalStyle, css } from 'styled-components';
 

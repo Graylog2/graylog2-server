@@ -1,0 +1,4 @@
+type = "f"
+message = "Keep chart legend values aligned with their color swatches in narrow dashboard widgets."
+
+issues = ["28553"]

@@ -21,7 +21,7 @@ import { concatQueryStrings, escape, formatTimestamp, predicate } from 'views/lo
 export type QueryValue = string | number;
 export type QueryValueForClause = { value: QueryValue; type?: FieldType };
 
-export const formatQueryValue = (value: QueryValue, type?: FieldType, field?: string) => {
+export const formatQueryValue = (value: QueryValue, type: FieldType | undefined, field: string) => {
   if (value === '') {
     return '""';
   }
@@ -29,7 +29,7 @@ export const formatQueryValue = (value: QueryValue, type?: FieldType, field?: st
   return type?.type === 'date' ? formatTimestamp(value, field) : escape(value);
 };
 
-export const orValuesClause = (values: Array<QueryValueForClause>, field?: string) =>
+export const orValuesClause = (values: Array<QueryValueForClause>, field: string) =>
   `(${concatQueryStrings(
     values.map(({ value, type }) => formatQueryValue(value, type, field)),
     { operator: 'OR', withBrackets: false },

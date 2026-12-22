@@ -24,7 +24,7 @@ const { merge } = require('webpack-merge');
 
 const supportedBrowsers = require('./supportedBrowsers');
 const core = require('./webpack/core');
-const { bootstrapLessRule, lessRule } = require('./webpack/bootstrap-less');
+const { bootstrapCssRule } = require('./webpack/bootstrap-css');
 
 const ROOT_PATH = path.resolve(__dirname);
 const APP_PATH = path.resolve(ROOT_PATH, 'src');
@@ -43,7 +43,7 @@ const webpackConfig = merge(coreConfig, {
     polyfill: [path.resolve(APP_PATH, 'polyfill.ts')],
   },
   module: {
-    rules: [bootstrapLessRule, lessRule],
+    rules: [bootstrapCssRule],
   },
   plugins: [
     new HtmlWebpackPlugin({

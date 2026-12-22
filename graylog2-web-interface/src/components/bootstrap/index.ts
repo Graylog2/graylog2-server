@@ -27,7 +27,6 @@ export { default as Col } from './Col';
 export { default as ControlLabel } from './ControlLabel';
 export { default as DeleteMenuItem } from './menuitem/DeleteMenuItem';
 export { default as DropdownButton } from './DropdownButton';
-export { default as FormControl } from './FormControl';
 export { default as FormGroup } from './FormGroup';
 export { default as Grid } from './Grid';
 export { default as HelpBlock } from './HelpBlock';
@@ -51,6 +50,3 @@ export { default as SplitButton } from './SplitButton';
 export { default as Table } from './Table';
 export { default as Tabs } from './Tabs';
 export { default as Well } from './Well';
-
-export * from './imports';
-export * from './importsTypes';
