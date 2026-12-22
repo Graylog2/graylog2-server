@@ -1,0 +1,4 @@
+type = "f"
+message = "Keep main navigation item highlighted when switching to a sibling tab of its page."
+issues = ["Graylog2/graylog-plugin-enterprise#15747"]
+pulls = ["28516"]
