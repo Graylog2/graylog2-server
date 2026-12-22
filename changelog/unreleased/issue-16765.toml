@@ -1,0 +1,5 @@
+type = "f"
+message = "Correct the `last month` example in the keyword time range help, which searches the previous calendar month."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16765"]
+pulls = ["28715"]

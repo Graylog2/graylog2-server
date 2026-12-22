@@ -1,0 +1,9 @@
+type = "f"
+message = "Fix Data Node certificate provisioning after starting the preflight configuration over."
+
+details.user = """
+Starting the preflight configuration over could leave certificate requests and certificates of the previous CA behind, and a request sent while another one was being processed could get lost.
+Data Nodes could then end up with a certificate that doesn't match their key, or wait forever for a certificate.
+"""
+
+pulls = ["28658"]
