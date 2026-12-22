@@ -1332,10 +1332,6 @@
                             org.joda.time.DateTime#now()
                             org.joda.time.DateTimeZone#getDefault()
 
-                            @defaultMessage Use the PageListResponse.create overload without total; it is taken from the pagination info.
-                            org.graylog2.rest.models.tools.responses.PageListResponse#create(java.lang.String,org.graylog2.database.PaginatedList$PaginationInfo,long,java.lang.String,org.graylog2.rest.models.SortOrder,java.util.List,java.util.List,org.graylog2.rest.resources.entities.EntityDefaults)
-                            org.graylog2.rest.models.tools.responses.PageListResponse#create(java.lang.String,org.graylog2.database.PaginatedList$PaginationInfo,long,java.lang.String,java.lang.String,java.util.List,java.util.List,org.graylog2.rest.resources.entities.EntityDefaults)
-
                             @defaultMessage Please do not try to stop the world
                             java.lang.System#gc()
 

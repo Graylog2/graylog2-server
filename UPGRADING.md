@@ -41,6 +41,8 @@ following locations where they are displayed:
   To keep the previous behavior, return a `204 No Content` response explicitly.
 - `org.graylog2.plugin.database.users.User#setPermissions` is deprecated and will be removed in Graylog 8.0.
   See [Deprecation of Direct User Permissions](#deprecation-of-direct-user-permissions) for details.
+- The `PageListResponse.create` overloads that take a `total` argument are deprecated and will be removed in a
+  future release. They keep their behavior. Use the overloads without `total`, which take it from the pagination info.
 - The MongoDB object mapper now stores `java.time.Instant` values as BSON dates instead of ISO 8601 strings.
   BSON dates have millisecond precision. This also applies to `Instant` values passed directly to MongoDB filters
   and updates. Existing documents are not migrated, and reading still accepts all formats. Fields with an explicit
