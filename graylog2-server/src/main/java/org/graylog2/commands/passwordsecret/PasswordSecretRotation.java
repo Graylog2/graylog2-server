@@ -114,7 +114,7 @@ public class PasswordSecretRotation {
         validateSecrets(oldSecret);
         checkNoActiveNodes();
 
-        final RotationJournal journal = new RotationJournal(database);
+        final RotationJournal journal = new RotationJournal(database, oldSecret);
 
         if (!checkStoredSecret(oldSecret, force, out)) {
             out.println("The data is already encrypted with the configured password_secret. Nothing to do.");
@@ -276,12 +276,25 @@ public class PasswordSecretRotation {
 
     /**
      * Restores all documents changed by an interrupted rotation, so everything is encrypted with the previous secret
-     * again and the rotation can start over.
+     * again and the rotation can start over. Discards the journal of an earlier rotation to the previous secret, which
+     * finished but was interrupted before dropping its journal.
      *
      * @return false if a dry run found an interrupted rotation, which can't be reported correctly
      */
     private boolean restoreInterruptedRotation(RotationJournal journal, boolean dryRun, PrintStream out) {
         if (journal.isEmpty()) {
+            return true;
+        }
+        if (!journal.holdsPreviousSecret()) {
+            // Only a verified previous secret proves that the rotation of the journal has finished
+            if (clusterConfigService.get(PreflightEncryptedSecret.class) == null) {
+                throw new RotationException("An interrupted rotation from a different previous password_secret was found. "
+                        + "Run again with the previous password_secret it was started with.");
+            }
+            out.println("Discarding the journal of an earlier rotation, which has finished.");
+            if (!dryRun) {
+                journal.drop();
+            }
             return true;
         }
         if (dryRun) {
