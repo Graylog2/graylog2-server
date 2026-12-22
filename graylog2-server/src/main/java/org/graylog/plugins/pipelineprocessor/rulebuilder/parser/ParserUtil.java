@@ -29,12 +29,60 @@ import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
+/**
+ * Rule builder steps are converted to rule source by string concatenation. Every value that does not come from a fixed
+ * template must be checked, otherwise a value can end the surrounding expression and add rule code that the rule
+ * builder does not offer.
+ */
 public class ParserUtil {
 
+    // Plain identifiers of the rule language grammar. Backtick-quoted identifiers are not accepted.
+    private static final Pattern IDENTIFIER = Pattern.compile("[a-zA-Z_][a-zA-Z0-9_]*");
+
+    // Text between the double quotes of a string literal. See "String" and "EscapeSequence" in RuleLang.g4.
+    private static final Pattern STRING_LITERAL_CONTENT =
+            Pattern.compile("(?:[^\"\\\\]|\\\\(?:[btnfr\"'\\\\0-7]|u[0-9a-fA-F]{4}))*+");
+
+    static String requireIdentifier(String value, String description) {
+        if (value == null || !IDENTIFIER.matcher(value).matches()) {
+            throw new IllegalArgumentException(f("Invalid %s <%s>: must start with a letter or underscore and contain only letters, digits and underscores",
+                    description, value));
+        }
+        return value;
+    }
+
+    /**
+     * Output variables are optional, but if there is one, it must be an identifier.
+     */
+    static void checkOutputVariable(RuleBuilderStep step) {
+        if (StringUtils.isNotEmpty(step.outputvariable())) {
+            requireIdentifier(step.outputvariable(), "output variable");
+        }
+    }
+
+    /**
+     * For values that are put between double quotes without escaping them. Accepts only values that form exactly one
+     * string literal.
+     */
+    static String requireStringLiteralContent(String value, String description) {
+        if (!STRING_LITERAL_CONTENT.matcher(value).matches()) {
+            throw new IllegalArgumentException(f("Invalid %s: unescaped double quote or invalid escape sequence", description));
+        }
+        return value;
+    }
+
+    private static Object requireScalar(String parameterName, Object value) {
+        if (value instanceof Number || value instanceof Boolean) {
+            return value;
+        }
+        throw new IllegalArgumentException(f("Unsupported value type %s for parameter <%s>",
+                value.getClass().getSimpleName(), parameterName));
+    }
 
     static final String generateForFunction(RuleBuilderStep step, FunctionDescriptor<?> function) {
         return generateForFunction(step, function, 1);
@@ -67,36 +115,30 @@ public class ParserUtil {
             if (StringUtils.isEmpty(valueString)) {
                 return null;
             } else if (valueString.startsWith("$")) { // value set as variable
-                syntax += valueString.substring(1);
+                syntax += requireIdentifier(valueString.substring(1), "variable reference for parameter " + parameterName);
             } else {
                 syntax += "\"" + StringEscapeUtils.escapeJava(valueString) + "\""; // value set as string
             }
         } else {
-            syntax += value;
+            syntax += requireScalar(parameterName, value);
         }
         return syntax;
     }
 
     static final String generateForFragment(RuleBuilderStep step, Configuration configuration) {
         final String fragmentName = step.function();
+        final Map<String, Object> filteredParams = new HashMap<>();
+        if (step.parameters() != null) {
+            step.parameters().forEach((name, value) -> {
+                final boolean isBlank = value == null || (value instanceof String s && StringUtils.isBlank(s));
+                if (!isBlank) {
+                    filteredParams.put(name, toFragmentParameter(name, value));
+                }
+            });
+        }
         try {
             Template template = configuration.getTemplate(fragmentName);
             StringWriter writer = new StringWriter();
-            Map<String, Object> filteredParams = new HashMap<>();
-            if (step.parameters() != null) {
-                for (Map.Entry<String, Object> val : step.parameters().entrySet()) {
-                    if (val.getValue() instanceof String s) {
-                        if (StringUtils.isBlank(s)) {
-                        } else if (s.startsWith("$")) {
-                            filteredParams.put(val.getKey(), s.substring(1));
-                        } else {
-                            filteredParams.put(val.getKey(), "\"" + s + "\"");
-                        }
-                    } else {
-                        filteredParams.put(val.getKey(), val.getValue());
-                    }
-                }
-            }
             template.process(filteredParams, writer);
             writer.close();
             return writer.toString();
@@ -106,6 +148,17 @@ public class ParserUtil {
             throw new IllegalArgumentException("Error converting fragment template to fragment.", e);
         }
 
+    }
+
+    private static Object toFragmentParameter(String name, Object value) {
+        if (!(value instanceof String s)) {
+            return requireScalar(name, value);
+        }
+        if (s.startsWith("$")) { // value set as variable
+            return requireIdentifier(s.substring(1), "variable reference for parameter " + name);
+        }
+        // Not escaped, because that would change the meaning of existing values that already contain escape sequences.
+        return "\"" + requireStringLiteralContent(s, "value for parameter " + name) + "\"";
     }
 
 }

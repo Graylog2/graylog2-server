@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.integer;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.string;
 import static org.mockito.Mockito.mock;
@@ -158,5 +159,40 @@ public class ConditionParserTest {
                 """.stripTrailing());
     }
 
+    @Test
+    public void generateConditionVariables_UsesIndexWithoutOutputVariable() {
+        // The UI never sets output variables on conditions.
+        final List<RuleBuilderStep> steps = List.of(
+                RuleBuilderStep.builder().function(FUNCTION2_NAME).build(),
+                RuleBuilderStep.builder().function(FUNCTION2_NAME).build()
+        );
+
+        assertThat(conditionParser.generateConditionVariables(steps)).isEqualTo(
+                "set_field(\"gl2_simulator_condition_1\", function2());" + NL +
+                        "set_field(\"gl2_simulator_condition_2\", function2());");
+    }
+
+    @Test
+    public void generateConditionVariables_UsesOutputVariableAsFieldNameSuffix() {
+        final List<RuleBuilderStep> steps = List.of(
+                RuleBuilderStep.builder().function(FUNCTION2_NAME).outputvariable("output_1").build()
+        );
+
+        assertThat(conditionParser.generateConditionVariables(steps))
+                .isEqualTo("set_field(\"gl2_simulator_condition_output_1\", function2());");
+    }
+
+    @Test
+    public void generateConditionVariables_RejectsOutputVariableThatIsNotAnIdentifier() {
+        final List<RuleBuilderStep> steps = List.of(
+                RuleBuilderStep.builder().function(FUNCTION2_NAME)
+                        .outputvariable("x\", true); lookup_clear_key(\"table\", \"key\"); set_field(\"y")
+                        .build()
+        );
+
+        assertThatThrownBy(() -> conditionParser.generateConditionVariables(steps))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("output variable");
+    }
 
 }
