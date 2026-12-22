@@ -84,6 +84,13 @@ const reactCompiler = {
 
 const rules = (target, supportedBrowsers) => [
   {
+    resourceQuery: /^\?url$/,
+    type: 'asset/resource',
+    generator: {
+      filename: '[name].[contenthash][ext]',
+    },
+  },
+  {
     test: /\.[jt]s(x)?$/,
     use: [reactCompiler, esbuildLoader(supportedBrowsers)],
     exclude: /node_modules\/(?!(@react-hook|uuid|@?react-leaflet|graylog-web-plugin))|\.node_cache/,
