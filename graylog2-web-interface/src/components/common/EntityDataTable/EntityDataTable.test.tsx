@@ -210,12 +210,21 @@ describe('<EntityDataTable />', () => {
     await screen.findByText('Details content');
   });
 
-  it('collapses the row when its open section requires a column that was hidden', async () => {
+  it('offers a section only while its required column is visible', async () => {
     const details = { title: 'Details', content: () => 'Details content', requiredVisibleColumn: 'stream' };
     const other = { title: 'Other', content: () => 'Other content' };
     const expandedSectionRenderers = { details, other };
     const layoutPreferences = { attributes: { ...columnPreferences, stream: { status: ATTRIBUTE_STATUS.show } } };
     const { rerender } = render(
+      <EntityDataTable {...defaultProps} expandedSectionRenderers={expandedSectionRenderers} />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Expand row' }));
+    await screen.findByText('Other content');
+
+    expect(screen.queryByRole('tab', { name: 'Details' })).not.toBeInTheDocument();
+
+    rerender(
       <EntityDataTable
         {...defaultProps}
         layoutPreferences={layoutPreferences}
@@ -223,15 +232,7 @@ describe('<EntityDataTable />', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expand row' }));
-    await screen.findByText('Details content');
-
-    rerender(<EntityDataTable {...defaultProps} expandedSectionRenderers={expandedSectionRenderers} />);
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Expand row' }));
-    await screen.findByText('Other content');
-
-    expect(screen.queryByRole('tab', { name: 'Details' })).not.toBeInTheDocument();
+    await screen.findByRole('tab', { name: 'Details' });
   });
 
   it('renders headers of columns whose schema is provided after the initial render', async () => {

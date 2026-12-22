@@ -48,7 +48,7 @@ describe('MessageCountCell', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    asMock(useExpandedSections).mockReturnValue({ toggleSection, collapseSection: jest.fn(), expandedSections: {} });
+    asMock(useExpandedSections).mockReturnValue({ toggleSection, expandedSections: {} });
   });
 
   it('renders the total messages across all streams as an abbreviated number badge', () => {
@@ -108,7 +108,6 @@ describe('MessageCountCell', () => {
     });
     asMock(useExpandedSections).mockReturnValue({
       toggleSection,
-      collapseSection: jest.fn(),
       expandedSections: { 'input-1': ['messages_per_stream'] },
     });
 

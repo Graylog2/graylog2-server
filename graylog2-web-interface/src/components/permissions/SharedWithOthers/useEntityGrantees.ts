@@ -38,7 +38,6 @@ const useEntityGrantees = (
         'Loading sharing information failed with status',
         'Could not load sharing information',
       ).then(({ grantees }) => grantees),
-    // defaultOnError already shows a notification, so a retry would show another one.
     retry: false,
   });
 

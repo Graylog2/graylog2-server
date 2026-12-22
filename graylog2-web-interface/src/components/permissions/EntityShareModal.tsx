@@ -67,7 +67,7 @@ const EntityShareModal = ({
     });
   }, [entityType, entityTitle, entityGRN, setEntityShareState]);
 
-  const handleSave = () => {
+  const _handleSave = () => {
     setDisableSubmit(true);
     const selectedGranteeId = granteesSelectFormRef.current?.values?.granteeId;
     const payload: EntitySharePayload = {
@@ -112,7 +112,7 @@ const EntityShareModal = ({
     <BootstrapModalConfirm
       confirmButtonDisabled={disableSubmit}
       confirmButtonText="Update sharing"
-      onConfirm={handleSave}
+      onConfirm={_handleSave}
       onCancel={onClose}
       showModal
       title={

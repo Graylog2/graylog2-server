@@ -88,7 +88,7 @@ const GranteesList = ({
         )}
       </GranteeListHeader>
       {paginatedGrantees.size > 0 ? (
-        <StyledGranteeList aria-label={title}>
+        <StyledGranteeList>
           {paginatedGrantees
             .map((grantee) => {
               const currentGranteeState = grantee.currentState(activeShares);

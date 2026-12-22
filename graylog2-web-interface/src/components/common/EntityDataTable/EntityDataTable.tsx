@@ -243,19 +243,21 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
     () => getVisibleAttributeColumns(defaultDisplayedColumns, layoutPreferences?.attributes),
     [defaultDisplayedColumns, layoutPreferences?.attributes],
   );
-  const visibleSectionRenderers = useMemo(
-    () =>
-      expandedSectionRenderers &&
-      Object.fromEntries(
-        Object.entries(expandedSectionRenderers).filter(
-          ([, { requiredVisibleColumn }]) =>
-            !requiredVisibleColumn ||
-            (visibleAttributeColumns.has(requiredVisibleColumn) &&
-              authorizedColumnSchemas.some(({ id }) => id === requiredVisibleColumn)),
-        ),
-      ),
-    [expandedSectionRenderers, visibleAttributeColumns, authorizedColumnSchemas],
-  );
+  const visibleSectionRenderers = useMemo(() => {
+    if (!expandedSectionRenderers) {
+      return expandedSectionRenderers;
+    }
+
+    const sections = Object.entries(expandedSectionRenderers);
+    const visibleSections = sections.filter(
+      ([, { requiredVisibleColumn }]) =>
+        !requiredVisibleColumn ||
+        (visibleAttributeColumns.has(requiredVisibleColumn) &&
+          authorizedColumnSchemas.some(({ id }) => id === requiredVisibleColumn)),
+    );
+
+    return visibleSections.length === sections.length ? expandedSectionRenderers : Object.fromEntries(visibleSections);
+  }, [expandedSectionRenderers, visibleAttributeColumns, authorizedColumnSchemas]);
   const displayRowExpandCol = Object.keys(visibleSectionRenderers ?? {}).length > 0;
   const getDefaultExpandedSection = (entityId: string) => {
     const entity = entities.find(({ id }) => id === entityId);

@@ -16,22 +16,20 @@
  */
 import * as React from 'react';
 
-import { useEntityOwnership } from 'hooks/useHasEntityOwnership';
+import useCurrentUser from 'hooks/useCurrentUser';
+import usePermissions from 'hooks/usePermissions';
 import { createGRN } from 'logic/permissions/GRN';
 import type { ExpandedSectionRenderers } from 'components/common/EntityDataTable/types';
 
 import SharedWithOthersSection from './SharedWithOthersSection';
 import { SHARED_WITH_OTHERS_ATTRIBUTE, SHARED_WITH_OTHERS_ID } from './Constants';
 
-/**
- * Registers the "Shared With Others" row section for its column.
- * Only owners and admins can open the section, like the share dialog.
- */
 const useSharedWithOthersSection = <Entity extends { id: string }>(
   entityType: string,
   entityTypeTitle: string,
 ): ExpandedSectionRenderers<Entity> => {
-  const hasEntityOwnership = useEntityOwnership();
+  const currentUser = useCurrentUser();
+  const { isAdmin } = usePermissions();
 
   return {
     [SHARED_WITH_OTHERS_ID]: {
@@ -40,7 +38,8 @@ const useSharedWithOthersSection = <Entity extends { id: string }>(
       content: (entity: Entity) => (
         <SharedWithOthersSection grn={createGRN(entityType, entity.id)} entityTypeTitle={entityTypeTitle} />
       ),
-      isAvailable: (entity: Entity) => hasEntityOwnership(entity.id, entityType),
+      isAvailable: (entity: Entity) =>
+        isAdmin || (currentUser?.grnPermissions?.includes(`entity:own:${createGRN(entityType, entity.id)}`) ?? false),
     },
   };
 };

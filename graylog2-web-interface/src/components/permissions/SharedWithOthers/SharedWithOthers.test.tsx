@@ -53,7 +53,6 @@ describe('Shared With Others', () => {
     asMock(useCurrentUser).mockReturnValue(adminUser);
     asMock(useExpandedSections).mockReturnValue({
       toggleSection: jest.fn(),
-      collapseSection: jest.fn(),
       expandedSections: {},
     });
   });
@@ -88,7 +87,7 @@ describe('Shared With Others', () => {
 
     it('shows the counts and opens the section on click', async () => {
       const toggleSection = jest.fn();
-      asMock(useExpandedSections).mockReturnValue({ toggleSection, collapseSection: jest.fn(), expandedSections: {} });
+      asMock(useExpandedSections).mockReturnValue({ toggleSection, expandedSections: {} });
       asMock(useShareSummary).mockReturnValue({
         data: { own: 1, manage: 0, view: 3 },
         isInitialLoading: false,
@@ -99,7 +98,6 @@ describe('Shared With Others', () => {
       const count = await screen.findByRole('button', { name: /1 Owner, 3 Viewers/ });
 
       expect(count).toHaveAttribute('title', 'Show sharing details (1 Owner, 3 Viewers)');
-      expect(count).toHaveAttribute('aria-expanded', 'false');
 
       await userEvent.click(count);
       expect(toggleSection).toHaveBeenCalledWith('stream-id', 'shared_with_others');

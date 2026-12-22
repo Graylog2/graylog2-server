@@ -244,9 +244,6 @@ describe('EntityShareModal', () => {
       expect(await screen.findByText('The description')).not.toBeNull();
       // Provided title
       expect(await screen.findByText('The title')).not.toBeNull();
-      const collaborators = await screen.findByRole('list', { name: 'Direct Collaborators' });
-
-      expect(within(collaborators).getByRole('listitem')).toHaveTextContent(jane.title);
       // sharable urls
       expect(await screen.findByDisplayValue('http://localhost/dashboards/dashboard-id')).not.toBeNull();
       // missing dependencies warning

@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import styled from 'styled-components';
 
 import { Spinner } from 'components/common';
 import { CAPABILITY_TITLES } from 'logic/permissions/Capability';
@@ -29,9 +30,12 @@ import {
 import useEntityGrantees from './useEntityGrantees';
 import { sortGranteeShares } from './shareCounts';
 
+const GranteeList = styled(StyledGranteeList)`
+  padding: 0;
+`;
+
 type Props = {
   grn: string;
-  // Names the entity type in the text for entities without grantees, e.g. "stream".
   entityTypeTitle: string;
 };
 
@@ -51,7 +55,7 @@ const SharedWithOthersSection = ({ grn, entityTypeTitle }: Props) => {
   }
 
   return (
-    <StyledGranteeList>
+    <GranteeList as="ul">
       {sortGranteeShares(data).map(({ grantee, capability }) => (
         <GranteeListItemContainer key={grantee.id} $currentState={null}>
           <GranteeInfo title={grantee.title}>
@@ -61,7 +65,7 @@ const SharedWithOthersSection = ({ grn, entityTypeTitle }: Props) => {
           <GranteeInfo>{CAPABILITY_TITLES[capability]}</GranteeInfo>
         </GranteeListItemContainer>
       ))}
-    </StyledGranteeList>
+    </GranteeList>
   );
 };
 

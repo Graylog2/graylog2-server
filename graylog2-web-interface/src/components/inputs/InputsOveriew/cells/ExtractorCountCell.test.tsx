@@ -48,7 +48,7 @@ describe('ExtractorCountCell', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    asMock(useExpandedSections).mockReturnValue({ toggleSection, collapseSection: jest.fn(), expandedSections: {} });
+    asMock(useExpandedSections).mockReturnValue({ toggleSection, expandedSections: {} });
   });
 
   it('renders the extractor count as a badge', () => {

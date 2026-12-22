@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import styled from 'styled-components';
 
 import { Spinner } from 'components/common';
 import ExpandedSectionCount from 'components/common/EntityDataTable/ExpandedSectionCount';
@@ -22,6 +23,12 @@ import ExpandedSectionCount from 'components/common/EntityDataTable/ExpandedSect
 import useShareSummary from './useShareSummary';
 import { formatShareCounts } from './shareCounts';
 import { SHARED_WITH_OTHERS_ID } from './Constants';
+
+const Counts = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
 
 type Props = {
   entityId: string;
@@ -43,7 +50,7 @@ const SharedWithOthersCell = ({ entityId, grn }: Props) => {
 
   return (
     <ExpandedSectionCount entityId={entityId} section={SHARED_WITH_OTHERS_ID} label={`sharing details (${counts})`}>
-      {counts}
+      <Counts>{counts}</Counts>
     </ExpandedSectionCount>
   );
 };

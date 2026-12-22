@@ -16,16 +16,18 @@
  */
 import { createGRN } from 'logic/permissions/GRN';
 import useCurrentUser from 'hooks/useCurrentUser';
-import usePermissions from 'hooks/usePermissions';
+import { hasAdminPermission } from 'util/PermissionsMixin';
 
-export const useEntityOwnership = () => {
+const useHasEntityOwnership = (id: string | undefined, type: string) => {
   const currentUser = useCurrentUser();
-  const { isAdmin } = usePermissions();
 
-  return (id: string | undefined, type: string) =>
-    isAdmin || (currentUser?.grnPermissions?.includes(`entity:own:${createGRN(type, id)}`) ?? false);
+  if (!currentUser) {
+    return false;
+  }
+
+  const { grnPermissions = [], permissions } = currentUser;
+
+  return hasAdminPermission(permissions) || grnPermissions.includes(`entity:own:${createGRN(type, id)}`);
 };
-
-const useHasEntityOwnership = (id: string | undefined, type: string) => useEntityOwnership()(id, type);
 
 export default useHasEntityOwnership;

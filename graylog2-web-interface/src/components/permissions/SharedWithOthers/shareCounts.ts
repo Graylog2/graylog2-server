@@ -26,9 +26,6 @@ type Capability = GranteeShare['capability'];
 
 const CAPABILITY_ORDER: Array<Capability> = ['own', 'manage', 'view'];
 
-/**
- * Formats the grantee counts of an entity per access level, e.g. "1 Owner, 3 Viewers". Leaves out levels without grantees.
- */
 export const formatShareCounts = (summary: ShareSummary) =>
   CAPABILITY_ORDER.filter((capability) => summary[capability] > 0)
     .map((capability) => {
@@ -38,9 +35,6 @@ export const formatShareCounts = (summary: ShareSummary) =>
     })
     .join(', ');
 
-/**
- * Sorts grantees by access level (Owner, Manager, Viewer), then by name.
- */
 export const sortGranteeShares = (shares: Array<GranteeShare>) =>
   [...shares].sort(
     (a, b) =>

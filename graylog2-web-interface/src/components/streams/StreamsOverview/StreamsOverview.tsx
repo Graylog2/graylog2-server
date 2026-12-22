@@ -26,7 +26,7 @@ import useTableElements from 'components/streams/StreamsOverview/hooks/useTableC
 import PaginatedEntityTable from 'components/common/PaginatedEntityTable';
 import useUserLayoutPreferences from 'components/common/EntityDataTable/hooks/useUserLayoutPreferences';
 import useLayoutVariant from 'components/common/PaginatedEntityTable/hooks/useLayoutVariant';
-import { getVisibleAttributeColumns } from 'components/common/EntityDataTable/hooks/useVisibleColumnOrder';
+import { ATTRIBUTE_STATUS } from 'components/common/EntityDataTable/Constants';
 import useSharedWithOthersSection from 'components/permissions/SharedWithOthers/useSharedWithOthersSection';
 import CurrentUser from 'logic/users/CurrentUser';
 import type { SearchParams } from 'stores/PaginationTypes';
@@ -89,10 +89,11 @@ const StreamsOverview = ({ indexSets }: Props) => {
     activeLayout.entityTableId,
     activeLayoutVariant || undefined,
   );
-  const visibleColumns = getVisibleAttributeColumns(
-    activeLayout.defaultDisplayedAttributes,
-    layoutPreferences?.attributes,
-  );
+  const userPrefs = layoutPreferences?.attributes ?? {};
+  const userSelection = Object.entries(userPrefs)
+    .filter(([, pref]) => pref.status === ATTRIBUTE_STATUS.show)
+    .map(([attributeId]) => attributeId);
+  const visibleColumns = userSelection.length > 0 ? userSelection : activeLayout.defaultDisplayedAttributes;
   const requestedFields = backendFieldsForVisibleColumns(visibleColumns, extensionMetricFields);
   const sharedWithOthersSection = useSharedWithOthersSection<Stream>('stream', 'stream');
 
