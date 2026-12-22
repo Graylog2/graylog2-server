@@ -267,7 +267,8 @@ public class PasswordSecretRotation {
             return;
         }
         final String message = f("These users have a legacy SHA-1 password hash, which depends on the password_secret "
-                + "and can't be converted. They can't log in after the rotation until their password is reset: %s", String.join(", ", usernames));
+                + "and can't be converted. They can't log in after the rotation until an administrator resets their password: %s%n"
+                + "The root user from the configuration file can always log in to do it.", String.join(", ", usernames));
         if (!force) {
             throw new RotationException(f("%s%nRun again with --force to rotate anyway.", message));
         }
