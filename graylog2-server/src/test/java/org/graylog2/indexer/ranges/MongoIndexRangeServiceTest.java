@@ -19,6 +19,7 @@ package org.graylog2.indexer.ranges;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.eventbus.EventBus;
 import org.assertj.jodatime.api.Assertions;
+import org.bson.Document;
 import org.graylog.testing.mongodb.MongoDBExtension;
 import org.graylog.testing.mongodb.MongoDBFixtures;
 import org.graylog2.audit.NullAuditEventSender;
@@ -46,9 +47,11 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
 
+import static com.mongodb.client.model.Filters.in;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -68,9 +71,11 @@ public class MongoIndexRangeServiceTest {
     private IndexSetRegistry indexSetRegistry;
     private EventBus localEventBus;
     private MongoIndexRangeService indexRangeService;
+    private MongoCollections mongoCollections;
 
     @BeforeEach
     public void setUp(MongoCollections mongoCollections) throws Exception {
+        this.mongoCollections = mongoCollections;
         localEventBus = new EventBus("local-event-bus");
         indexRangeService = new MongoIndexRangeService(
                 mongoCollections, indices, indexSetRegistry,
@@ -374,5 +379,67 @@ public class MongoIndexRangeServiceTest {
             assertThat(r.stream().anyMatch(s -> s.indexName().equals("graylog_2"))).isFalse();
             assertThat(r.stream().anyMatch(s -> s.indexName().equals("graylog_warm_2"))).isTrue();
         });
+    }
+
+    @Test
+    public void findOldestReturnsTheMatchingRangeWithTheLowestBegin() {
+        saveRange("graylog_3", day(3), List.of("s-1"));
+        saveRange("graylog_2", day(2), List.of("s-2"));
+        saveRange("graylog_1", day(1), List.of("s-1"));
+
+        assertThat(indexRangeService.findOldest(in(IndexRange.FIELD_STREAM_IDS, Set.of("s-1")), range -> true))
+                .hasValueSatisfying(range -> assertThat(range.indexName()).isEqualTo("graylog_1"));
+    }
+
+    @Test
+    public void findOldestSkipsRangesTheFilterRejects() {
+        saveRange("graylog_1", day(1), List.of("s-1"));
+        saveRange("graylog_3", day(3), List.of("s-1"));
+
+        assertThat(indexRangeService.findOldest(in(IndexRange.FIELD_STREAM_IDS, Set.of("s-1")),
+                range -> !range.indexName().equals("graylog_1")))
+                .hasValueSatisfying(range -> assertThat(range.indexName()).isEqualTo("graylog_3"));
+    }
+
+    @Test
+    public void findOldestLeavesOutUnknownRanges() {
+        indexRangeService.save(MongoIndexRange.create("graylog_9", new DateTime(0L, DateTimeZone.UTC),
+                new DateTime(0L, DateTimeZone.UTC), day(9), 0, List.of("s-1")));
+
+        assertThat(indexRangeService.findOldest(in(IndexRange.FIELD_STREAM_IDS, Set.of("s-1")), range -> true)).isEmpty();
+
+        saveRange("graylog_5", day(5), List.of("s-1"));
+        assertThat(indexRangeService.findOldest(in(IndexRange.FIELD_STREAM_IDS, Set.of("s-1")), range -> true))
+                .hasValueSatisfying(range -> assertThat(range.indexName()).isEqualTo("graylog_5"));
+    }
+
+    @Test
+    public void findOldestKeepsRangesThatBeginAtZeroButEndLater() {
+        indexRangeService.save(MongoIndexRange.create("graylog_0", new DateTime(0L, DateTimeZone.UTC), day(1), day(1), 0, List.of("s-1")));
+        saveRange("graylog_2", day(2), List.of("s-1"));
+
+        assertThat(indexRangeService.findOldest(in(IndexRange.FIELD_STREAM_IDS, Set.of("s-1")), range -> true))
+                .hasValueSatisfying(range -> assertThat(range.indexName()).isEqualTo("graylog_0"));
+    }
+
+    @Test
+    public void findOldestLeavesOutLegacyRanges() {
+        mongoCollections.nonEntityCollection("index_ranges", Document.class).insertOne(new Document("index_name", "graylog_0")
+                .append("start", day(0).getMillis())
+                .append("begin", day(0).getMillis())
+                .append("end", day(1).getMillis())
+                .append("stream_ids", List.of("s-1")));
+        saveRange("graylog_2", day(2), List.of("s-1"));
+
+        assertThat(indexRangeService.findOldest(in(IndexRange.FIELD_STREAM_IDS, Set.of("s-1")), range -> true))
+                .hasValueSatisfying(range -> assertThat(range.indexName()).isEqualTo("graylog_2"));
+    }
+
+    private void saveRange(String index, DateTime begin, List<String> streamIds) {
+        indexRangeService.save(MongoIndexRange.create(index, begin, begin.plusDays(1), begin.plusDays(1), 0, streamIds));
+    }
+
+    private static DateTime day(int day) {
+        return new DateTime(2015, 1, 1, 0, 0, DateTimeZone.UTC).plusDays(day);
     }
 }
