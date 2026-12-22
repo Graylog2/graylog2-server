@@ -1,0 +1,4 @@
+type = "added"
+message = "Add language selection to the user preferences, with English and German (Beta) for the welcome page."
+
+pulls = ["28472"]

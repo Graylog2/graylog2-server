@@ -15,98 +15,140 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { Formik, Form } from 'formik';
+import { useTranslation } from 'react-i18next';
+import { Formik, Form, useFormikContext } from 'formik';
 
 import { PREFERENCES_THEME_MODE } from 'theme/constants';
 import { Button, Row, Col, Input } from 'components/bootstrap';
-import { FormikFormGroup, ReadOnlyFormGroup } from 'components/common';
+import { FormikFormGroup, ReadOnlyFormGroup, Select } from 'components/common';
 import SectionComponent from 'components/common/Section/SectionComponent';
 import type User from 'logic/users/User';
 import type { PreferencesUpdateMap } from 'api/preferences';
+import { DEFAULT_LANGUAGE, availableLanguages, getLanguage } from 'locales/languages';
+import LanguageLabel from 'components/users/languages/LanguageLabel';
+import useProductName from 'brand-customization/useProductName';
+
+const renderLanguageOption = ({ value }: { value: string }) => <LanguageLabel language={getLanguage(value)} showBeta />;
+
+const LanguageSelect = () => {
+  const { t } = useTranslation('users');
+  const { values, setFieldValue } = useFormikContext<PreferencesUpdateMap>();
+  const productName = useProductName();
+  const options = availableLanguages().map(({ code, name }) => ({ value: code, label: name }));
+
+  return (
+    <Input
+      id="language"
+      labelClassName="col-sm-3"
+      wrapperClassName="col-sm-9"
+      label={t('user_details.preferences.language')}
+      help={t('user_edit.preferences.language_help', { productName })}>
+      <Select
+        inputId="language"
+        options={options}
+        value={values.language ?? DEFAULT_LANGUAGE}
+        onChange={(value) => setFieldValue('language', value)}
+        optionRenderer={renderLanguageOption}
+        valueRenderer={renderLanguageOption}
+        clearable={false}
+      />
+    </Input>
+  );
+};
 
 type Props = {
   user: User;
   onSubmit: (data: PreferencesUpdateMap) => Promise<void>;
 };
 
-const PreferencesSection = ({ user, onSubmit }: Props) => (
-  <SectionComponent title="Preferences">
-    <Formik<PreferencesUpdateMap> onSubmit={onSubmit} initialValues={user.preferences}>
-      {({ isSubmitting, isValid }) => (
-        <Form className="form form-horizontal">
-          <Input
-            id="timeout-controls"
-            labelClassName="col-sm-3"
-            wrapperClassName="col-sm-9"
-            label="Search autocompletion">
-            <FormikFormGroup
-              label="Enable autocompletion"
-              name="enableSmartSearch"
-              formGroupClassName="form-group no-bm"
-              type="checkbox"
+const PreferencesSection = ({ user, onSubmit }: Props) => {
+  const { t } = useTranslation('users');
+
+  return (
+    <SectionComponent title={t('user_details.preferences.title')}>
+      <Formik<PreferencesUpdateMap> onSubmit={onSubmit} initialValues={user.preferences}>
+        {({ isSubmitting, isValid }) => (
+          <Form className="form form-horizontal">
+            <LanguageSelect />
+
+            <Input
+              id="timeout-controls"
+              labelClassName="col-sm-3"
+              wrapperClassName="col-sm-9"
+              label={t('user_details.preferences.search_autocompletion')}>
+              <FormikFormGroup
+                label={t('user_edit.preferences.enable_autocompletion')}
+                name="enableSmartSearch"
+                formGroupClassName="form-group no-bm"
+                type="checkbox"
+              />
+            </Input>
+
+            <Input
+              id="update-unfocused-controls"
+              labelClassName="col-sm-3"
+              wrapperClassName="col-sm-9"
+              label={t('user_details.preferences.update_unfocused')}>
+              <FormikFormGroup
+                label={t('user_details.preferences.update_unfocused')}
+                name="updateUnfocussed"
+                formGroupClassName="form-group no-bm"
+                type="checkbox"
+              />
+            </Input>
+
+            <Input
+              id="search-sidebar-controls"
+              labelClassName="col-sm-3"
+              wrapperClassName="col-sm-9"
+              label={t('user_edit.preferences.search_sidebar')}>
+              <FormikFormGroup
+                label={t('user_edit.preferences.is_pinned')}
+                name="searchSidebarIsPinned"
+                formGroupClassName="form-group no-bm"
+                type="checkbox"
+                help={t('user_edit.preferences.search_sidebar_help')}
+              />
+            </Input>
+
+            <Input
+              id="dashboard-sidebar-controls"
+              labelClassName="col-sm-3"
+              wrapperClassName="col-sm-9"
+              label={t('user_edit.preferences.dashboard_sidebar')}>
+              <FormikFormGroup
+                label={t('user_edit.preferences.is_pinned')}
+                name="dashboardSidebarIsPinned"
+                formGroupClassName="form-group no-bm"
+                type="checkbox"
+                help={t('user_edit.preferences.dashboard_sidebar_help')}
+              />
+            </Input>
+
+            <ReadOnlyFormGroup
+              label={t('user_details.preferences.theme_mode')}
+              value={user.preferences?.[PREFERENCES_THEME_MODE] ?? t('user_details.preferences.not_configured')}
+              help={t('user_edit.preferences.theme_mode_help')}
             />
-          </Input>
 
-          <Input
-            id="update-unfocused-controls"
-            labelClassName="col-sm-3"
-            wrapperClassName="col-sm-9"
-            label="Update unfocused">
-            <FormikFormGroup
-              label="Update unfocused"
-              name="updateUnfocussed"
-              formGroupClassName="form-group no-bm"
-              type="checkbox"
-            />
-          </Input>
-
-          <Input
-            id="search-sidebar-controls"
-            labelClassName="col-sm-3"
-            wrapperClassName="col-sm-9"
-            label="Search sidebar">
-            <FormikFormGroup
-              label="Is pinned"
-              name="searchSidebarIsPinned"
-              formGroupClassName="form-group no-bm"
-              type="checkbox"
-              help="Can also be changed by using the search sidebar pin icon"
-            />
-          </Input>
-
-          <Input
-            id="dashboard-sidebar-controls"
-            labelClassName="col-sm-3"
-            wrapperClassName="col-sm-9"
-            label="Dashboard sidebar">
-            <FormikFormGroup
-              label="Is pinned"
-              name="dashboardSidebarIsPinned"
-              formGroupClassName="form-group no-bm"
-              type="checkbox"
-              help="Can also be changed by using the dashboard sidebar pin icon"
-            />
-          </Input>
-
-          <ReadOnlyFormGroup
-            label="Theme mode"
-            value={user.preferences?.[PREFERENCES_THEME_MODE] ?? 'Not configured'}
-            help="Can be changed by using the toggle in the user dropdown"
-          />
-
-          <Row className="no-bm">
-            <Col xs={12}>
-              <div className="pull-right">
-                <Button bsStyle="primary" disabled={isSubmitting || !isValid} title="Update Preferences" type="submit">
-                  Update Preferences
-                </Button>
-              </div>
-            </Col>
-          </Row>
-        </Form>
-      )}
-    </Formik>
-  </SectionComponent>
-);
+            <Row className="no-bm">
+              <Col xs={12}>
+                <div className="pull-right">
+                  <Button
+                    bsStyle="primary"
+                    disabled={isSubmitting || !isValid}
+                    title={t('user_edit.preferences.update')}
+                    type="submit">
+                    {t('user_edit.preferences.update')}
+                  </Button>
+                </div>
+              </Col>
+            </Row>
+          </Form>
+        )}
+      </Formik>
+    </SectionComponent>
+  );
+};
 
 export default PreferencesSection;

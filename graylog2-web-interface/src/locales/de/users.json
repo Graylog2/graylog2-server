@@ -1,0 +1,32 @@
+{
+  "notifications": {
+    "save_failed": "Speichern der Einstellungen für \"{{userName}}\" fehlgeschlagen mit Status: {{error}}",
+    "save_failed_title": "Benutzereinstellungen konnten nicht gespeichert werden",
+    "save_success": "Benutzereinstellungen erfolgreich gespeichert"
+  },
+  "user_details": {
+    "preferences": {
+      "language": "Sprache",
+      "not_configured": "Nicht konfiguriert",
+      "pin_dashboard_sidebar": "Seitenleiste des Dashboards anheften",
+      "pin_search_sidebar": "Seitenleiste der Suche anheften",
+      "search_autocompletion": "Autovervollständigung in der Suche",
+      "theme_mode": "Designmodus",
+      "title": "Einstellungen",
+      "update_unfocused": "Aktualisierung ohne Fokus"
+    }
+  },
+  "user_edit": {
+    "preferences": {
+      "dashboard_sidebar": "Seitenleiste des Dashboards",
+      "dashboard_sidebar_help": "Kann auch über das Pin-Symbol der Seitenleiste des Dashboards geändert werden",
+      "enable_autocompletion": "Autovervollständigung aktivieren",
+      "is_pinned": "Ist angeheftet",
+      "language_help": "Sprache der {{productName}}-Oberfläche. Mit Beta markierte Übersetzungen wurden noch nicht überprüft.",
+      "search_sidebar": "Seitenleiste der Suche",
+      "search_sidebar_help": "Kann auch über das Pin-Symbol der Seitenleiste der Suche geändert werden",
+      "theme_mode_help": "Kann über den Schalter im Benutzermenü geändert werden",
+      "update": "Einstellungen aktualisieren"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "shell": {
+    "welcome": "Willkommen"
+  },
+  "user_menu": {
+    "edit_profile": "Profil bearbeiten",
+    "language": "Sprache",
+    "log_out": "Abmelden",
+    "show_profile": "Profil anzeigen",
+    "title": "Benutzermenü für {{name}}"
+  }
+}

@@ -15,6 +15,8 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import generateId from 'logic/generateId';
 import type { RelativeTimeRangeWithEnd } from 'views/logic/queries/Query';
@@ -41,8 +43,8 @@ import usePermittedAlertsEventsStreams from './usePermittedAlertsEventsStreams';
 const CHART_HEIGHT = '300px';
 const NUMBER_HEIGHT = '150px';
 
-const topSourcesWidget = (timeRange: RelativeTimeRangeWithEnd) => ({
-  title: 'Top 5 Sources',
+const topSourcesWidget = (timeRange: RelativeTimeRangeWithEnd, t: TFunction) => ({
+  title: t('metrics.top_sources'),
   widget: AggregationWidget.builder()
     .id(generateId())
     .timerange(timeRange)
@@ -65,18 +67,15 @@ const buildEntries = (
   permittedAlertsEventsStreams: Array<string>,
   timeRange: RelativeTimeRangeWithEnd,
   topSourcesOnly: boolean,
+  t: TFunction,
 ): Array<WelcomeWidgetEntry> => {
-  const sources = topSourcesWidget(timeRange);
+  const sources = topSourcesWidget(timeRange, t);
 
   if (topSourcesOnly) {
     return [{ ...sources, columns: 12, height: CHART_HEIGHT }];
   }
 
-  const messages = numberWidget({
-    title: 'Messages Today',
-    timeRange,
-    link: messagesTodayLink(timeRange),
-  });
+  const messages = numberWidget({ title: t('metrics.messages_today'), timeRange, link: messagesTodayLink(timeRange) });
 
   if (permittedAlertsEventsStreams.length === 0) {
     return [
@@ -88,14 +87,14 @@ const buildEntries = (
   const numberWidgets = [
     messages,
     numberWidget({
-      title: 'Alerts Today',
+      title: t('metrics.alerts_today'),
       timeRange,
       link: alertsOrEventsLink(timeRange, true),
       queryString: 'alert:true',
       streams: permittedAlertsEventsStreams,
     }),
     numberWidget({
-      title: 'Events Today',
+      title: t('metrics.events_today'),
       timeRange,
       link: alertsOrEventsLink(timeRange, false),
       queryString: 'alert:false',
@@ -110,6 +109,7 @@ const buildEntries = (
 };
 
 const useGeneralMetricsWidgets = (topSourcesOnly: boolean = false) => {
+  const { t } = useTranslation('welcome');
   const rangeSeconds = useMetricsTimeRange();
   const permittedAlertsEventsStreams = usePermittedAlertsEventsStreams();
   const timeRange = useMemo<RelativeTimeRangeWithEnd>(() => ({ type: 'relative', from: rangeSeconds }), [rangeSeconds]);
@@ -117,8 +117,8 @@ const useGeneralMetricsWidgets = (topSourcesOnly: boolean = false) => {
   // Building the entries assigns new widget ids, so the result has to be stable to avoid running the search
   // again on every render.
   return useMemo(
-    () => buildEntries(permittedAlertsEventsStreams, timeRange, topSourcesOnly),
-    [permittedAlertsEventsStreams, timeRange, topSourcesOnly],
+    () => buildEntries(permittedAlertsEventsStreams, timeRange, topSourcesOnly, t),
+    [permittedAlertsEventsStreams, timeRange, topSourcesOnly, t],
   );
 };
 
