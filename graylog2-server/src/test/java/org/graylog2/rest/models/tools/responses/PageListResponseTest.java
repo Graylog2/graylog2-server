@@ -53,4 +53,13 @@ class PageListResponseTest {
         assertEquals(pageListResponse.defaults(), EntityDefaults.builder().sort(Sorting.create("some_id", Sorting.Direction.ASC)).build());
     }
 
+    @Test
+    void derivesTotalFromPaginationInfo() {
+        final PageListResponse<String> response = PageListResponse.create("",
+                PaginatedList.PaginationInfo.create(2, 1, 1, 1),
+                "title", SortOrder.ASCENDING, List.of("a"), List.of(),
+                EntityDefaults.builder().sort(Sorting.create("title", Sorting.Direction.ASC)).build());
+
+        assertThat(response.total()).isEqualTo(2);
+    }
 }

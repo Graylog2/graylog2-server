@@ -271,7 +271,6 @@ public class IndexSetTemplateResource extends RestResource {
         return PageListResponse.create(
                 pageListResponse.query(),
                 pageListResponse.paginationInfo(),
-                pageListResponse.total(),
                 pageListResponse.sort(),
                 pageListResponse.order(),
                 toResponse(pageListResponse.elements()),
