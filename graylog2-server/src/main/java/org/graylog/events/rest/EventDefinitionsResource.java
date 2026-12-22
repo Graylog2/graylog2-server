@@ -295,8 +295,7 @@ public class EventDefinitionsResource extends RestResource implements PluginRest
                         .map(eventDefinition -> eventDefinition.toBuilder().schedulerCtx(schedulerCtx.get(eventDefinition.id())).build())
                         .toList();
 
-        return PageListResponse.create(query, definitionDtos.pagination(),
-                definitionDtos.pagination().total(), sort, order, eventDefinitionDtos, attributes, settings);
+        return PageListResponse.create(query, definitionDtos.pagination(), sort, order, eventDefinitionDtos, attributes, settings);
     }
 
     @GET
