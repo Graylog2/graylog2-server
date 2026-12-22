@@ -24,7 +24,6 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
-import one.util.streamex.EntryStream;
 import org.graylog.plugins.views.search.errors.SearchError;
 import org.graylog.plugins.views.search.rest.ExecutionInfo;
 
@@ -35,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 @JsonAutoDetect
 // execution must come before results, as it signals the overall "done" state
@@ -135,11 +135,11 @@ public class SearchJob implements ParameterProvider {
 
     @JsonProperty("results")
     public Map<String, QueryResult> results() {
-        return EntryStream.of(queryResults)
-                .mapValues(future -> future.getNow(QueryResult.incomplete()))
-                .filterKeys(queryId -> !queryId.isEmpty()) // the root query result is meaningless, so we don't include it here
-                .filterValues(r -> (r.state() == QueryResult.State.COMPLETED) || (r.state() == QueryResult.State.FAILED))
-                .toMap();
+        return queryResults.entrySet().stream()
+                .map(entry -> Map.entry(entry.getKey(), entry.getValue().getNow(QueryResult.incomplete())))
+                .filter(entry -> !entry.getKey().isEmpty()) // the root query result is meaningless, so we don't include it here
+                .filter(entry -> entry.getValue().state() == QueryResult.State.COMPLETED || entry.getValue().state() == QueryResult.State.FAILED)
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @JsonProperty("execution")

@@ -158,7 +158,7 @@ describe('DataNodeConfigurationPage', () => {
 
       expect(router.state.location.pathname).toBe(`${settingsPath}/${storageSection}`);
       expect(screen.getByRole('heading', { name: 'Data Node Configuration' })).toBeInTheDocument();
-      expect(screen.getByText(/following order of precedence/)).toBeInTheDocument();
+      expect(screen.getByText(/this order of precedence decides which value is used/)).toBeInTheDocument();
       expect(screen.queryByRole('navigation', { name: 'Data Node configuration sections' })).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Storage and Capacity' })).toBeInTheDocument();
       expect(lowWatermark).toHaveValue(85);
@@ -878,6 +878,23 @@ describe('DataNodeConfigurationPage', () => {
           null,
         ),
       );
+    });
+
+    it('clears the mixed watermark units error once all units match, before saving', async () => {
+      const error =
+        'Use disk usage units for "Stop allocating shards at", "Move shards away at" and "Protect indexes at", or use free-space units for all three.';
+      renderPage();
+
+      await changeConfigurationField('Stop allocating shards at', '50', 'GB free');
+      await changeConfigurationField('Move shards away at', '20', 'GB free');
+      await changeConfigurationField('Protect indexes at', '10');
+      await userEvent.tab();
+      await screen.findByText(error);
+
+      await userEvent.click(screen.getByRole('button', { name: /^Protect indexes at unit: / }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'GB free' }));
+
+      await waitFor(() => expect(screen.queryByText(error)).not.toBeInTheDocument());
     });
 
     it('checks the order of the watermarks that have values', async () => {

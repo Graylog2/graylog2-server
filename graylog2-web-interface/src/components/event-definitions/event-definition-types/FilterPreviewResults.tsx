@@ -15,21 +15,25 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import styled from 'styled-components';
 
-import { Panel } from 'components/bootstrap';
+import { Alert } from 'components/bootstrap';
+import { Section } from 'components/common';
 
 import styles from './FilterPreview.css';
+
+const Content = styled.div`
+  max-height: 400px;
+  overflow-y: auto;
+`;
 
 type Props = React.PropsWithChildren<{
   hasError?: boolean;
 }>;
 const FilterPreviewResults = ({ children = undefined, hasError = false }: Props) => (
-  <Panel className={styles.filterPreview} bsStyle={hasError ? 'danger' : 'default'}>
-    <Panel.Heading>
-      <Panel.Title>Filter Preview</Panel.Title>
-    </Panel.Heading>
-    <Panel.Body>{children}</Panel.Body>
-  </Panel>
+  <Section className={styles.filterPreview} title="Filter Preview" titleAs="h3">
+    {hasError ? <Alert bsStyle="danger">{children}</Alert> : <Content>{children}</Content>}
+  </Section>
 );
 
 export default FilterPreviewResults;

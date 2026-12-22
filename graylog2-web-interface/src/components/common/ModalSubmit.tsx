@@ -80,6 +80,8 @@ type Props = {
   leftCol?: React.ReactNode;
   onSubmit?: (event?: SyntheticEvent) => void;
   submitButtonText: React.ReactNode;
+  // `danger` for a submit that destroys data, e.g. deleting an entity.
+  submitButtonStyle?: 'primary' | 'danger';
   submitButtonType?: 'submit' | 'button';
   submitIcon?: IconName;
 } & (WithCancelProps | WithoutCancelProps) &
@@ -101,6 +103,7 @@ const ModalSubmit = ({ ...props }: Props) => {
     leftCol,
     onSubmit,
     submitButtonText,
+    submitButtonStyle = 'primary',
     submitButtonType = 'submit',
     submitIcon,
   } = props;
@@ -137,7 +140,7 @@ const ModalSubmit = ({ ...props }: Props) => {
         )}
         <Button
           ref={confirmRef}
-          bsStyle="primary"
+          bsStyle={submitButtonStyle}
           bsSize={bsSize}
           disabled={disabledSubmit || submittingAsync}
           form={formId}

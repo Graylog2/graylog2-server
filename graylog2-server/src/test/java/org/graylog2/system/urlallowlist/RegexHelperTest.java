@@ -55,6 +55,29 @@ public class RegexHelperTest {
     }
 
     @Test
+    public void createRegexForTemplateUrlWithOnlyPlaceholders() {
+        assertThat(regexHelper.createRegexForUrlTemplate("${key}", "${key}")).isEqualTo("^$");
+        assertThat(regexHelper.createRegexForUrlTemplate("${key}${key}", "${key}")).isEqualTo("^$");
+        assertThat(regexHelper.createRegexForUrlTemplate("", "${key}")).isEqualTo("^$");
+        assertThat(Pattern.compile(regexHelper.createRegexForUrlTemplate("${key}", "${key}"), Pattern.DOTALL)
+                .matcher("http://169.254.169.254/latest/meta-data").find()).isFalse();
+    }
+
+    @Test
+    public void createRegexForTemplateUrlCollapsesConsecutivePlaceholders() {
+        assertThat(regexHelper.createRegexForUrlTemplate("a${key}${key}b", "${key}"))
+                .isEqualTo("^\\Qa\\E.*?\\Qb\\E$");
+        assertThat(regexHelper.createRegexForUrlTemplate("${key}${key}a${key}${key}", "${key}"))
+                .isEqualTo("^.*?\\Qa\\E.*?$");
+    }
+
+    @Test
+    public void createRegexForTemplateUrlQuotesWhitespaceParts() {
+        assertThat(regexHelper.createRegexForUrlTemplate("a${key} ${key}b", "${key}"))
+                .isEqualTo("^\\Qa\\E.*?\\Q \\E.*?\\Qb\\E$");
+    }
+
+    @Test
     public void create() {
         String url = "https://example.com/api/lookup";
         String expected = "^\\Qhttps://example.com/api/lookup\\E$";

@@ -126,6 +126,7 @@ public class EventDefinitionHandler {
                 .remediationSteps(eventDefinition.remediationSteps())
                 .scope(DefaultEntityScope.NAME)
                 .state(EventDefinition.State.DISABLED)
+                .matchedAt(null)
                 .build();
 
         EventDefinitionDto copyDto = createWithoutSchedule(copy, Optional.of(user));
@@ -255,9 +256,12 @@ public class EventDefinitionHandler {
         getJobDefinition(eventDefinition)
                 .ifPresent(jobDefinition -> deleteJobDefinitionAndTrigger(jobDefinition, eventDefinition));
 
-        clusterEventBus.post(new EventDefinitionDeleted(eventDefinitionId));
         LOG.debug("Deleting event definition <{}/{}>", eventDefinition.id(), eventDefinition.title());
-        return deleteSupplier.get();
+        final boolean deleted = deleteSupplier.get();
+        if (deleted) {
+            clusterEventBus.post(new EventDefinitionDeleted(eventDefinitionId));
+        }
+        return deleted;
     }
 
     /**

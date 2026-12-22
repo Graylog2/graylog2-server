@@ -20,14 +20,8 @@ import { render, waitFor, screen } from 'wrappedTestingLibrary';
 
 import selectEvent from 'helpers/selectEvent';
 import { alice } from 'fixtures/users';
-import { asMock } from 'helpers/mocking';
-import { saveUserPreferences } from 'api/preferences';
 
 import PreferencesSection from './PreferencesSection';
-
-jest.mock('api/preferences', () => ({
-  saveUserPreferences: jest.fn(() => Promise.resolve()),
-}));
 
 const userWithLanguage = (language: string) =>
   alice
@@ -37,23 +31,18 @@ const userWithLanguage = (language: string) =>
 
 describe('<PreferencesSection />', () => {
   it('shows the configured language', async () => {
-    render(<PreferencesSection user={userWithLanguage('de')} />);
+    render(<PreferencesSection user={userWithLanguage('de')} onSubmit={jest.fn(() => Promise.resolve())} />);
 
     await screen.findByText('Deutsch');
   });
 
   it('saves the selected language', async () => {
-    const user = userWithLanguage('de');
-    render(<PreferencesSection user={user} />);
+    const onSubmit = jest.fn(() => Promise.resolve());
+    render(<PreferencesSection user={userWithLanguage('de')} onSubmit={onSubmit} />);
 
     await selectEvent.chooseOption('Language', 'English');
     await userEvent.click(screen.getByRole('button', { name: 'Update Preferences' }));
 
-    await waitFor(() =>
-      expect(asMock(saveUserPreferences)).toHaveBeenCalledWith(
-        user.username,
-        expect.objectContaining({ language: 'en' }),
-      ),
-    );
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ language: 'en' }), expect.anything()));
   });
 });

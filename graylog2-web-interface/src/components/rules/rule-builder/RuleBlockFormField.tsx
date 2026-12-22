@@ -14,14 +14,15 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useField } from 'formik';
 
 import { FormikFormGroup, InputOptionalInfo } from 'components/common';
+import SelectFormik from 'components/common/Select/SelectFormik';
 import { Button, ControlLabel } from 'components/bootstrap';
 
 import { RuleBuilderTypes } from './types';
-import type { OutputVariables, BlockFieldDict, BlockType } from './types';
+import type { OutputVariables, BlockFieldDict, BlockType, RuleBuilderTypeName } from './types';
 
 type Props = {
   param: BlockFieldDict;
@@ -33,7 +34,7 @@ type Props = {
   resetField: (fieldName: string) => void;
 };
 
-const SupportedFieldTypes = [
+const SupportedFieldTypes: Array<RuleBuilderTypeName> = [
   RuleBuilderTypes.String,
   RuleBuilderTypes.Object,
   RuleBuilderTypes.Number,
@@ -52,9 +53,12 @@ const RuleBlockFormField = ({
   const [primaryInputToggle, setPrimaryInputToggle] = useState<'custom' | 'select' | undefined>(undefined);
   const [field, fieldMeta] = useField(param.name);
 
-  useEffect(() => {
+  const [toggleFunctionName, setToggleFunctionName] = useState(functionName);
+
+  if (toggleFunctionName !== functionName) {
+    setToggleFunctionName(functionName);
     setPrimaryInputToggle(undefined);
-  }, [functionName]);
+  }
 
   const paramValueExists = (paramValue: string | number | boolean | undefined): boolean =>
     typeof paramValue !== 'undefined' && paramValue !== null;
@@ -125,28 +129,27 @@ const RuleBlockFormField = ({
     return labelParam.name;
   };
 
+  const outputVariableOptions = () =>
+    filteredOutputVariableList().map(({ variableName, stepOrder }) => ({
+      label: `Output from step ${stepOrder + 1} (${variableName})`,
+      value: variableName,
+    }));
+
   if (showOutputVariableSelect()) {
     return (
-      <FormikFormGroup
-        type="select"
+      <SelectFormik
         key={`${functionName}_${param.name}`}
         name={param.name}
         label={labelText(param)}
+        labelClassName="col-sm-3"
+        wrapperClassName="col-sm-9"
+        options={outputVariableOptions()}
+        placeholder="Select output from list"
+        clearable={param.optional}
         required={!param.optional}
         buttonAfter={<Button onClick={() => onPrimaryInputToggle('custom')}>{`Set custom ${param.name}`}</Button>}
         help={param.description}
-        {...field}>
-        <>
-          <option key="placeholder" value="">
-            Select output from list
-          </option>
-          {filteredOutputVariableList().map(({ variableName, stepOrder }) => (
-            <option
-              key={`option-${variableName}`}
-              value={variableName}>{`Output from step ${stepOrder + 1} (${variableName})`}</option>
-          ))}
-        </>
-      </FormikFormGroup>
+      />
     );
   }
 
@@ -200,26 +203,19 @@ const RuleBlockFormField = ({
     default:
       if (blockType === 'action') {
         return (
-          <FormikFormGroup
-            type="select"
+          <SelectFormik
             key={`${functionName}_${param.name}`}
             name={param.name}
             label={labelText(param)}
+            labelClassName="col-sm-3"
+            wrapperClassName="col-sm-9"
+            options={outputVariableOptions()}
+            placeholder="Select output from list"
+            clearable={param.optional}
             required={!param.optional}
             help={!filteredOutputVariableList().length && param.optional ? typeNotFoundErrorMessage : param.description}
             error={!filteredOutputVariableList().length && !param.optional ? typeNotFoundErrorMessage : undefined}
-            {...field}>
-            <>
-              <option key="placeholder" value="">
-                Select output from list
-              </option>
-              {filteredOutputVariableList().map(({ variableName, stepOrder }) => (
-                <option
-                  key={`option-${variableName}`}
-                  value={variableName}>{`Output from step ${stepOrder + 1} (${variableName})`}</option>
-              ))}
-            </>
-          </FormikFormGroup>
+          />
         );
       }
 

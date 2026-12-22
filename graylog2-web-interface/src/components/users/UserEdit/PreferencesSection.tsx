@@ -23,7 +23,7 @@ import { Button, Row, Col, Input } from 'components/bootstrap';
 import { FormikFormGroup, ReadOnlyFormGroup, Select } from 'components/common';
 import SectionComponent from 'components/common/Section/SectionComponent';
 import type User from 'logic/users/User';
-import { saveUserPreferences, type PreferencesUpdateMap } from 'api/preferences';
+import type { PreferencesUpdateMap } from 'api/preferences';
 import { DEFAULT_LANGUAGE, availableLanguages, getLanguage } from 'locales/languages';
 import LanguageLabel from 'components/users/languages/LanguageLabel';
 import useProductName from 'brand-customization/useProductName';
@@ -58,11 +58,11 @@ const LanguageSelect = () => {
 
 type Props = {
   user: User;
+  onSubmit: (data: PreferencesUpdateMap) => Promise<void>;
 };
 
-const PreferencesSection = ({ user }: Props) => {
+const PreferencesSection = ({ user, onSubmit }: Props) => {
   const { t } = useTranslation('users');
-  const onSubmit = (data: PreferencesUpdateMap) => saveUserPreferences(user.username, data);
 
   return (
     <SectionComponent title={t('user_details.preferences.title')}>

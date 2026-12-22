@@ -1,0 +1,4 @@
+type = "s"
+message = "Sanitize HTML in text pasted into Markdown editors."
+
+pulls = ["28657"]

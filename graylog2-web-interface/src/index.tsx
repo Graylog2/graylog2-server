@@ -20,7 +20,6 @@ import 'locales/registerCoreTranslations';
 
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import Reflux from 'reflux';
 import { PluginManifest, PluginStore } from 'graylog-web-plugin/plugin';
 
 import AppFacade from 'routing/AppFacade';
@@ -33,7 +32,6 @@ import IntegrationsBindings from 'integrations/bindings';
 import EventDefinitionsBindings from 'components/event-definitions/event-definition-types/bindings';
 import EventNotificationsBindings from 'components/event-notifications/event-notification-types/bindings';
 import FieldValueProvidersBindings from 'components/event-definitions/event-definition-form/field-value-providers/bindings';
-import CancellablePromise from 'logic/rest/CancellablePromise';
 import TelemetryInit from 'logic/telemetry/TelemetryInit';
 import LoginQueryClientProvider from 'contexts/LoginQueryClientProvider';
 import NavigationBindings from 'components/navigation/bindings';
@@ -54,8 +52,6 @@ import ConfigurationBindings from 'components/configurations/bindings';
 import StreamsOverviewBindings from 'components/streams/StreamsOverview/bindings';
 
 import 'theme/theme-styles';
-
-Reflux.setPromiseFactory((handlers) => CancellablePromise.of(new Promise(handlers)));
 
 PluginStore.register(new PluginManifest({}, ViewsBindings));
 PluginStore.register(new PluginManifest({}, ThreatIntelBindings));

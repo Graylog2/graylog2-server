@@ -103,6 +103,7 @@ import static com.google.common.collect.ImmutableSortedSet.orderedBy;
 import static java.util.Comparator.comparingInt;
 import static java.util.stream.Collectors.toList;
 import static org.graylog2.plugin.utilities.ratelimitedlog.RateLimitedLogFactory.createDefaultRateLimitedLog;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class PipelineRuleParser {
 
@@ -220,7 +221,45 @@ public class PipelineRuleParser {
     }
 
     public static String unescape(String string) {
+        validateUnicodeEscapes(string);
         return StringEscapeUtils.unescapeJava(string);
+    }
+
+    // StringEscapeUtils#unescapeJava stopped rejecting malformed unicode escapes in commons-lang3 3.21.0 and emits
+    // them as literal text instead. Keep rejecting them like earlier versions did. Accepts the same forms as
+    // unescapeJava: "\\uXXXX", "\\uuuuXXXX" and "\\u+XXXX". Only ASCII hex digits are accepted, because unescapeJava
+    // doesn't decode anything else anymore. Unlike earlier versions, a signed value like "\\u-123" is rejected as well.
+    private static void validateUnicodeEscapes(String string) {
+        for (int i = 0; i < string.length() - 1; i++) {
+            if (string.charAt(i) != '\\') {
+                continue;
+            }
+            if (string.charAt(i + 1) != 'u') {
+                // Skip the escaped character so an escaped backslash isn't taken as the start of another escape
+                i++;
+                continue;
+            }
+            int start = i + 2;
+            while (start < string.length() && string.charAt(start) == 'u') {
+                start++;
+            }
+            if (start < string.length() && string.charAt(start) == '+') {
+                start++;
+            }
+            if (start + 4 > string.length()) {
+                throw new IllegalArgumentException(f("Less than 4 hex digits in unicode value: '%s' due to end of CharSequence", string.substring(i)));
+            }
+            for (int j = start; j < start + 4; j++) {
+                if (!isAsciiHexDigit(string.charAt(j))) {
+                    throw new IllegalArgumentException(f("Unable to parse unicode value: %s", string.substring(start, start + 4)));
+                }
+            }
+            i = start + 3;
+        }
+    }
+
+    private static boolean isAsciiHexDigit(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
     private static class SyntaxErrorListener extends BaseErrorListener {

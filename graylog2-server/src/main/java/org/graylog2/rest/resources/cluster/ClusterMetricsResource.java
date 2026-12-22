@@ -47,7 +47,10 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 
 import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
+import java.util.stream.Collectors;
 
 @RequiresAuthentication
 @Tag(name = "Cluster/Metrics", description = "Cluster-wide Internal Graylog metrics")
@@ -92,7 +95,14 @@ public class ClusterMetricsResource extends ProxiedResource {
         }
 
         processAsync(asyncResponse,
-                () -> stripCallResult(requestOnAllNodes(RemoteMetricsResource.class, r -> r.multipleMetrics(request), callTimeout))
+                () -> responsesOfAllNodes(requestOnAllNodes(RemoteMetricsResource.class, r -> r.multipleMetrics(request), callTimeout))
         );
+    }
+
+    // Unlike stripCallResult, keeps nodes that did not respond, so clients can tell missing metrics from zero values.
+    static <T> Map<String, Optional<T>> responsesOfAllNodes(Map<String, CallResult<T>> callResults) {
+        return callResults.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey,
+                        entry -> Optional.ofNullable(entry.getValue().response()).flatMap(NodeResponse::entity)));
     }
 }

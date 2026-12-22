@@ -3,3 +3,6 @@ graylog2-server/src/main/java/org/graylog2/indexer/*Mapping*.java @Graylog2/arch
 
 # Changes to our core Message object also deserve scrutiny.
 graylog2-server/src/main/java/org/graylog2/plugin/Message.java @Graylog2/architecture @dennisoelkers
+
+# Changes to Maven build files (dependencies, plugins, build configuration) need architecture review.
+pom.xml @Graylog2/architecture

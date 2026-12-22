@@ -44,7 +44,6 @@ import org.graylog2.contentpacks.facades.EntityWithExcerptFacade;
 import org.graylog2.contentpacks.model.ModelType;
 import org.graylog2.jersey.HttpServerExtension;
 import org.graylog2.migrations.Migration;
-import org.graylog2.plugin.alarms.AlertCondition;
 import org.graylog2.plugin.decorators.SearchResponseDecorator;
 import org.graylog2.plugin.indexer.retention.RetentionStrategy;
 import org.graylog2.plugin.indexer.rotation.RotationStrategy;
@@ -397,25 +396,6 @@ public abstract class Graylog2Module extends AbstractModule {
                                                   Class<? extends SearchResponseDecorator.Factory> searchResponseDecoratorFactoryClass) {
         install(new FactoryModuleBuilder().implement(SearchResponseDecorator.class, searchResponseDecoratorClass).build(searchResponseDecoratorFactoryClass));
         searchResponseDecoratorBinder.addBinding(searchResponseDecoratorClass.getCanonicalName()).to(searchResponseDecoratorFactoryClass);
-    }
-
-    protected MapBinder<String, AlertCondition.Factory> alertConditionBinder() {
-        return MapBinder.newMapBinder(binder(), String.class, AlertCondition.Factory.class);
-    }
-
-    protected void installAlertCondition(MapBinder<String, AlertCondition.Factory> alertConditionBinder,
-                                         Class<? extends AlertCondition> alertConditionClass,
-                                         Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        install(new FactoryModuleBuilder().implement(AlertCondition.class, alertConditionClass).build(alertConditionFactoryClass));
-        alertConditionBinder.addBinding(alertConditionClass.getCanonicalName()).to(alertConditionFactoryClass);
-    }
-
-    protected void installAlertConditionWithCustomName(MapBinder<String, AlertCondition.Factory> alertConditionBinder,
-                                                       String identifier,
-                                                       Class<? extends AlertCondition> alertConditionClass,
-                                                       Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        install(new FactoryModuleBuilder().implement(AlertCondition.class, alertConditionClass).build(alertConditionFactoryClass));
-        alertConditionBinder.addBinding(identifier).to(alertConditionFactoryClass);
     }
 
     protected MapBinder<String, LookupCache.Factory> lookupCacheBinder() {

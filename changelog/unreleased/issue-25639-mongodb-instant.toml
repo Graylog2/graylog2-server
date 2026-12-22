@@ -1,0 +1,5 @@
+type = "c"
+message = "Store `java.time.Instant` values as BSON dates in MongoDB by default. Plugins that store `Instant` values may need changes (see upgrade notes)."
+
+issues = ["25639"]
+pulls = ["28448"]

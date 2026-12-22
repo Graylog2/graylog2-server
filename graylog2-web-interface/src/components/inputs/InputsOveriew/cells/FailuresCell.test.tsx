@@ -58,7 +58,12 @@ const defaultMetricsData: ClusterMetric = {
 
 describe('FailuresCell', () => {
   beforeEach(() => {
-    asMock(useMetrics).mockReturnValue({ data: defaultMetricsData, isLoading: false });
+    asMock(useMetrics).mockReturnValue({
+      data: defaultMetricsData,
+      isLoading: false,
+      isComplete: true,
+      isCurrent: true,
+    });
   });
 
   it('renders the sum of all failure metrics across nodes', () => {
@@ -99,7 +104,7 @@ describe('FailuresCell', () => {
       },
     };
 
-    asMock(useMetrics).mockReturnValue({ data: multiNodeData, isLoading: false });
+    asMock(useMetrics).mockReturnValue({ data: multiNodeData, isLoading: false, isComplete: true, isCurrent: true });
 
     render(<FailuresCell input={input} />);
 
@@ -107,7 +112,7 @@ describe('FailuresCell', () => {
   });
 
   it('shows 0 when no failure metrics exist for the input', () => {
-    asMock(useMetrics).mockReturnValue({ data: { 'node-1': {} }, isLoading: false });
+    asMock(useMetrics).mockReturnValue({ data: { 'node-1': {} }, isLoading: false, isComplete: true, isCurrent: true });
 
     render(<FailuresCell input={input} />);
 
@@ -115,7 +120,7 @@ describe('FailuresCell', () => {
   });
 
   it('shows a spinner while loading', async () => {
-    asMock(useMetrics).mockReturnValue({ data: {}, isLoading: true });
+    asMock(useMetrics).mockReturnValue({ data: {}, isLoading: true, isComplete: true, isCurrent: true });
 
     render(<FailuresCell input={input} />);
 

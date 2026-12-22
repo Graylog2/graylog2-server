@@ -1,0 +1,4 @@
+type = "r"
+message = "Removed the `react-bootstrap` library and unused Bootstrap 3 styles from the web interface. Plugins can no longer import `react-bootstrap` from the shared vendor bundle or rely on Bootstrap's styles for anything the web interface itself doesn't use, like glyphicons, labels, badges, wells, modals, tooltips, popovers, pagination, progress bars or button styles."
+
+issues = ["26330"]

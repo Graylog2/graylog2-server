@@ -17,11 +17,13 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import { Col, FormControl, FormGroup } from 'components/bootstrap';
+import { Col, FormGroup } from 'components/bootstrap';
 import { Select } from 'components/common';
 
 const OperatorSelector = styled.div(
   ({ theme }) => css`
+    display: flex;
+    align-items: center;
     margin-bottom: 15px;
     font-size: ${theme.fonts.size.body};
   `,
@@ -48,11 +50,7 @@ const BooleanOperatorSelector = ({
 }: BooleanOperatorSelectorProps) => (
   <Col md={12}>
     <OperatorSelector className="form-inline">
-      {initialText && (
-        <FormGroup>
-          <FormControl.Static>{initialText} </FormControl.Static>
-        </FormGroup>
-      )}
+      {initialText && <span>{initialText}</span>}
       <BooleanOperatorSelect isFirstElement={!initialText}>
         <Select
           className="boolean-operator"
@@ -67,9 +65,7 @@ const BooleanOperatorSelector = ({
           clearable={false}
         />
       </BooleanOperatorSelect>
-      <FormGroup>
-        <FormControl.Static> of the following rules:</FormControl.Static>
-      </FormGroup>
+      <span>of the following rules:</span>
     </OperatorSelector>
   </Col>
 );

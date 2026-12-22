@@ -160,7 +160,7 @@ const getConfigurationComponent = (
   pluginExports: Array<{
     type: string;
     displayName: string;
-    configComponent: React.ComponentType;
+    configComponent: React.ComponentType<ConfigComponentProps>;
   }>,
   strategies: Strategies,
   strategy: Strategy | string,
@@ -196,10 +196,7 @@ const getConfigurationComponent = (
     componentProps = { ...componentProps, useMaxNumberOfIndices };
   }
 
-  const element = React.createElement(
-    strategyPlugin.configComponent as React.ComponentType<ConfigComponentProps>,
-    componentProps,
-  );
+  const element = React.createElement(strategyPlugin.configComponent, componentProps);
 
   return <div key={strategyType}>{element}</div>;
 };

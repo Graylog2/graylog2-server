@@ -72,9 +72,25 @@ describe('useEntityTitles', () => {
 
     await waitFor(() => expect(SystemCatalog.getTitles).toHaveBeenCalled());
 
-    expect(SystemCatalog.getTitles).toHaveBeenCalledWith({
-      entities: [{ id: 'stream-a', type: 'streams' }],
-    });
+    expect(SystemCatalog.getTitles).toHaveBeenCalledWith(
+      {
+        entities: [{ id: 'stream-a', type: 'streams' }],
+      },
+      undefined,
+    );
+  });
+
+  it('does not extend the session when requested', async () => {
+    asMock(SystemCatalog.getTitles).mockResolvedValue({ entities: [], not_permitted_to_view: [] });
+
+    renderHook(() => useEntityTitles([{ id: 'stream-a', type: 'streams' }], { requestShouldExtendSession: false }));
+
+    await waitFor(() =>
+      expect(SystemCatalog.getTitles).toHaveBeenCalledWith(
+        { entities: [{ id: 'stream-a', type: 'streams' }] },
+        { requestShouldExtendSession: false },
+      ),
+    );
   });
 
   it('resolves the titles of hooks rendered together with one request', async () => {
@@ -97,12 +113,15 @@ describe('useEntityTitles', () => {
     await waitFor(() => expect(result.current.every(({ isInitialLoading }) => !isInitialLoading)).toBe(true));
 
     expect(SystemCatalog.getTitles).toHaveBeenCalledTimes(1);
-    expect(SystemCatalog.getTitles).toHaveBeenCalledWith({
-      entities: [
-        { id: 'pipeline-a', type: 'pipeline_processor_pipelines' },
-        { id: 'pipeline-b', type: 'pipeline_processor_pipelines' },
-      ],
-    });
+    expect(SystemCatalog.getTitles).toHaveBeenCalledWith(
+      {
+        entities: [
+          { id: 'pipeline-a', type: 'pipeline_processor_pipelines' },
+          { id: 'pipeline-b', type: 'pipeline_processor_pipelines' },
+        ],
+      },
+      undefined,
+    );
     expect(result.current[0].titlesById).toEqual({ 'pipeline-a': 'Pipeline A' });
     expect(result.current[1].titlesById).toEqual({ 'pipeline-a': 'Pipeline A', 'pipeline-b': 'Pipeline B' });
   });

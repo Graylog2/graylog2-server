@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix saving the search, message processor and access token configuration: keep the default auto-refresh option and unsaved edits, check for active message processors in the edited values, and don't create tokens with an invalid TTL."
+
+pulls = ["28603"]
