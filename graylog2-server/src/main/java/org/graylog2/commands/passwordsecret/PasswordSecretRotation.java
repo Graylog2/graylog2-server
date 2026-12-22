@@ -16,6 +16,7 @@
  */
 package org.graylog2.commands.passwordsecret;
 
+import com.mongodb.WriteConcern;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoCursor;
 import com.mongodb.client.MongoDatabase;
@@ -92,7 +93,9 @@ public class PasswordSecretRotation {
                                   ServerNodeClusterService serverNodes,
                                   DataNodeClusterService dataNodes) {
         this.newSecret = configuration.getPasswordSecret();
-        this.database = mongoConnection.getMongoDatabase();
+        // A journal entry acknowledged only by the primary could be lost in a failover while the replacement it
+        // protects survives, so all writes of the rotation, the journal's drop included, wait for the majority
+        this.database = mongoConnection.getMongoDatabase().withWriteConcern(WriteConcern.MAJORITY);
         this.clusterConfigService = clusterConfigService;
         this.serverNodes = serverNodes;
         this.dataNodes = dataNodes;
