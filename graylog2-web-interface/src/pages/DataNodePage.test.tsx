@@ -143,8 +143,11 @@ describe('DataNodePage configuration', () => {
 
       await screen.findByRole('spinbutton', { name: 'OpenSearch JVM heap (GB)' });
 
-      expect(screen.getByText('-')).toBeInTheDocument();
-      expect(screen.queryByRole('time')).not.toBeInTheDocument();
+      const terms = screen.getAllByRole('term');
+      const certificateIndex = terms.findIndex((term) => term.textContent === 'Certificate valid until:');
+
+      expect(certificateIndex).not.toBe(-1);
+      expect(screen.getAllByRole('definition')[certificateIndex]).toHaveTextContent(/^-$/);
     });
 
     it('preserves node details and opens the first section the API returns', async () => {
