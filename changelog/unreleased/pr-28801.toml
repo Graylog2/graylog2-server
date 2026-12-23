@@ -1,0 +1,5 @@
+type = "f"
+message = "Use the browser time zone for time bucketing in aggregations if the user has no time zone configured in their profile."
+
+issues = ["13826"]
+pulls = ["28801"]
