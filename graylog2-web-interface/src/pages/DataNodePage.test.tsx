@@ -136,6 +136,17 @@ describe('DataNodePage configuration', () => {
   });
 
   describe('Rendering and navigation', () => {
+    it('shows no certificate expiry when the node reports none', async () => {
+      const details = asMock(useDataNode).getMockImplementation()(nodeId);
+      asMock(useDataNode).mockReturnValue({ ...details, data: { ...details.data, cert_valid_until: null } });
+      renderPage();
+
+      await screen.findByRole('spinbutton', { name: 'OpenSearch JVM heap (GB)' });
+
+      expect(screen.getByText('-')).toBeInTheDocument();
+      expect(screen.queryByRole('time')).not.toBeInTheDocument();
+    });
+
     it('preserves node details and opens the first section the API returns', async () => {
       const router = renderPage('');
 
