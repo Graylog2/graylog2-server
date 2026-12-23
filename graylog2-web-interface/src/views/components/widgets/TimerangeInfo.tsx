@@ -78,7 +78,9 @@ const TimerangeInfo = ({
 
   const searchTypeId = widgetId ? widgetMapping?.get(widgetId)?.first() : undefined;
 
-  const queryTimerange = activeQuery ? search?.queries?.find((query) => query.id === activeQuery)?.timerange : undefined;
+  const queryTimerange = activeQuery
+    ? search?.queries?.find((query) => query.id === activeQuery)?.timerange
+    : undefined;
   const configuredTimerange = timerangeToString(
     widget.timerange || queryTimerange || DEFAULT_TIMERANGE,
     toLocalTimeWithMS,
