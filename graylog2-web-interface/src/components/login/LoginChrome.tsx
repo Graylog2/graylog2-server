@@ -20,7 +20,7 @@ import styled, { css } from 'styled-components';
 import DOMPurify from 'dompurify';
 
 import LoginBox from 'components/login/LoginBox';
-import PlasmaBackground from 'components/login/PlasmaBackground';
+import TerrainBackground from 'components/login/TerrainBackground';
 import { Sanitize } from 'components/common';
 import PublicNotifications from 'components/common/PublicNotifications';
 import defaultBackgroundImage from 'images/auth/login-bg.svg';
@@ -59,9 +59,15 @@ const BackgroundImage = styled.div<{ $backgroundImage: string }>(
   `,
 );
 
-const BlendedPlasma = styled(PlasmaBackground)`
-  mix-blend-mode: screen;
-  opacity: 0.7;
+// Recreates the colors of the default background image without its hexagons, which clash with the terrain.
+const BackgroundGradient = styled.div`
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, rgb(3 194 255 / 48%), rgb(2 116 153 / 0%) 22.5%),
+    linear-gradient(116deg, rgb(3 194 255 / 48%), rgb(2 116 153 / 0%) 51%),
+    linear-gradient(129deg, #12182b 61%, #25267c);
 `;
 
 const BackgroundText = styled.div`
@@ -159,7 +165,7 @@ const LoginChrome = ({ children }: Props) => {
   const customLoginBackground = useCustomLoginBackground();
   const showLogo = useShowLogo();
   const customLogo = useLoginCustomLogo();
-  const showPlasma = !customLoginBackground && !customLogo;
+  const showTerrain = !customLoginBackground && !customLogo;
 
   return (
     <LoginContainer>
@@ -171,8 +177,14 @@ const LoginChrome = ({ children }: Props) => {
         <NotificationsContainer>
           <PublicNotifications login />
         </NotificationsContainer>
-        <BackgroundImage $backgroundImage={customLoginBackground ?? defaultBackgroundImage} />
-        {showPlasma && <BlendedPlasma />}
+        {showTerrain ? (
+          <>
+            <BackgroundGradient />
+            <TerrainBackground />
+          </>
+        ) : (
+          <BackgroundImage $backgroundImage={customLoginBackground ?? defaultBackgroundImage} />
+        )}
         <BackgroundText>
           {showLogo && (
             <TextContainer>

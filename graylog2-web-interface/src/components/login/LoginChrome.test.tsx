@@ -22,7 +22,7 @@ import AppConfig from 'util/AppConfig';
 
 import LoginChrome from './LoginChrome';
 
-jest.mock('components/login/PlasmaBackground', () => () => <span>Plasma effect</span>);
+jest.mock('components/login/TerrainBackground', () => () => <span>Terrain effect</span>);
 
 const customSvg = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" /></svg>';
 
@@ -31,29 +31,29 @@ describe('LoginChrome', () => {
     asMock(AppConfig.branding).mockReturnValue(undefined);
   });
 
-  it('shows the plasma effect for the default branding', async () => {
+  it('shows the terrain effect for the default branding', async () => {
     render(<LoginChrome>Login form</LoginChrome>);
 
-    await screen.findByText('Plasma effect');
+    await screen.findByText('Terrain effect');
   });
 
-  it('does not show the plasma effect when a custom login background is set', async () => {
+  it('does not show the terrain effect when a custom login background is set', async () => {
     asMock(AppConfig.branding).mockReturnValue({ login: { background: customSvg } });
 
     render(<LoginChrome>Login form</LoginChrome>);
 
     await screen.findByText('Login form');
 
-    expect(screen.queryByText('Plasma effect')).not.toBeInTheDocument();
+    expect(screen.queryByText('Terrain effect')).not.toBeInTheDocument();
   });
 
-  it('does not show the plasma effect when a custom logo is set', async () => {
+  it('does not show the terrain effect when a custom logo is set', async () => {
     asMock(AppConfig.branding).mockReturnValue({ logo: { light: customSvg, dark: customSvg } });
 
     render(<LoginChrome>Login form</LoginChrome>);
 
     await screen.findByText('Login form');
 
-    expect(screen.queryByText('Plasma effect')).not.toBeInTheDocument();
+    expect(screen.queryByText('Terrain effect')).not.toBeInTheDocument();
   });
 });
