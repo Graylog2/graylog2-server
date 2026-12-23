@@ -23,12 +23,20 @@ type Props = {
   backdrop?: boolean;
   bsSize?: ModalSize;
   showModal: boolean;
+  isForm?: boolean;
   onHide: () => void;
   children: React.ReactNode;
 };
 
-const BootstrapModalWrapper = ({ showModal, children, onHide, bsSize = undefined, backdrop = undefined }: Props) => (
-  <Modal show={showModal} onHide={onHide} bsSize={bsSize} backdrop={backdrop}>
+const BootstrapModalWrapper = ({
+  showModal,
+  children,
+  onHide,
+  bsSize = undefined,
+  backdrop = undefined,
+  isForm = false,
+}: Props) => (
+  <Modal show={showModal} onHide={onHide} bsSize={bsSize} backdrop={backdrop} isForm={isForm}>
     {children}
   </Modal>
 );

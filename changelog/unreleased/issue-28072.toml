@@ -1,0 +1,4 @@
+type = "f"
+message = "Clicking outside a form dialog no longer discards unsaved changes."
+
+issues = ["28072"]

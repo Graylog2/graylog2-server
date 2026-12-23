@@ -114,7 +114,7 @@ const StreamRuleModal = ({
   );
 
   return (
-    <Modal onHide={onClose} show>
+    <Modal isForm onHide={onClose} show>
       <Formik<FormValues> initialValues={initialValues} onSubmit={_onSubmit} validate={validate}>
         {({ values, setFieldValue, isSubmitting, isValidating }) => (
           <Form>

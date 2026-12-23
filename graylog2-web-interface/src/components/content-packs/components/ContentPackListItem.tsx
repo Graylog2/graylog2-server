@@ -103,7 +103,7 @@ const ContentPackListItem = ({ pack, contentPackMetadata, onDeletePack, onInstal
         <Col md={12}>{pack.summary}&nbsp;</Col>
       </Row>
       {showInstallModal && (
-        <Modal show={showInstallModal} onHide={onCloseInstallModal} bsSize="large">
+        <Modal isForm show={showInstallModal} onHide={onCloseInstallModal} bsSize="large">
           <Modal.Header>
             <Modal.Title>Install Content Pack</Modal.Title>
           </Modal.Header>

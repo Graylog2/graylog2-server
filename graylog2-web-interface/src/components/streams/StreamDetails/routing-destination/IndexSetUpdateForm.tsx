@@ -92,7 +92,7 @@ const IndexSetUpdateForm = ({ initialValues, indexSets, stream }: Props) => {
       </Button>
 
       {showModal && (
-        <Modal show={showModal} onHide={onCloseModal}>
+        <Modal isForm show={showModal} onHide={onCloseModal}>
           <Formik<FormValues> initialValues={_initialValues} onSubmit={onSave} validate={validate}>
             {({ isSubmitting, isValidating }) => (
               <Form>

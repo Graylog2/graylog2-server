@@ -148,7 +148,7 @@ const HighlightForm = ({ onClose, rule = undefined, onSubmit: onSubmitProp }: Pr
         const isNumeric = selectedFieldType?.type?.isNumeric() ?? false;
 
         return (
-          <BootstrapModalWrapper showModal onHide={onClose}>
+          <BootstrapModalWrapper isForm showModal onHide={onClose}>
             <Form className="form" data-testid={`${headerPrefix}-highlighting-rule-dialog`}>
               <Modal.Header>
                 <Modal.Title>{headerPrefix} Highlighting Rule</Modal.Title>

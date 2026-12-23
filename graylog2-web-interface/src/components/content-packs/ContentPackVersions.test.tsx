@@ -51,8 +51,8 @@ describe('<ContentPackVersions />', () => {
     const changeFn = jest.fn();
     render(<ContentPackVersions onChange={changeFn} contentPackRevisions={contentPackRevision} />);
 
-    const inputs = await screen.findAllByRole('radio');
-    await userEvent.click(inputs[0]);
+    const revision = await screen.findByRole('radio', { name: 'Select revision 1' });
+    await userEvent.click(revision);
 
     await waitFor(() => {
       expect(changeFn).toHaveBeenCalledWith('1');

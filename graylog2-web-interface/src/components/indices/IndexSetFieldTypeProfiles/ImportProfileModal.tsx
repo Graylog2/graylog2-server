@@ -99,7 +99,7 @@ const ImportProfileModal = ({ onClose }: Props) => {
   };
 
   return (
-    <Modal show onHide={onClose}>
+    <Modal isForm show onHide={onClose}>
       <form onSubmit={onSubmit}>
         <Modal.Header>
           <Modal.Title>Import profile from index set</Modal.Title>

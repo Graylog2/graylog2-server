@@ -113,7 +113,7 @@ const ProcessingConfigModalForm = ({ closeModal, formConfig }: Props) => {
   };
 
   return (
-    <Modal show data-testid="config-modal" onHide={closeModal}>
+    <Modal isForm show data-testid="config-modal" onHide={closeModal}>
       <Formik onSubmit={saveConfig} initialValues={formConfig}>
         {({ isSubmitting, values, setFieldValue, isValid }) => (
           <Form>

@@ -237,7 +237,7 @@ const CollectorConfigurationModal = ({
   });
 
   return (
-    <BootstrapModalWrapper showModal={show} onHide={onCancel}>
+    <BootstrapModalWrapper isForm showModal={show} onHide={onCancel}>
       <Modal.Header>
         <ModalTitle>
           Edit <b>{selectedCollectorName}</b> Configurations

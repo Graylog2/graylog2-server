@@ -152,7 +152,7 @@ class ContentPackParameterList extends React.Component<
     const triggerButtonName = parameter ? 'Edit' : 'Create parameter';
 
     const modal = (
-      <BootstrapModalWrapper showModal={openModalKey === modalKey} onHide={closeModal} bsSize="large">
+      <BootstrapModalWrapper isForm showModal={openModalKey === modalKey} onHide={closeModal} bsSize="large">
         <Modal.Header>
           <Modal.Title>Parameter</Modal.Title>
         </Modal.Header>

@@ -77,7 +77,7 @@ class ExtractorSortModal extends React.Component<
     const { input } = this.props;
 
     return (
-      <BootstrapModalWrapper showModal onHide={this._cancel}>
+      <BootstrapModalWrapper isForm showModal onHide={this._cancel}>
         <Modal.Header>
           <Modal.Title>
             <span>

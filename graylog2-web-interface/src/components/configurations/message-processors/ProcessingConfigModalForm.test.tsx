@@ -75,6 +75,29 @@ describe('MessageProcessorsConfig', () => {
     <ProcessingConfigModalForm closeModal={closeModal} formConfig={formConfig} />
   );
 
+  it('keeps an edited grace period when clicking outside the dialog', async () => {
+    const closeModal = jest.fn();
+    const formConfig = {
+      ...mockMessageProcessingConfig,
+      ...mockTimestampConfig,
+      enableFutureTimestampNormalization: true,
+    };
+
+    render(<SUT formConfig={formConfig} closeModal={closeModal} />);
+    const gracePeriod = await screen.findByRole('textbox', { name: /grace period/i });
+
+    await userEvent.clear(gracePeriod);
+    await userEvent.type(gracePeriod, 'P5D');
+
+    // eslint-disable-next-line testing-library/no-node-access -- the backdrop has no role or text to query
+    const overlay = document.querySelector('.mantine-Modal-overlay');
+
+    expect(overlay).not.toBeNull();
+    await userEvent.click(overlay);
+    expect(closeModal).not.toHaveBeenCalled();
+    expect(gracePeriod).toHaveValue('P5D');
+  });
+
   it('update configuration timestamp configuration', async () => {
     const formConfig = {
       ...mockMessageProcessingConfig,

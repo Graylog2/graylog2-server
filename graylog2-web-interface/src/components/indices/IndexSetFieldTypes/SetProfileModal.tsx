@@ -137,7 +137,7 @@ const SetProfileModal = ({
   const submitText = isSetAction ? 'Set profile' : 'Remove profile';
 
   return (
-    <Modal onHide={onCancel} show={show}>
+    <Modal isForm onHide={onCancel} show={show}>
       <form onSubmit={onSubmit}>
         <Modal.Header>
           <Modal.Title>
