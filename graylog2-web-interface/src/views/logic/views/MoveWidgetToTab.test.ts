@@ -28,10 +28,6 @@ import Search from '../search/Search';
 jest.mock('logic/generateId', () => jest.fn(() => 'dead-beef'));
 jest.mock('logic/generateObjectId', () => jest.fn(() => 'new-search-id'));
 
-jest.mock('../Widgets', () => ({
-  widgetDefinition: () => ({ searchTypes: () => [{ type: 'pivot' }] }),
-}));
-
 jest.mock('../SearchType', () =>
   jest.fn(() => ({
     type: 'pivot',
@@ -45,8 +41,10 @@ jest.mock('views/logic/Widgets', () => ({
     defaultHeight: 4,
     defaultWidth: 4,
     type: 'aggregation',
-    searchTypes: jest.fn(() => [{}]),
   })),
+  withWidgetDefinition: jest.requireActual('views/logic/WidgetTestHelpers').mockWithWidgetDefinition({
+    searchTypes: () => [{}],
+  }),
 }));
 
 const readFixture = (fixtureName: string) => readJsonFixture(__dirname, fixtureName);

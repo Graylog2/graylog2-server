@@ -411,7 +411,7 @@ public class InputsResource extends AbstractInputsResource {
                 result.grandTotal().orElse(0L)
         );
 
-        return PageListResponse.create(query, mappedResult.pagination(), mappedResult.pagination().total(), sortField, order, mappedResult, ATTRIBUTES, DEFAULTS);
+        return PageListResponse.create(query, mappedResult.pagination(), sortField, order, mappedResult, ATTRIBUTES, DEFAULTS);
     }
 
     @POST

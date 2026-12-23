@@ -24,11 +24,15 @@ import BulkActionsDropdown from 'components/common/EntityDataTable/BulkActionsDr
 import StringUtils from 'util/StringUtils';
 import UserNotification from 'util/UserNotification';
 import useSelectedEntities from 'components/common/EntityDataTable/hooks/useSelectedEntities';
+import usePluggableBulkActions from 'hooks/usePluggableBulkActions';
 import { DeleteMenuItem } from 'components/bootstrap';
 
 const BulkActions = () => {
   const queryClient = useQueryClient();
   const { selectedEntities, setSelectedEntities } = useSelectedEntities();
+  const { pluggableBulkActions, pluggableBulkActionModals } = usePluggableBulkActions(
+    'views.components.dashboardBulkActions',
+  );
   const selectedItemsAmount = selectedEntities?.length;
   const descriptor = StringUtils.pluralize(selectedItemsAmount, 'dashboard', 'dashboards');
 
@@ -63,9 +67,13 @@ const BulkActions = () => {
   }, [descriptor, queryClient, selectedItemsAmount, selectedEntities, setSelectedEntities]);
 
   return (
-    <BulkActionsDropdown>
-      <DeleteMenuItem onSelect={onDelete} />
-    </BulkActionsDropdown>
+    <>
+      <BulkActionsDropdown>
+        {pluggableBulkActions}
+        <DeleteMenuItem onSelect={onDelete} />
+      </BulkActionsDropdown>
+      {pluggableBulkActionModals}
+    </>
   );
 };
 

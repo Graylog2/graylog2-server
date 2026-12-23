@@ -50,7 +50,7 @@ const jsonifyText = (text: string): string => {
   }
 };
 
-const hasRuleBuilderErrors = (rule: RuleBuilderRule): boolean => {
+const hasRuleBuilderErrors = (rule: { rule_builder?: RuleBuilderRule['rule_builder'] }): boolean => {
   if (rule?.rule_builder?.errors?.length > 0) return true;
 
   if (rule?.rule_builder?.actions?.some((action) => action.errors?.length > 0)) {

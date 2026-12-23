@@ -24,7 +24,12 @@ import { EventsDefinitions } from '@graylog/server-api';
 import UserNotification from 'util/UserNotification';
 import type { EntityShare } from 'actions/permissions/EntityShareActions';
 
-import { EVENT_DEFINITIONS_QUERY_KEY, deleteEventDefinition, enableEventDefinition } from './useEventDefinitions';
+import {
+  EVENT_DEFINITIONS_QUERY_KEY,
+  deleteEventDefinition,
+  enableEventDefinition,
+  isValidationFailure,
+} from './useEventDefinitions';
 
 import type { EventDefinition } from '../event-definitions-types';
 
@@ -52,7 +57,12 @@ const createEventDefinition = async (newEventDefinition: EventDefinition & Entit
   }) as Promise<EventDefinition>;
 };
 
-const useEventDefinitionMutations = () => {
+type Options = {
+  // Set when the caller shows validation failures inline, so they don't also show up as a toast.
+  showsValidationErrors?: boolean;
+};
+
+const useEventDefinitionMutations = ({ showsValidationErrors = false }: Options = {}) => {
   const queryClient = useQueryClient();
   const invalidateEventDefinitions = () => {
     queryClient.invalidateQueries({ queryKey: EVENT_DEFINITIONS_QUERY_KEY });
@@ -61,6 +71,10 @@ const useEventDefinitionMutations = () => {
   const createMutation = useMutation({
     mutationFn: createEventDefinition,
     onError: (errorThrown) => {
+      if (showsValidationErrors && isValidationFailure(errorThrown)) {
+        return;
+      }
+
       UserNotification.error(
         `Saving EventDefinition failed with status: ${errorThrown}`,
         'Could not save EventDefinition',

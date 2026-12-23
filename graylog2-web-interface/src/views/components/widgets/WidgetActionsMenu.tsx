@@ -137,21 +137,12 @@ const _onMoveWidgetToPage = async (
   }
 };
 
-const defaultOnDeleteWidget = async (_widget: Widget, _view: View, title: string) =>
-  // eslint-disable-next-line no-alert
-  window.confirm(`Are you sure you want to remove the widget "${title}"?`);
-
 const _onDelete = (widget: Widget, view: View, title: string) => async (dispatch: ViewsDispatch) => {
   const pluggableWidgetDeletionHooks = PluginStore.exports('views.hooks.confirmDeletingWidget');
 
-  const result = await iterateConfirmationHooks(
-    [...pluggableWidgetDeletionHooks, defaultOnDeleteWidget],
-    widget,
-    view,
-    title,
-  );
+  const result = await iterateConfirmationHooks(pluggableWidgetDeletionHooks, widget, view, title);
 
-  return result === true ? dispatch(removeWidget(widget.id)) : Promise.resolve();
+  return result !== false ? dispatch(removeWidget(widget.id)) : Promise.resolve();
 };
 
 const _onDuplicate = (widgetId: string, unsetWidgetFocusing: () => void, title: string) => (dispatch: ViewsDispatch) =>

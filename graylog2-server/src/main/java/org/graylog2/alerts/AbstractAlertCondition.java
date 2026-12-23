@@ -17,45 +17,23 @@
 package org.graylog2.alerts;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonValue;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import org.graylog2.plugin.MessageSummary;
 import org.graylog2.plugin.Tools;
 import org.graylog2.plugin.alarms.AlertCondition;
-import org.graylog2.plugin.configuration.fields.BooleanField;
-import org.graylog2.plugin.configuration.fields.ConfigurationField;
-import org.graylog2.plugin.configuration.fields.NumberField;
-import org.graylog2.plugin.configuration.fields.TextField;
 import org.graylog2.plugin.database.EmbeddedPersistable;
 import org.graylog2.plugin.streams.Stream;
 import org.joda.time.DateTime;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 import static com.google.common.base.Preconditions.checkArgument;
 
 public abstract class AbstractAlertCondition implements EmbeddedPersistable, AlertCondition {
-    protected static final String CK_QUERY = "query";
-    protected static final String CK_QUERY_DEFAULT_VALUE = "*";
-
-    public enum Type {
-        MESSAGE_COUNT,
-        FIELD_VALUE,
-        FIELD_CONTENT_VALUE,
-        DUMMY;
-
-        @JsonValue
-        @Override
-        public String toString() {
-            return super.toString().toLowerCase(Locale.ENGLISH);
-        }
-    }
-
     protected final String id;
     protected final Stream stream;
     protected final String type;
@@ -232,21 +210,5 @@ public abstract class AbstractAlertCondition implements EmbeddedPersistable, Ale
         public List<MessageSummary> getMatchingMessages() {
             return summaries;
         }
-    }
-
-    public static class NegativeCheckResult extends CheckResult {
-        public NegativeCheckResult() {
-            super(false, null, null, null, null);
-        }
-    }
-
-    public static List<ConfigurationField> getDefaultConfigurationFields() {
-        return Lists.newArrayList(
-            // The query field needs to be optional for backwards compatibility
-            new TextField(CK_QUERY, "Search Query", CK_QUERY_DEFAULT_VALUE, "Query string that should be used to filter messages in the stream", ConfigurationField.Optional.OPTIONAL),
-            new NumberField("grace", "Grace Period", 0, "Number of minutes to wait after an alert is resolved, to trigger another alert", ConfigurationField.Optional.NOT_OPTIONAL),
-            new NumberField("backlog", "Message Backlog", 0, "The number of messages to be included in alert notifications", ConfigurationField.Optional.NOT_OPTIONAL),
-            new BooleanField("repeat_notifications", "Repeat notifications", false, "Check this box to send notifications every time the alert condition is evaluated and satisfied regardless of its state.")
-        );
     }
 }

@@ -27,6 +27,8 @@ import org.graylog.events.contentpack.entities.EventNotificationConfigEntity;
 import org.graylog.events.fields.providers.FieldValueProvider;
 import org.graylog.events.notifications.EventNotification;
 import org.graylog.events.notifications.EventNotificationConfig;
+import org.graylog.events.processor.EventDefinitionEnableCheck;
+import org.graylog.events.processor.EventDefinitionNormalizer;
 import org.graylog.events.processor.EventProcessor;
 import org.graylog.events.processor.EventProcessorConfig;
 import org.graylog.events.processor.EventProcessorParameters;
@@ -63,7 +65,6 @@ import org.graylog2.database.DbEntity;
 import org.graylog2.database.entities.EntityScope;
 import org.graylog2.jersey.HttpServerExtension;
 import org.graylog2.migrations.Migration;
-import org.graylog2.plugin.alarms.AlertCondition;
 import org.graylog2.plugin.alarms.callbacks.AlarmCallback;
 import org.graylog2.plugin.filters.MessageFilter;
 import org.graylog2.plugin.indexer.retention.RetentionStrategy;
@@ -239,12 +240,6 @@ public abstract class PluginModule extends Graylog2Module {
         installAuditEventFormatter(auditEventFormatterMapBinder(), auditEventType, auditEventFormatterClass);
     }
 
-    protected void addAlertCondition(String name,
-                                     Class<? extends AlertCondition> alertConditionClass,
-                                     Class<? extends AlertCondition.Factory> alertConditionFactoryClass) {
-        installAlertConditionWithCustomName(alertConditionBinder(), name, alertConditionClass, alertConditionFactoryClass);
-    }
-
     protected void addMigration(Class<? extends Migration> migrationClass) {
         migrationsBinder().addBinding().to(migrationClass);
     }
@@ -278,6 +273,22 @@ public abstract class PluginModule extends Graylog2Module {
 
     protected void addEventModifier(Class<? extends EventModifier> eventModifierClass) {
         eventModifierBinder().addBinding().to(eventModifierClass);
+    }
+
+    protected Multibinder<EventDefinitionNormalizer> eventDefinitionNormalizerBinder() {
+        return Multibinder.newSetBinder(binder(), EventDefinitionNormalizer.class);
+    }
+
+    protected void addEventDefinitionNormalizer(Class<? extends EventDefinitionNormalizer> normalizerClass) {
+        eventDefinitionNormalizerBinder().addBinding().to(normalizerClass);
+    }
+
+    protected Multibinder<EventDefinitionEnableCheck> eventDefinitionEnableCheckBinder() {
+        return Multibinder.newSetBinder(binder(), EventDefinitionEnableCheck.class);
+    }
+
+    protected void addEventDefinitionEnableCheck(Class<? extends EventDefinitionEnableCheck> checkClass) {
+        eventDefinitionEnableCheckBinder().addBinding().to(checkClass);
     }
 
     protected Multibinder<EventQuerySearchTypeSupplier> eventQuerySearchTypeSupplierBinder() {

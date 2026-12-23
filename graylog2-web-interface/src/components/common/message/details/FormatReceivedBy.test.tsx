@@ -20,18 +20,18 @@ import * as Immutable from 'immutable';
 import type { PluginExports } from 'graylog-web-plugin/plugin';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 
-import { MockStore } from 'helpers/mocking';
 import type { Input } from 'components/messageloaders/Types';
 import Routes from 'routing/Routes';
 
 import FormatReceivedBy from './FormatReceivedBy';
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore([
-    'getInitialState',
-    () => ({ nodes: { existingNode: { short_node_id: 'foobar', hostname: 'existing.node' } } }),
-  ]),
-}));
+jest.mock('hooks/useClusterNodes', () =>
+  jest.fn(() => ({
+    nodes: { existingNode: { short_node_id: 'foobar', hostname: 'existing.node' } },
+    clusterId: undefined,
+    nodeCount: 0,
+  })),
+);
 
 type ForwarderReceivedByProps = {
   inputId: string;

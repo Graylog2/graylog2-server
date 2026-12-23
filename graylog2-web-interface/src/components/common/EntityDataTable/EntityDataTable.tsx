@@ -26,7 +26,9 @@ import SelectedEntitiesProvider from 'components/common/EntityDataTable/contexts
 import MetaDataProvider from 'components/common/EntityDataTable/contexts/MetaDataProvider';
 import useTable from 'components/common/EntityDataTable/hooks/useTable';
 import useElementWidths from 'components/common/EntityDataTable/hooks/useElementWidths';
-import useVisibleColumnOrder from 'components/common/EntityDataTable/hooks/useVisibleColumnOrder';
+import useVisibleColumnOrder, {
+  getVisibleAttributeColumns,
+} from 'components/common/EntityDataTable/hooks/useVisibleColumnOrder';
 import TableDndProvider from 'components/common/EntityDataTable/TableDndProvider';
 import Table from 'components/common/EntityDataTable/Table';
 import DndStylesContext from 'components/common/EntityDataTable/contexts/DndStylesContext';
@@ -235,14 +237,34 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
   const hasRowActions = typeof entityActions === 'function';
   const displayBulkAction = !!actions;
   const displayBulkSelectCol = typeof onChangeSelection === 'function' || displayBulkAction;
-  const displayRowExpandCol = Object.keys(expandedSectionRenderers ?? {}).length > 0;
+  const authorizedColumnSchemas = useAuthorizedColumnSchemas(columnSchemas);
+  // React Compiler skips this component, so keep the column order and memoized Table's section renderers stable.
+  const visibleAttributeColumns = useMemo(
+    () => getVisibleAttributeColumns(defaultDisplayedColumns, layoutPreferences?.attributes),
+    [defaultDisplayedColumns, layoutPreferences?.attributes],
+  );
+  const visibleSectionRenderers = useMemo(() => {
+    if (!expandedSectionRenderers) {
+      return expandedSectionRenderers;
+    }
+
+    const sections = Object.entries(expandedSectionRenderers);
+    const visibleSections = sections.filter(
+      ([, { requiredVisibleColumn }]) =>
+        !requiredVisibleColumn ||
+        (visibleAttributeColumns.has(requiredVisibleColumn) &&
+          authorizedColumnSchemas.some(({ id }) => id === requiredVisibleColumn)),
+    );
+
+    return visibleSections.length === sections.length ? expandedSectionRenderers : Object.fromEntries(visibleSections);
+  }, [expandedSectionRenderers, visibleAttributeColumns, authorizedColumnSchemas]);
+  const displayRowExpandCol = Object.keys(visibleSectionRenderers ?? {}).length > 0;
   const getDefaultExpandedSection = (entityId: string) => {
     const entity = entities.find(({ id }) => id === entityId);
 
-    return entity ? getAvailableSectionNames(expandedSectionRenderers, entity)[0] : undefined;
+    return entity ? getAvailableSectionNames(visibleSectionRenderers, entity)[0] : undefined;
   };
   const displayPageSizeSelect = typeof onPageSizeChange === 'function';
-  const authorizedColumnSchemas = useAuthorizedColumnSchemas(columnSchemas);
   const columnRenderersByAttribute = useColumnRenderers<Entity, Meta>(authorizedColumnSchemas, customColumnRenderers);
   const { headerMinWidths, handleHeaderSectionResize } = useHeaderMinWidths();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -261,9 +283,8 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
   } = useInternalLayoutPreferences({ layoutPreferences, defaultColumnOrder });
 
   const columnOrder = useVisibleColumnOrder(
-    layoutPreferences?.attributes,
+    visibleAttributeColumns,
     internalAttributeColumnOrder,
-    defaultDisplayedColumns,
     displayBulkSelectCol,
     displayRowExpandCol,
   );
@@ -296,7 +317,7 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
     displayBulkSelectCol,
     enableSlicing,
     entityActions,
-    expandedSectionRenderers,
+    expandedSectionRenderers: visibleSectionRenderers,
     entityAttributesAreCamelCase,
     hasRowActions,
     meta,
@@ -391,7 +412,7 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
                     <InnerContainer>
                       <Table<Entity>
                         columnWidths={columnWidths}
-                        expandedSectionRenderers={expandedSectionRenderers}
+                        expandedSectionRenderers={visibleSectionRenderers}
                         headerGroups={headerGroups}
                         rowOverride={rowOverride}
                         rows={table.getRowModel().rows}
@@ -408,5 +429,7 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
     </MetaDataProvider>
   );
 };
+
+export type { Props as EntityDataTableProps };
 
 export default EntityDataTable;

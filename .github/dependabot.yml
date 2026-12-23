@@ -60,9 +60,6 @@ updates:
           - "org.openrewrite:*"
           - "org.openrewrite.maven:*"
           - "org.openrewrite.recipe:*"
-      bouncycastle:
-        patterns:
-          - "org.bouncycastle:*"
       # Jersey pins its own Grizzly and HK2 versions, so bumping Jersey alone
       # trips the requireUpperBoundDeps enforcer rule.
       jersey-stack:
@@ -87,11 +84,6 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
-    ignore:
-      - dependency-name: react-bootstrap
-        versions:
-          - ">= 1.a"
-          - "< 2"
     rebase-strategy: "disabled"
 
   - package-ecosystem: npm
@@ -105,11 +97,6 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
-    ignore:
-      - dependency-name: bootstrap
-        versions:
-          - ">= 4.a"
-          - "< 5"
     rebase-strategy: "disabled"
     groups:
       dnd-kit:
@@ -194,19 +181,6 @@ updates:
 
   - package-ecosystem: npm
     directory: "/graylog2-web-interface/docs"
-    schedule:
-      interval: daily
-      time: "02:00"
-      timezone: "Europe/Berlin"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 10
-    labels:
-      - dependencies
-    rebase-strategy: "disabled"
-
-  - package-ecosystem: npm
-    directory: "/graylog2-web-interface/docs/graylog-luma"
     schedule:
       interval: daily
       time: "02:00"

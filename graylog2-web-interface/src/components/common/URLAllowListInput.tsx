@@ -14,7 +14,6 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { SyntheticEvent } from 'react';
 import React, { useCallback, useRef, useState, useEffect } from 'react';
 
 import { Input } from 'components/bootstrap';
@@ -27,7 +26,7 @@ import type { ValidationState } from 'components/common/types';
 
 type Props = {
   label: string;
-  onChange: (event: SyntheticEvent<EventTarget>) => void;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   validationMessage?: string;
   validationState?: ValidationState;
   url?: string;

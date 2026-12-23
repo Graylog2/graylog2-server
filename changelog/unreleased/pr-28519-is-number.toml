@@ -1,0 +1,4 @@
+type = "c"
+message = "The `is_number()` pipeline function no longer accepts non-ASCII digits, such as `١٢٣`, when `attemptConversion` is `true`. Before, it accepted them, but `to_double()` and `to_long()` couldn't convert them and returned the default value."
+
+pulls = ["28519"]

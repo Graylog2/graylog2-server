@@ -113,8 +113,7 @@ public class InputRoutingRulesService {
             metadataDao = metadataService.getByInputId(inputId);
         } catch (NotFoundException e) {
             final PaginatedList<StreamPipelineRulesResponse> emptyList = PaginatedList.emptyList(page, perPage);
-            return PageListResponse.create(query, emptyList.pagination(),
-                    emptyList.grandTotal().orElse(0L), sort, order, emptyList.delegate(), PIPELINE_ATTRIBUTES, PIPELINE_SETTINGS);
+            return PageListResponse.create(query, emptyList.pagination(), sort, order, emptyList.delegate(), PIPELINE_ATTRIBUTES, PIPELINE_SETTINGS);
         }
 
         List<StreamPipelineRulesResponse> allResults = new ArrayList<>();
@@ -180,8 +179,7 @@ public class InputRoutingRulesService {
         final PaginatedList<StreamPipelineRulesResponse> paginatedList =
                 new PaginatedList<>(pageSlice, total, page, perPage);
 
-        return PageListResponse.create(query, paginatedList.pagination(),
-                paginatedList.grandTotal().orElse(0L), sort, order, paginatedList.delegate(), PIPELINE_ATTRIBUTES, PIPELINE_SETTINGS);
+        return PageListResponse.create(query, paginatedList.pagination(), sort, order, paginatedList.delegate(), PIPELINE_ATTRIBUTES, PIPELINE_SETTINGS);
     }
 
     public PageListResponse<InputStreamRulesResponse> getStreamRulesPage(
@@ -236,8 +234,7 @@ public class InputRoutingRulesService {
         final PaginatedList<InputStreamRulesResponse> paginatedList =
                 new PaginatedList<>(pageSlice, total, page, perPage);
 
-        return PageListResponse.create(query, paginatedList.pagination(),
-                paginatedList.grandTotal().orElse(0L), sort, order, paginatedList.delegate(), STREAM_RULE_ATTRIBUTES, STREAM_RULE_SETTINGS);
+        return PageListResponse.create(query, paginatedList.pagination(), sort, order, paginatedList.delegate(), STREAM_RULE_ATTRIBUTES, STREAM_RULE_SETTINGS);
     }
 
     private Comparator<StreamPipelineRulesResponse> getPipelineRulesComparator(String sort) {

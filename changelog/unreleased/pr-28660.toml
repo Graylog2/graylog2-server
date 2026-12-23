@@ -1,0 +1,5 @@
+type = "f"
+message = "Start the next job right after a job finishes instead of waiting for the full job scheduler loop sleep duration."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16500"]
+pulls = ["28660"]

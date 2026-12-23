@@ -21,8 +21,6 @@ import styled, { css } from 'styled-components';
 import ColorPicker from 'components/common/ColorPicker';
 import Popover from 'components/common/Popover';
 
-const COLUMNS = 5;
-
 const ColorHint = styled.div<{ $color: string; $clickable: boolean }>(
   ({ $color, $clickable }) => css`
     flex-shrink: 0;
@@ -34,16 +32,18 @@ const ColorHint = styled.div<{ $color: string; $clickable: boolean }>(
   `,
 );
 
-const GridLegend = styled.div(
-  ({ theme }) => css`
+const GridLegend = styled.div(({ theme }) => {
+  const columnGap = theme.spacings.xs;
+
+  return css`
     display: grid;
-    grid-template-columns: repeat(${COLUMNS}, 1fr);
-    gap: ${theme.spacings.xxs} ${theme.spacings.xs};
+    grid-template-columns: repeat(auto-fill, minmax(max(72px, 20% - ${columnGap}), 1fr));
+    gap: ${theme.spacings.xxs} ${columnGap};
     max-height: 100px;
     overflow: auto;
     padding: ${theme.spacings.xxs};
-  `,
-);
+  `;
+});
 
 const WrapLegend = styled.div(
   ({ theme }) => css`
@@ -64,6 +64,13 @@ const Label = styled.div`
   line-height: 1;
 `;
 
+const GridLabel = styled(Label)`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 export type ChartLegendItem = {
   /** Identifies the item, e.g. the name of its chart series. */
   key: string;
@@ -82,16 +89,18 @@ export type ChartLegendColorPicker = {
 type EntryProps = {
   item: ChartLegendItem;
   colorPicker?: ChartLegendColorPicker;
+  layout: 'grid' | 'wrap';
 };
 
-const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = undefined }: EntryProps) => {
+const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = undefined, layout }: EntryProps) => {
   const [showPopover, setShowPopover] = useState(false);
+  const EntryLabel = layout === 'grid' ? GridLabel : Label;
 
   if (!colorPicker) {
     return (
       <Entry>
         <ColorHint aria-label="Color Hint" $color={color} $clickable={false} />
-        <Label>{label}</Label>
+        <EntryLabel>{label}</EntryLabel>
       </Entry>
     );
   }
@@ -103,7 +112,7 @@ const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = u
 
   return (
     <Entry>
-      <Popover position="top" withArrow opened={showPopover}>
+      <Popover position="top" withArrow opened={showPopover} onChange={setShowPopover}>
         <Popover.Target>
           <ColorHint
             aria-label="Color Hint"
@@ -116,14 +125,14 @@ const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = u
           <ColorPicker color={color} colors={colorPicker.colors} onChange={onColorSelect} />
         </Popover.Dropdown>
       </Popover>
-      <Label>{label}</Label>
+      <EntryLabel>{label}</EntryLabel>
     </Entry>
   );
 };
 
 type Props = {
   items: Array<ChartLegendItem>;
-  /** `grid` aligns the items in five columns and scrolls when they need more room, `wrap` lets them flow. */
+  /** `grid` fits up to five columns and scrolls when the items need more room, `wrap` lets them flow. */
   layout?: 'grid' | 'wrap';
   /** Lets the user change an item's color by clicking its color hint. */
   colorPicker?: ChartLegendColorPicker;
@@ -134,9 +143,9 @@ const ChartLegend = ({ items, layout = 'wrap', colorPicker = undefined }: Props)
   const Container = layout === 'grid' ? GridLegend : WrapLegend;
 
   return (
-    <Container>
+    <Container role="group" aria-label="Chart legend">
       {items.map((item) => (
-        <LegendEntry key={item.key} item={item} colorPicker={colorPicker} />
+        <LegendEntry key={item.key} item={item} colorPicker={colorPicker} layout={layout} />
       ))}
     </Container>
   );

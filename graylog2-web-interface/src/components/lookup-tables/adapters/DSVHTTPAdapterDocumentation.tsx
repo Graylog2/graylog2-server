@@ -16,7 +16,7 @@
  */
 import React from 'react';
 
-import { MantineAccordion } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 import useProductName from 'brand-customization/useProductName';
 
 const csvFile1 = `"127.0.0.1","localhost"
@@ -84,7 +84,13 @@ const DSVHTTPAdapterDocumentation = () => {
 
       <hr />
 
-      <MantineAccordion accordionItems={accordionItems} defaultValue="example_1" />
+      <Accordion id="dsv-http-adapter-documentation" defaultActiveKey="example_1">
+        {accordionItems.map(({ value, label, content }) => (
+          <AccordionItem key={value} id={value} name={label}>
+            {content}
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 };

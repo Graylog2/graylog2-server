@@ -18,9 +18,9 @@
 import * as React from 'react';
 import { DragOverlay } from '@dnd-kit/core';
 import styled from 'styled-components';
-import { createPortal } from 'react-dom';
 
 import zIndices from 'theme/z-indices';
+import Portal from 'components/common/Portal';
 import ListItem from 'components/common/SortableList/ListItem';
 import { ListGroup } from 'components/bootstrap';
 import type { CustomContentRender, CustomListItemRender, ListItemType } from 'components/common/SortableList/types';
@@ -70,7 +70,7 @@ const ListItemDragOverlay = <ItemType extends ListItemType>({
     </DragOverlay>
   );
 
-  return displayOverlayInPortal ? createPortal(dragOverlay, document.body) : dragOverlay;
+  return displayOverlayInPortal ? <Portal>{dragOverlay}</Portal> : dragOverlay;
 };
 
 export default ListItemDragOverlay;

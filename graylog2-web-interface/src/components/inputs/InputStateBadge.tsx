@@ -20,8 +20,7 @@ import { OverlayTrigger, LinkToNode, Spinner } from 'components/common';
 import { Badge } from 'components/bootstrap';
 import type { BadgeColor } from 'components/bootstrap/Badge';
 import InputStateComparator from 'logic/inputs/InputStateComparator';
-import { type NodeInfo, NodesStore } from 'stores/nodes/NodesStore';
-import { useStore } from 'stores/connect';
+import type { NodesById } from 'hooks/useClusterNodes';
 import type { InputSummary } from 'hooks/usePaginatedInputs';
 import type { InputStates } from 'hooks/useInputsStates';
 import StringUtils from 'util/StringUtils';
@@ -29,6 +28,8 @@ import StringUtils from 'util/StringUtils';
 type Props = {
   input: InputSummary;
   inputStates?: InputStates;
+  nodes: NodesById | undefined;
+  isNodesError?: boolean;
 };
 
 const comparator = new InputStateComparator();
@@ -36,12 +37,12 @@ const comparator = new InputStateComparator();
 const getBadgeColorForState = (
   sortedStates,
   input: InputSummary,
-  nodes: { [nodeId: string]: NodeInfo },
+  nodes: NodesById | undefined,
   isOnlyOnePerCluster: boolean,
 ): BadgeColor => {
   const nodesWithKnownState = sortedStates.reduce((numberOfNodes, state) => numberOfNodes + state.count, 0);
 
-  if (input.global && !isOnlyOnePerCluster && nodesWithKnownState !== Object.keys(nodes).length) {
+  if (input.global && !isOnlyOnePerCluster && nodes && nodesWithKnownState !== Object.keys(nodes).length) {
     return 'warning';
   }
 
@@ -64,10 +65,8 @@ const getTextForState = (sortedStates, input: InputSummary) =>
     input.global ? sortedStates.map((state) => `${state.count} ${state.state}`).join(', ') : sortedStates[0].state,
   );
 
-const InputStateBadge = ({ input, inputStates = undefined }: Props) => {
-  const { nodes } = useStore(NodesStore);
-
-  const isLoading = !(inputStates && nodes);
+const InputStateBadge = ({ input, inputStates = undefined, nodes, isNodesError = false }: Props) => {
+  const isLoading = !inputStates || (input.global && !nodes && !isNodesError);
 
   if (isLoading) {
     return <Spinner />;

@@ -45,7 +45,7 @@ const TitleWithLink = ({ title, entityGrn }: { title: string; entityGrn: string 
   return <Link to={entityRoute}>{title}</Link>;
 };
 
-const assertUnreachable = (type: 'error'): never => {
+const assertUnreachable = (type: string): never => {
   throw new Error(`Owner of entity has not supported type: ${type}`);
 };
 

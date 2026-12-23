@@ -15,19 +15,19 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useMemo } from 'react';
 
-import type { WidgetResults } from 'views/types';
 import { widgetDefinition } from 'views/logic/Widgets';
 import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
 import useWidgetResults from 'views/components/useWidgetResults';
-import FullSizeContainer from 'views/components/aggregationbuilder/FullSizeContainer';
 import type WidgetType from 'views/logic/widgets/Widget';
 
 import LoadingWidget from './LoadingWidget';
 import ErrorWidget from './ErrorWidget';
+import EmptyWidgetState from './EmptyWidgetState';
+import WidgetVisualizationContent from './WidgetVisualizationContent';
+import skeletonVisualization from './skeletonVisualization';
 
 type Props = {
   id: string;
@@ -52,45 +52,41 @@ const WidgetVisualization = ({
   onToggleEdit,
   onWidgetConfigChange,
 }: Props) => {
-  const VisComponent = useMemo(() => widgetDefinition(widget.type).visualizationComponent, [widget.type]);
   const { error: errors, widgetData: data } = useWidgetResults(id);
 
   if (errors && errors.length > 0) {
     return <ErrorWidget errors={errors} />;
   }
 
-  if (data) {
-    const { config, filter } = widget;
+  const visualization = skeletonVisualization(widget);
 
-    return (
-      <FullSizeContainer>
-        {({ height, width }) => (
-          <VisComponent
-            config={config}
-            data={data as WidgetResults}
-            editing={editing}
-            fields={fields}
-            filter={filter}
-            queryId={queryId}
-            onConfigChange={onWidgetConfigChange}
-            setLoadingState={setLoadingState}
-            title={title}
-            toggleEdit={onToggleEdit}
-            type={widget.type}
-            id={id}
-            height={height}
-            width={width}
-          />
-        )}
-      </FullSizeContainer>
+  // An aggregation without metrics or groupings renders its own prompt to configure it, even without results.
+  const isUnconfiguredAggregation = widget.config instanceof AggregationWidgetConfig && widget.config.isEmpty;
+
+  if (data) {
+    const content = (
+      <WidgetVisualizationContent
+        id={id}
+        widget={widget}
+        data={data}
+        title={title}
+        editing={editing}
+        queryId={queryId}
+        fields={fields}
+        setLoadingState={setLoadingState}
+        onToggleEdit={onToggleEdit}
+        onWidgetConfigChange={onWidgetConfigChange}
+      />
     );
+
+    if (!isUnconfiguredAggregation && widgetDefinition(widget.type).isEmptyResult?.(data)) {
+      return <EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>;
+    }
+
+    return content;
   }
 
-  return (
-    <LoadingWidget
-      visualization={widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined}
-    />
-  );
+  return <LoadingWidget visualization={visualization} />;
 };
 
 export default WidgetVisualization;

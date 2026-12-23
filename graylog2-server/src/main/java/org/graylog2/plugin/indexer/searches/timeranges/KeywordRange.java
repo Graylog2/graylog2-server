@@ -21,6 +21,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.google.auto.value.AutoValue;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.graylog2.plugin.utilities.date.NaturalDateParser;
 import org.joda.time.DateTime;
 
@@ -39,6 +40,7 @@ public abstract class KeywordRange extends TimeRange {
     public abstract String keyword();
 
     @JsonProperty
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     public abstract String timezone();
 
     private static NaturalDateParser.Result parseResult(String timezone, String keyword) throws InvalidRangeParametersException {
