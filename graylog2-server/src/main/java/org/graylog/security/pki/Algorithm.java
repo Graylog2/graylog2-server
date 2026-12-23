@@ -16,32 +16,106 @@
  */
 package org.graylog.security.pki;
 
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.edec.EdECObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.RSAPublicKey;
+import org.bouncycastle.asn1.sec.SECObjectIdentifiers;
+import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
+import org.bouncycastle.asn1.x9.X962Parameters;
+import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
+
+import java.io.IOException;
+import java.security.PublicKey;
+import java.util.Optional;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
+
 /**
- * Cryptographic algorithms supported for key pair generation.
+ * A key algorithm: a key family plus its parameter (RSA with a size, ECDSA with a curve, Ed25519).
+ * <p>
+ * Three algorithms take part in issuing a certificate and they are independent of each other: the subject's key
+ * algorithm, the issuer's key algorithm, and the signature scheme. The signature scheme always follows from the
+ * issuer's key, see {@link #signatureAlgorithm()}.
+ * <p>
+ * This interface declares no fields, so loading it never depends on its implementing types. The well-known
+ * algorithms are constants of {@link Algorithms}.
  */
-public enum Algorithm {
-    ED25519("Ed25519", "Ed25519", 256),
-    RSA_4096("RSA", "SHA256withRSA", 4096);
+public sealed interface Algorithm permits Rsa, Ecdsa, EdDsa {
+    /**
+     * @return the stable external identifier, for APIs, UI and logs. Examples: {@code Ed25519}, {@code RSA-4096},
+     * {@code ECDSA-P384}.
+     */
+    String id();
 
-    private final String keyAlgorithm;
-    private final String signatureAlgorithm;
-    private final int keySize;
+    /**
+     * @return the JCA name of the signature scheme a key of this algorithm signs certificates and CSRs with
+     */
+    String signatureAlgorithm();
 
-    Algorithm(String keyAlgorithm, String signatureAlgorithm, int keySize) {
-        this.keyAlgorithm = keyAlgorithm;
-        this.signatureAlgorithm = signatureAlgorithm;
-        this.keySize = keySize;
+    /**
+     * Tells whether a JCA key type name stands for keys of this algorithm's family. Providers disagree on names:
+     * BouncyCastle calls an Ed25519 key {@code Ed25519}, the JDK calls it {@code EdDSA}. The name alone says
+     * nothing about key size or curve.
+     *
+     * @param jcaName a name as returned by {@link java.security.Key#getAlgorithm()} or passed to a TLS key manager
+     */
+    boolean isKeyType(String jcaName);
+
+    /**
+     * Determines the algorithm of an existing public key from its encoded form, so the result does not depend on
+     * which JCA provider created the key object.
+     *
+     * @throws IllegalArgumentException if the key's algorithm or curve is not supported
+     */
+    static Algorithm of(PublicKey key) {
+        final SubjectPublicKeyInfo spki = SubjectPublicKeyInfo.getInstance(key.getEncoded());
+        final ASN1ObjectIdentifier oid = spki.getAlgorithm().getAlgorithm();
+
+        if (PKCSObjectIdentifiers.rsaEncryption.equals(oid)) {
+            try {
+                return new Rsa(RSAPublicKey.getInstance(spki.parsePublicKey()).getModulus().bitLength());
+            } catch (IOException e) {
+                throw new IllegalArgumentException("Unsupported key algorithm: malformed RSA public key", e);
+            }
+        }
+        if (X9ObjectIdentifiers.id_ecPublicKey.equals(oid)) {
+            final X962Parameters params = X962Parameters.getInstance(spki.getAlgorithm().getParameters());
+            if (params.isNamedCurve()) {
+                final ASN1ObjectIdentifier curve = ASN1ObjectIdentifier.getInstance(params.getParameters());
+                if (SECObjectIdentifiers.secp256r1.equals(curve)) {
+                    return Ecdsa.P256;
+                }
+                if (SECObjectIdentifiers.secp384r1.equals(curve)) {
+                    return Ecdsa.P384;
+                }
+                throw new IllegalArgumentException(f("Unsupported key algorithm: EC curve %s", curve.getId()));
+            }
+            throw new IllegalArgumentException("Unsupported key algorithm: EC key without a named curve");
+        }
+        if (EdECObjectIdentifiers.id_Ed25519.equals(oid)) {
+            return EdDsa.ED25519;
+        }
+        throw new IllegalArgumentException(f("Unsupported key algorithm: %s", key.getAlgorithm()));
     }
 
-    public String keyAlgorithm() {
-        return keyAlgorithm;
-    }
-
-    public String signatureAlgorithm() {
-        return signatureAlgorithm;
-    }
-
-    public int keySize() {
-        return keySize;
+    /**
+     * @return the algorithm with the given {@link #id()}, or empty if the identifier names none
+     */
+    static Optional<Algorithm> byId(String id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        for (final EdDsa algorithm : EdDsa.values()) {
+            if (algorithm.id().equals(id)) {
+                return Optional.of(algorithm);
+            }
+        }
+        for (final Ecdsa algorithm : Ecdsa.values()) {
+            if (algorithm.id().equals(id)) {
+                return Optional.of(algorithm);
+            }
+        }
+        return Rsa.byId(id);
     }
 }

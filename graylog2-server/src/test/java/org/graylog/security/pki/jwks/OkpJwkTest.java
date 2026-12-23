@@ -17,7 +17,7 @@
 package org.graylog.security.pki.jwks;
 
 import org.bouncycastle.asn1.x509.KeyUsage;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.PemUtils;
@@ -110,7 +110,7 @@ class OkpJwkTest {
     }
 
     private EdECPublicKey createEd25519PublicKey() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Test Root CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry rootCa = builder.createRootCa("Test Root CA", Algorithms.ED25519, Duration.ofDays(365));
         final CertificateEntry signingCert = builder.createEndEntityCert(
                 "Token Signing", rootCa, KeyUsage.digitalSignature, Duration.ofDays(30)
         );
