@@ -17,6 +17,19 @@
 package org.graylog2.bootstrap.preflight;
 
 import org.graylog2.security.encryption.EncryptedValue;
+import org.graylog2.security.encryption.EncryptedValueService;
 
 public record PreflightEncryptedSecret(EncryptedValue encryptedSecret) {
+
+    /**
+     * Checks whether this is the given password_secret, encrypted with itself. Unlike {@link EncryptedValueService#decrypt},
+     * this doesn't log an error if it is encrypted with a different secret.
+     */
+    public boolean holdsSecret(String passwordSecret) {
+        try {
+            return passwordSecret.equals(new EncryptedValueService(passwordSecret).tryDecrypt(encryptedSecret));
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }
