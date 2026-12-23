@@ -56,6 +56,7 @@ import org.graylog2.shared.rest.resources.RestResource;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @PublicCloudAPI
@@ -160,7 +161,7 @@ public class RuleBuilderResource extends RestResource implements PluginRestResou
         Message message = ruleSimulator.createMessage(simulateRuleBuilderRequest.message());
 
         RuleSource ruleSourceConditions = RuleSource.builder()
-                .source(ruleBuilderParser.generateSimulatorRuleSourceEvaluatingConditions(simulateRuleBuilderRequest.ruleBuilderDto().ruleBuilder()))
+                .source(generateSource(() -> ruleBuilderParser.generateSimulatorRuleSourceEvaluatingConditions(simulateRuleBuilderRequest.ruleBuilderDto().ruleBuilder())))
                 .build();
         final Rule rule1 = pipelineRuleService.parseRuleOrThrow(ruleSourceConditions.id(), ruleSourceConditions.source(), true);
         final Message conditionResult = ruleSimulator.simulate(rule1, message);
@@ -181,9 +182,17 @@ public class RuleBuilderResource extends RestResource implements PluginRestResou
                 .title(ruleBuilderDto.title())
                 .description(ruleBuilderDto.description())
                 .ruleBuilder(ruleBuilderParser.generateTitles(ruleBuilder))
-                .source(ruleBuilderParser.generateRuleSource(ruleBuilderDto.title(), ruleBuilder, generateSimulatorFields))
+                .source(generateSource(() -> ruleBuilderParser.generateRuleSource(ruleBuilderDto.title(), ruleBuilder, generateSimulatorFields)))
                 .simulatorMessage(ruleBuilderDto.simulatorMessage())
                 .build();
+    }
+
+    private static String generateSource(Supplier<String> generator) {
+        try {
+            return generator.get();
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage(), e);
+        }
     }
 
 }

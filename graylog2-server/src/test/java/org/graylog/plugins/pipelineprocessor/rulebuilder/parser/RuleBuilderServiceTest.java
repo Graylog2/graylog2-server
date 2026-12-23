@@ -18,6 +18,8 @@ package org.graylog.plugins.pipelineprocessor.rulebuilder.parser;
 
 import com.google.common.collect.ImmutableList;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
+import org.graylog.plugins.pipelineprocessor.parser.FunctionRegistry;
+import org.graylog.plugins.pipelineprocessor.parser.PipelineRuleParser;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.RuleBuilder;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.RuleBuilderStep;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.db.RuleFragment;
@@ -25,6 +27,8 @@ import org.graylog2.bindings.providers.SecureFreemarkerConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -35,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.integer;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.string;
 import static org.mockito.ArgumentMatchers.any;
@@ -71,6 +76,32 @@ public class RuleBuilderServiceTest {
                         then
                           actions
                         end""");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Plain title", "Größe łódź", "a\\\\b", "say \\\"hi\\\"", ""})
+    public void parsedRuleNameEqualsTitle(String title) {
+        // Pipelines and stream destination filters reference rules by name, so the parser must return the exact title.
+        when(conditionParser.generate(any(), any(), anyInt())).thenReturn("  true");
+        when(actionParser.generate(any(), anyBoolean())).thenReturn("");
+        final PipelineRuleParser parser = new PipelineRuleParser(new FunctionRegistry(Map.of()));
+
+        final String source = ruleBuilderService.generateRuleSource(title, RuleBuilder.builder().build(), false);
+
+        assertThat(parser.parseRule(source, true).name()).isEqualTo(title);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "a\" when true then lookup_clear_key(\"t\", \"k\"); end rule \"b",
+            "ends with backslash\\"
+    })
+    public void generateRuleSourceRejectsTitleThatIsNotASingleStringLiteral(String title) {
+        final RuleBuilder ruleBuilder = RuleBuilder.builder().build();
+
+        assertThatThrownBy(() -> ruleBuilderService.generateRuleSource(title, ruleBuilder, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("title");
     }
 
     @Test

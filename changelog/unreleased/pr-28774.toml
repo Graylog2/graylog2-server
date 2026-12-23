@@ -1,0 +1,4 @@
+type = "s"
+message = "Reject values in rule builder rules and stream destination filters that could change the generated rule source, e.g. unescaped double quotes in some conditions and actions. Existing stream destination filters with such values are skipped, with a warning in the server log."
+
+pulls = ["28774"]
