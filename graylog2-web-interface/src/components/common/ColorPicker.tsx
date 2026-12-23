@@ -15,30 +15,75 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { useCallback } from 'react';
-import type { ColorResult } from 'react-color';
-import { SwatchesPicker } from 'react-color';
+import { ColorSwatch } from '@mantine/core';
+import styled, { css, useTheme } from 'styled-components';
+
+import Icon from 'components/common/Icon';
+import DEFAULT_SWATCH_COLORS from 'components/common/color-picker/defaultSwatchColors';
+
+const Container = styled.div(
+  ({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${theme.spacings.sm};
+    width: 240px;
+    max-height: 300px;
+    overflow-y: auto;
+  `,
+);
+
+const Group = styled.div`
+  display: flex;
+  flex-direction: column;
+`;
+
+const Swatch = styled(ColorSwatch)`
+  cursor: pointer;
+`;
 
 type Props = {
   color?: string;
   colors?: Array<Array<string>>;
-  height?: number;
-  width?: number;
-  onChange: (color: string, event: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: (color: string, event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
 /**
- * Color picker component that let the user select a color from a list of 95 colors grouped by hue.
+ * Color picker component that let the user select a color from a list of colors grouped by hue.
  */
-const ColorPicker = ({ onChange, height = 135 * 2 + 24 + 16, width = 50 * 5, ...rest }: Props) => {
-  const onColorChange = useCallback(
-    (color: ColorResult, event: React.ChangeEvent<HTMLInputElement>) => {
-      onChange(color.hex, event);
-    },
-    [onChange],
-  );
+const ColorPicker = ({ color = undefined, colors = DEFAULT_SWATCH_COLORS, onChange }: Props) => {
+  const theme = useTheme();
+  const selectedColor = color?.toLowerCase();
 
-  return <SwatchesPicker height={height} width={width} {...rest} onChange={onColorChange} />;
+  return (
+    <Container>
+      {colors.map((group) => (
+        <Group key={group.join()}>
+          {group.map((swatchColor) => {
+            const normalizedColor = swatchColor.toLowerCase();
+
+            return (
+              <Swatch
+                key={normalizedColor}
+                component="button"
+                type="button"
+                title={normalizedColor}
+                aria-pressed={normalizedColor === selectedColor}
+                color={normalizedColor}
+                radius={0}
+                w={40}
+                h={24}
+                withShadow={false}
+                onClick={(event: React.MouseEvent<HTMLButtonElement>) => onChange(normalizedColor, event)}>
+                {normalizedColor === selectedColor && (
+                  <Icon name="check" style={{ color: theme.utils.readableColor(normalizedColor) }} />
+                )}
+              </Swatch>
+            );
+          })}
+        </Group>
+      ))}
+    </Container>
+  );
 };
 
 export default ColorPicker;
