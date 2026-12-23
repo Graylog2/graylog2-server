@@ -67,7 +67,7 @@ const TimerangeInfo = ({
 }: Props) => {
   const { formatTime } = useUserDateTime();
   const { result } = useSearchResult() ?? {};
-  const { widgetMapping } = useView();
+  const { widgetMapping, search } = useView();
   const globalOverride = useGlobalOverride();
 
   const toLocalTimeWithMS = (dateTime: DateTime) => formatTime(dateTime, 'complete');
@@ -78,7 +78,11 @@ const TimerangeInfo = ({
 
   const searchTypeId = widgetId ? widgetMapping?.get(widgetId)?.first() : undefined;
 
-  const configuredTimerange = timerangeToString(widget.timerange || DEFAULT_TIMERANGE, toLocalTimeWithMS);
+  const queryTimerange = activeQuery ? search?.queries?.find((query) => query.id === activeQuery)?.timerange : undefined;
+  const configuredTimerange = timerangeToString(
+    widget.timerange || queryTimerange || DEFAULT_TIMERANGE,
+    toLocalTimeWithMS,
+  );
   const effectiveTimerange =
     activeQuery && searchTypeId ? getEffectiveWidgetTimerange(result, activeQuery, searchTypeId) : undefined;
   const effectiveTimerangeString = effectiveTimerange
