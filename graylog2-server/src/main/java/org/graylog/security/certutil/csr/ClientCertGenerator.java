@@ -42,6 +42,7 @@ import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ClientCertGenerator {
@@ -68,12 +69,35 @@ public class ClientCertGenerator {
             final InMemoryKeystoreInformation keystoreInformation = new InMemoryKeystoreInformation(keystore, randomKeystorePassword.toCharArray());
             var csr = CsrGenerator.generateCSR(keystoreInformation, alias, principal, List.of(principal));
             final CertificateChain certChain = caKeystore.signCertificateRequest(new CertificateSigningRequest(principal, csr), certificateLifetime);
-            roles.forEach(role -> {
-                securityAdapter.addUserToRoleMapping(role, principal);
-            });
+            addToRoleMappings(principal, roles);
             return toClientCert(principal, roles, certChain, keyPair, privateKeyPassword);
         } catch (Exception e) {
             throw new ClientCertGenerationException("Failed to generate client certificate: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Adds the principal to the mapping of every role. If one of them fails, the principal is removed again from the
+     * roles it was added to here, so no mapping is left behind for a certificate that is never handed out.
+     */
+    private void addToRoleMappings(final String principal, final List<String> roles) {
+        final List<String> addedRoles = new ArrayList<>();
+        try {
+            for (final String role : roles) {
+                final SecurityAdapter.MappingResponse response = securityAdapter.addUserToRoleMapping(role, principal);
+                if (!SecurityAdapter.MappingResponse.OK_USER_ALREADY_IN_MAPPING.equals(response)) {
+                    addedRoles.add(role);
+                }
+            }
+        } catch (RuntimeException e) {
+            for (final String role : addedRoles) {
+                try {
+                    securityAdapter.removeUserFromRoleMapping(role, principal);
+                } catch (RuntimeException removeException) {
+                    e.addSuppressed(removeException);
+                }
+            }
+            throw e;
         }
     }
 

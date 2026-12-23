@@ -67,7 +67,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
             users.add(user);
             return setUserToRoleMapping(role, new Mapping(mapping.backendRoles(), mapping.hosts(), users));
         } else {
-            return new MappingResponse("OK", "User already in mapping");
+            return MappingResponse.OK_USER_ALREADY_IN_MAPPING;
         }
     }
 
@@ -77,7 +77,7 @@ public class SecurityAdapterOS implements SecurityAdapter {
             final var users = mapping.users().stream().filter(u -> !u.equals(user)).toList();
             return setUserToRoleMapping(role, new Mapping(mapping.backendRoles(), mapping.hosts(), users));
         } else {
-            return new MappingResponse("OK", "User did not exist in mapping");
+            return MappingResponse.OK_USER_NOT_IN_MAPPING;
         }
     }
 
