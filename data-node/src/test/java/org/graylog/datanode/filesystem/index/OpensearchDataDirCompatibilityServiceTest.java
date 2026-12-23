@@ -16,6 +16,7 @@
  */
 package org.graylog.datanode.filesystem.index;
 
+import org.apache.commons.io.FileUtils;
 import org.assertj.core.api.Assertions;
 import org.graylog.datanode.DatanodeTestUtils;
 import org.graylog.datanode.OpensearchDistribution;
@@ -115,6 +116,26 @@ class OpensearchDataDirCompatibilityServiceTest {
         Assertions.assertThat(compatibility.isCompatible()).isFalse();
         Assertions.assertThat(compatibility.errors()).hasSize(1);
         Assertions.assertThat(compatibility.requiredDistribution()).isNull();
+    }
+
+    /**
+     * Opensearch recreates a missing index state on startup, so an index without one must not prevent the data node
+     * from starting. The other indices are still verified.
+     */
+    @Test
+    void testIndexWithoutStateDirectoryProducesWarning(@TempDir Path tempDir) throws Exception {
+        FileUtils.copyDirectory(fixture("opensearch2").toFile(), tempDir.toFile());
+        FileUtils.deleteDirectory(tempDir.resolve("nodes/0/indices/7z16oEKPTjivI0qd4tv36Q")
+                .resolve(IndicesDirectoryParser.STATE_DIR_NAME).toFile());
+
+        final OpensearchDataDirCompatibility compatible = serviceFor(tempDir, "2.19.0").check();
+        Assertions.assertThat(compatible.isCompatible()).isTrue();
+        Assertions.assertThat(compatible.indicesCount()).isEqualTo(6);
+        Assertions.assertThat(compatible.warnings())
+                .containsExactly("Index 7z16oEKPTjivI0qd4tv36Q has no state file, its version can't be verified");
+
+        // one error for the node, one for each of the five indices with a known version
+        Assertions.assertThat(serviceFor(tempDir, "4.0.0").check().errors()).hasSize(6);
     }
 
     @Test
