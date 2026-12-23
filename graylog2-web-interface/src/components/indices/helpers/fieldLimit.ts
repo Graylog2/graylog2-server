@@ -31,7 +31,8 @@ type FieldLimitValues = {
   kept_fields_count?: number | null;
 };
 
-export const isFieldLimitAllowed = (templateType?: string | null) => TEMPLATE_TYPES_WITH_FIELD_LIMIT.includes(templateType);
+export const isFieldLimitAllowed = (templateType?: string | null) =>
+  TEMPLATE_TYPES_WITH_FIELD_LIMIT.includes(templateType);
 
 export const isIlluminateTemplateType = (templateType?: string) => templateType === 'illuminate_content';
 

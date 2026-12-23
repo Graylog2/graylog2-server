@@ -18,7 +18,7 @@ import React, { useState } from 'react';
 import capitalize from 'lodash/capitalize';
 import uniq from 'lodash/uniq';
 
-import { Button, Panel, BootstrapModalConfirm } from 'components/bootstrap';
+import { Alert, Button, BootstrapModalConfirm } from 'components/bootstrap';
 import { Pluralize, SelectPopover } from 'components/common';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -80,7 +80,7 @@ const CollectorProcessControl = ({ selectedSidecarCollectorPairs, onProcessActio
   );
 
   const renderConfigurationWarning = () => (
-    <Panel bsStyle="info" header="Collectors without Configuration">
+    <Alert bsStyle="info" title="Collectors without Configuration">
       <p>
         At least one selected Collector is not configured yet. To start a new Collector, assign a Configuration to it
         and the Sidecar will start the process for you.
@@ -89,7 +89,7 @@ const CollectorProcessControl = ({ selectedSidecarCollectorPairs, onProcessActio
       <Button bsSize="xsmall" bsStyle="primary" onClick={hideConfigurationWarning}>
         Understood, continue anyway
       </Button>
-    </Panel>
+    </Alert>
   );
 
   const renderProcessActionSummary = () => {

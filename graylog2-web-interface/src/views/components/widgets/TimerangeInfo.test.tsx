@@ -31,6 +31,8 @@ import useGlobalOverride from 'views/hooks/useGlobalOverride';
 import useView from 'views/hooks/useView';
 import View from 'views/logic/views/View';
 import ViewState from 'views/logic/views/ViewState';
+import Search from 'views/logic/search/Search';
+import Query from 'views/logic/queries/Query';
 
 import OriginalTimerangeInfo from './TimerangeInfo';
 
@@ -189,6 +191,32 @@ describe('TimerangeInfo', () => {
     render(<TimerangeInfo widget={relativeWidget} activeQuery="active-query-id" widgetId="widget-id" />);
 
     expect(screen.getByText('50 minutes ago - Now')).toBeInTheDocument();
+  });
+
+  describe('with a query timerange', () => {
+    beforeEach(() => {
+      const query = Query.builder().id('active-query-id').timerange({ type: 'relative', from: 604800 }).build();
+      asMock(useView).mockReturnValue(
+        View.builder()
+          .type(View.Type.Dashboard)
+          .search(Search.builder().queries([query]).build())
+          .state({ 'active-query-id': ViewState.create() })
+          .build(),
+      );
+    });
+
+    it('should display the query timerange when the widget has none', () => {
+      render(<TimerangeInfo widget={widget} activeQuery="active-query-id" widgetId="widget-id" />);
+
+      expect(screen.getByText('7 days ago - Now')).toBeInTheDocument();
+    });
+
+    it('should prefer the widget timerange over the query timerange', () => {
+      const relativeWidget = widget.toBuilder().timerange({ type: 'relative', range: 3000 }).build();
+      render(<TimerangeInfo widget={relativeWidget} activeQuery="active-query-id" widgetId="widget-id" />);
+
+      expect(screen.getByText('50 minutes ago - Now')).toBeInTheDocument();
+    });
   });
 
   it('should not throw error and display default time range when widget id does not exist in search widget mapping', () => {

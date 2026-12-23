@@ -14,6 +14,9 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import type { PipelinesRulebuilder } from '@graylog/server-api';
+
+import type { StubResponse } from 'util/UtilityTypes';
 
 export type BlockType = 'condition' | 'action';
 
@@ -21,50 +24,38 @@ export interface ObjectWithErrors {
   errors?: Array<string>;
 }
 
-export type RuleBuilderRule = {
-  rule_builder: RuleBuilderType;
-  description?: string;
-  created_at?: string;
-  id?: string;
-  source?: string;
-  title: string;
-  modified_at?: string;
-  simulator_message?: string;
-  _scope?: string;
-};
+export type RuleBuilderRule = StubResponse<typeof PipelinesRulebuilder.validate>;
 
-export type RuleBlockField = {
-  [key: string]: string | number | boolean;
-};
+export type RuleBuilderType = RuleBuilderRule['rule_builder'];
+export type RuleBlock = RuleBuilderType['conditions'][number];
 
-export interface RuleBlock extends ObjectWithErrors {
-  function: string;
-  id: string;
-  params: RuleBlockField;
-  outputvariable?: string;
-  negate?: boolean;
-  step_title?: string;
-  errors?: Array<string>;
-}
+export const RuleBuilderTypes = {
+  Boolean: 'java.lang.Boolean',
+  Message: 'org.graylog2.plugin.Message',
+  Number: 'java.lang.Long',
+  Object: 'java.lang.Object',
+  String: 'java.lang.String',
+  Void: 'java.lang.Void',
+  DateTime: 'org.joda.time.DateTime',
+  DateTimeZone: 'org.joda.time.DateTimeZone',
+  DateTimeFormatter: 'org.joda.time.format.DateTimeFormatter',
+  Double: 'java.lang.Double',
+  List: 'java.util.List',
+  Map: 'java.util.Map',
+  Period: 'org.joda.time.Period',
+  IpAddress: 'org.graylog.plugins.pipelineprocessor.functions.ips.IpAddress',
+  SyslogPriority: 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriority',
+  SyslogPriorityAsString: 'org.graylog.plugins.pipelineprocessor.functions.syslog.SyslogPriorityAsString',
+  URL: 'org.graylog.plugins.pipelineprocessor.functions.urls.URL',
+} as const;
 
-export interface RuleBuilderType extends ObjectWithErrors {
-  errors?: Array<string>;
-  operator?: 'AND' | 'OR';
-  conditions: Array<RuleBlock>;
-  actions: Array<RuleBlock>;
-}
+type CoreRuleBuilderTypes = typeof RuleBuilderTypes;
 
-export enum RuleBuilderTypes {
-  Boolean = 'java.lang.Boolean',
-  Message = 'org.graylog2.plugin.Message',
-  Number = 'java.lang.Long',
-  Object = 'java.lang.Object',
-  String = 'java.lang.String',
-  Void = 'java.lang.Void',
-  DateTime = 'org.joda.time.DateTime',
-  DateTimeZone = 'org.joda.time.DateTimeZone',
-  DateTimeFormatter = 'org.joda.time.format.DateTimeFormatter',
-}
+// Java types used by rule builder functions. Plugins add the types of their functions through declaration merging.
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export interface RuleBuilderTypes extends CoreRuleBuilderTypes {}
+
+export type RuleBuilderTypeName = RuleBuilderTypes[keyof RuleBuilderTypes];
 
 export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
   RuleBuilderTypes.Boolean,
@@ -76,8 +67,8 @@ export const RULE_BUILDER_TYPES_WITH_OUTPUT = [
 ] as const;
 
 export type BlockFieldDict = {
-  type: RuleBuilderTypes;
-  transformed_type: RuleBuilderTypes;
+  type: RuleBuilderTypeName;
+  transformed_type: RuleBuilderTypeName;
   name: string;
   optional: boolean;
   rule_builder_variable: boolean;
@@ -90,18 +81,18 @@ export type BlockDict = {
   name: string;
   pure: boolean;
   deprecated: boolean;
-  return_type: RuleBuilderTypes;
+  return_type: RuleBuilderTypeName;
   params: Array<BlockFieldDict>;
   description: string | null;
   rule_builder_enabled: boolean;
-  rule_builder_function_group: string;
+  rule_builder_function_group?: string;
   rule_builder_name: string;
   rule_builder_title: string | null;
 };
 
 export type OutputVariables = Array<{
   variableName: string;
-  variableType?: RuleBuilderTypes;
+  variableType?: RuleBuilderTypeName;
   stepOrder: number;
   blockId: string;
 }>;

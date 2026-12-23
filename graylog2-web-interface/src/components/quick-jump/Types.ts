@@ -60,7 +60,8 @@ export type QuickJumpQueryActionAvailability =
 
 export type QuickJumpQueryAction = {
   key: string;
-  item: (query: string) => SearchResultItem;
+  // Returns the item for the typed text; a hook, so the item's action can use other hooks.
+  useItem: () => (query: string) => SearchResultItem;
   // Available when missing.
   useAvailability?: () => QuickJumpQueryActionAvailability;
 };

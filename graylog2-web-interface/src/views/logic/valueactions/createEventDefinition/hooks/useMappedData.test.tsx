@@ -40,6 +40,8 @@ import {
 } from 'fixtures/createEventDefinitionFromValue';
 import asMock from 'helpers/mocking/AsMock';
 import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
+import Widget from 'views/logic/widgets/Widget';
+import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 
 jest.mock('views/logic/valueactions/createEventDefinition/hooks/hookHelpers', () => ({
   ...jest.requireActual('views/logic/valueactions/createEventDefinition/hooks/hookHelpers'),
@@ -54,6 +56,10 @@ jest.mock('views/logic/valueactions/createEventDefinition/hooks/hookHelpers', ()
 const wrapper = ({ children }) => <div>{children}</div>;
 
 describe('useMappedData', () => {
+  beforeEach(() => {
+    Widget.registerSubtype(AggregationWidget.type, AggregationWidget);
+  });
+
   it('runs all he;per functions', async () => {
     asMock(getStreams).mockReturnValue(['streamId']);
     asMock(getLutParameters).mockReturnValue([ltParamJSON]);

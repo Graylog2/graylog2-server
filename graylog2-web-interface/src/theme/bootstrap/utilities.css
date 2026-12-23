@@ -1,0 +1,16 @@
+/*! Bootstrap v3.4.1 | MIT License | getbootstrap.com */
+.pull-right {
+  float: right !important;
+}
+.pull-left {
+  float: left !important;
+}
+.hide {
+  display: none !important;
+}
+.show {
+  display: block !important;
+}
+.hidden {
+  display: none !important;
+}

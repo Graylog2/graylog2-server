@@ -17,13 +17,13 @@
 import React from 'react';
 import moment from 'moment-timezone';
 import uniq from 'lodash/uniq';
-import type { SelectInstance } from 'react-select';
 
 import Select from 'components/common/Select';
+import type { SelectProps } from 'components/common/Select/Select';
 
 type TimezoneLabel = { label: string; disabled?: boolean; value: string };
 
-const renderOption = (option: { disabled: boolean; value: string; label: string }) => {
+const renderOption = (option: TimezoneLabel) => {
   if (!option.disabled) {
     return (
       <span key={option.value} title={option.value}>
@@ -40,7 +40,7 @@ const renderOption = (option: { disabled: boolean; value: string; label: string 
 };
 
 type TimezoneSelectProps = Omit<
-  React.ComponentProps<typeof Select>,
+  SelectProps<string, TimezoneLabel>,
   'inputId' | 'onChange' | 'placeholder' | 'options' | 'optionRenderer'
 > & {
   /**
@@ -74,11 +74,6 @@ class TimezoneSelect extends React.Component<
   // Some time zones are not stored into any areas, this is the group we use to put them apart in the dropdown
   // https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
   _UNCLASSIFIED_AREA = 'Unclassified';
-
-  private timezone: SelectInstance<unknown, boolean>;
-
-  // eslint-disable-next-line react/no-unused-class-component-methods
-  getValue = () => this.timezone.getValue();
 
   _formatTimezones = () => {
     const timezones: { [key: string]: Array<string> } = {};
@@ -124,9 +119,6 @@ class TimezoneSelect extends React.Component<
 
     return (
       <Select
-        ref={(timezone) => {
-          this.timezone = timezone;
-        }}
         {...otherProps}
         inputId="timezone-select"
         onChange={onChange}

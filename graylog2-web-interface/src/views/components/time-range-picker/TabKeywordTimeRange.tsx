@@ -15,30 +15,23 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 import { Field, useField } from 'formik';
 import { useQuery } from '@tanstack/react-query';
 import trim from 'lodash/trim';
 
-import { Col, FormControl, FormGroup, Panel, Row } from 'components/bootstrap';
+import { Col, FormGroup, Row } from 'components/bootstrap';
 import DocumentationLink from 'components/support/DocumentationLink';
 import DocsHelper from 'util/DocsHelper';
 import { testNaturalDate } from 'api/tools';
 import useUserDateTime from 'hooks/useUserDateTime';
-import { InputDescription, Timestamp } from 'components/common';
+import { InputDescription, TextInput, Timestamp } from 'components/common';
 import debounceWithPromise from 'views/logic/debounceWithPromise';
 import { EMPTY_RANGE } from 'views/components/time-range-picker/TimeRangeDisplay';
 
 const Headline = styled.h3`
   margin-bottom: 5px;
 `;
-
-const KeywordInput = styled(FormControl)(
-  ({ theme }) => css`
-    min-height: 34px;
-    font-size: ${theme.fonts.size.large};
-  `,
-);
 
 const EffectiveTimeRangeTable = styled.table`
   margin-bottom: 5px;
@@ -63,7 +56,7 @@ const TimePreview = ({ dateTime, isLoading }: { dateTime: string; isLoading: boo
 
 const useKeywordPreview = (keyword: string, userTZ: string) => {
   const { data, isFetching } = useQuery({
-    queryKey: ['time-range', 'validation', 'keyword', keyword],
+    queryKey: ['time-range', 'validation', 'keyword', keyword, userTZ],
     queryFn: () => debouncedTestNaturalDate(keyword, userTZ),
     retry: 0,
     enabled: !!trim(keyword),
@@ -115,9 +108,9 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
             controlId="form-inline-keyword"
             style={{ marginRight: 5, width: '100%', marginBottom: 0 }}
             validationState={error ? 'error' : null}>
-            <KeywordInput
-              type="text"
-              className="input-sm mousetrap"
+            <TextInput
+              id="form-inline-keyword"
+              size="lg"
               name={name}
               disabled={disabled}
               placeholder="Last week"
@@ -137,36 +130,33 @@ const TabKeywordTimeRange = ({ disabled = false }: Props) => (
     </Col>
 
     <Col sm={7}>
-      <Panel>
-        <Panel.Body>
-          <p>
-            <code>last month</code> searches between one month ago and now
-          </p>
+      <b>Examples</b>
+      <p>
+        <code>last month</code> searches the previous calendar month, e.g. from 1st of November to 1st of December
+      </p>
 
-          <p>
-            <code>4 hours ago</code> searches between four hours ago and now
-          </p>
+      <p>
+        <code>4 hours ago</code> searches between four hours ago and now
+      </p>
 
-          <p>
-            <code>1st of april to 2 days ago</code> searches between 1st of April and 2 days ago
-          </p>
+      <p>
+        <code>1st of april to 2 days ago</code> searches between 1st of April and 2 days ago
+      </p>
 
-          <p>
-            <code>yesterday midnight +0200 to today midnight +0200</code> searches between yesterday midnight and today
-            midnight in timezone +0200 - will be 22:00 in UTC
-          </p>
+      <p>
+        <code>yesterday midnight +0200 to today midnight +0200</code> searches between yesterday midnight and today
+        midnight in timezone +0200 - will be 22:00 in UTC
+      </p>
 
-          <p>
-            Please consult the{' '}
-            <DocumentationLink
-              page={DocsHelper.PAGES.TIME_FRAME_SELECTOR}
-              title="Keyword Time Range Documentation"
-              text="documentation"
-            />{' '}
-            for more details.
-          </p>
-        </Panel.Body>
-      </Panel>
+      <p>
+        Please consult the{' '}
+        <DocumentationLink
+          page={DocsHelper.PAGES.TIME_FRAME_SELECTOR}
+          title="Keyword Time Range Documentation"
+          text="documentation"
+        />{' '}
+        for more details.
+      </p>
     </Col>
   </Row>
 );

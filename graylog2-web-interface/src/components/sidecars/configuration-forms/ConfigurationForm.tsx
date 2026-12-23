@@ -21,7 +21,7 @@ import debounce from 'lodash/debounce';
 import upperFirst from 'lodash/upperFirst';
 
 import { ColorPickerPopover, FormSubmit, InputDescription, Select, SourceCodeEditor } from 'components/common';
-import { Button, Col, ControlLabel, FormControl, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
+import { Button, Col, ControlLabel, FormGroup, HelpBlock, Row, Input } from 'components/bootstrap';
 import Routes from 'routing/Routes';
 import ColorLabel from 'components/sidecars/common/ColorLabel';
 import { createConfiguration, updateConfiguration, validateConfiguration } from 'hooks/useCollectorConfigurations';
@@ -119,7 +119,7 @@ const ConfigurationForm = ({
   const _debouncedValidateFormData = debounce(_validateFormData, 200);
 
   const _formDataUpdate =
-    (key: string) => (nextValue, _?: React.ChangeEvent<HTMLInputElement>, hideCallback?: () => void) => {
+    (key: string) => (nextValue, _event?: unknown, hideCallback?: () => void) => {
       const nextFormData = cloneDeep(formData);
 
       nextFormData[key] = nextValue;
@@ -252,7 +252,7 @@ const ConfigurationForm = ({
 
       return (
         <>
-          <FormControl.Static>{_formatCollector(collector)}</FormControl.Static>
+          <p>{_formatCollector(collector)}</p>
           <InputDescription
             error="Log Collector cannot change while the Configuration is in use. Clone the Configuration to test
             it using another Collector."

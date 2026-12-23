@@ -20,7 +20,7 @@ import { useFormikContext } from 'formik';
 
 import { useValidateCache } from 'components/lookup-tables/hooks/useLookupTablesAPI';
 import { FormikFormGroup } from 'components/common';
-import type { LookupTableCache, validationErrorsType } from 'logic/lookup-tables/types';
+import type { LookupTableCache } from 'logic/lookup-tables/types';
 
 import CacheConfigFormFields from './CacheConfigFormFields';
 
@@ -33,7 +33,7 @@ function CacheFormFields() {
   const _sanitizeName = (inName: string) => inName.trim().replace(/\W+/g, '-').toLocaleLowerCase();
 
   const _runValidations = useCallback(() => {
-    validateCache(values).then((resp: { errors: validationErrorsType }) => {
+    validateCache(values).then((resp) => {
       const auxErrors = Object.fromEntries(
         Object.keys(resp.errors).map((key) => [key, errors[key] || resp.errors[key][0]]),
       );

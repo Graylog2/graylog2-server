@@ -15,16 +15,13 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { useQuery } from '@tanstack/react-query';
-import URI from 'urijs';
 
 import { Sidecar } from '@graylog/server-api';
 
-import fetch from 'logic/rest/FetchProvider';
-import { qualifyUrl } from 'util/URLUtils';
 import UserNotification from 'util/UserNotification';
-import type { SidecarSummary, SidecarCollectorPairType, Configuration } from 'components/sidecars/types';
+import type { SidecarSummary, SidecarCollectorPairType, ConfigurationSummary } from 'components/sidecars/types';
+import type { StubResponse } from 'util/UtilityTypes';
 
-const SOURCE_URL = '/sidecars';
 const QUERY_KEY = ['sidecars', 'list'] as const;
 
 export type PaginationOptions = {
@@ -36,19 +33,7 @@ export type PaginationOptions = {
   onlyActive: string | boolean;
 };
 
-type ListResponse = {
-  sidecars: SidecarSummary[];
-  query: string;
-  only_active: boolean;
-  pagination: {
-    total: number;
-    count: number;
-    page: number;
-    per_page: number;
-  };
-  sort: string;
-  order: string;
-};
+type ListResponse = StubResponse<typeof Sidecar.sidecars>;
 
 const fetchSidecarsList = ({
   query = '',
@@ -57,20 +42,15 @@ const fetchSidecarsList = ({
   onlyActive = false,
   sortField = 'node_name',
   order = 'asc',
-}: Partial<PaginationOptions>): Promise<ListResponse> => {
-  const search = {
-    query,
+}: Partial<PaginationOptions>): Promise<ListResponse> =>
+  Sidecar.sidecars(
+    sortField as Parameters<typeof Sidecar.sidecars>[0],
     page,
-    per_page: pageSize,
-    only_active: onlyActive,
-    sort: sortField,
-    order,
-  };
-
-  const uri = URI(SOURCE_URL).search(search).toString();
-
-  return fetch('GET', qualifyUrl(uri));
-};
+    pageSize,
+    query || undefined,
+    order as Parameters<typeof Sidecar.sidecars>[4],
+    String(onlyActive) === 'true',
+  );
 
 export const fetchSidecar = (sidecarId: string): Promise<SidecarSummary> => {
   const promise: Promise<SidecarSummary> = Sidecar.get(sidecarId);
@@ -88,36 +68,9 @@ export const fetchSidecar = (sidecarId: string): Promise<SidecarSummary> => {
   return promise;
 };
 
-export const fetchSidecarActions = (sidecarId: string): Promise<unknown> => {
-  const promise = fetch('GET', qualifyUrl(`${SOURCE_URL}/${sidecarId}/action`));
-
-  promise.catch((error) => {
-    UserNotification.error(
-      `Fetching Sidecar actions failed with status: ${error}`,
-      'Could not retrieve Sidecar actions',
-    );
-  });
-
-  return promise;
-};
-
-export const restartCollector = (sidecarId: string, collector: string): Promise<unknown> => {
-  const action = {
-    collector,
-    properties: { restart: true },
-  };
-  const promise = fetch('PUT', qualifyUrl(`${SOURCE_URL}/${sidecarId}/action`), [action]);
-
-  promise.catch((error) => {
-    UserNotification.error(`Restarting Sidecar failed with status: ${error}`, 'Could not restart Sidecar');
-  });
-
-  return promise;
-};
-
 export const assignConfigurations = (
   sidecars: SidecarCollectorPairType[],
-  configurations: Configuration[],
+  configurations: ConfigurationSummary[],
 ): Promise<unknown> => {
   const nodes = sidecars.map(({ sidecar, collector }) => {
     // Add all previous assignments, but the one that was changed

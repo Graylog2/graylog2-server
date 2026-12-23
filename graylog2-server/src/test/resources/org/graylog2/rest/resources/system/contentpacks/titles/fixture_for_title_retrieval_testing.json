@@ -34,7 +34,8 @@
       "description": "TEST, stream 3",
       "created_at": "2022-04-11T17:24:05.541Z",
       "disabled": false,
-      "title": "Stream 3"
+      "title": "Stream 3",
+      "categories": ["category-a", "category-b"]
     }
   ],
   "nodes" : [
@@ -59,7 +60,9 @@
       "username": "jane",
       "full_name": "Jane Doe",
       "email": "jane@example.com",
-      "password": "deadbeefsecrethash"
+      "password": "deadbeefsecrethash",
+      "roles": ["01020302e16f9a1d1f6b0761", "01020302e16f9a1d1f6b0762"],
+      "permissions": ["dashboards:read:secret-dashboard"]
     }
   ]
 }

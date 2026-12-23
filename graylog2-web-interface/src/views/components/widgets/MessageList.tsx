@@ -37,7 +37,7 @@ import useOnSearchExecution from 'views/hooks/useOnSearchExecution';
 import useAutoRefresh from 'views/hooks/useAutoRefresh';
 import useSearchResult from 'views/hooks/useSearchResult';
 import BulkActionsDropdown from 'components/common/EntityDataTable/BulkActionsDropdown';
-import useMessageListPluggableBulkActions from 'views/components/widgets/useMessageListPluggableBulkActions';
+import usePluggableBulkActions from 'hooks/usePluggableBulkActions';
 import { useIsInteractiveMode } from 'views/components/contexts/InteractiveContext';
 
 import useRenderCompletionCallback from './useRenderCompletionCallback';
@@ -144,7 +144,9 @@ const MessageList = ({
 }: Props) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const interactive = useIsInteractiveMode();
-  const { pluggableBulkActions, pluggableBulkActionModals } = useMessageListPluggableBulkActions();
+  const { pluggableBulkActions, pluggableBulkActionModals } = usePluggableBulkActions(
+    'views.components.widgets.messageTable.messageBulkActions',
+  );
   const { stopAutoRefresh } = useAutoRefresh();
 
   const pageErrors = usePageErrors(searchTypeId);

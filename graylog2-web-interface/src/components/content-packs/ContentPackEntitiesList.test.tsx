@@ -21,6 +21,7 @@ import userEvent from '@testing-library/user-event';
 import ContentPack from 'logic/content-packs/ContentPack';
 import ContentPackEntitiesList from 'components/content-packs/ContentPackEntitiesList';
 import Entity from 'logic/content-packs/Entity';
+import selectEvent from 'helpers/selectEvent';
 
 import { SEARCH_DEBOUNCE_THRESHOLD } from '../common/SearchForm';
 
@@ -117,9 +118,8 @@ describe('<ContentPackEntitiesList />', () => {
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
 
-    const [configKeySelect, parameterSelect] = within(dialog).getAllByRole('combobox');
-    await user.selectOptions(configKeySelect, within(configKeySelect).getAllByRole('option')[1]);
-    await user.selectOptions(parameterSelect, 'TITLE');
+    await selectEvent.select(await within(dialog).findByLabelText('Config Key'), 'configuration.listen_address');
+    await selectEvent.select(await within(dialog).findByLabelText('Parameter'), /TITLE/);
     await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
 
     expect(onParameterApply).toHaveBeenCalledWith(entity1.id, expect.any(String), 'TITLE');

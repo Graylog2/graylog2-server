@@ -68,8 +68,11 @@ import static org.graylog2.inputs.transports.AmqpTransport.CK_QUEUE_DECLARE_PASS
 import static org.graylog2.inputs.transports.AmqpTransport.CK_REQUEUE_INVALID_MESSAGES;
 import static org.graylog2.inputs.transports.AmqpTransport.CK_ROUTING_KEY;
 import static org.graylog2.inputs.transports.AmqpTransport.CK_TLS;
+import static org.graylog2.inputs.transports.AmqpTransport.CK_TLS_SKIP_VERIFY;
 import static org.graylog2.inputs.transports.AmqpTransport.CK_USERNAME;
 import static org.graylog2.inputs.transports.AmqpTransport.CK_VHOST;
+import static org.graylog2.inputs.transports.AmqpTransport.DEFAULT_TLS_SKIP_VERIFY;
+import static org.graylog2.inputs.transports.AmqpTransport.TLS_HANDSHAKE_FAILED_MESSAGE;
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class AmqpConsumer {
@@ -95,6 +98,7 @@ public class AmqpConsumer {
     private final MessageInput sourceInput;
     private final int parallelQueues;
     private final boolean tls;
+    private final boolean tlsSkipVerify;
     private final InputFailureRecorder inputFailureRecorder;
     private final AmqpTransport amqpTransport;
     private final EncryptedValueService encryptedValueService;
@@ -134,6 +138,7 @@ public class AmqpConsumer {
         this.parallelQueues = configuration.getInt(CK_PARALLEL_QUEUES);
         this.requeueInvalid = configuration.getBoolean(CK_REQUEUE_INVALID_MESSAGES);
         this.tls = configuration.getBoolean(CK_TLS);
+        this.tlsSkipVerify = configuration.getBoolean(CK_TLS_SKIP_VERIFY, DEFAULT_TLS_SKIP_VERIFY);
         this.heartbeatTimeout = heartbeatTimeout;
         this.sourceInput = sourceInput;
         this.inputFailureRecorder = inputFailureRecorder;
@@ -227,7 +232,10 @@ public class AmqpConsumer {
             @Override
             public void handleConnectionRecoveryException(Connection conn, Throwable exception) {
                 super.handleConnectionRecoveryException(conn, exception);
-                inputFailureRecorder.setFailing(AmqpConsumer.class, "Connection recovery error!", exception);
+                final String error = amqpTransport.isTlsVerificationFailure(exception)
+                        ? TLS_HANDSHAKE_FAILED_MESSAGE
+                        : "Connection recovery error!";
+                inputFailureRecorder.setFailing(AmqpConsumer.class, error, exception);
             }
         });
         factory.setTrafficListener(new TrafficListener() {
@@ -253,8 +261,14 @@ public class AmqpConsumer {
 
         if (tls) {
             try {
-                LOG.info("Enabling TLS for AMQP input {}.", sourceInput.toIdentifier());
-                factory.useSslProtocol();
+                if (tlsSkipVerify) {
+                    LOG.info("Enabling TLS without certificate verification for AMQP input {}.", sourceInput.toIdentifier());
+                    factory.useTlsWithNoVerification();
+                } else {
+                    LOG.info("Enabling TLS for AMQP input {}.", sourceInput.toIdentifier());
+                    // Verifies the broker certificate against the JVM trust store and checks the hostname.
+                    factory.useSslProtocol();
+                }
             } catch (NoSuchAlgorithmException | KeyManagementException e) {
                 throw new IOException("Couldn't enable TLS for AMQP input.", e);
             }

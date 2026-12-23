@@ -18,13 +18,13 @@ import React from 'react';
 import { render } from 'wrappedTestingLibrary';
 
 import suppressConsole from 'helpers/suppressConsole';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { ReactErrorType } from 'logic/errors/ReportedErrors';
 import asMock from 'helpers/mocking/AsMock';
 
 import RuntimeErrorBoundary from './RuntimeErrorBoundary';
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 
@@ -58,9 +58,9 @@ describe('RuntimeErrorBoundary', () => {
       );
     });
 
-    expect(asMock(ErrorsActions.report)).toHaveBeenCalledTimes(1);
+    expect(asMock(ErrorReporter.report)).toHaveBeenCalledTimes(1);
 
-    const reportMock = asMock(ErrorsActions.report);
+    const reportMock = asMock(ErrorReporter.report);
 
     expect(reportMock.mock.calls[0][0].error).toStrictEqual({
       message: "Oh no, a banana peel fell on the party gorilla's head!",

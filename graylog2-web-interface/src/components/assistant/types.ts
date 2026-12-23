@@ -47,7 +47,18 @@ export type EventsPage = {
 
 export type EntityPage = { type: 'entity'; grn: string };
 
-export type EntityListPage = { type: 'entity_list'; entity_type: string; query?: string; selected_ids?: Array<string> };
+export type EntityListPage = {
+  type: 'entity_list';
+  entity_type: string;
+  query?: string;
+  selected_ids?: Array<string>;
+  // The active filters, as `attribute=value`.
+  filters?: Array<string>;
+  // How many entities match the query and filters, on all pages of the list.
+  total?: number;
+  // The entities on the shown page of the list.
+  shown?: Array<{ id: string; title?: string }>;
+};
 
 export type GenericPage = { type: 'generic' };
 
@@ -59,6 +70,8 @@ export type PageContext = {
   version: 1;
   route: string;
   title?: string;
+  // What the page says it is for, e.g. the description in its header.
+  description?: string;
   page: Page;
   panels: Array<Panel>;
 };
