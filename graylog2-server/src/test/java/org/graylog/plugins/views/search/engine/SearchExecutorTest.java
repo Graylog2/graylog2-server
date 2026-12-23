@@ -43,6 +43,7 @@ import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
 import org.graylog2.plugin.system.NodeId;
 import org.graylog2.shared.rest.exceptions.MissingStreamPermissionException;
 import org.graylog2.streams.StreamService;
+import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,7 +63,9 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -228,6 +231,48 @@ public class SearchExecutorTest {
         assertThat(resultingSearchType.query())
                 .isPresent()
                 .contains(ElasticsearchQueryString.of("decorated"));
+    }
+
+    @Test
+    void usesTimezoneOfUserIfPresent() {
+        assertThat(executedTimezone(DateTimeZone.forID("America/Chicago"), "Europe/Berlin"))
+                .isEqualTo(DateTimeZone.forID("America/Chicago"));
+    }
+
+    @Test
+    void fallsBackToTimezoneOfExecutionStateIfUserHasNone() {
+        assertThat(executedTimezone(null, "Europe/Berlin")).isEqualTo(DateTimeZone.forID("Europe/Berlin"));
+    }
+
+    @Test
+    void fallsBackToUTCIfTimezoneIsMissingOrUnknown() {
+        assertThat(executedTimezone(null, null)).isEqualTo(DateTimeZone.UTC);
+        assertThat(executedTimezone(null, "Not/AZone")).isEqualTo(DateTimeZone.UTC);
+    }
+
+    @Test
+    void usesTimezoneOfExecutionStateForExplain() {
+        final ExecutionState executionState = ExecutionState.builder().setTimezone("Europe/Berlin").build();
+
+        this.searchExecutor.explain(makeSearch(), userWithTimezone(null), executionState);
+
+        verify(queryEngine).explain(any(), anySet(), eq(DateTimeZone.forID("Europe/Berlin")));
+    }
+
+    private DateTimeZone executedTimezone(DateTimeZone userTimezone, String requestTimezone) {
+        final ExecutionState executionState = ExecutionState.builder().setTimezone(requestTimezone).build();
+
+        this.searchExecutor.executeSync(makeSearch(), userWithTimezone(userTimezone), executionState);
+
+        final ArgumentCaptor<DateTimeZone> timezoneCaptor = ArgumentCaptor.forClass(DateTimeZone.class);
+        verify(queryEngine, atLeastOnce()).execute(any(), anySet(), timezoneCaptor.capture());
+        return timezoneCaptor.getValue();
+    }
+
+    private SearchUser userWithTimezone(DateTimeZone timezone) {
+        final SearchUser searchUser = spy(TestSearchUser.builder().allowStream("somestream").build());
+        doReturn(Optional.ofNullable(timezone)).when(searchUser).timeZone();
+        return searchUser;
     }
 
     private Search makeSearch() {

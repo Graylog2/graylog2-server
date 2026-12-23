@@ -25,18 +25,24 @@ export type ParameterBindings = Immutable.Map<string, ParameterBinding>;
 type InternalState = {
   parameterBindings: ParameterBindings;
   globalOverride: GlobalOverride | undefined | null;
+  timezone: string | undefined;
 };
 
 type JsonRepresentation = {
   global_override: GlobalOverride | undefined | null;
   parameter_bindings: ParameterBindings;
+  timezone?: string;
 };
 
 export default class SearchExecutionState {
   private _value: InternalState;
 
-  constructor(parameterBindings: ParameterBindings = Immutable.Map(), globalOverride?: GlobalOverride) {
-    this._value = { parameterBindings, globalOverride };
+  constructor(
+    parameterBindings: ParameterBindings = Immutable.Map(),
+    globalOverride?: GlobalOverride,
+    timezone?: string,
+  ) {
+    this._value = { parameterBindings, globalOverride, timezone };
   }
 
   get parameterBindings(): ParameterBindings {
@@ -47,15 +53,23 @@ export default class SearchExecutionState {
     return this._value.globalOverride;
   }
 
-  toBuilder(): Builder {
-    const { globalOverride, parameterBindings } = this._value;
-
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
-    return new Builder(Immutable.Map({ globalOverride, parameterBindings }));
+  get timezone(): string | undefined {
+    return this._value.timezone;
   }
 
-  static create(parameterBindings: ParameterBindings, globalOverride?: GlobalOverride): SearchExecutionState {
-    return new SearchExecutionState(parameterBindings, globalOverride);
+  toBuilder(): Builder {
+    const { globalOverride, parameterBindings, timezone } = this._value;
+
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    return new Builder(Immutable.Map({ globalOverride, parameterBindings, timezone }));
+  }
+
+  static create(
+    parameterBindings: ParameterBindings,
+    globalOverride?: GlobalOverride,
+    timezone?: string,
+  ): SearchExecutionState {
+    return new SearchExecutionState(parameterBindings, globalOverride, timezone);
   }
 
   static empty(): SearchExecutionState {
@@ -63,18 +77,19 @@ export default class SearchExecutionState {
   }
 
   toJSON(): JsonRepresentation {
-    const { globalOverride, parameterBindings } = this._value;
+    const { globalOverride, parameterBindings, timezone } = this._value;
 
     return {
       global_override: globalOverride,
       parameter_bindings: parameterBindings,
+      timezone,
     };
   }
 
   static fromJSON(value: JsonRepresentation): SearchExecutionState {
-    const { global_override, parameter_bindings } = value;
+    const { global_override, parameter_bindings, timezone } = value;
 
-    return SearchExecutionState.create(parameter_bindings, global_override);
+    return SearchExecutionState.create(parameter_bindings, global_override, timezone);
   }
 }
 
@@ -95,10 +110,14 @@ class Builder {
     return new Builder(this.value.set('globalOverride', globalOverride));
   }
 
-  build(): SearchExecutionState {
-    const { globalOverride, parameterBindings } = this.value.toObject();
+  timezone(timezone: string): Builder {
+    return new Builder(this.value.set('timezone', timezone));
+  }
 
-    return new SearchExecutionState(parameterBindings, globalOverride);
+  build(): SearchExecutionState {
+    const { globalOverride, parameterBindings, timezone } = this.value.toObject();
+
+    return new SearchExecutionState(parameterBindings, globalOverride, timezone);
   }
 }
 

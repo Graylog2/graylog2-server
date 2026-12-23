@@ -45,6 +45,14 @@ public class ExecutionStateTest {
     }
 
     @Test
+    void testDeserializeTimezone() throws IOException {
+        final ExecutionState executionState = objectMapperProvider.get().readValue("{\"timezone\": \"Europe/Berlin\"}", ExecutionState.class);
+
+        assertThat(executionState.timezone()).isEqualTo("Europe/Berlin");
+        assertThat(executionState.additionalParameters()).isEmpty();
+    }
+
+    @Test
     void testReturnsUnchangedObjectIfItContainsProperCancelIntervalSetting() {
         final ExecutionState executionState = ExecutionState.builder()
                 .setCancelAfterSeconds(60)

@@ -49,6 +49,13 @@ public abstract class ExecutionState {
     @Nullable
     public abstract Integer cancelAfterSeconds();
 
+    /**
+     * Time zone ID used for time bucketing if the user has no time zone in their profile.
+     */
+    @JsonProperty("timezone")
+    @Nullable
+    public abstract String timezone();
+
     public static ExecutionState empty() {
         return builder().build();
     }
@@ -86,6 +93,9 @@ public abstract class ExecutionState {
 
         @JsonProperty("cancel_after_seconds")
         public abstract Builder setCancelAfterSeconds(@Nullable Integer cancelAfterSeconds);
+
+        @JsonProperty("timezone")
+        public abstract Builder setTimezone(@Nullable String timezone);
 
         public abstract ExecutionStateGlobalOverride.Builder globalOverrideBuilder();
 
