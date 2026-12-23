@@ -17,7 +17,6 @@
 import * as React from 'react';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import * as Immutable from 'immutable';
-import flatten from 'lodash/flatten';
 import isEqual from 'lodash/isEqual';
 import uniqWith from 'lodash/uniqWith';
 import type { OrderedMap } from 'immutable';
@@ -26,7 +25,7 @@ import styled, { css } from 'styled-components';
 
 import expandRows from 'views/logic/ExpandRows';
 import { defaultCompare } from 'logic/DefaultCompare';
-import type { Leaf, Rows } from 'views/logic/searchtypes/pivot/PivotHandler';
+import type { Leaf, NonLeaf, Row, Rows } from 'views/logic/searchtypes/pivot/PivotHandler';
 import type { Events } from 'views/logic/searchtypes/events/EventHandler';
 import type SortConfig from 'views/logic/aggregationbuilder/SortConfig';
 import WidgetContext from 'views/components/contexts/WidgetContext';
@@ -125,10 +124,14 @@ const _compareArray = (ary1, ary2) => {
   return defaultCompare(ary1[diffIdx], ary2[diffIdx]);
 };
 
-const _extractColumnPivotValues = (rows): Array<Array<string>> => {
+const hasValues = (row: Row): row is Leaf | NonLeaf => row.source === 'leaf' || row.source === 'non-leaf';
+
+const _extractColumnPivotValues = (rows: Rows): Array<Array<string>> => {
   const uniqRows = uniqWith(
-    flatten(rows.filter(({ source }) => source === 'leaf' || source === 'non-leaf').map(({ values }) => values))
-      .filter(({ rollup }) => !rollup)
+    rows
+      .filter(hasValues)
+      .flatMap(({ values }) => values)
+      .filter((value) => !('rollup' in value && value.rollup))
       .map(({ key }) => key.slice(0, -1)),
     isEqual,
   );

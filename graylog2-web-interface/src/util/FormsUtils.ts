@@ -24,7 +24,9 @@ type InputElement = HTMLInputElement & { _valueTracker?: { setValue: (value: str
 type ValidationRules = Record<string, unknown>;
 type ErrorMap = Record<string, string>;
 
-export const getValueFromInput = (input: HTMLInputElement): string | number | boolean | undefined => {
+export const getValueFromInput = (
+  input: Pick<HTMLInputElement, 'value'> & Partial<Pick<HTMLInputElement, 'type' | 'checked'>>,
+): string | number | boolean | undefined => {
   switch (input.type) {
     case 'radio':
       return input.value === 'true' || input.value === 'false' ? input.value === 'true' : input.value;

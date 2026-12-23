@@ -59,7 +59,10 @@ export type ErrorMessageType = {
   nice_message: React.ReactNode;
 };
 
-export type HandleFieldUpdateType = (event: React.ChangeEvent<HTMLInputElement>, fieldData?: FieldData) => void;
+type FieldTarget = Pick<HTMLInputElement, 'name' | 'value'> &
+  Partial<Pick<HTMLInputElement, 'id' | 'type' | 'checked'>>;
+
+export type HandleFieldUpdateType = (event: { target: FieldTarget }, fieldData?: FieldData) => void;
 
 export type SidebarContextType = {
   sidebar: React.ReactElement;
