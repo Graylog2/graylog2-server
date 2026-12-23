@@ -21,12 +21,13 @@ import { ClusterInputState } from '@graylog/server-api';
 import UserNotification from 'util/UserNotification';
 import type { InputSummary } from 'hooks/usePaginatedInputs';
 import { INPUT_STATES_QUERY_KEY } from 'hooks/useInputsStates';
+import startInputAndConfirm, { InputStartError } from 'logic/inputs/startInputAndConfirm';
 
 type PROPS = {
   inputId: string;
 };
 
-const startInput = async ({ inputId }: PROPS) => ClusterInputState.start(inputId);
+const startInput = async ({ inputId }: PROPS) => startInputAndConfirm(inputId);
 const stopInput = async ({ inputId }: PROPS) => ClusterInputState.stop(inputId);
 const setupInput = async ({ inputId }: PROPS) => ClusterInputState.setup(inputId);
 
@@ -37,7 +38,7 @@ const useInputStateMutations = (input: InputSummary) => {
     mutationFn: startInput,
     onError: (error) => {
       UserNotification.error(
-        `Error starting input '${input.title}': ${error}`,
+        `Error starting input '${input.title}': ${error instanceof InputStartError ? error.message : error}`,
         `Input '${input.title}' could not be started`,
       );
     },
