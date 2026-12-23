@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix dashboard widgets without their own time range showing the default 5 minute range instead of the page's time range."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16165"]
+pulls = ["28773"]

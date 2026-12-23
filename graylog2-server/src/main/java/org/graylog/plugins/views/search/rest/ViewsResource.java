@@ -305,11 +305,23 @@ public class ViewsResource extends RestResourceWithOwnerCheck implements PluginR
         return dto.type().equals(ViewDTO.Type.DASHBOARD) ? GRNTypes.DASHBOARD : GRNTypes.SEARCH;
     }
 
+    private void validateEmptyStates(ViewDTO dto) {
+        dto.state().values().stream()
+                .flatMap(state -> state.widgets().stream())
+                .filter(widget -> widget.emptyState() != null && widget.emptyState().length() > WidgetDTO.MAX_EMPTY_STATE_LENGTH)
+                .findFirst()
+                .ifPresent(widget -> {
+                    throw new BadRequestException("Empty state text of widget " + widget.id() + " exceeds the maximum length of "
+                            + WidgetDTO.MAX_EMPTY_STATE_LENGTH + " characters");
+                });
+    }
+
     private void validateIntegrity(ViewDTO dto, SearchUser searchUser, boolean newCreation) {
         final Search search = searchDomain.getForUser(dto.searchId(), searchUser)
                 .orElseThrow(() -> new BadRequestException("Search " + dto.searchId() + " not available"));
 
         validateSearchProperties(dto, search);
+        validateEmptyStates(dto);
 
         if (!newCreation) {
             final ViewDTO originalView = dbService.get(dto.id()).orElseThrow(() -> new BadRequestException("Cannot update a view that does not exist : id = " + dto.id()));

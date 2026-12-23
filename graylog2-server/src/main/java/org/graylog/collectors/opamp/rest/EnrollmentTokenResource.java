@@ -193,7 +193,7 @@ public class EnrollmentTokenResource extends RestResource {
         final var list = enrollmentTokenService.findPaginated(dbQuery, resolvedSort,
                 page, perPage, dto -> isPermitted(CollectorsPermissions.ENROLL_TOKEN_READ, dto.fleetId()));
 
-        return PageListResponse.create(query, list.pagination(), list.pagination().total(),
+        return PageListResponse.create(query, list.pagination(),
                 sort, order, list.stream().toList(), ATTRIBUTES, DEFAULTS);
     }
 

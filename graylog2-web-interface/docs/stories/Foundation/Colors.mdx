@@ -1,11 +1,13 @@
 import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
-import { PaletteDoc } from './Colors';
+import { ColorSection, PaletteDoc } from './Colors';
 
 <Meta title="Foundation/Colors/Colors" />
 
 # Colors
 
 The Graylog app handles large amounts of data, and our color system aids users in understanding information, tracking actions, finding help, and identifying next steps. Consistently using our product's Luma color palette reduces cognitive load and fosters a cohesive and engaging user experience. The chosen colors are clear, accessible for all users, and allow the data to be the primary focus.
+
+<ColorSection>
 
 ## Core Brand Colors
 
@@ -22,6 +24,10 @@ Our primary palette is used for our core UI elements and content.
 <Unstyled>
   <PaletteDoc palette="blue" />
 </Unstyled>
+
+</ColorSection>
+
+<ColorSection>
 
 ## Semantic Colors
 
@@ -49,6 +55,10 @@ Danger: used to indicate immediate attention or a destructive action.
   <PaletteDoc palette="red" />
 </Unstyled>
 
+</ColorSection>
+
+<ColorSection>
+
 ## Accent Colors
 
 Our accent colors are used in infographics and dashboard elements.
@@ -65,8 +75,14 @@ Our accent colors are used in infographics and dashboard elements.
   <PaletteDoc palette="cyan" />
 </Unstyled>
 
+</ColorSection>
+
+<ColorSection>
+
 ## Common Colors
 
 <Unstyled>
   <PaletteDoc palette="common" />
 </Unstyled>
+
+</ColorSection>

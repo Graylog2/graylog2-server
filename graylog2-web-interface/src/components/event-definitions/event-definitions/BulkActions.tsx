@@ -24,6 +24,7 @@ import { ConfirmDialog } from 'components/common';
 import UserNotification from 'util/UserNotification';
 import { MenuItem, DeleteMenuItem } from 'components/bootstrap';
 import StringUtils from 'util/StringUtils';
+import formatFailureReasons from 'util/formatFailureReasons';
 import BulkActionsDropdown from 'components/common/EntityDataTable/BulkActionsDropdown';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -37,7 +38,16 @@ const ACTION_TYPES = {
 } as const;
 
 type ActionType = (typeof ACTION_TYPES)[keyof typeof ACTION_TYPES];
+type BulkFailure = { entity_id: string; failure_explanation?: string };
 const getDescriptor = (count: number) => StringUtils.pluralize(count, 'event definition', 'event definitions');
+
+// The count sentence, then the reasons. The ticked rows show which definitions failed.
+const getFailureMessage = (failures: Array<BulkFailure>, total: number, actionType: ActionType) => {
+  const countLine = `${failures.length} out of ${total} selected ${getDescriptor(total)} could not be ${actionType}d.`;
+  const reasons = formatFailureReasons(failures.map(({ failure_explanation }) => failure_explanation));
+
+  return reasons ? `${countLine} ${reasons}` : countLine;
+};
 
 const ACTION_TEXT = {
   [ACTION_TYPES.DELETE]: {
@@ -116,13 +126,11 @@ const BulkActions = () => {
   const onAction = useCallback(() => {
     ACTION_TEXT[actionType]
       .bulkAction({ entity_ids: selectedEntities })
-      .then(({ failures }: { failures: Array<{ entity_id: string }> }) => {
+      .then(({ failures }: { failures: Array<BulkFailure> }) => {
         if (failures?.length) {
           const notUpdatedDefinitionIds = failures.map(({ entity_id }) => entity_id);
           setSelectedEntities(notUpdatedDefinitionIds);
-          UserNotification.error(
-            `${notUpdatedDefinitionIds.length} out of ${selectedItemsAmount} selected ${getDescriptor(selectedItemsAmount)} could not be ${actionType}d.`,
-          );
+          UserNotification.error(getFailureMessage(failures, selectedItemsAmount, actionType));
         } else {
           setSelectedEntities([]);
           UserNotification.success(

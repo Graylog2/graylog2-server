@@ -65,7 +65,7 @@ type RuleColorPreviewProps = {
 
 const RuleColorPreview = ({ color, onChange }: RuleColorPreviewProps) => {
   const _onChange = useCallback(
-    (newColor: string, _ignored: React.ChangeEvent<HTMLInputElement>, hidePopover: () => void) =>
+    (newColor: string, _ignored: React.MouseEvent<HTMLButtonElement>, hidePopover: () => void) =>
       onChange(StaticColor.create(newColor), hidePopover),
     [onChange],
   );

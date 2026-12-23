@@ -49,16 +49,12 @@ export const INIT_TABLE_VALUES: LookupTable = {
   content_pack: null,
 };
 
-const validations = (values: LookupTable) => {
-  const errors: FormikErrors<LookupTable> = {};
-
-  if (!values.title) errors.title = 'Title is required';
-  if (!values.name) errors.name = 'Name is required';
-  if (!values.cache_id) errors.cache_id = 'Cache is required';
-  if (!values.data_adapter_id) errors.data_adapter_id = 'Data Adapter is required';
-
-  return errors;
-};
+const validations = (values: LookupTable): FormikErrors<LookupTable> => ({
+  ...(!values.title && { title: 'Title is required' }),
+  ...(!values.name && { name: 'Name is required' }),
+  ...(!values.cache_id && { cache_id: 'Cache is required' }),
+  ...(!values.data_adapter_id && { data_adapter_id: 'Data Adapter is required' }),
+});
 
 function LookupTableWizard() {
   const { lutIdOrName } = useParams<{ lutIdOrName: string }>();
