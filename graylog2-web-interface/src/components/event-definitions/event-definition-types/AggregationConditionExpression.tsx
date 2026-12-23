@@ -216,10 +216,10 @@ class AggregationConditionExpression extends React.Component<
                 <div className={renderLabel ? styles.formControlNoLabel : undefined}>
                   <ButtonToolbar>
                     <Button bsSize="sm" onClick={this.handleDeleteExpression} title="Delete Expression">
-                      <Icon name="remove" />
+                      <Icon size="sm" name="remove" />
                     </Button>
                     <Button bsSize="sm" onClick={this.handleAddExpression} title="Add Expression">
-                      <Icon name="add" />
+                      <Icon size="sm" name="add" />
                     </Button>
                     <Button bsSize="sm" onClick={this.handleAddGroup}>
                       Add Group

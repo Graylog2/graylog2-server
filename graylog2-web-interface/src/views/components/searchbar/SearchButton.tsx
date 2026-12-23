@@ -103,7 +103,7 @@ const SearchButton = ({
       bsStyle="primary"
       showOverflow
       $dirty={dirty && !displaySpinner}>
-      {displaySpinner ? <Spinner delay={0} text="" /> : <Icon name={glyph} size="lg" />}
+      {displaySpinner ? <Spinner delay={0} text="" /> : <Icon name={glyph} size="xl" />}
     </StyledButton>
   );
 };

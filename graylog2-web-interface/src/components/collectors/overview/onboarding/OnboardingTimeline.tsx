@@ -39,7 +39,7 @@ const StepDetail = styled.div(
   `,
 );
 
-const CheckBullet = () => <Icon name="check" size="sm" />;
+const CheckBullet = () => <Icon name="check" />;
 
 /**
  * The onboarding journey as a guided timeline: enrolled → connected → sources configured → first
@@ -63,7 +63,7 @@ const OnboardingTimeline = ({
   const lastStep = () => {
     if (offline) {
       return (
-        <Timeline.Item title="Connection Lost" color="warning" bullet={<Icon name="priority_high" size="sm" />}>
+        <Timeline.Item title="Connection Lost" color="warning" bullet={<Icon name="priority_high" />}>
           <StepDetail>
             Last heartbeat <RelativeTime dateTime={instance.last_seen} />
           </StepDetail>

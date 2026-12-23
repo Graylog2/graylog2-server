@@ -1954,10 +1954,10 @@
     "@types/geojson" "^7946.0.16"
     pbf "^5.1.0"
 
-"@material-symbols/font-700@^0.40.2":
+"@material-symbols/font-500@^0.40.2":
   version "0.40.2"
-  resolved "https://registry.yarnpkg.com/@material-symbols/font-700/-/font-700-0.40.2.tgz#625dc5fa37c2d86c69aecc262499cd0c928b21c7"
-  integrity sha512-DrIjtjwq+XwKg6yCgKhoYqhhsRXlTdjnXrEGNwSvnncGSyKA/je8EkrFu+Bz1GuS+bE3jEfk8DwNOJ8MLGg8iA==
+  resolved "https://registry.yarnpkg.com/@material-symbols/font-500/-/font-500-0.40.2.tgz#37e11eb26984095e0b9c828cdbb5192e6e59ea66"
+  integrity sha512-079EST1kL97rGd7VM70qghfI7j1uqG3BbRiYmHu8eKh35iTPA9bRxLsR0jU0xZQLB9MfAoLKvkVa7oFhFvj8eA==
 
 "@mdn/browser-compat-data@^5.6.19":
   version "5.6.37"

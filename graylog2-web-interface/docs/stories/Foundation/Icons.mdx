@@ -1,0 +1,72 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { Alert } from 'components/bootstrap';
+import { IconSizesDoc, IconsDoc } from './Icons';
+import {
+  AddCreateIconsDoc,
+  AlertsInformationIconsDoc,
+  CloseDeleteIconsDoc,
+  DropdownExpandCollapseIconsDoc,
+} from './IconGroups';
+
+<Meta title="Foundation/Icons" />
+
+# Icons
+
+<Unstyled>
+  <Alert bsStyle="info" title="Only Use Icons From This Page">
+    {
+      'Use only the icons in the icon set below. Don’t add other icons, and never use AI-generated icons in the product. If the icon you need isn’t here, ask product, and they will provide it.'
+    }
+  </Alert>
+</Unstyled>
+
+## Color
+
+Icons don't have their own color tokens. By default an icon takes the text color of whatever it sits in, through `color: inherit` in the `Icon` component. That covers almost every icon:
+
+- **In a button**, the icon matches the label: `textAccents.default` on filled buttons and the variant's accent color on light and outlined buttons.
+- **In a Badge, Chip or Alert**, it uses that component's text color.
+- **In plain text**, it uses the surrounding text color, usually `text.primary` or `text.secondary`.
+- **When disabled**, it uses `text.disabled`, the same as the label next to it.
+
+## Icon Sizes
+
+Set a size with the `size` prop of `Icon`. Without one, icons are `md`. Sizes are fixed and don't change with the surrounding text, so pick the size that fits the design.
+
+<Unstyled>
+  <IconSizesDoc />
+</Unstyled>
+
+## Icon Set
+
+The icon set holds every icon `Icon` accepts, each in its default fill, and the only icons we use. The groups show which icon to use for an action, and All Icons lists the full set. If none of them fits, ask product for a new one instead of adding it to `icons.ts` yourself. Click a name to copy it.
+
+### Dropdown, Expand and Collapse
+
+<Unstyled>
+  <DropdownExpandCollapseIconsDoc />
+</Unstyled>
+
+### Close and Delete
+
+<Unstyled>
+  <CloseDeleteIconsDoc />
+</Unstyled>
+
+### Add and Create
+
+<Unstyled>
+  <AddCreateIconsDoc />
+</Unstyled>
+
+### Alerts and Information
+
+<Unstyled>
+  <AlertsInformationIconsDoc />
+</Unstyled>
+
+### All Icons
+
+<Unstyled>
+  <IconsDoc />
+</Unstyled>

@@ -26,7 +26,10 @@ const NodeId = styled(Badge)`
   margin-right: 3px;
 `;
 
-const SecureIcon: React.ComponentType<{ name: 'lock' | 'lock_open' }> = styled(Icon)`
+const SecureIcon: React.ComponentType<{
+  name: 'lock' | 'lock_open';
+  size?: React.ComponentProps<typeof Icon>['size'];
+}> = styled(Icon)`
   margin-right: 3px;
 `;
 

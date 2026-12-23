@@ -50,7 +50,7 @@ type Props = {
 const DocumentationLink = ({ page, title = '', text, displayIcon = false }: Props) => (
   <Container href={DocsHelper.toString(page)} title={title} target="_blank">
     <span className="documentation-link-text">{text}</span>
-    {displayIcon && <StyledIcon name="lightbulb_circle" type="regular" size="lg" />}
+    {displayIcon && <StyledIcon name="lightbulb_circle" type="regular" size="xl" />}
   </Container>
 );
 

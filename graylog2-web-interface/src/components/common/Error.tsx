@@ -36,7 +36,7 @@ type Props = {
 };
 const Error = ({ error, title }: Props) => (
   <Center>
-    <ErrorIcon name="warning" size="3x" />
+    <ErrorIcon name="warning" size="xxl" />
     <Description>
       <strong>{title}</strong>
       <span>{error}</span>

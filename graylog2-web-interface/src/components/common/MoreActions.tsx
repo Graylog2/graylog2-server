@@ -24,7 +24,7 @@ import Icon from './Icon';
 type MoreActionsIconProps = {
   size?: SizeProp;
 };
-export const MoreActionsIcon = ({ size = undefined }: MoreActionsIconProps) => <Icon name="more_horiz" size={size} />;
+export const MoreActionsIcon = ({ size = 'md' }: MoreActionsIconProps) => <Icon name="more_horiz" size={size} />;
 
 type MoreActionsMenuProps = {
   'aria-label'?: string;
