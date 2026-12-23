@@ -36,4 +36,9 @@ public interface CertificateExchange {
      * be repeated during the next poll call.
      */
     void pollCertificate(String nodeId, Consumer<CertificateChain> chainConsumer);
+
+    /**
+     * Remove all pending CSRs and certificates, e.g. when the provisioning starts over with a new CA.
+     */
+    void clear();
 }

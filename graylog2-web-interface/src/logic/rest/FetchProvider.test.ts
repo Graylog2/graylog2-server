@@ -20,7 +20,7 @@ import formidableMiddleware from 'express-formidable';
 import FormData from 'form-data';
 
 import * as JSON from 'util/json';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import { asMock } from 'helpers/mocking';
 import Session from 'logic/session/Session';
 import { reportError as reportServerError } from 'api/server-availability';
@@ -33,7 +33,7 @@ jest.mock('api/server-availability', () => ({
   reportError: jest.fn(),
 }));
 
-jest.mock('actions/errors/ErrorsActions', () => ({
+jest.mock('logic/errors/ErrorReporter', () => ({
   report: jest.fn(),
 }));
 
@@ -122,6 +122,7 @@ describe('FetchProvider', () => {
   beforeAll(() => {
     server = setUpServer();
 
+    // @ts-expect-error node-fetch's types differ from the DOM's fetch, but it is compatible for these requests
     window.fetch = nodeFetch;
 
     // @ts-ignore Types do not match actual result for some reason
@@ -130,7 +131,7 @@ describe('FetchProvider', () => {
   });
 
   beforeEach(() => {
-    asMock(ErrorsActions.report).mockClear();
+    asMock(ErrorReporter.report).mockClear();
     asMock(reportServerError).mockClear();
     Session.setUsername('alice');
   });
@@ -223,7 +224,7 @@ describe('FetchProvider', () => {
     expect(error.status).toEqual(403);
     expect(error.message).toEqual('There was an error fetching a resource: Forbidden.');
 
-    expect(ErrorsActions.report).toHaveBeenCalledWith(
+    expect(ErrorReporter.report).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'UnauthorizedError',
       }),
@@ -236,7 +237,7 @@ describe('FetchProvider', () => {
 
     expect(error.message).toEqual('There was an error fetching a resource: Forbidden.');
 
-    expect(ErrorsActions.report).not.toHaveBeenCalled();
+    expect(ErrorReporter.report).not.toHaveBeenCalled();
   });
 
   it('streams the body of a response it accepts', async () => {

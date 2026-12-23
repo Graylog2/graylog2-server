@@ -17,6 +17,8 @@
 
 import Icon from './Icon';
 
+export { ICON_FONT_FAMILY } from './Icon';
+
 export * from './types';
 
 export default Icon;

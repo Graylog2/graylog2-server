@@ -17,23 +17,16 @@
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
-import { MockStore } from 'helpers/mocking';
 import type { InputSummary } from 'hooks/usePaginatedInputs';
 import type { InputStates } from 'hooks/useInputsStates';
+import { clusterNode } from 'fixtures/clusterNodes';
 
 import InputStateBadge from './InputStateBadge';
 
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore([
-    'getInitialState',
-    () => ({
-      nodes: {
-        node1: { short_node_id: 'node1', hostname: 'node1.example.org' },
-        node2: { short_node_id: 'node2', hostname: 'node2.example.org' },
-      },
-    }),
-  ]),
-}));
+const nodes = {
+  node1: clusterNode('node1'),
+  node2: clusterNode('node2'),
+};
 
 describe('InputStateBadge', () => {
   const input: InputSummary = {
@@ -63,14 +56,42 @@ describe('InputStateBadge', () => {
   });
 
   it('shows success for global one-per-cluster input running on a single node', async () => {
-    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(true)} />);
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(true)} nodes={nodes} />);
 
     expect(await screen.findByText('1 Running')).toBeInTheDocument();
   });
 
   it('shows warning for regular global input not running on all nodes', async () => {
-    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} />);
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} nodes={nodes} />);
 
     expect(await screen.findByText('1 Running')).toBeInTheDocument();
+  });
+
+  it('waits for the nodes before showing the state', async () => {
+    render(<InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} nodes={undefined} />);
+
+    await screen.findByText('Loading...');
+
+    expect(screen.queryByText('1 Running')).not.toBeInTheDocument();
+  });
+
+  it('does not wait for the nodes for an input running on a single node', async () => {
+    render(
+      <InputStateBadge
+        input={{ ...input, global: false }}
+        inputStates={inputStatesRunningOnOneNode(false)}
+        nodes={undefined}
+      />,
+    );
+
+    await screen.findByText('Running');
+  });
+
+  it('shows the state of a global input when the nodes cannot be loaded', async () => {
+    render(
+      <InputStateBadge input={input} inputStates={inputStatesRunningOnOneNode(false)} nodes={undefined} isNodesError />,
+    );
+
+    await screen.findByText('1 Running');
   });
 });

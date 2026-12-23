@@ -34,7 +34,7 @@ import jakarta.annotation.Nullable;
 
 import java.util.Set;
 
-import static org.apache.commons.lang.StringUtils.isBlank;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 // NOTE: Auth, CORS, and OPTIONS handling in this class are cross-cutting concerns that would

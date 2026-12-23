@@ -16,7 +16,7 @@
  */
 import { useMemo } from 'react';
 
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import ViewDeserializer from 'views/logic/views/ViewDeserializer';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
 import type { ViewJson } from 'views/logic/views/View';
@@ -31,7 +31,7 @@ const useFetchView = (viewId: string) => {
         (viewJson) => ViewDeserializer(viewJson),
         (error) => {
           if (error.status === 404) {
-            ErrorsActions.report(createFromFetchError(error));
+            ErrorReporter.report(createFromFetchError(error));
           }
 
           throw error;

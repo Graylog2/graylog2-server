@@ -23,6 +23,7 @@ import { qualifyUrl } from 'util/URLUtils';
 import fetch from 'logic/rest/FetchProvider';
 import ApiRoutes from 'routing/ApiRoutes';
 import type { RuleBuilderRule } from 'components/rules/rule-builder/types';
+import { useRule } from 'components/rules/hooks/useRules';
 import useParams from 'routing/useParams';
 import { defaultOnError } from 'util/conditional/onError';
 
@@ -38,7 +39,7 @@ export const removeSavedRuleSourceCode = () => {
 
 const createRule = async (rule: RuleBuilderRule) => {
   try {
-    const result = await fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.create().url), rule);
+    const result = await PipelinesRulebuilder.createFromBuilder(rule);
 
     UserNotification.success(`Rule "${rule.title}" created successfully`);
 
@@ -54,8 +55,7 @@ const createRule = async (rule: RuleBuilderRule) => {
 };
 
 const updateRule = async (rule: RuleBuilderRule) => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { source, errors, ...ruleToUpdate }: any = rule;
+  const { source: _source, ...ruleToUpdate } = rule;
 
   try {
     await PipelinesRulebuilder.updateFromBuilder(ruleToUpdate, rule.id);
@@ -69,13 +69,12 @@ const updateRule = async (rule: RuleBuilderRule) => {
   }
 };
 
-const fetchValidateRule = async (rule: RuleBuilderRule): Promise<RuleBuilderRule> => {
-  const { source: _source, _scope, ...ruleToValidate }: any = rule;
+const fetchValidateRule = async (rule: RuleBuilderRule) => {
+  const { source: _source, ...ruleToValidate } = rule;
 
-  return fetch('POST', qualifyUrl(ApiRoutes.RuleBuilderController.validate().url), ruleToValidate);
+  return PipelinesRulebuilder.validate(ruleToValidate);
 };
 
-const fetchRule = async (ruleId: string = '') => fetch('GET', qualifyUrl(ApiRoutes.RulesController.get(ruleId).url));
 const fetchConditionsDict = async () =>
   fetch('GET', qualifyUrl(ApiRoutes.RuleBuilderController.listConditionsDict().url));
 const fetchActionsDict = async () => fetch('GET', qualifyUrl(ApiRoutes.RuleBuilderController.listActionsDict().url));
@@ -84,22 +83,7 @@ const useRuleBuilder = () => {
   const { ruleId } = useParams();
   const enabled = !(ruleId === 'new');
 
-  const {
-    data: rule,
-    refetch: refetchRule,
-    isFetching: isLoadingRule,
-  } = useQuery({
-    queryKey: ['rule'],
-
-    queryFn: () =>
-      defaultOnError(
-        fetchRule(ruleId),
-        'Loading Rule Builder Rule failed with status',
-        'Could not load Rule Builder Rule.',
-      ),
-
-    enabled,
-  });
+  const { data: rule, refetch: refetchRule, isFetching: isLoadingRule } = useRule(ruleId, { enabled });
   const {
     data: conditionsDict,
     refetch: refetchConditionsDict,

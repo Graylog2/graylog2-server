@@ -16,12 +16,17 @@
  */
 import React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import selectEvent from 'helpers/selectEvent';
+import { Modal } from 'components/bootstrap';
 
 import Select from './index';
+import type { SelectProps } from './Select';
 
 const createOption = (x) => ({ label: x, value: x });
+
+type TestOption = { label?: string; value?: string; [key: string]: unknown };
 
 describe('Select', () => {
   const defaultOptions = [
@@ -32,7 +37,7 @@ describe('Select', () => {
     options = defaultOptions,
     onChange = () => {},
     ...rest
-  }: Partial<React.ComponentProps<typeof Select>>) => (
+  }: Partial<SelectProps<unknown, TestOption>>) => (
     <Select className="simple-select" placeholder="Select value" options={options} onChange={onChange} {...rest} />
   );
 
@@ -58,6 +63,28 @@ describe('Select', () => {
     await selectEvent.chooseOption('Select value', '42');
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(42, expect.any(Object)));
+  });
+
+  it('closes only its menu, not the surrounding modal, on Escape', async () => {
+    const onHide = jest.fn();
+
+    render(
+      <Modal show onHide={onHide}>
+        <SimpleSelect />
+      </Modal>,
+    );
+
+    selectEvent.openMenu(await selectEvent.findSelectInput('Select value'));
+    await screen.findByRole('option', { name: 'label1' });
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'label1' })).not.toBeInTheDocument());
+    expect(onHide).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onHide).toHaveBeenCalled();
   });
 
   describe('Upgrade to react-select v2', () => {
@@ -111,7 +138,7 @@ describe('Select', () => {
     });
 
     it("should use optionRenderer to customize options' appearance", async () => {
-      const optionRenderer = (option: { label: string }) => <span>Custom {option.label}</span>;
+      const optionRenderer = (option: TestOption) => <span>Custom {option.label}</span>;
       render(<SimpleSelect optionRenderer={optionRenderer} menuIsOpen />);
       const select = await selectEvent.findSelectInput('Select value');
 
@@ -120,7 +147,7 @@ describe('Select', () => {
     });
 
     it("should use valueRenderer to customize selected value's appearance", async () => {
-      const valueRenderer = (option: { value: string }) => <span>Custom {option.value}</span>;
+      const valueRenderer = (option: TestOption) => <span>Custom {option.value}</span>;
       render(<SimpleSelect valueRenderer={valueRenderer} value={defaultOptions[0].value} />);
       await screen.findByText('Custom value1');
     });

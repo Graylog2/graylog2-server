@@ -14,7 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { MISSING_BUCKET_NAME } from 'views/Constants';
+import { MISSING_BUCKET_NAME, TIMESTAMP_FIELD } from 'views/Constants';
+import { FieldTypes } from 'views/logic/fieldtypes/FieldType';
 
 import { fieldValueOrClause, orValuesClause } from './ValueActionQueryHelper';
 
@@ -22,7 +23,7 @@ describe('ValueActionQueryHelper', () => {
   const values = ['id1', 'id2', 'id3'].map((value) => ({ value }));
 
   it('joins values in an OR clause', () => {
-    expect(orValuesClause(values)).toEqual('(id1 OR id2 OR id3)');
+    expect(orValuesClause(values, 'id')).toEqual('(id1 OR id2 OR id3)');
   });
 
   it('joins field values in a field scoped OR clause', () => {
@@ -40,6 +41,22 @@ describe('ValueActionQueryHelper', () => {
   });
 
   it('escapes values', () => {
-    expect(orValuesClause(['a b', 'c:d'].map((value) => ({ value })))).toEqual('("a b" OR c\\:d)');
+    expect(
+      orValuesClause(
+        ['a b', 'c:d'].map((value) => ({ value })),
+        'foo',
+      ),
+    ).toEqual('("a b" OR c\\:d)');
+  });
+
+  it('formats date values in the format their field requires', () => {
+    const dates = ['2026-10-08T09:05:06.000+02:00', '2026-10-08T10:05:06.000+02:00'].map((value) => ({
+      value,
+      type: FieldTypes.DATE(),
+    }));
+
+    expect(fieldValueOrClause(TIMESTAMP_FIELD, dates)).toEqual(
+      '(timestamp:("2026-10-08 07:05:06.000" OR "2026-10-08 08:05:06.000"))',
+    );
   });
 });

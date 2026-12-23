@@ -17,7 +17,8 @@
 /* eslint-disable no-template-curly-in-string */
 import React from 'react';
 
-import { Col, Row, MantineAccordion } from 'components/bootstrap';
+import { Col, Row } from 'components/bootstrap';
+import { Accordion, AccordionItem } from 'components/common';
 
 const exampleJSON = `{
   "user": {
@@ -136,7 +137,13 @@ const HTTPJSONPathAdapterDocumentation = () => {
 
       <h3 style={{ marginBottom: 10 }}>Configuration</h3>
 
-      <MantineAccordion accordionItems={accordionItems} defaultValue="lookup_url" />
+      <Accordion id="http-json-path-adapter-documentation" defaultActiveKey="lookup_url">
+        {accordionItems.map(({ value, label, content }) => (
+          <AccordionItem key={value} id={value} name={label}>
+            {content}
+          </AccordionItem>
+        ))}
+      </Accordion>
 
       <hr />
 

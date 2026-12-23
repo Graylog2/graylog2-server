@@ -25,6 +25,11 @@ const SectionGrid = styled.div<{ $columns?: string }>(
     @media (max-width: ${theme.breakpoints.max.md}) {
       grid-template-columns: 1fr;
     }
+
+    /* Also collapses inside a narrow \`container-type\` ancestor, e.g. next to an open sidebar. */
+    @container (max-width: ${theme.breakpoints.max.md}) {
+      grid-template-columns: 1fr;
+    }
   `,
 );
 

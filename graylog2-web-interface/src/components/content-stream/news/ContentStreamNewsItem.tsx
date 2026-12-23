@@ -18,8 +18,7 @@ import React from 'react';
 import type { DefaultTheme } from 'styled-components';
 import styled, { css } from 'styled-components';
 
-import { Carousel, Sanitize, Timestamp } from 'components/common';
-import { Panel } from 'components/bootstrap';
+import { Card, Carousel, Sanitize, Timestamp } from 'components/common';
 import type { FeedItem, FeedMediaContent } from 'components/content-stream/hook/useContentStream';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -36,29 +35,17 @@ const StyledImage = styled.img(
     border-radius: ${theme.spacings.xxs} ${theme.spacings.xxs} 0 0;
   `,
 );
-const StyledPanelBody = styled(Panel.Body)(
+const StyledCard = styled(Card)`
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+`;
+
+const Title = styled.a(
   ({ theme }: { theme: DefaultTheme }) => css`
     flex-grow: 1;
-    background-color: ${theme.colors.newsCards.background};
-
-    > a {
-      font-weight: bold;
-    }
-  `,
-);
-const StyledPanelFooter = styled(Panel.Footer)(
-  ({ theme }: { theme: DefaultTheme }) => css`
-    background-color: ${theme.colors.newsCards.background};
-    border-radius: 0 0 ${theme.spacings.xxs} ${theme.spacings.xxs};
-  `,
-);
-const StyledPanel = styled(Panel)(
-  ({ theme }: { theme: DefaultTheme }) => css`
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    border: none;
-    border-radius: ${theme.spacings.xxs};
+    font-weight: bold;
+    margin: ${theme.spacings.sm} 0;
   `,
 );
 
@@ -80,20 +67,16 @@ const ContentStreamNewsItem = ({ feed }: Props) => {
 
   return (
     <Carousel.Slide>
-      <StyledPanel>
+      <StyledCard>
         <a href={feed?.link} onClick={() => handleSendTelemetry()} target="_blank" rel="noreferrer">
           <StyledImage src={getImage(feed?.['media:content'])} alt={feed?.title} />
         </a>
 
-        <StyledPanelBody>
-          <a href={feed?.link} target="_blank" onClick={() => handleSendTelemetry()} rel="noreferrer">
-            <Sanitize html={feed?.title} />
-          </a>
-        </StyledPanelBody>
-        <StyledPanelFooter>
-          <Timestamp dateTime={feed?.pubDate} format="shortReadable" />
-        </StyledPanelFooter>
-      </StyledPanel>
+        <Title href={feed?.link} target="_blank" onClick={() => handleSendTelemetry()} rel="noreferrer">
+          <Sanitize html={feed?.title} />
+        </Title>
+        <Timestamp dateTime={feed?.pubDate} format="shortReadable" />
+      </StyledCard>
     </Carousel.Slide>
   );
 };

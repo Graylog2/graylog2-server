@@ -22,12 +22,13 @@ import { singleton } from 'logic/singleton';
 import generateId from 'logic/generateId';
 import isDeepEqual from 'stores/isDeepEqual';
 import type { FiltersType, SearchFilter } from 'views/types';
+import type { WidgetType, WidgetTypes } from 'views/logic/widgets/WidgetTypes';
 import type { QueryString } from 'views/logic/queries/types';
 
-export type WidgetState = {
+export type WidgetState<Type extends string = string, Config = any> = {
   id: string;
-  type: string;
-  config: any;
+  type: Type;
+  config: Config;
   filter: string | null | undefined;
   filters?: FiltersType;
   timerange: TimeRange | null | undefined;
@@ -36,23 +37,30 @@ export type WidgetState = {
   stream_categories: Array<string>;
   description?: string;
   context?: string;
+  empty_state?: string;
 };
 
-interface DeserializesWidgets {
-  fromJSON: (value: any) => Widget;
-}
+type WidgetClass<K extends WidgetType> = {
+  new (...args: Array<any>): Widget<K, WidgetTypes[K]>;
+  fromJSON: (value: WidgetState) => Widget<K, WidgetTypes[K]>;
+};
+
+type WidgetRegistrations = { [K in WidgetType]?: WidgetClass<K> };
 
 const isNullish = (o: any) => o === null || o === undefined;
 
-class Widget {
-  _value: WidgetState;
+// eslint-disable-next-line @typescript-eslint/no-use-before-define
+const isRegisteredType = (type: string): type is WidgetType => Object.hasOwn(Widget.__registrations, type);
+
+class Widget<Type extends string = string, Config = any> {
+  _value: WidgetState<Type, Config>;
 
   static Builder: typeof Builder;
 
   constructor(
     id: string,
-    type: string,
-    config: any,
+    type: Type,
+    config: Config,
     filter?: string,
     timerange?: TimeRange,
     query?: QueryString,
@@ -61,6 +69,7 @@ class Widget {
     filters?: FiltersType | Array<SearchFilter>,
     description?: string,
     context?: string,
+    emptyState?: string | null,
   ) {
     this._value = {
       id,
@@ -74,6 +83,8 @@ class Widget {
       stream_categories: streamCategories,
       description,
       context,
+      // The server sends `null` for a missing empty state, new widgets have `undefined`.
+      empty_state: emptyState ?? undefined,
     };
   }
 
@@ -81,11 +92,11 @@ class Widget {
     return this._value.id;
   }
 
-  get type(): string {
+  get type(): Type {
     return this._value.type;
   }
 
-  get config() {
+  get config(): Config {
     return this._value.config;
   }
 
@@ -125,6 +136,14 @@ class Widget {
     return this._value.context;
   }
 
+  get emptyState(): string | undefined {
+    return this._value.empty_state;
+  }
+
+  withEmptyState(emptyState: string | undefined) {
+    return this.toBuilder().emptyState(emptyState).build();
+  }
+
   // eslint-disable-next-line class-methods-use-this
   get isExportable() {
     return false;
@@ -154,7 +173,8 @@ class Widget {
       isDeepEqual(this.streams, other.streams) &&
       isDeepEqual(this.streamCategories, other.streamCategories) &&
       isDeepEqual(this.description, other.description) &&
-      isDeepEqual(this.context, other.context)
+      isDeepEqual(this.context, other.context) &&
+      isDeepEqual(this.emptyState, other.emptyState)
     );
   }
 
@@ -163,18 +183,55 @@ class Widget {
   }
 
   toBuilder(): Builder {
-    const { id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context } =
-      this._value;
+    const {
+      id,
+      type,
+      config,
+      filter,
+      filters,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return new Builder(
-      Map({ id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context }),
+      Map({
+        id,
+        type,
+        config,
+        filter,
+        filters,
+        timerange,
+        query,
+        streams,
+        stream_categories,
+        description,
+        context,
+        empty_state,
+      }),
     );
   }
 
   toJSON() {
-    const { id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context } =
-      this._value;
+    const {
+      id,
+      type,
+      config,
+      filter,
+      filters,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     return {
       id,
@@ -188,16 +245,29 @@ class Widget {
       stream_categories,
       description,
       context,
+      empty_state,
     };
   }
 
   static fromJSON(value: WidgetState): Widget {
-    const { id, type, config, filter, filters, timerange, query, streams, stream_categories, description, context } =
-      value;
-    const implementingClass = Widget.__registrations[type.toLowerCase()];
+    const {
+      id,
+      type,
+      config,
+      filter,
+      filters,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      description,
+      context,
+      empty_state,
+    } = value;
+    const normalizedType = type.toLowerCase();
 
-    if (implementingClass) {
-      return implementingClass.fromJSON(value);
+    if (isRegisteredType(normalizedType)) {
+      return Widget.__registrations[normalizedType].fromJSON(value);
     }
 
     return new Widget(
@@ -212,6 +282,7 @@ class Widget {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 
@@ -224,12 +295,15 @@ class Widget {
     return new Builder();
   }
 
-  static __registrations: {
-    [key: string]: DeserializesWidgets;
-  } = {};
+  static __registrations: WidgetRegistrations = {};
 
-  static registerSubtype(type: string, implementingClass: DeserializesWidgets) {
-    this.__registrations[type.toLowerCase()] = implementingClass;
+  static registerSubtype<K extends WidgetType>(type: K, implementingClass: WidgetClass<K>) {
+    Object.assign(this.__registrations, { [type]: implementingClass });
+  }
+
+  // Checks the type only: plugins bundle their own copies of the widget classes, so `instanceof` fails for widgets they build.
+  static isKnown(widget: Widget): widget is KnownWidget {
+    return isRegisteredType(widget.type);
   }
 }
 
@@ -310,6 +384,12 @@ class Builder {
     return this;
   }
 
+  emptyState(value: string | undefined) {
+    this.value = this.value.set('empty_state', value);
+
+    return this;
+  }
+
   build(): Widget {
     const {
       id,
@@ -323,6 +403,7 @@ class Builder {
       stream_categories: streamCategories,
       description,
       context,
+      empty_state,
     } = this.value.toObject();
 
     return new Widget(
@@ -337,6 +418,7 @@ class Builder {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 }
@@ -356,6 +438,8 @@ Widget.Builder = Builder;
 
 const SingletonWidget = singleton('views.logic.widgets.Widget', () => Widget);
 // eslint-disable-next-line @typescript-eslint/no-redeclare
-type SingletonWidget = InstanceType<typeof Widget>;
+type SingletonWidget<Type extends string = string, Config = any> = Widget<Type, Config>;
+
+export type KnownWidget = { [K in WidgetType]: Widget<K, WidgetTypes[K]> }[WidgetType];
 
 export default SingletonWidget;

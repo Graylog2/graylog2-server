@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import type { ColorVariant, ColorScheme, Utils } from '../types';
+import type { Shadows } from '../mantine/types';
 
 export type TColorVariants = Partial<Record<ColorVariant, string>>;
 export type TColorVariantShades = 'dark' | 'darker' | 'darkest' | 'light' | 'lighter' | 'lightest';
@@ -178,6 +179,12 @@ export type TColors = {
     hover: string;
     disabled: string;
   };
+  list: {
+    item: {
+      backgroundHover: string;
+      backgroundActive: string;
+    };
+  };
   menu: {
     default: {
       color: string;
@@ -233,6 +240,41 @@ export type TColors = {
       danger: string;
     };
   };
+  textAccents: {
+    default: string;
+    cyan: string;
+    gray: string;
+    green: string;
+    red: string;
+    blue: string;
+    yellow: string;
+  };
+  surfaces: {
+    1: string;
+    2: string;
+    3: string;
+  };
+  border: {
+    1: string;
+    2: string;
+  };
+  componentBackgrounds: {
+    filled: {
+      blue: string;
+      gray: string;
+      red: string;
+      disabled: string;
+    };
+    secondary: {
+      cyan: string;
+      gray: string;
+      red: string;
+      green: string;
+      yellow: string;
+      lightCyan: string;
+      disabled: string;
+    };
+  };
 };
 
 export type TBreakpoint = {
@@ -285,6 +327,7 @@ export interface StyledComponentsTheme {
   colors: TColors;
   fonts: TFonts;
   mode: ColorScheme;
+  shadows: Shadows;
   spacings: TSpacing;
   utils: Utils;
   components: { aceEditor: string };

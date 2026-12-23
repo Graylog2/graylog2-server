@@ -98,9 +98,10 @@ public class CertificateExchangeImpl implements CertificateExchange {
         try (final MongoCursor<Document> cursor = objects.cursor()) {
             while (cursor.hasNext()) {
                 try {
-                    final CertificateSigningRequest csr = documentToCsr(cursor.next());
+                    final Document document = cursor.next();
+                    final CertificateSigningRequest csr = documentToCsr(document);
                     writeCertificate(csr.nodeId(), signingFunction.apply(csr));
-                    removeCertificateSigningRequest(csr.nodeId());
+                    removeEntry(document);
                 } catch (Exception e) {
                     LOG.error("Failed to sign CSR for node, skipping it for now.", e);
                 }
@@ -110,13 +111,18 @@ public class CertificateExchangeImpl implements CertificateExchange {
 
     @Override
     public void pollCertificate(String nodeId, Consumer<CertificateChain> chainConsumer) {
-        readCertChain(nodeId)
-                .ifPresent(certificateChain -> {
-                    chainConsumer.accept(certificateChain);
+        findCertChain(nodeId)
+                .ifPresent(document -> {
+                    chainConsumer.accept(parseCertificateChain(decryptedValue(document)));
                     // if the consumer fails (to store the chain), the an exception will prevent removal of
                     // the chain of the datanbase.
-                    removeCertificateChain(nodeId);
+                    removeEntry(document);
                 });
+    }
+
+    @Override
+    public void clear() {
+        mongoDatabase.getCollection(COLLECTION_NAME).deleteMany(Filters.empty());
     }
 
     private void writeCertificate(String nodeId, CertificateChain certificateChain) throws IOException {
@@ -152,15 +158,6 @@ public class CertificateExchangeImpl implements CertificateExchange {
     }
 
     @Nonnull
-    private Optional<CertificateChain> readCertChain(String nodeId) {
-        return findCertChain(nodeId)
-                .map(document -> {
-                    final String decryptedValue = decryptedValue(document);
-                    return parseCertificateChain(decryptedValue);
-                });
-    }
-
-    @Nonnull
     private Optional<Document> findCertChain(String nodeId) {
         MongoCollection<Document> dbCollection = mongoDatabase.getCollection(COLLECTION_NAME);
         final Bson filter = Filters.and(
@@ -182,23 +179,19 @@ public class CertificateExchangeImpl implements CertificateExchange {
                 .orElseThrow(() -> new IllegalStateException("This document should contain encrypted value! " + document.toJson()));
     }
 
-    private void removeCertificateChain(String nodeId) {
-        removeEntry(nodeId, CertificateExchangeType.CERT_CHAIN);
-    }
-
-    private void removeCertificateSigningRequest(String nodeId) {
-        removeEntry(nodeId, CertificateExchangeType.CSR);
-    }
-
-    private void removeEntry(String nodeId, CertificateExchangeType type) {
-        MongoCollection<Document> dbCollection = mongoDatabase.getCollection(COLLECTION_NAME);
+    /**
+     * Removes the entry only if it hasn't been replaced in the meantime. Entries are updated in place, so the salt
+     * of the encrypted value, new on every write, identifies the version that has been read. A newer entry, e.g. a
+     * request with a new key after the node's certificate has been revoked, has to stay to be processed later.
+     */
+    private void removeEntry(Document entry) {
+        final Document encryptedValue = entry.get(FIELD_ENCRYPTED_VALUE, Document.class);
         final Bson filter = Filters.and(
-                eq(FIELD_NODE_ID, nodeId),
-                eq(FIELD_ENTRY_TYPE, type)
+                eq("_id", entry.get("_id")),
+                eq(FIELD_ENCRYPTED_VALUE + "." + SALT_SUBFIELD, encryptedValue.getString(SALT_SUBFIELD))
         );
-        var result = dbCollection.deleteOne(filter);
-        if (result.getDeletedCount() != 1) {
-            throw new IllegalStateException("removeEntry hasn't deleted any entry, should delete one!");
+        if (mongoDatabase.getCollection(COLLECTION_NAME).deleteOne(filter).getDeletedCount() == 0) {
+            LOG.debug("Certificate exchange entry of node {} has been replaced in the meantime, keeping the new one.", entry.getString(FIELD_NODE_ID));
         }
     }
 

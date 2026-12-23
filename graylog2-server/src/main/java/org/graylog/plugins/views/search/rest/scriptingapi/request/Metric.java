@@ -21,7 +21,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.annotation.NoClass;
 import com.github.rvesse.airline.annotations.restrictions.NotBlank;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.graylog.plugins.views.search.searchtypes.pivot.SortSpec;
 
 import jakarta.validation.Valid;

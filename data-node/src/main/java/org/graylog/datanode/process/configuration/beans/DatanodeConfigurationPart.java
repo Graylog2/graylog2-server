@@ -35,7 +35,12 @@ public abstract class DatanodeConfigurationPart {
 
     public abstract Collection<OpensearchKeystoreItem> keystoreItems();
 
-    public abstract Map<String, String> properties();
+    /**
+     * Properties written to opensearch.yml. Values are serialized to YAML as they are, so a list value becomes
+     * a YAML sequence. Use lists for list settings whose values may contain commas, opensearch would split
+     * plain string values by comma.
+     */
+    public abstract ImmutableMap<String, Object> properties();
 
     public abstract List<String> javaOpts();
 
@@ -105,7 +110,7 @@ public abstract class DatanodeConfigurationPart {
 
         public abstract Builder keystoreItems(Collection<OpensearchKeystoreItem> keystoreItems);
 
-        public abstract Builder properties(Map<String, String> properties);
+        public abstract Builder properties(Map<String, ?> properties);
 
         public abstract Builder opensearchCertificates(OpensearchCertificates opensearchCertificates);
 

@@ -25,20 +25,10 @@ import ApiRoutes from 'routing/ApiRoutes';
 import fetch from 'logic/rest/FetchProvider';
 import type { Pagination, PaginatedListJSON, ListPagination } from 'stores/PaginationTypes';
 import type FetchError from 'logic/errors/FetchError';
+import type { StubResponse } from 'util/UtilityTypes';
 import type { RuleBuilderType, BlockDict } from 'components/rules/rule-builder/types';
 
-export type RuleType = {
-  id?: string;
-  source: string;
-  title: string;
-  description: string;
-  created_at: string;
-  modified_at: string;
-  rule_builder: RuleBuilderType;
-  errors?: [];
-  simulator_message?: string;
-  _scope?: string;
-};
+export type RuleType = StubResponse<typeof PipelinesRules.get>;
 export type MetricsConfigType = {
   metrics_enabled: boolean;
 };
@@ -75,21 +65,15 @@ export const RULE_FUNCTION_DESCRIPTORS_QUERY_KEY = ['rule-function-descriptors']
 // root key and is never refetched on rule mutations.
 export const RULE_METRICS_CONFIG_QUERY_KEY = ['rule-metrics-config'] as const;
 
-export const fetchRules = (): Promise<Array<RuleType>> => {
-  const url = qualifyUrl(ApiRoutes.RulesController.list().url);
+export const fetchRules = (): Promise<Array<RuleType>> =>
+  PipelinesRules.getAll().catch((error: Error) => {
+    UserNotification.error(
+      `Fetching rules failed with status: ${error.message}`,
+      'Could not retrieve processing rules',
+    );
 
-  return fetch('GET', url).then(
-    (response: Array<RuleType>) => response,
-    (error: Error) => {
-      UserNotification.error(
-        `Fetching rules failed with status: ${error.message}`,
-        'Could not retrieve processing rules',
-      );
-
-      throw error;
-    },
-  );
-};
+    throw error;
+  });
 
 export const fetchRulesPaginated = ({ page, perPage, query }: Pagination): Promise<PaginatedRules> =>
   PipelinesRules.getPage(undefined, page, perPage, query).then(
@@ -113,24 +97,17 @@ export const fetchRulesPaginated = ({ page, perPage, query }: Pagination): Promi
     },
   );
 
-export const getRule = (ruleId: string): Promise<RuleType> => {
-  const url = qualifyUrl(ApiRoutes.RulesController.get(ruleId).url);
+export const getRule = (ruleId: string): Promise<RuleType> =>
+  PipelinesRules.get(ruleId).catch((error: Error) => {
+    UserNotification.error(
+      `Fetching rule "${ruleId}" failed with status: ${error.message}`,
+      `Could not retrieve processing rule "${ruleId}"`,
+    );
 
-  return fetch('GET', url).then(
-    (response: RuleType) => response,
-    (error: Error) => {
-      UserNotification.error(
-        `Fetching rule "${ruleId}" failed with status: ${error.message}`,
-        `Could not retrieve processing rule "${ruleId}"`,
-      );
-
-      throw error;
-    },
-  );
-};
+    throw error;
+  });
 
 export const saveRule = (ruleSource: RuleType): Promise<RuleType> => {
-  const url = qualifyUrl(ApiRoutes.RulesController.create().url);
   const rule = {
     title: ruleSource.title,
     description: ruleSource.description,
@@ -138,8 +115,8 @@ export const saveRule = (ruleSource: RuleType): Promise<RuleType> => {
     simulator_message: ruleSource.simulator_message,
   };
 
-  return fetch('POST', url, rule).then(
-    (response: RuleType) => {
+  return PipelinesRules.createFromParser(rule).then(
+    (response) => {
       UserNotification.success(`Rule "${response.title}" created successfully`);
 
       return response;
@@ -156,7 +133,6 @@ export const saveRule = (ruleSource: RuleType): Promise<RuleType> => {
 };
 
 export const updateRule = (ruleSource: RuleType): Promise<RuleType> => {
-  const url = qualifyUrl(ApiRoutes.RulesController.update(ruleSource.id).url);
   const rule = {
     id: ruleSource.id,
     title: ruleSource.title,
@@ -165,8 +141,8 @@ export const updateRule = (ruleSource: RuleType): Promise<RuleType> => {
     simulator_message: ruleSource.simulator_message,
   };
 
-  return fetch('PUT', url, rule).then(
-    (response: RuleType) => {
+  return PipelinesRules.update(rule, ruleSource.id).then(
+    (response) => {
       UserNotification.success(`Rule "${response.title}" updated successfully`);
 
       return response;
@@ -207,14 +183,13 @@ export type RuleParseError = {
 // Resolves with `[]` on a successful parse (no errors), or with the returned parse
 // errors on a 400. Other errors reject.
 export const parseRule = (ruleSource: RuleType): Promise<Array<RuleParseError>> => {
-  const url = qualifyUrl(ApiRoutes.RulesController.parse().url);
   const rule = {
     title: ruleSource.title,
     description: ruleSource.description,
     source: ruleSource.source,
   };
 
-  return fetch('POST', url, rule).then(
+  return PipelinesRules.parse(rule).then(
     (): Array<RuleParseError> => [],
     (error: { status?: number; additional?: { body?: Array<RuleParseError> } }) => {
       // a Bad Request indicates a parse error, return all the returned errors so the
@@ -337,11 +312,12 @@ export const useRule = (ruleId: string, { enabled = true }: { enabled?: boolean 
     enabled,
   });
 
-export const useRuleFunctionDescriptors = () =>
+export const useRuleFunctionDescriptors = ({ enabled = true }: { enabled?: boolean } = {}) =>
   useQuery({
     queryKey: RULE_FUNCTION_DESCRIPTORS_QUERY_KEY,
     queryFn: fetchRuleFunctionDescriptors,
     staleTime: Infinity,
+    enabled,
   });
 
 export const useRuleMetricsConfig = ({ enabled = true }: { enabled?: boolean } = {}) =>

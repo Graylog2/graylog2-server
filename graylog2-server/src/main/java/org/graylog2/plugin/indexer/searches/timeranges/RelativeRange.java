@@ -23,6 +23,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.graylog2.plugin.Tools;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
@@ -45,6 +46,7 @@ public abstract class RelativeRange extends TimeRange {
     }
 
     @JsonProperty
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     public abstract OptionalInt range();
 
     @JsonProperty

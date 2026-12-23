@@ -18,9 +18,11 @@ package org.graylog2.plugin.decorators;
 
 import org.graylog2.decorators.Decorator;
 import org.graylog2.plugin.DescriptorWithHumanName;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.configuration.ConfigurationRequest;
 import org.graylog2.rest.resources.search.responses.SearchResponse;
 
+import java.util.Map;
 import java.util.function.Function;
 
 @FunctionalInterface
@@ -33,6 +35,15 @@ public interface SearchResponseDecorator extends Function<SearchResponse, Search
 
     interface Config {
         ConfigurationRequest getRequestedConfiguration();
+
+        /**
+         * Checks a decorator configuration before it is saved.
+         *
+         * @param config the configuration values of the decorator
+         * @throws ConfigurationException with a message for the user if the configuration can't work
+         */
+        default void validate(Map<String, Object> config) throws ConfigurationException {
+        }
     }
 
     abstract class Descriptor extends DescriptorWithHumanName {

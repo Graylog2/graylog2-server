@@ -77,6 +77,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 import static com.google.common.base.MoreObjects.firstNonNull;
+import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Strings.isNullOrEmpty;
 import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toSet;
@@ -579,15 +580,14 @@ public class PivotAggregationSearch implements AggregationSearch {
 
     @VisibleForTesting
     static DateRangeBucket buildDateRangeBuckets(TimeRange timeRange, long searchWithinMs, long executeEveryMs) {
+        checkArgument(executeEveryMs > 0, "executeEveryMs must be positive, the buckets would never reach the end of the range");
         final ImmutableList.Builder<DateRange> ranges = ImmutableList.builder();
         DateTime from = timeRange.getFrom();
         DateTime to;
         do {
-            // The smallest configurable unit is 1 sec.
-            // By dividing it before casting we avoid a potential int overflow
-            to = from.plusSeconds((int) (searchWithinMs / 1000));
+            to = from.plus(searchWithinMs);
             ranges.add(DateRange.builder().from(from).to(to).build());
-            from = from.plusSeconds((int) executeEveryMs / 1000);
+            from = from.plus(executeEveryMs);
         } while (to.isBefore(timeRange.getTo()));
 
         return DateRangeBucket.builder().field("timestamp").ranges(ranges.build()).build();

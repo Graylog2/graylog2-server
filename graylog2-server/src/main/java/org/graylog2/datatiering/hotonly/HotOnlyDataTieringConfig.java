@@ -38,6 +38,13 @@ public abstract class HotOnlyDataTieringConfig implements DataTieringConfig {
         return Builder.create();
     }
 
+    public abstract Builder toBuilder();
+
+    @Override
+    public HotOnlyDataTieringConfig withIndexLifetimes(Period indexLifetimeMin, Period indexLifetimeMax) {
+        return toBuilder().indexLifetimeMin(indexLifetimeMin).indexLifetimeMax(indexLifetimeMax).build();
+    }
+
     @AutoValue.Builder
     public abstract static class Builder {
 

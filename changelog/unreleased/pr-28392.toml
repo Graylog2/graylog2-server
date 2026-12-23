@@ -1,0 +1,4 @@
+type = "changed"
+message = "Write list settings in the Data Node's generated opensearch.yml as YAML lists instead of comma-separated strings."
+
+pulls = ["28392"]

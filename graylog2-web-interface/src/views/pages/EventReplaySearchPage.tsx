@@ -23,13 +23,13 @@ import useEventDefinition from 'hooks/useEventDefinition';
 import { Spinner } from 'components/common';
 import { useEventNotifications } from 'components/event-notifications/hooks/useEventNotifications';
 import { createFromFetchError } from 'logic/errors/ReportedErrors';
-import ErrorsActions from 'actions/errors/ErrorsActions';
+import ErrorReporter from 'logic/errors/ErrorReporter';
 import EventReplaySearch from 'components/events/EventReplaySearch';
 import type FetchError from 'logic/errors/FetchError';
 
 export const onErrorHandler = (error: FetchError) => {
   if (error.status === 404) {
-    ErrorsActions.report(createFromFetchError(error));
+    ErrorReporter.report(createFromFetchError(error));
   }
 };
 

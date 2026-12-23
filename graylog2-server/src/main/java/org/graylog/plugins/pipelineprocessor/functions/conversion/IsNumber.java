@@ -16,7 +16,6 @@
  */
 package org.graylog.plugins.pipelineprocessor.functions.conversion;
 
-import org.apache.commons.lang3.math.NumberUtils;
 import org.graylog.plugins.pipelineprocessor.EvaluationContext;
 import org.graylog.plugins.pipelineprocessor.ast.functions.AbstractFunction;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionArgs;
@@ -35,7 +34,7 @@ public class IsNumber extends AbstractFunction<Boolean> {
 
     public IsNumber() {
         valueParam = object("value").ruleBuilderVariable().description("Value to check").build();
-        conversionParam = bool("attemptConversion").optional().description("Try to convert value to long from its string representation (default: false)").build();
+        conversionParam = bool("attemptConversion").optional().description("Try to convert value to a number from its string representation (default: false)").build();
     }
 
     @Override
@@ -46,9 +45,29 @@ public class IsNumber extends AbstractFunction<Boolean> {
             return true;
         }
         if (convert) {
-            return NumberUtils.isParsable(String.valueOf(value));
+            return isParsableNumber(String.valueOf(value));
         }
         return false;
+    }
+
+    // An optional leading minus sign followed by ASCII digits with at most one decimal point. Matches the semantics of
+    // commons-lang3 NumberUtils#isParsable up to 3.20.0, except for non-ASCII digits. Newer versions also accept
+    // values like "NaN", "1e5", "1.5d", "+1" or whitespace-padded numbers.
+    private static boolean isParsableNumber(String value) {
+        final int start = value.startsWith("-") ? 1 : 0;
+        if (value.length() == start || value.endsWith(".")) {
+            return false;
+        }
+        boolean decimalPoint = false;
+        for (int i = start; i < value.length(); i++) {
+            final char ch = value.charAt(i);
+            if (ch == '.' && !decimalPoint) {
+                decimalPoint = true;
+            } else if (ch < '0' || ch > '9') {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

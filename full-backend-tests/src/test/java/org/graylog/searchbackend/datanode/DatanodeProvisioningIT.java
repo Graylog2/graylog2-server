@@ -28,7 +28,7 @@ import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 import jakarta.annotation.Nonnull;
 import jakarta.ws.rs.core.MediaType;
-import org.apache.commons.lang.RandomStringUtils;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.http.HttpStatus;
 import org.assertj.core.api.Assertions;
 import org.graylog.security.certutil.CertConstants;
@@ -53,7 +53,6 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +79,6 @@ import java.util.regex.Pattern;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.not;
 
-@Disabled("Failing randomly, disabled till we discover the reason")
 @GraylogBackendConfiguration(serverLifecycle = Lifecycle.CLASS,
                              env = {
                                      @GraylogBackendConfiguration.Env(key = "GRAYLOG_DATANODE_INSECURE_STARTUP", value = "false"),
@@ -248,7 +246,7 @@ public class DatanodeProvisioningIT {
     }
 
     private String createSelfSignedCA() {
-        String subject = "Graylog CA generated " + RandomStringUtils.randomAlphanumeric(10);
+        String subject = "Graylog CA generated " + RandomStringUtils.insecure().nextAlphanumeric(10);
         given().spec(apis.requestSpecification())
                 .body("{\"organization\":\"" + subject + "\"}")
                 .auth()

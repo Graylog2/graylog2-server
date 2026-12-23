@@ -219,6 +219,8 @@ public class FailureSubmissionService {
     }
 
     public void submitInputFailure(InputFailure inputFailure) {
+        inputFailure.getRawMessage().getInputIdOnCurrentNode().ifPresent(inputId ->
+                inputDiagnosisMetrics.incCount(name("org.graylog2.inputs", inputId, "failures.input")));
         try {
             failureSubmissionQueue.submitBlocking(FailureBatch.inputFailureBatch(List.of(inputFailure)));
         } catch (InterruptedException ignored) {
