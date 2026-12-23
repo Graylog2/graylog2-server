@@ -18,10 +18,10 @@ import * as React from 'react';
 import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
-import { createPalette, renderPlasmaFrame } from './plasma';
+import { renderGlow, renderTerrainFrame } from './terrain';
 
-const SCALE = 10;
-const FRAME_INTERVAL = 1000 / 20;
+const FRAME_INTERVAL = 1000 / 30;
+const MAX_PIXEL_RATIO = 2;
 
 const Canvas = styled.canvas`
   z-index: -1;
@@ -30,69 +30,72 @@ const Canvas = styled.canvas`
   width: 100%;
   height: 100%;
   display: block;
-  image-rendering: pixelated;
+  mix-blend-mode: screen;
+  opacity: 0.8;
 `;
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-type Props = {
-  className?: string;
-};
-
-const PlasmaBackground = ({ className = undefined }: Props) => {
+const TerrainBackground = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
 
-    if (!canvas || !context) {
+    const glowBuffer = document.createElement('canvas').getContext('2d');
+
+    if (!canvas || !context || !glowBuffer) {
       return undefined;
     }
 
-    const palette = createPalette();
     const animate = !prefersReducedMotion();
-    let imageData: ImageData | undefined;
     let frameId: number | undefined;
     let lastDrawTime: number | undefined;
 
     const draw = (time: number) => {
       // Small tolerance, so frames at the display's refresh rate don't miss the interval by a fraction.
-      if (lastDrawTime !== undefined && time - lastDrawTime < FRAME_INTERVAL - 2) {
-        frameId = window.requestAnimationFrame(draw);
+      if (lastDrawTime === undefined || time - lastDrawTime >= FRAME_INTERVAL - 2) {
+        lastDrawTime = time;
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+        const width = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
+        const height = Math.max(1, Math.round(canvas.clientHeight * pixelRatio));
 
-        return;
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        renderTerrainFrame(context, width, height, pixelRatio, time / 1000);
+        renderGlow(context, glowBuffer, pixelRatio);
       }
-
-      lastDrawTime = time;
-      const width = Math.max(1, Math.ceil(canvas.clientWidth / SCALE));
-      const height = Math.max(1, Math.ceil(canvas.clientHeight / SCALE));
-
-      if (!imageData || imageData.width !== width || imageData.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-        imageData = context.createImageData(width, height);
-      }
-
-      renderPlasmaFrame(imageData, palette, time / 1000);
-      context.putImageData(imageData, 0, 0);
 
       if (animate) {
         frameId = window.requestAnimationFrame(draw);
       }
     };
 
-    // eslint-disable-next-line compat/compat
-    frameId = window.requestAnimationFrame(draw);
+    const scheduleDraw = () => {
+      // eslint-disable-next-line compat/compat
+      frameId = window.requestAnimationFrame(draw);
+    };
+
+    scheduleDraw();
+
+    if (!animate) {
+      window.addEventListener('resize', scheduleDraw);
+    }
 
     return () => {
+      window.removeEventListener('resize', scheduleDraw);
+
       if (frameId !== undefined) {
         window.cancelAnimationFrame(frameId);
       }
     };
   }, []);
 
-  return <Canvas ref={canvasRef} className={className} aria-hidden="true" />;
+  return <Canvas ref={canvasRef} aria-hidden="true" />;
 };
 
-export default PlasmaBackground;
+export default TerrainBackground;
