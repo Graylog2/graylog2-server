@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
-import { renderTerrainFrame } from './terrain';
+import { renderGlow, renderTerrainFrame } from './terrain';
 
 const FRAME_INTERVAL = 1000 / 30;
 const MAX_PIXEL_RATIO = 2;
@@ -43,7 +43,9 @@ const TerrainBackground = () => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
 
-    if (!canvas || !context) {
+    const glowBuffer = document.createElement('canvas').getContext('2d');
+
+    if (!canvas || !context || !glowBuffer) {
       return undefined;
     }
 
@@ -65,6 +67,7 @@ const TerrainBackground = () => {
         }
 
         renderTerrainFrame(context, width, height, pixelRatio, time / 1000);
+        renderGlow(context, glowBuffer, pixelRatio);
       }
 
       if (animate) {

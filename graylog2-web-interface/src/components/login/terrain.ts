@@ -27,6 +27,10 @@ const VALLEY_END = 11;
 const LOW_COLOR = '#3a3fb0';
 const HIGH_COLOR = '#03c3ff';
 
+// Resolution of the glow relative to the frame. The smaller, the wider the glow.
+const GLOW_SCALES = [1 / 4, 1 / 10];
+const GLOW_OPACITY = 0.9;
+
 const smoothstep = (value: number) => {
   const clamped = Math.min(1, Math.max(0, value));
 
@@ -140,5 +144,37 @@ export const renderTerrainFrame = (
     previous = points;
   }
 
+  context.globalAlpha = 1;
+};
+
+// Adds scaled-down copies of the frame on top of it. Scaling them back up blurs them, which is cheaper than a filter.
+export const renderGlow = (context: CanvasRenderingContext2D, buffer: CanvasRenderingContext2D, pixelRatio: number) => {
+  const { width, height } = context.canvas;
+  const sizes = GLOW_SCALES.map((scale) => ({
+    width: Math.ceil((width * scale) / pixelRatio),
+    height: Math.ceil((height * scale) / pixelRatio),
+  }));
+
+  buffer.canvas.width = sizes[0].width;
+  buffer.canvas.height = sizes.reduce((sum, size) => sum + size.height + 1, 0);
+  buffer.imageSmoothingQuality = 'high';
+
+  let y = 0;
+
+  sizes.forEach((size) => {
+    buffer.drawImage(context.canvas, 0, y, size.width, size.height);
+    y += size.height + 1;
+  });
+
+  context.globalCompositeOperation = 'lighter';
+  context.globalAlpha = GLOW_OPACITY;
+  y = 0;
+
+  sizes.forEach((size) => {
+    context.drawImage(buffer.canvas, 0, y, size.width, size.height, 0, 0, width, height);
+    y += size.height + 1;
+  });
+
+  context.globalCompositeOperation = 'source-over';
   context.globalAlpha = 1;
 };
