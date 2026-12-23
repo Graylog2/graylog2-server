@@ -22,6 +22,7 @@ import type { SearchExecutionResult } from 'views/types';
 import SearchResult from 'views/logic/SearchResult';
 import type Search from 'views/logic/search/Search';
 import type { WidgetMapping } from 'views/logic/views/types';
+import { getBrowserTimezone } from 'util/DateTime';
 
 const delay = (ms: number) =>
   new Promise((resolve) => {
@@ -38,7 +39,11 @@ export const buildSearchExecutionState = (
     .keepQueries(keepQueries)
     .build();
 
-  let executionStateBuilder = executionStateParam.toBuilder().globalOverride(globalOverride);
+  // The backend prefers the time zone of the user profile and only falls back to this one.
+  let executionStateBuilder = executionStateParam
+    .toBuilder()
+    .globalOverride(globalOverride)
+    .timezone(getBrowserTimezone());
 
   if (searchTypesToSearch) {
     const keepSearchTypes = [...(globalOverride.keepSearchTypes || []), ...searchTypesToSearch];

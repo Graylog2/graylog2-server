@@ -35,11 +35,14 @@ import org.joda.time.DateTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
+import static com.google.common.base.Strings.isNullOrEmpty;
 
 public class SearchExecutor {
     private static final Logger LOG = LoggerFactory.getLogger(SearchExecutor.class);
@@ -122,7 +125,7 @@ public class SearchExecutor {
         }
 
         final Search normalizedSearch = searchNormalization.postValidation(preValidationSearch, searchUser, executionState);
-        final SearchJob searchJob = queryEngine.execute(searchJobService.create(normalizedSearch, searchUser.username(), executionState.cancelAfterSeconds()), validationErrors, searchUser.timeZone().orElse(DEFAULT_TIMEZONE));
+        final SearchJob searchJob = queryEngine.execute(searchJobService.create(normalizedSearch, searchUser.username(), executionState.cancelAfterSeconds()), validationErrors, effectiveTimezone(searchUser, executionState));
         validationErrors.forEach(searchJob::addError);
         return searchJob;
     }
@@ -139,7 +142,26 @@ public class SearchExecutor {
         final Search normalizedSearch = searchNormalization.postValidation(preValidationSearch, searchUser, executionState);
 
         return queryEngine.explain(searchJobService.create(normalizedSearch, searchUser.username(), executionState.cancelAfterSeconds()), validationErrors,
-                searchUser.timeZone().orElse(DEFAULT_TIMEZONE));
+                effectiveTimezone(searchUser, executionState));
+    }
+
+    private DateTimeZone effectiveTimezone(SearchUser searchUser, ExecutionState executionState) {
+        return searchUser.timeZone()
+                .or(() -> parseTimezone(executionState.timezone()))
+                .orElse(DEFAULT_TIMEZONE);
+    }
+
+    // Browsers may know time zones which Joda doesn't, this should not fail the search.
+    private Optional<DateTimeZone> parseTimezone(String timezone) {
+        if (isNullOrEmpty(timezone)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(DateTimeZone.forID(timezone));
+        } catch (IllegalArgumentException e) {
+            LOG.debug("Ignoring unknown time zone <{}> in search execution state", timezone);
+            return Optional.empty();
+        }
     }
 
     private SearchJob searchJobWithFatalError(SearchJob searchJob, Set<SearchError> validationErrors) {
