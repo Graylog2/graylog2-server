@@ -193,6 +193,28 @@ describe('SetProfileModal', () => {
     await screen.findByRole('row', { name: /http_method string \(aggregatable\)/i });
   });
 
+  it('warns when the selected profile does not fit the field limit of an affected index set', async () => {
+    asMock(useProfile).mockImplementation((id: string) => ({
+      data: {
+        id,
+        name: 'Profile',
+        description: `Description of ${id}`,
+        customFieldMappings: [
+          { field: 'http_method', type: 'string' },
+          { field: 'http_status', type: 'string' },
+        ],
+        indexSetIds: ['111', '444'],
+      },
+      isFetched: true,
+      isFetching: false,
+      refetch: () => {},
+    }));
+    renderModal({ currentProfile: null, indexSets: [{ ...userIndexSet, field_limit: 2 }] });
+    await selectEvent.chooseOption('Select index set profile', 'Profile-2');
+
+    await screen.findByText(/remove mappings from the profile or raise the field limit/i);
+  });
+
   it('shows a message instead of a spinner when the profile could not be loaded', async () => {
     asMock(useProfile).mockReturnValue({
       data: { id: null, name: null, description: null, customFieldMappings: [], indexSetIds: [] },

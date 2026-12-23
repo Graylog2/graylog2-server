@@ -62,19 +62,22 @@ public class IndexSetValidator {
     private final DataTieringChecker dataTieringChecker;
     private final Set<IndexSetConfigValidator> pluginValidators;
     private final IndexFieldTypeProfileService profileService;
+    private final IndexSetFieldLimitValidator fieldLimitValidator;
 
     @Inject
     public IndexSetValidator(IndexSetRegistry indexSetRegistry,
                              ElasticsearchConfiguration elasticsearchConfiguration,
                              DataTieringOrchestrator dataTieringOrchestrator, DataTieringChecker dataTieringChecker,
                              Set<IndexSetConfigValidator> pluginValidators,
-                             IndexFieldTypeProfileService profileService) {
+                             IndexFieldTypeProfileService profileService,
+                             IndexSetFieldLimitValidator fieldLimitValidator) {
         this.indexSetRegistry = indexSetRegistry;
         this.elasticsearchConfiguration = elasticsearchConfiguration;
         this.dataTieringOrchestrator = dataTieringOrchestrator;
         this.dataTieringChecker = dataTieringChecker;
         this.pluginValidators = pluginValidators;
         this.profileService = profileService;
+        this.fieldLimitValidator = fieldLimitValidator;
     }
 
     public Optional<Violation> validate(IndexSetConfig newConfig) {
@@ -160,6 +163,10 @@ public class IndexSetValidator {
         }
         if (!config.canHaveFieldLimitAndDynamicMapping() && config.fieldLimit() != null) {
             return Violation.create("A field limit can only be set for message index sets");
+        }
+        final Optional<String> fieldLimitViolation = fieldLimitValidator.validate(config);
+        if (fieldLimitViolation.isPresent()) {
+            return Violation.create(fieldLimitViolation.get());
         }
         if (Boolean.TRUE.equals(config.dynamicMappingDisabled())) {
             if (!config.canHaveFieldLimitAndDynamicMapping()) {

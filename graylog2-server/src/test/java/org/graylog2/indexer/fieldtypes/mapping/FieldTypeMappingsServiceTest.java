@@ -25,6 +25,7 @@ import org.graylog2.indexer.indexset.MongoIndexSet;
 import org.graylog2.indexer.indexset.MongoIndexSetService;
 import org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile;
 import org.graylog2.indexer.indexset.profile.IndexFieldTypeProfileService;
+import org.graylog2.indexer.indexset.validation.IndexSetFieldLimitValidator;
 import org.graylog2.indexer.retention.strategies.NoopRetentionStrategyConfig;
 import org.graylog2.indexer.rotation.strategies.SizeBasedRotationStrategyConfig;
 import org.graylog2.rest.bulk.model.BulkOperationResponse;
@@ -41,6 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.graylog2.indexer.template.EventIndexTemplateProvider.EVENT_TEMPLATE_TYPE;
@@ -78,7 +80,11 @@ class FieldTypeMappingsServiceTest {
 
     @BeforeEach
     void setUp() {
-        toTest = new FieldTypeMappingsService(indexSetService, mongoIndexSetFactory, profileService, new CustomMappingValidation());
+        toTest = new FieldTypeMappingsService(indexSetService,
+                mongoIndexSetFactory,
+                profileService,
+                new CustomMappingValidation(),
+                new IndexSetFieldLimitValidator(profileService));
         existingIndexSet = buildSampleIndexSetConfig("existing_index_set");
 
         //simple storage mocking
@@ -214,6 +220,38 @@ class FieldTypeMappingsServiceTest {
                         .fieldTypeProfile(profileId)
                         .build());
         verifyNoInteractions(existingMongoIndexSet);
+    }
+
+    @Test
+    void testSetProfileRejectsProfileThatDoesNotFitFieldLimit() {
+        existingIndexSet = existingIndexSet.toBuilder().fieldLimit(20).build();
+        doReturn(Optional.of(existingIndexSet)).when(indexSetService).get("existing_index_set");
+        final String profileId = givenProfileWithMappings(7);
+
+        final BadRequestException exception = assertThrows(BadRequestException.class, () ->
+                toTest.setProfile(Set.of(existingIndexSet.id()), profileId, false));
+
+        assertThat(exception.getMessage()).contains("7 mappings", "field limit of 20");
+        verify(indexSetService, never()).save(any());
+    }
+
+    @Test
+    void testBulkSetProfileReportsOnlyIndexSetsWhoseLimitDoesNotFitTheProfile() {
+        final String profileId = givenProfileWithMappings(7);
+        final IndexSetConfig smallLimitIndexSet = buildSampleIndexSetConfig("small_limit_index_set").toBuilder()
+                .fieldLimit(20)
+                .build();
+        existingIndexSet = existingIndexSet.toBuilder().fieldLimit(21).build();
+        doReturn(Optional.of(smallLimitIndexSet)).when(indexSetService).get("small_limit_index_set");
+        doReturn(Optional.of(existingIndexSet)).when(indexSetService).get("existing_index_set");
+
+        final Map<String, BulkOperationResponse> response = toTest.bulkSetProfile(
+                Set.of("small_limit_index_set", "existing_index_set"), profileId, false);
+
+        verify(indexSetService, never()).save(argThat(config -> Objects.equals(config.id(), "small_limit_index_set")));
+        verify(indexSetService).save(existingIndexSet.toBuilder().fieldTypeProfile(profileId).build());
+        assertFailure(response.get("small_limit_index_set"), "field limit of 20");
+        assertSuccess(response.get("existing_index_set"));
     }
 
     @Test
@@ -508,6 +546,20 @@ class FieldTypeMappingsServiceTest {
                 "Nice profile!",
                 "Nice profile!",
                 new CustomFieldMappings(List.of(new CustomFieldMapping("bubamara", "ip")))
+        );
+        doReturn(Optional.of(profile)).when(profileService).get(profileId);
+        return profileId;
+    }
+
+    private String givenProfileWithMappings(int mappingCount) {
+        final String profileId = "000000000000000000000008";
+        final IndexFieldTypeProfile profile = new IndexFieldTypeProfile(
+                profileId,
+                "Large profile",
+                "Large profile",
+                new CustomFieldMappings(IntStream.range(0, mappingCount)
+                        .mapToObj(i -> new CustomFieldMapping("profile_field_" + i, "long"))
+                        .toList())
         );
         doReturn(Optional.of(profile)).when(profileService).get(profileId);
         return profileId;
