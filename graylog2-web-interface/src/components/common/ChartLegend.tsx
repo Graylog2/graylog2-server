@@ -112,7 +112,7 @@ const LegendEntry = ({ item: { key, label, color, title = key }, colorPicker = u
 
   return (
     <Entry>
-      <Popover position="top" withArrow opened={showPopover}>
+      <Popover position="top" withArrow opened={showPopover} onChange={setShowPopover}>
         <Popover.Target>
           <ColorHint
             aria-label="Color Hint"

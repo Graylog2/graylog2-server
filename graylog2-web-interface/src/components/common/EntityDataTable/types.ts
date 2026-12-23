@@ -112,6 +112,8 @@ export type ExpandedSectionRenderer<Entity> = {
   content: (entity: Entity) => React.ReactNode;
   actions?: (entity: Entity) => React.ReactNode;
   disableHeader?: boolean;
+  // Offers this section only while the given attribute column is visible.
+  requiredVisibleColumn?: string;
   // Hides the section for entities it doesn't apply to, e.g. stream rules for the default stream.
   isAvailable?: (entity: Entity) => boolean;
 };

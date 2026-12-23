@@ -19,19 +19,26 @@ package org.graylog.plugins.views.search.elasticsearch;
 import org.graylog.plugins.views.search.IndexRangeContainsOneOfStreams;
 import org.graylog2.indexer.ranges.IndexRange;
 import org.graylog2.indexer.ranges.IndexRangeService;
+import org.graylog2.indexer.ranges.MongoIndexRange;
 import org.graylog2.plugin.indexer.searches.timeranges.KeywordRange;
 import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
 import org.graylog2.plugin.streams.Stream;
 import org.graylog2.streams.StreamService;
+import org.joda.time.DateTime;
+import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TimeZone;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static java.util.Collections.emptySet;
@@ -40,6 +47,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class IndexLookupImplTest {
@@ -75,6 +84,58 @@ class IndexLookupImplTest {
         final IndexLookup sut = new IndexLookupImpl(mock(IndexRangeService.class), mockStreamService(streamIds), mock(IndexRangeContainsOneOfStreams.class));
         Set<String> result = sut.indexNamesForStreamsInTimeRange(streamIds, timeRangeWithNoIndexRanges);
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void findsTheOldestRangeThatHoldsOneOfTheStreams() {
+        final Stream stream = mock(Stream.class);
+        when(stream.getId()).thenReturn("s-1");
+        final StreamService streamService = mock(StreamService.class);
+        when(streamService.loadByIds(Set.of("s-1"))).thenReturn(Set.of(stream));
+        final IndexRange oldest = mockIndexRange("index1");
+        final IndexRange other = mockIndexRange("index2");
+        final IndexRangeService indexRangeService = mock(IndexRangeService.class);
+        final ArgumentCaptor<Predicate<IndexRange>> filter = ArgumentCaptor.captor();
+        when(indexRangeService.findOldest(any(), filter.capture())).thenReturn(Optional.of(oldest));
+
+        final IndexLookup sut = new IndexLookupImpl(indexRangeService, streamService, mockIndexRangeContains(oldest));
+
+        // Data streams have no index ranges.
+        assertThat(sut.oldestIndexRangeForStreams(Set.of("s-1", Stream.DATASTREAM_PREFIX + "metrics"))).contains(oldest);
+        // The filter applies the same stream check as the time range lookup.
+        assertThat(filter.getValue().test(oldest)).isTrue();
+        assertThat(filter.getValue().test(other)).isFalse();
+    }
+
+    @Test
+    void findsNoOldestRangeWithoutExistingStreams() {
+        final IndexRangeService indexRangeService = mock(IndexRangeService.class);
+        final IndexLookup sut = new IndexLookupImpl(indexRangeService, mockStreamService(Set.of()), mock(IndexRangeContainsOneOfStreams.class));
+
+        assertThat(sut.oldestIndexRangeForStreams(Set.of("deleted"))).isEmpty();
+        verify(indexRangeService, never()).findOldest(any(), any());
+    }
+
+    @Test
+    void defaultOldestLookupLeavesOutUnknownRanges() {
+        final DateTime epoch = new DateTime(0L, DateTimeZone.UTC);
+        final DateTime day = new DateTime(2015, 1, 1, 0, 0, DateTimeZone.UTC);
+        final IndexRange unknown = MongoIndexRange.create("unknown", epoch, epoch, day, 0);
+        final IndexRange older = MongoIndexRange.create("older", day, day.plusDays(1), day, 0);
+        final IndexRange newer = MongoIndexRange.create("newer", day.plusDays(1), day.plusDays(2), day, 0);
+        final IndexLookup lookup = new IndexLookup() {
+            @Override
+            public Set<String> indexNamesForStreamsInTimeRange(Collection<String> ids, TimeRange timeRange) {
+                return Set.of();
+            }
+
+            @Override
+            public Set<IndexRange> indexRangesForStreamsInTimeRange(Collection<String> ids, TimeRange timeRange) {
+                return Set.of(newer, unknown, older);
+            }
+        };
+
+        assertThat(lookup.oldestIndexRangeForStreams(streamIds)).contains(older);
     }
 
     private IndexRangeService mockIndexRangeService(SortedSet<IndexRange> indexRanges, TimeRange timeRangeWithMatchingIndexRange) {

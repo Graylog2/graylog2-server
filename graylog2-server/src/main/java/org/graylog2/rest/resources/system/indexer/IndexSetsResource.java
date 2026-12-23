@@ -258,7 +258,7 @@ public class IndexSetsResource extends RestResource {
                         streamCounts.getOrDefault(config.id(), 0L), pluginValues.getOrDefault(config.id(), Map.of())))
                 .toList();
 
-        return PageListResponse.create(query, result.pagination(), result.pagination().total(), sort, order, elements, attributes, DEFAULTS);
+        return PageListResponse.create(query, result.pagination(), sort, order, elements, attributes, DEFAULTS);
     }
 
     public static List<EntityAttribute> builtInAttributes() {

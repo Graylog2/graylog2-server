@@ -23,7 +23,7 @@ describe('ValueActionQueryHelper', () => {
   const values = ['id1', 'id2', 'id3'].map((value) => ({ value }));
 
   it('joins values in an OR clause', () => {
-    expect(orValuesClause(values)).toEqual('(id1 OR id2 OR id3)');
+    expect(orValuesClause(values, 'id')).toEqual('(id1 OR id2 OR id3)');
   });
 
   it('joins field values in a field scoped OR clause', () => {
@@ -41,7 +41,12 @@ describe('ValueActionQueryHelper', () => {
   });
 
   it('escapes values', () => {
-    expect(orValuesClause(['a b', 'c:d'].map((value) => ({ value })))).toEqual('("a b" OR c\\:d)');
+    expect(
+      orValuesClause(
+        ['a b', 'c:d'].map((value) => ({ value })),
+        'foo',
+      ),
+    ).toEqual('("a b" OR c\\:d)');
   });
 
   it('formats date values in the format their field requires', () => {
