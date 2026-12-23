@@ -66,7 +66,10 @@ describe('PipelineConnectionsForm', () => {
     await openForm();
     await submit();
 
-    expect(save).toHaveBeenCalledWith({ pipeline: pipeline.id, streams: ['stream-a'] }, expect.any(Function));
+    expect(save).toHaveBeenCalledWith(
+      { pipeline: pipeline.id, connectStreams: [], disconnectStreams: [] },
+      expect.any(Function),
+    );
   });
 
   it('starts from the current connections when reopened', async () => {
@@ -80,7 +83,29 @@ describe('PipelineConnectionsForm', () => {
     await submit();
 
     expect(save).toHaveBeenCalledWith(
-      { pipeline: pipeline.id, streams: ['stream-a', 'stream-b'] },
+      { pipeline: pipeline.id, connectStreams: [], disconnectStreams: [] },
+      expect.any(Function),
+    );
+  });
+
+  it('only sends removed streams in the disconnect payload', async () => {
+    const save = jest.fn();
+    render(
+      <PipelineConnectionsForm
+        pipeline={pipeline}
+        connections={[connection('stream-a'), connection('stream-b')]}
+        streams={streams}
+        save={save}
+        disableEdit={false}
+      />,
+    );
+
+    await openForm();
+    await userEvent.click((await screen.findAllByRole('button', { name: /remove/i }))[0]);
+    await submit();
+
+    expect(save).toHaveBeenCalledWith(
+      { pipeline: pipeline.id, connectStreams: [], disconnectStreams: ['stream-a'] },
       expect.any(Function),
     );
   });

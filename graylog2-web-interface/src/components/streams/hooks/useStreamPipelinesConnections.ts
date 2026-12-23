@@ -22,15 +22,30 @@ import UserNotification from 'util/UserNotification';
 import fetch from 'logic/rest/FetchProvider';
 
 export type SaveStreamPipelinesConnectionProps = {
-  pipelineIds: Array<string>;
+  connectPipelineIds: Array<string>;
+  disconnectPipelineIds: Array<string>;
   streamId: string;
 };
 
-const saveStreamPipelinesConnection = ({ pipelineIds, streamId }: SaveStreamPipelinesConnectionProps) =>
-  fetch('POST', qualifyUrl(ApiRoutes.ConnectionsController.to_stream().url), {
-    pipeline_ids: pipelineIds,
-    stream_id: streamId,
-  });
+const saveStreamPipelinesConnection = async ({
+  connectPipelineIds,
+  disconnectPipelineIds,
+  streamId,
+}: SaveStreamPipelinesConnectionProps) => {
+  if (connectPipelineIds.length > 0) {
+    await fetch('POST', qualifyUrl(ApiRoutes.ConnectionsController.to_stream_connect().url), {
+      pipeline_ids: connectPipelineIds,
+      stream_id: streamId,
+    });
+  }
+
+  if (disconnectPipelineIds.length > 0) {
+    await fetch('POST', qualifyUrl(ApiRoutes.ConnectionsController.to_stream_disconnect().url), {
+      pipeline_ids: disconnectPipelineIds,
+      stream_id: streamId,
+    });
+  }
+};
 
 const useStreamPipelinesConnectionMutation = (): {
   onSaveStreamPipelinesConnection: (steamPipelinesConnectionProps: SaveStreamPipelinesConnectionProps) => Promise<void>;

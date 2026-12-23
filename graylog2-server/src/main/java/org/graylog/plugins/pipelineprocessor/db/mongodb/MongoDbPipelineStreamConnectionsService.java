@@ -17,15 +17,18 @@
 package org.graylog.plugins.pipelineprocessor.db.mongodb;
 
 import com.google.common.collect.ImmutableSet;
-import org.graylog2.database.MongoCollection;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.UpdateOneModel;
+import com.mongodb.client.model.UpdateOptions;
+import com.mongodb.client.model.Updates;
 import com.swrve.ratelimitedlogger.RateLimitedLog;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.graylog.plugins.pipelineprocessor.db.PipelineStreamConnectionsService;
 import org.graylog.plugins.pipelineprocessor.events.PipelineConnectionsChangedEvent;
 import org.graylog.plugins.pipelineprocessor.rest.PipelineConnections;
+import org.graylog2.database.MongoCollection;
 import org.graylog2.database.MongoCollections;
 import org.graylog2.database.NotFoundException;
 import org.graylog2.database.utils.MongoUtils;
@@ -33,6 +36,7 @@ import org.graylog2.events.ClusterEventBus;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -114,5 +118,62 @@ public class MongoDbPipelineStreamConnectionsService implements PipelineStreamCo
         try (final var stream = MongoUtils.stream(collection.find(in("stream_id", streamIds)))) {
             return stream.collect(Collectors.toMap(PipelineConnections::streamId, conn -> conn));
         }
+    }
+
+    @Override
+    public void connectPipelineToStreams(String pipelineId, Set<String> streamIds) {
+        if (streamIds.isEmpty()) {
+            return;
+        }
+
+        final List<UpdateOneModel<PipelineConnections>> updates = streamIds.stream()
+                .map(streamId -> new UpdateOneModel<PipelineConnections>(
+                        eq("stream_id", streamId),
+                        Updates.addToSet("pipeline_ids", pipelineId),
+                        new UpdateOptions().upsert(true)
+                ))
+                .toList();
+        collection.bulkWrite(updates);
+        postConnectionEvents(streamIds);
+    }
+
+    @Override
+    public void disconnectPipelineFromStreams(String pipelineId, Set<String> streamIds) {
+        if (streamIds.isEmpty()) {
+            return;
+        }
+
+        collection.updateMany(in("stream_id", streamIds), Updates.pull("pipeline_ids", pipelineId));
+        postConnectionEvents(streamIds);
+    }
+
+    @Override
+    public void connectPipelinesToStream(String streamId, Set<String> pipelineIds) {
+        if (pipelineIds.isEmpty()) {
+            return;
+        }
+
+        collection.updateOne(
+                eq("stream_id", streamId),
+                Updates.addEachToSet("pipeline_ids", List.copyOf(pipelineIds)),
+                new UpdateOptions().upsert(true)
+        );
+        postConnectionEvents(Set.of(streamId));
+    }
+
+    @Override
+    public void disconnectPipelinesFromStream(String streamId, Set<String> pipelineIds) {
+        if (pipelineIds.isEmpty()) {
+            return;
+        }
+
+        collection.updateOne(eq("stream_id", streamId), Updates.pullAll("pipeline_ids", List.copyOf(pipelineIds)));
+        postConnectionEvents(Set.of(streamId));
+    }
+
+    private void postConnectionEvents(Set<String> streamIds) {
+        loadByStreamIds(streamIds).values().forEach(connections ->
+                clusterBus.post(PipelineConnectionsChangedEvent.create(connections.streamId(), connections.pipelineIds()))
+        );
     }
 }

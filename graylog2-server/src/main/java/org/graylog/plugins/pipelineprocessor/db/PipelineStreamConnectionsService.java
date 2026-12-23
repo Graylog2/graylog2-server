@@ -35,4 +35,12 @@ public interface PipelineStreamConnectionsService {
     void delete(String streamId);
 
     Map<String, PipelineConnections> loadByStreamIds(Collection<String> streamIds);
+
+    void connectPipelineToStreams(String pipelineId, Set<String> streamIds);
+
+    void disconnectPipelineFromStreams(String pipelineId, Set<String> streamIds);
+
+    void connectPipelinesToStream(String streamId, Set<String> pipelineIds);
+
+    void disconnectPipelinesFromStream(String streamId, Set<String> pipelineIds);
 }
