@@ -29,17 +29,20 @@ import useThemes from 'theme/hooks/useThemes';
 import useCustomLogo from 'brand-customization/useCustomLogo';
 import useProductName from 'brand-customization/useProductName';
 
-const LogoContainer = styled.div`
-  display: block;
-  width: auto;
-  margin: auto;
+const LogoContainer = styled.div<{ $glow: boolean }>(
+  ({ $glow }) => css`
+    display: block;
+    width: auto;
+    margin: auto;
+    filter: ${$glow ? 'drop-shadow(0 0 12px rgb(3 195 255 / 50%))' : 'none'};
 
-  svg {
-    width: 100%;
-    min-height: 120px;
-    height: 8vh;
-  }
-`;
+    svg {
+      width: 100%;
+      min-height: 120px;
+      height: 8vh;
+    }
+  `,
+);
 
 const Background = styled.div`
   position: relative;
@@ -125,7 +128,7 @@ const useLoginCustomLogo = () => {
   return useCustomLogo(colorScheme);
 };
 
-const CustomizableLogo = () => {
+const CustomizableLogo = ({ glow }: { glow: boolean }) => {
   const customLogo = useLoginCustomLogo();
 
   return customLogo ? (
@@ -133,7 +136,7 @@ const CustomizableLogo = () => {
       <Sanitize html={customLogo} />
     </CustomLogo>
   ) : (
-    <LogoContainer>
+    <LogoContainer $glow={glow}>
       <Logo color="#03C3FF" />
     </LogoContainer>
   );
@@ -180,7 +183,7 @@ const LoginChrome = ({ children }: Props) => {
         <BackgroundText>
           {showLogo && (
             <TextContainer>
-              <CustomizableLogo />
+              <CustomizableLogo glow={showTerrain} />
             </TextContainer>
           )}
         </BackgroundText>
