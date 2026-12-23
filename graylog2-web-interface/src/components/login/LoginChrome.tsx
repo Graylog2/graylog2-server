@@ -23,7 +23,6 @@ import LoginBox from 'components/login/LoginBox';
 import TerrainBackground from 'components/login/TerrainBackground';
 import { Sanitize } from 'components/common';
 import PublicNotifications from 'components/common/PublicNotifications';
-import defaultBackgroundImage from 'images/auth/login-bg.svg';
 import { Logo } from 'components/navigation/NavigationBrand';
 import AppConfig from 'util/AppConfig';
 import useThemes from 'theme/hooks/useThemes';
@@ -59,7 +58,6 @@ const BackgroundImage = styled.div<{ $backgroundImage: string }>(
   `,
 );
 
-// Recreates the colors of the default background image without its hexagons, which clash with the terrain.
 const BackgroundGradient = styled.div`
   z-index: -1;
   position: absolute;
@@ -177,14 +175,8 @@ const LoginChrome = ({ children }: Props) => {
         <NotificationsContainer>
           <PublicNotifications login />
         </NotificationsContainer>
-        {showTerrain ? (
-          <>
-            <BackgroundGradient />
-            <TerrainBackground />
-          </>
-        ) : (
-          <BackgroundImage $backgroundImage={customLoginBackground ?? defaultBackgroundImage} />
-        )}
+        {customLoginBackground ? <BackgroundImage $backgroundImage={customLoginBackground} /> : <BackgroundGradient />}
+        {showTerrain && <TerrainBackground />}
         <BackgroundText>
           {showLogo && (
             <TextContainer>
