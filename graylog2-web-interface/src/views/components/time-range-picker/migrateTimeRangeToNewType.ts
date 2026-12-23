@@ -19,7 +19,7 @@ import moment from 'moment';
 
 import type { AbsoluteTimeRange, KeywordTimeRange, NoTimeRangeOverride } from 'views/logic/queries/Query';
 import { DEFAULT_RELATIVE_FROM } from 'views/Constants';
-import type { DateTime } from 'util/DateTime';
+import type { DateTime, DateTimeFormats } from 'util/DateTime';
 
 import type { RelativeTimeRangeClassified } from './types';
 import {
@@ -73,7 +73,7 @@ const migrationStrategies = {
       | NoTimeRangeOverride
       | undefined
       | null;
-    formatTime: (dateTime: DateTime, tz: string) => string;
+    formatTime: (dateTime: DateTime, format: DateTimeFormats) => string;
   }) => ({
     type: 'absolute',
     from: formatTime(moment().subtract(getDefaultAbsoluteFromRange(oldTimeRange), 'seconds'), 'complete'),
@@ -106,7 +106,7 @@ const migrateTimeRangeToNewType = ({
     | undefined
     | null;
   type: string;
-  formatTime: (dateTime: DateTime, tz: string) => string;
+  formatTime: (dateTime: DateTime, format: DateTimeFormats) => string;
   userTimezone: string;
 }): RelativeTimeRangeClassified | AbsoluteTimeRange | KeywordTimeRange | NoTimeRangeOverride | undefined | null => {
   const oldType = oldTimeRange && 'type' in oldTimeRange ? oldTimeRange.type : 'disabled';

@@ -16,6 +16,7 @@
  */
 import * as React from 'react';
 import type Immutable from 'immutable';
+import type { HotkeyCallback as LibraryHotkeyCallback } from 'react-hotkeys-hook';
 
 import { singleton } from 'logic/singleton';
 
@@ -31,14 +32,7 @@ export type KeyboardModifiers = {
   mod?: boolean;
 };
 
-export type Hotkey = KeyboardModifiers & {
-  keys: readonly string[];
-  scopes: ScopeName;
-  description: string;
-  hotkey: string;
-};
-
-export type HotkeysEvent = Hotkey;
+export type HotkeysEvent = Parameters<LibraryHotkeyCallback>[1];
 export type FormTags = 'input' | 'textarea' | 'select' | 'INPUT' | 'TEXTAREA' | 'SELECT';
 export type HotkeyCallback = (keyboardEvent: KeyboardEvent, hotkeysEvent: HotkeysEvent) => void;
 

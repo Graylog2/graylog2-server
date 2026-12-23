@@ -15,7 +15,6 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import type { DefaultTheme } from 'styled-components';
 import styled, { css } from 'styled-components';
 
 export interface CarouselSlideProps extends React.ComponentPropsWithoutRef<'div'> {
@@ -26,7 +25,7 @@ export interface CarouselSlideProps extends React.ComponentPropsWithoutRef<'div'
 }
 
 const StyledSlide = styled.div<{ $size?: string | number; $gap?: number }>(
-  ({ $size, $gap, theme }: { theme: DefaultTheme; $size: string | number; $gap: number }) => css`
+  ({ $size, $gap, theme }) => css`
     flex: 0 0 ${$size ?? '24%'};
     min-width: 0;
     min-height: 100px;
