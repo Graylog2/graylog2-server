@@ -29,6 +29,10 @@ import type { SearchParams } from 'stores/PaginationTypes';
 import { TagsRenderer, EventDefinitionTypeRenderer } from 'components/events/events/ColumnRenderers';
 import PriorityName from 'components/events/events/PriorityName';
 import { COLUMN_WIDTH } from 'components/common/EntityDataTable/Constants';
+import SharedWithOthersCell from 'components/permissions/SharedWithOthers/SharedWithOthersCell';
+import { SHARED_WITH_OTHERS_ID } from 'components/permissions/SharedWithOthers/Constants';
+import useSharedWithOthersSection from 'components/permissions/SharedWithOthers/useSharedWithOthersSection';
+import { createGRN } from 'logic/permissions/GRN';
 
 import EventDefinitionActions from './EventDefinitionActions';
 import EventDefinitionNotificationsCell from './EventDefinitionNotificationsCell';
@@ -97,6 +101,12 @@ const getCustomColumnRenderers = (
       renderCell: (_tags: string[], eventDefinition: EventDefinition) => <TagsRenderer tags={eventDefinition.tags} />,
       staticWidth: COLUMN_WIDTH.tags,
     },
+    [SHARED_WITH_OTHERS_ID]: {
+      renderCell: (_value: unknown, eventDefinition: EventDefinition) => (
+        <SharedWithOthersCell entityId={eventDefinition.id} grn={createGRN('event_definition', eventDefinition.id)} />
+      ),
+      staticWidth: COLUMN_WIDTH.tags,
+    },
     ...(tacticsTechniquesPlugin
       ? {
           [tacticsTechniquesPlugin.attribute.id]: {
@@ -123,6 +133,7 @@ const renderEventDefinitionActions = (listItem: EventDefinition) => (
 const EventDefinitionsContainer = () => {
   const { pluggableColumnRenderers, pluggableAttributes, pluggableExpandedSections } =
     usePluggableEntityTableElements<EventDefinition>(null, 'event_definition');
+  const sharedWithOthersSection = useSharedWithOthersSection<EventDefinition>('event_definition', 'event definition');
 
   const tacticsTechniquesPlugin = PluginStore.exports('eventDefinitions.components.tacticsTechniquesColumn')[0];
   const tacticsTechniquesEnabled = tacticsTechniquesPlugin?.useCondition?.() ?? !!tacticsTechniquesPlugin;
@@ -161,7 +172,7 @@ const EventDefinitionsContainer = () => {
         entityActions={renderEventDefinitionActions}
         keyFn={keyFn}
         entityAttributesAreCamelCase={false}
-        expandedSectionRenderers={pluggableExpandedSections}
+        expandedSectionRenderers={{ ...pluggableExpandedSections, ...sharedWithOthersSection }}
         filterValueRenderers={filterValueRenderers}
         columnRenderers={getCustomColumnRenderers(pluggableColumnRenderers, activeTacticsTechniquesPlugin)}
         bulkSelection={bulkSelection}
