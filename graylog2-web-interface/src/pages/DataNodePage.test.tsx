@@ -136,6 +136,20 @@ describe('DataNodePage configuration', () => {
   });
 
   describe('Rendering and navigation', () => {
+    it('shows no certificate expiry when the node reports none', async () => {
+      const details = asMock(useDataNode).getMockImplementation()(nodeId);
+      asMock(useDataNode).mockReturnValue({ ...details, data: { ...details.data, cert_valid_until: null } });
+      renderPage();
+
+      await screen.findByRole('spinbutton', { name: 'OpenSearch JVM heap (GB)' });
+
+      const terms = screen.getAllByRole('term');
+      const certificateIndex = terms.findIndex((term) => term.textContent === 'Certificate valid until:');
+
+      expect(certificateIndex).not.toBe(-1);
+      expect(screen.getAllByRole('definition')[certificateIndex]).toHaveTextContent(/^-$/);
+    });
+
     it('preserves node details and opens the first section the API returns', async () => {
       const router = renderPage('');
 

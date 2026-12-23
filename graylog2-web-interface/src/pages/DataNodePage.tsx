@@ -97,7 +97,7 @@ const DataNodePage = () => {
               </dd>
               <dt>Certificate valid until:</dt>
               <dd>
-                <RelativeTime dateTime={datanode.cert_valid_until} />{' '}
+                {datanode.cert_valid_until ? <RelativeTime dateTime={datanode.cert_valid_until} /> : '-'}{' '}
                 <CertRenewalButton nodeId={datanode.node_id} status={datanode.status} />
               </dd>
               <dt>Datanode version:</dt>

@@ -58,6 +58,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Helper class to hold configuration of DataNode
@@ -536,6 +537,15 @@ public class Configuration implements CommonNodeConfiguration, NativeLibPathConf
 
     public String getDatanodeHttpCertificatePassword() {
         return datanodeHttpCertificatePassword;
+    }
+
+    /**
+     * True if any of the user-provided certificate options is set. Opensearch then uses these certificates, not the
+     * certificate of the datanode keystore. Incomplete options are reported when the opensearch configuration is built.
+     */
+    public boolean hasUserProvidedCertificates() {
+        return Stream.of(datanodeTransportCertificate, datanodeTransportCertificatePassword, datanodeHttpCertificate, datanodeHttpCertificatePassword)
+                .anyMatch(value -> value != null && !value.isBlank());
     }
 
     public Optional<String> getOpensearchNetworkHost() {
