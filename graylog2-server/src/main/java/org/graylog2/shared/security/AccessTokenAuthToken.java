@@ -24,10 +24,19 @@ import java.util.Objects;
 public final class AccessTokenAuthToken implements HostAuthenticationToken {
     private final String token;
     private final String host;
+    private final boolean acceptsOAuthClientTokens;
 
     public AccessTokenAuthToken(String token, String host) {
+        this(token, host, false);
+    }
+
+    /**
+     * @param acceptsOAuthClientTokens whether tokens issued to OAuth clients are accepted, which is only the case for MCP
+     */
+    public AccessTokenAuthToken(String token, String host, boolean acceptsOAuthClientTokens) {
         this.token = token;
         this.host = host;
+        this.acceptsOAuthClientTokens = acceptsOAuthClientTokens;
     }
 
     @Override
@@ -49,18 +58,23 @@ public final class AccessTokenAuthToken implements HostAuthenticationToken {
         return host;
     }
 
+    public boolean acceptsOAuthClientTokens() {
+        return acceptsOAuthClientTokens;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         AccessTokenAuthToken that = (AccessTokenAuthToken) o;
-        return Objects.equals(token, that.token) &&
+        return acceptsOAuthClientTokens == that.acceptsOAuthClientTokens &&
+                Objects.equals(token, that.token) &&
                 Objects.equals(host, that.host);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(token, host);
+        return Objects.hash(token, host, acceptsOAuthClientTokens);
     }
 
     @Override

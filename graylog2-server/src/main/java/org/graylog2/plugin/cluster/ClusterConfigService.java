@@ -82,6 +82,20 @@ public interface ClusterConfigService {
     <T> void write(T payload);
 
     /**
+     * Writes a configuration bean unless one of its type exists already. Implementations should do this atomically,
+     * the default implementation does not.
+     *
+     * @return whether the payload was written
+     */
+    default <T> boolean writeIfAbsent(T payload) {
+        if (get(payload.getClass()) != null) {
+            return false;
+        }
+        write(payload);
+        return true;
+    }
+
+    /**
      * Remove a configuration bean from the cluster configuration.
      *
      * @param type The {@link Class} of the Java configuration bean to remove.

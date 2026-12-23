@@ -28,6 +28,7 @@ import org.apache.shiro.subject.Subject;
 import org.bson.types.ObjectId;
 import org.graylog.security.UserContext;
 import org.graylog.security.authservice.GlobalAuthServiceConfig;
+import org.graylog.mcp.oauth.McpOAuthService;
 import org.graylog2.audit.AuditEventSender;
 import org.graylog2.configuration.HttpConfiguration;
 import org.graylog2.database.NotFoundException;
@@ -65,6 +66,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -91,6 +93,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -124,6 +127,8 @@ public class UsersResourceTest {
     @Mock
     private AccessTokenService accessTokenService;
     @Mock
+    private McpOAuthService mcpOAuthService;
+    @Mock
     private RoleService roleService;
     @Mock
     private SessionService sessionService;
@@ -151,7 +156,7 @@ public class UsersResourceTest {
         userImplFactory = new UserImplFactory(new Permissions(ImmutableSet.of(new RestPermissions())), clusterConfigService);
         usersResource = new TestUsersResource(userManagementService, paginatedUserService, accessTokenService,
                 roleService, sessionService, new HttpConfiguration(), subject,
-                sessionTerminationService, securityManager, globalAuthServiceConfig, clusterConfigService, userService);
+                sessionTerminationService, securityManager, globalAuthServiceConfig, clusterConfigService, userService, mcpOAuthService);
         lenient().when(clusterConfigService.getOrDefault(PasswordComplexityConfig.class, PasswordComplexityConfig.DEFAULT)).thenReturn(PasswordComplexityConfig.DEFAULT);
         lenient().when(clusterConfigService.getOrDefault(UserConfiguration.class, UserConfiguration.DEFAULT_VALUES)).thenReturn(UserConfiguration.DEFAULT_VALUES);
         lenient().when(userContext.getUser()).thenReturn(user);
@@ -534,6 +539,18 @@ public class UsersResourceTest {
         }
     }
 
+    @Test
+    void revokingTokenOfOAuthClientRevokesItsGrantFirst() {
+        final AccessToken accessToken = prepareRevokeMocks(USERNAME, true, true);
+        when(accessToken.getFields()).thenReturn(Map.of(AccessTokenImpl.OAUTH_CLIENT_ID, "client-id"));
+
+        usersResource.revokeToken(USERNAME, TOKEN_NAME);
+
+        final InOrder inOrder = inOrder(mcpOAuthService, accessTokenService);
+        inOrder.verify(mcpOAuthService).revokeGrantOfDeletedAccessToken(USERNAME, "client-id");
+        inOrder.verify(accessTokenService).destroy(accessToken);
+    }
+
     private AccessToken prepareRevokeMocks(String urlUser, boolean hasPermission, boolean tokenExists) {
         // Assuming that the token-owner is always USERNAME.
         final AccessToken accessToken = tokenExists ? mock(AccessToken.class) : null;
@@ -723,9 +740,10 @@ public class UsersResourceTest {
                                  SessionService sessionService, HttpConfiguration configuration,
                                  Subject subject, UserSessionTerminationService sessionTerminationService,
                                  DefaultSecurityManager securityManager, GlobalAuthServiceConfig globalAuthServiceConfig,
-                                 ClusterConfigService clusterConfigService, UserService userService) {
+                                 ClusterConfigService clusterConfigService, UserService userService,
+                                 McpOAuthService mcpOAuthService) {
             super(userManagementService, paginatedUserService, accessTokenService, roleService, sessionService,
-                    sessionTerminationService, securityManager, globalAuthServiceConfig, clusterConfigService, mock(AuditEventSender.class), new PrivilegeEscalationGuard(roleService));
+                    sessionTerminationService, securityManager, globalAuthServiceConfig, clusterConfigService, mock(AuditEventSender.class), new PrivilegeEscalationGuard(roleService), mcpOAuthService);
             this.subject = subject;
             super.configuration = configuration;
             super.userService = userService;

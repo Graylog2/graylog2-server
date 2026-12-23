@@ -21,6 +21,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.google.common.collect.Maps;
+import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.mongodb.BasicDBObject;
 import com.mongodb.BasicDBObjectBuilder;
 import com.mongodb.DBObject;
@@ -110,6 +111,7 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
         collection(AccessTokenImpl.class).createIndex(new BasicDBObject(AccessTokenImpl.TOKEN, 1), new BasicDBObject("unique", true));
         // Add an index on the expires_at field to speed up the search for expired tokens:
         collection(AccessTokenImpl.class).createIndex(new BasicDBObject(AccessTokenImpl.EXPIRES_AT, 1));
+        collection(AccessTokenImpl.class).createIndex(new BasicDBObject(AccessTokenImpl.USERNAME, 1).append(AccessTokenImpl.OAUTH_CLIENT_ID, 1));
     }
 
     @Override
@@ -161,6 +163,15 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
 
     @Override
     public AccessToken create(String username, String name, PeriodDuration ttl) {
+        return create(username, name, ttl, Map.of());
+    }
+
+    @Override
+    public AccessToken create(String username, String name, PeriodDuration ttl, String oauthClientId) {
+        return create(username, name, ttl, Map.of(AccessTokenImpl.OAUTH_CLIENT_ID, oauthClientId));
+    }
+
+    private AccessToken create(String username, String name, PeriodDuration ttl, Map<String, Object> additionalFields) {
         Map<String, Object> fields = Maps.newHashMap();
         AccessTokenImpl accessToken;
         String id = null;
@@ -179,6 +190,7 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
             // Until then, we need to add all fields of the period and the duration separately:
             fields.put(AccessTokenImpl.EXPIRES_AT, addTtlPeriodDuration(nowUTC, ttl));
             fields.put(AccessTokenImpl.LAST_ACCESS, Tools.dateTimeFromDouble(0)); // aka never.
+            fields.putAll(additionalFields);
             accessToken = new AccessTokenImpl(fields);
             try {
                 id = saveWithoutValidation(encrypt(accessToken));
@@ -204,7 +216,7 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
     public DateTime touch(AccessToken accessToken) throws ValidationException {
         try {
             return lastAccessCache.get(accessToken.getId());
-        } catch (ExecutionException e) {
+        } catch (ExecutionException | UncheckedExecutionException e) {
             LOG.debug("Ignoring error: {}", e.getMessage());
             return null;
         }
@@ -222,6 +234,22 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
         final int result = destroy(query, AccessTokenImpl.COLLECTION_NAME);
         LOG.debug("Deleted {} access tokens of user \"{}\"", result, username);
         return result;
+    }
+
+    @Override
+    public int deleteAllForOAuthClient(String username, String oauthClientId) {
+        final DBObject query = BasicDBObjectBuilder.start(AccessTokenImpl.USERNAME, username)
+                .add(AccessTokenImpl.OAUTH_CLIENT_ID, oauthClientId)
+                .get();
+        return destroy(query, AccessTokenImpl.COLLECTION_NAME);
+    }
+
+    @Override
+    public Optional<AccessToken> deleteForOAuthClient(String token, String oauthClientId) {
+        final DBObject query = BasicDBObjectBuilder.start(AccessTokenImpl.TOKEN, cipher.encrypt(token))
+                .add(AccessTokenImpl.OAUTH_CLIENT_ID, oauthClientId)
+                .get();
+        return Optional.ofNullable(collection(AccessTokenImpl.class).findAndRemove(query)).map(this::fromDBObject);
     }
 
     @SuppressWarnings("unchecked")
@@ -256,16 +284,17 @@ public class AccessTokenServiceImpl extends PersistedServiceImpl implements Acce
     @Override
     public void setLastAccessCache(long duration, TimeUnit unit) {
         lastAccessCache = CacheBuilder.newBuilder()
-                .expireAfterAccess(duration, unit)
+                .expireAfterWrite(duration, unit)
                 .build(new CacheLoader<>() {
                     @Override
                     public DateTime load(String id) throws Exception {
-                        AccessToken accessToken = loadById(id);
                         DateTime now = Tools.nowUTC();
-                        if (accessToken != null) {
-                            accessToken.getFields().put(AccessTokenImpl.LAST_ACCESS, Tools.nowUTC());
+                        if (ObjectId.isValid(id)) {
                             LOG.debug("Accesstoken: saving access time");
-                            save(accessToken);
+                            // Must not upsert, the token might have been deleted in the meantime.
+                            collection(AccessTokenImpl.class).update(
+                                    new BasicDBObject("_id", new ObjectId(id)),
+                                    new BasicDBObject("$set", new BasicDBObject(AccessTokenImpl.LAST_ACCESS, now.toDate())));
                         }
                         return now;
                     }

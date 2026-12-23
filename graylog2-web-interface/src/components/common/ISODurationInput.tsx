@@ -28,7 +28,7 @@ type Props = {
   update: (newDuration: string) => void;
   label?: string;
   help?: string;
-  validator?: (newDuration: number) => boolean;
+  validator?: (milliseconds: number, duration: string) => boolean;
   errorText?: string;
   autoFocus?: boolean;
   required?: boolean;

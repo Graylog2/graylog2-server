@@ -53,6 +53,21 @@ public class McpRestResourceTest {
     }
 
     @Test
+    public void acceptsBearerAccessTokensOnlyWhileOAuthIsAvailable() {
+        final InMemoryClusterConfigService clusterConfigService = new InMemoryClusterConfigService();
+        final McpRestResource mcpResource = new McpRestResource(clusterConfigService, null, null);
+
+        clusterConfigService.write(McpConfiguration.create(true, false, false, true, null, null, null));
+        Assertions.assertTrue(mcpResource.acceptsBearerAccessToken());
+
+        clusterConfigService.write(McpConfiguration.create(true, false, false, false, null, null, null));
+        Assertions.assertFalse(mcpResource.acceptsBearerAccessToken());
+
+        clusterConfigService.write(McpConfiguration.create(false, false, false, true, null, null, null));
+        Assertions.assertFalse(mcpResource.acceptsBearerAccessToken());
+    }
+
+    @Test
     public void postDisabledWithClusterConfig() {
         final Response response = resource.get();
         Assertions.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), response.getStatus());
