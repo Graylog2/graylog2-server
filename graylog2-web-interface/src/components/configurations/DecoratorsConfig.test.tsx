@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 Graylog, Inc.
+ * Copyright (C) 2020 Graylog, Inc.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the Server Side Public License, version 1,
@@ -21,7 +21,6 @@ import userEvent from '@testing-library/user-event';
 import { SearchDecorators } from '@graylog/server-api';
 
 import asMock from 'helpers/mocking/AsMock';
-import type { Decorator } from 'views/components/messagelist/decorators/Types';
 
 import DecoratorsConfig from './DecoratorsConfig';
 import DecoratorsUpdater from './decorators/DecoratorsUpdater';
@@ -43,7 +42,7 @@ jest.mock('lodash/groupBy', () => () => ({}));
 jest.mock('views/components/messagelist/decorators/DecoratorList', () => () => <span />);
 jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
 
-const decorator = (id: string, order: number): Decorator => ({ id, type: 'dummy', order, stream: null, config: {} });
+const decorator = (id: string, order: number) => ({ id, type: 'dummy', order, stream: null, config: {} });
 
 describe('DecoratorsConfig', () => {
   const saveConfiguration = async () => {
