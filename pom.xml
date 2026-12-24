@@ -139,11 +139,11 @@
         <expressly.version>6.0.0</expressly.version>
         <freemarker.version>2.3.35</freemarker.version>
         <gcs.version>2.80.0</gcs.version>
-        <azure-blob-storage.version>12.37.2</azure-blob-storage.version>
+        <azure-blob-storage.version>12.37.3</azure-blob-storage.version>
         <azure-core.version>1.62.0</azure-core.version>
-        <azure-identity.version>1.19.0</azure-identity.version>
+        <azure-identity.version>1.19.1</azure-identity.version>
         <azure-json.version>1.5.1</azure-json.version>
-        <azure-messaging-eventhubs.version>5.22.1</azure-messaging-eventhubs.version>
+        <azure-messaging-eventhubs.version>5.22.2</azure-messaging-eventhubs.version>
         <gelfclient.version>1.5.1</gelfclient.version>
         <geoip2.version>5.3.0</geoip2.version>
         <google-api-client.version>2.9.3</google-api-client.version>
