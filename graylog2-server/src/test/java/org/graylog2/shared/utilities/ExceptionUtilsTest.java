@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.SocketTimeoutException;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,6 +28,16 @@ public class ExceptionUtilsTest {
     @Test
     public void formatMessageCause() {
         assertThat(ExceptionUtils.formatMessageCause(new Exception())).isNotBlank();
+    }
+    @Test
+    public void formatMessageCauseUsesClassNameWithoutMessage() {
+        assertThat(ExceptionUtils.formatMessageCause(new TimeoutException())).isEqualTo("TimeoutException");
+        assertThat(ExceptionUtils.formatMessageCause(new TimeoutException(" "))).isEqualTo("TimeoutException");
+    }
+    @Test
+    public void getRootCauseMessageUsesClassNameWithoutMessage() {
+        assertThat(ExceptionUtils.getRootCauseMessage(new RuntimeException("search failed", new TimeoutException())))
+                .isEqualTo("TimeoutException");
     }
     @Test
     public void getRootCauseMessage() {
