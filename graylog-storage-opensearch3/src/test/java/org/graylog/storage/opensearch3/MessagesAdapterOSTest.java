@@ -19,6 +19,7 @@ package org.graylog.storage.opensearch3;
 import com.codahale.metrics.MetricRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.graylog.storage.opensearch3.testing.client.mock.ServerlessOpenSearchClient;
+import org.graylog2.configuration.ElasticsearchClientConfiguration;
 import org.graylog2.indexer.IncompleteBulkResponseException;
 import org.graylog2.indexer.messages.ChunkedBulkIndexer;
 import org.graylog2.indexer.messages.Indexable;
@@ -108,7 +109,7 @@ class MessagesAdapterOSTest {
                 .build();
 
         final MessagesAdapterOS messagesAdapterOS = new MessagesAdapterOS(resultMessageFactory, officialOpensearchClient,
-                new MetricRegistry(), new ChunkedBulkIndexer(), new ObjectMapper());
+                new MetricRegistry(), new ChunkedBulkIndexer(), new ObjectMapper(), new ElasticsearchClientConfiguration());
 
         final Indexable message = mock(Indexable.class);
         when(message.getId()).thenReturn("message-id");
@@ -128,7 +129,7 @@ class MessagesAdapterOSTest {
                 .build();
 
         final MessagesAdapterOS messagesAdapterOS = new MessagesAdapterOS(resultMessageFactory, officialOpensearchClient,
-                new MetricRegistry(), new ChunkedBulkIndexer(), new ObjectMapper());
+                new MetricRegistry(), new ChunkedBulkIndexer(), new ObjectMapper(), new ElasticsearchClientConfiguration());
 
         final Indexable message = mock(Indexable.class);
         when(message.getId()).thenReturn("message-id");

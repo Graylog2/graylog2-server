@@ -37,6 +37,7 @@ import org.graylog.storage.opensearch3.mapping.FieldMappingApi;
 import org.graylog.storage.opensearch3.stats.IndexStatisticsBuilder;
 import org.graylog.testing.elasticsearch.Adapters;
 import org.graylog2.Configuration;
+import org.graylog2.configuration.ElasticsearchClientConfiguration;
 import org.graylog2.indexer.IndexToolsAdapter;
 import org.graylog2.indexer.cluster.NodeAdapter;
 import org.graylog2.indexer.counts.CountsAdapter;
@@ -112,7 +113,7 @@ public class AdaptersOS implements Adapters {
 
     @Override
     public MessagesAdapter messagesAdapter() {
-        return new MessagesAdapterOS(resultMessageFactory, officialOpensearchClient, new MetricRegistry(), new ChunkedBulkIndexer(), objectMapper);
+        return new MessagesAdapterOS(resultMessageFactory, officialOpensearchClient, new MetricRegistry(), new ChunkedBulkIndexer(), objectMapper, new ElasticsearchClientConfiguration());
     }
 
     @Override

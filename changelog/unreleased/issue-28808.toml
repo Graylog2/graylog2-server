@@ -1,0 +1,4 @@
+type = "f"
+message = "Bound OpenSearch bulk indexing by `elasticsearch_socket_timeout` so a bulk response that never arrives fails and is retried instead of blocking output buffer processors forever."
+
+issues = ["Graylog2/graylog2-server#28808"]

@@ -47,10 +47,15 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public final class OfficialOpensearchClient {
 
@@ -109,6 +114,46 @@ public final class OfficialOpensearchClient {
             throw mapException(e, errorMessage);
         } catch (Throwable t) {
             throw mapException(t, errorMessage);
+        }
+    }
+
+    /**
+     * Like {@link #executeWithClientTimeout}, but without mapping failures through
+     * {@link #mapException}: the original failure (for example a {@code ResponseException}
+     * carrying the HTTP status) is rethrown as-is, so callers that handle specific statuses
+     * themselves keep working. A response that never arrives fails with an {@link IOException}
+     * once {@code timeout} elapses instead of blocking the calling thread forever.
+     */
+    <T> T executeWithTimeoutWithoutErrorMapping(ThrowingAsyncFunction<CompletableFuture<T>> operation, Duration timeout) throws IOException {
+        final ApacheHttpClient5Options options = clientOptionsWithTimeout(timeout);
+        final CompletableFuture<T> futureResponse;
+        try {
+            futureResponse = operation.apply(async.withTransportOptions(options));
+        } catch (IOException | RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException(e);
+        }
+        try {
+            return futureResponse.get(timeout.toMilliseconds(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw new IOException(f("Request did not complete within %s", timeout), e);
+        } catch (InterruptedException e) {
+            // get() clears the interrupt flag when it throws; restore it or cancellation is silently defeated.
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while waiting for the request to complete", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            while (cause instanceof CompletionException && cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            if (cause instanceof IOException ioException) {
+                throw ioException;
+            }
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw new IOException(cause);
         }
     }
 
