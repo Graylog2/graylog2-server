@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -326,6 +327,30 @@ public class SearchAggregationsIT {
                 .body(pathToMetricResult("DELETE", "avg(took_ms)"), equalTo(73.5576923076923f))
                 .body(pathToMetricResult(List.of("DELETE"), List.of("2022-09-26T14:12:10.000Z", "avg(took_ms)")), is(nullValue()))
                 .body(pathToMetricResult("GET", "avg(took_ms)"), equalTo(63.14883720930233f));
+    }
+
+    @FullBackendTest
+    void testMarksValuesOfTimeBucketsWithoutDocumentsAsEmpty() {
+        final Pivot pivot = Pivot.builder()
+                .rollup(false)
+                .rowGroups(Values.builder().field("http_method").build())
+                .columnGroups(
+                        Time.builder()
+                                .field("timestamp")
+                                .interval(TimeUnitInterval.Builder.builder().timeunit("2s").build())
+                                .build()
+                )
+                .series(Count.builder().build(), Max.builder().field("took_ms").build())
+                .build();
+
+        final String putValues = "rows.find { it.key == ['PUT'] }.values";
+
+        // There are no PUT requests between 14:12:24 and 14:12:26.
+        executePivot(pivot)
+                .body(putValues + ".findAll { it.empty }.key", containsInAnyOrder(
+                        List.of("2022-09-26T14:12:24.000Z", "count()"),
+                        List.of("2022-09-26T14:12:24.000Z", "max(took_ms)")))
+                .body(putValues + ".find { it.key == ['2022-09-26T14:12:24.000Z', 'count()'] }.value", equalTo(0));
     }
 
     @FullBackendTest

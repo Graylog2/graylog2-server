@@ -65,4 +65,33 @@ const dataWithTimeColumns: { [key: string]: Rows } = {
   ],
 };
 
-export { validData, dataWithTimeColumns };
+const dataWithEmptyBuckets: { [key: string]: Rows } = {
+  chart: [
+    {
+      key: ['auth'],
+      values: [
+        { key: ['2026-08-31T19:01:00.000Z', 'sum(bytes)'], value: 0, rollup: false, source: 'col-leaf', empty: true },
+        { key: ['2026-08-31T19:02:00.000Z', 'sum(bytes)'], value: 0, rollup: false, source: 'col-leaf' },
+        {
+          key: ['2026-08-31T19:03:00.000Z', 'sum(bytes)'],
+          value: null,
+          rollup: false,
+          source: 'col-leaf',
+          empty: true,
+        },
+        { key: ['2026-08-31T19:04:00.000Z', 'sum(bytes)'], value: 7, rollup: false, source: 'col-leaf' },
+      ],
+      source: 'leaf',
+    },
+    {
+      key: ['network'],
+      values: [
+        { key: ['2026-08-31T19:01:00.000Z', 'sum(bytes)'], value: 3, rollup: false, source: 'col-leaf' },
+        { key: ['2026-08-31T19:02:00.000Z', 'sum(bytes)'], value: 5, rollup: false, source: 'col-leaf' },
+      ],
+      source: 'leaf',
+    },
+  ],
+};
+
+export { validData, dataWithEmptyBuckets, dataWithTimeColumns };

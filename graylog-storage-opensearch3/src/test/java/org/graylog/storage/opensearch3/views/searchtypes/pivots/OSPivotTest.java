@@ -403,6 +403,34 @@ public class OSPivotTest {
     }
 
     @Test
+    public void marksValuesOfEmptyBucketsAndKeepsThemIfTheMetricHasNoValue() {
+        stubResultMetadata();
+        final Pivot pivot = Pivot.builder()
+                .id("p")
+                .rowGroups(values("row1"))
+                .columnGroups(values("col1"))
+                .series(count())
+                .rollup(false)
+                .build();
+
+        final FakeBucketHandler bucketHandler = new FakeBucketHandler(Map.of(
+                "row1", List.of(PivotBucket.create(ImmutableList.of("a"), mock(MultiBucketBase.class))),
+                "col1", List.of(
+                        PivotBucket.create(ImmutableList.of("x"), mock(MultiBucketBase.class)),
+                        PivotBucket.create(ImmutableList.of("y"), mock(MultiBucketBase.class), true)
+                )
+        ));
+        final FakeSeriesHandler seriesHandler = new FakeSeriesHandler(SeriesAggregationBuilder::metric, List.of());
+        when(queryContext.withRowBucket(any())).thenReturn(queryContext);
+        final OSPivot sut = new OSPivot(Map.of(Values.NAME, bucketHandler), Map.of(Count.NAME, seriesHandler), new EffectiveTimeRangeExtractor());
+
+        final PivotResult result = (PivotResult) sut.doExtractResult(query, pivot, queryResult, queryContext);
+
+        assertThat(result.rows().get(0).values())
+                .containsExactly(PivotResult.Value.create(List.of("y", "count()"), null, false, "col-leaf", true));
+    }
+
+    @Test
     public void buildsColumnNamesFromRowFieldsAndColumnKeys() {
         stubResultMetadata();
         final Pivot pivot = Pivot.builder()

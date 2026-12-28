@@ -25,6 +25,8 @@ type Keyed = {
 type SingleValue = {
   rollup: boolean;
   value: Value;
+  // Set for time buckets without any documents.
+  empty?: boolean;
 };
 
 type MultiValue = {
