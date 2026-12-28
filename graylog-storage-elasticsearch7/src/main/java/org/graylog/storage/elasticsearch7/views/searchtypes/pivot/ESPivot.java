@@ -185,6 +185,7 @@ public class ESPivot implements ESSearchTypeHandler<Pivot> {
                 .total(extractDocumentCount(queryResult));
 
         pivot.name().ifPresent(resultBuilder::name);
+        pivot.rowTimeInterval(query, queryContext.timezone()).ifPresent(resultBuilder::rowTimeInterval);
 
         final MultiBucketsAggregation.Bucket initialBucket = createInitialBucket(queryResult);
 

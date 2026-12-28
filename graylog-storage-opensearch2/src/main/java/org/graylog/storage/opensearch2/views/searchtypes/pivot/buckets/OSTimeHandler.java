@@ -33,8 +33,6 @@ import org.graylog.shaded.opensearch2.org.opensearch.search.aggregations.bucket.
 import org.graylog.storage.opensearch2.views.OSGeneratedQueryContext;
 import org.graylog.storage.opensearch2.views.searchtypes.pivot.OSPivotBucketSpecHandler;
 import org.graylog.storage.opensearch2.views.searchtypes.pivot.PivotBucket;
-import org.graylog2.plugin.indexer.searches.timeranges.RelativeRange;
-import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
 
 import javax.annotation.Nonnull;
 import java.util.stream.Stream;
@@ -53,9 +51,7 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
         final var timeZone = queryContext.timezone().toTimeZone().toZoneId();
 
         final Interval interval = timeSpec.interval();
-        final TimeRange timerange = query.timerange();
-        if (interval instanceof AutoInterval autoInterval
-                && isAllMessages(timerange)) {
+        if (timeSpec.usesAutoDateHistogram(query) && interval instanceof AutoInterval autoInterval) {
             for (String timeField : timeSpec.fields()) {
                 final AutoDateHistogramAggregationBuilder builder = new AutoDateHistogramAggregationBuilder(name)
                         .field(timeField)
@@ -73,7 +69,7 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
             }
         } else {
             for (String timeField : timeSpec.fields()) {
-                final DateHistogramInterval dateHistogramInterval = new DateHistogramInterval(interval.toDateInterval(query.effectiveTimeRange(pivot)).toString());
+                final DateHistogramInterval dateHistogramInterval = new DateHistogramInterval(timeSpec.dateInterval(query, pivot).toString());
                 final var ordering = orderListForPivot(pivot, queryContext, defaultOrder, query);
                 final DateHistogramAggregationBuilder builder = AggregationBuilders.dateHistogram(name)
                         .field(timeField)
@@ -98,10 +94,6 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
         return CreatedAggregations.create(root, leaf);
     }
 
-    private boolean isAllMessages(final TimeRange timerange) {
-        return timerange instanceof RelativeRange
-                && ((RelativeRange) timerange).isAllMessages();
-    }
 
     private void setInterval(DateHistogramAggregationBuilder builder, DateHistogramInterval interval) {
         if (DateHistogramAggregationBuilder.DATE_FIELD_UNITS.get(interval.toString()) != null) {

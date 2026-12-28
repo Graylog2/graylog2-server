@@ -186,3 +186,22 @@ export const durationInMinutes = (duration: string | number) => moment.duration(
  * Takes a duration (e.g. in minutes or seconds, or as a ISO8601 duration) and returns it in milliseconds.
  */
 export const durationToMS = (duration: string) => moment.duration(duration).asMilliseconds();
+
+const WALL_CLOCK_FORMAT = 'YYYY-MM-DDTHH:mm:ss.SSS';
+
+/**
+ * Adds a duration on the wall clock of the date time's time zone, e.g. 12 hours after midnight is noon, even across a DST change.
+ */
+export const addOnWallClock = (dateTime: Moment, amount: number, unit: moment.unitOfTime.DurationConstructor) => {
+  const wallClock = moment.utc(dateTime.format(WALL_CLOCK_FORMAT), WALL_CLOCK_FORMAT).add(amount, unit);
+  const timezone = dateTime.tz();
+
+  return timezone
+    ? moment.tz(wallClock.format(WALL_CLOCK_FORMAT), timezone)
+    : wallClock.utcOffset(dateTime.utcOffset(), true);
+};
+
+/**
+ * Returns the date time's local wall-clock time as milliseconds, as if that wall-clock time were UTC.
+ */
+export const wallClockMillis = (dateTime: Moment) => dateTime.valueOf() + dateTime.utcOffset() * 60_000;

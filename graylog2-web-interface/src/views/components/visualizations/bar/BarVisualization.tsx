@@ -31,6 +31,18 @@ import useChartLayoutSettingsWithCustomUnits from 'views/components/visualizatio
 import useBarChartDataSettingsWithCustomUnits from 'views/components/visualizations/hooks/useBarChartDataSettingsWithCustomUnits';
 import usePlotOnClickPopover from 'views/components/visualizations/hooks/usePlotOnClickPopover';
 import barOnClickPopover from 'views/components/visualizations/bar/barOnClickPopover';
+import useUserDateTime from 'hooks/useUserDateTime';
+import type { BarMode } from 'views/logic/aggregationbuilder/visualizations/BarVisualizationConfig';
+import type { Bucket } from 'views/components/visualizations/utils/partialBuckets';
+import type { RowTimeInterval } from 'views/logic/searchtypes/pivot/PivotHandler';
+import {
+  formatBucketTime,
+  partialBucketLabel,
+  toBucket,
+  wallClockWidth,
+} from 'views/components/visualizations/utils/partialBuckets';
+import isTimestampChart from 'views/components/visualizations/utils/isTimestampChart';
+import { getBarChartTraceOffsetGroup } from 'views/components/visualizations/utils/chartLayoutGenerators';
 
 import type { Generator } from '../ChartData';
 import XYPlot from '../XYPlot';
@@ -46,6 +58,25 @@ type ChartDefinition = {
   unit?: string;
   yaxis?: string;
 };
+
+type BucketAlignableTrace = {
+  type: string;
+  x?: Array<string>;
+  opacity?: number;
+  offsetgroup?: string | number;
+  yaxis?: string;
+  hovertemplate?: string;
+  marker?: object;
+};
+
+type BucketAlignedFields = {
+  width: Array<number>;
+  offset: Array<number>;
+  hovertext: Array<string>;
+  marker: { opacity: Array<number> };
+};
+
+const MIN_PARTIAL_BUCKET_OPACITY = 0.25;
 
 const setChartColor = (chart: ChartConfig, colors: ColorMapper) => ({
   marker: { color: colors.get(chart.originalName ?? chart.name) },
@@ -85,8 +116,75 @@ export const defineSingleDateBarWidth = (
   });
 };
 
+const offsetGroupKey = (trace: BucketAlignableTrace, idx: number, barmode: BarMode | undefined) =>
+  trace.offsetgroup ?? getBarChartTraceOffsetGroup(barmode, trace.yaxis ?? 'y', idx) ?? idx;
+
+export const alignBarsToTimeBuckets = <T extends BucketAlignableTrace>(
+  chartDataResult: Array<T>,
+  {
+    interval,
+    timezone,
+    from,
+    to,
+    barmode,
+  }: { interval: RowTimeInterval; timezone: string; from: string; to: string; barmode: BarMode | undefined },
+) => {
+  const fromMs = new Date(from).getTime();
+  const toMs = new Date(to).getTime();
+  const [coverageFrom, coverageTo] = interval.all_messages ? [-Infinity, Infinity] : [fromMs, toMs];
+  const bars = chartDataResult.filter((data) => data?.type === 'bar');
+  const groupKeys = [...new Set(bars.map((trace, idx) => offsetGroupKey(trace, idx, barmode)))];
+  const bucketCache = new Map<string, Bucket>();
+  const bucketFor = (key: string) => {
+    if (!bucketCache.has(key)) {
+      bucketCache.set(key, toBucket(key, interval, timezone, coverageFrom, coverageTo));
+    }
+
+    return bucketCache.get(key);
+  };
+  let rangeFrom = { ms: fromMs, value: from };
+  let rangeTo = { ms: toMs, value: to };
+
+  const chartData = chartDataResult.map((trace) => {
+    if (trace?.type !== 'bar') {
+      return trace as T & Partial<BucketAlignedFields>;
+    }
+
+    const groupIdx = groupKeys.indexOf(offsetGroupKey(trace, bars.indexOf(trace), barmode));
+    const buckets = (trace.x ?? []).map((key) => bucketFor(key));
+
+    buckets.forEach(({ start, end }) => {
+      if (start.valueOf() < rangeFrom.ms) {
+        rangeFrom = { ms: start.valueOf(), value: formatBucketTime(start) };
+      }
+
+      if (end.valueOf() > rangeTo.ms) {
+        rangeTo = { ms: end.valueOf(), value: formatBucketTime(end) };
+      }
+    });
+
+    const widths = buckets.map((bucket) => wallClockWidth(bucket) / groupKeys.length);
+    const { opacity = 1, ...rest } = trace;
+
+    return {
+      ...rest,
+      width: widths,
+      offset: widths.map((width) => width * groupIdx),
+      marker: {
+        ...trace.marker,
+        opacity: buckets.map((bucket) => opacity * Math.max(MIN_PARTIAL_BUCKET_OPACITY, bucket.coverage)),
+      },
+      hovertext: buckets.map((bucket) => (bucket.coverage < 1 ? partialBucketLabel(bucket, interval) : '')),
+      ...(trace.hovertemplate ? { hovertemplate: trace.hovertemplate.replace('<extra>', '%{hovertext}<extra>') } : {}),
+    } as T & Partial<BucketAlignedFields>;
+  });
+
+  return { chartData, timerange: { from: rangeFrom.value, to: rangeTo.value } };
+};
+
 const BarVisualization = makeVisualization(
-  ({ config, data, effectiveTimerange, height, width }: VisualizationComponentProps) => {
+  ({ config, data, effectiveTimerange, rowTimeInterval, height, width }: VisualizationComponentProps) => {
+    const { userTimezone } = useUserDateTime();
     const visualizationConfig = (config.visualizationConfig ??
       BarVisualizationConfig.empty()) as BarVisualizationConfig;
 
@@ -135,11 +233,26 @@ const BarVisualization = makeVisualization(
 
     const { eventChartData, shapes } = useEvents(config, data.events);
 
-    const chartData = useMemo(() => {
+    const { chartData, displayedTimerange } = useMemo(() => {
       const chartDataResult = eventChartData ? [..._chartDataResult, eventChartData] : _chartDataResult;
 
-      return defineSingleDateBarWidth(chartDataResult, config, effectiveTimerange?.from, effectiveTimerange?.to);
-    }, [_chartDataResult, config, effectiveTimerange?.from, effectiveTimerange?.to, eventChartData]);
+      if (rowTimeInterval && effectiveTimerange && isTimestampChart(config)) {
+        const aligned = alignBarsToTimeBuckets(chartDataResult, {
+          interval: rowTimeInterval,
+          timezone: userTimezone,
+          from: effectiveTimerange.from,
+          to: effectiveTimerange.to,
+          barmode,
+        });
+
+        return { chartData: aligned.chartData, displayedTimerange: aligned.timerange };
+      }
+
+      return {
+        chartData: defineSingleDateBarWidth(chartDataResult, config, effectiveTimerange?.from, effectiveTimerange?.to),
+        displayedTimerange: effectiveTimerange,
+      };
+    }, [_chartDataResult, barmode, config, effectiveTimerange, eventChartData, rowTimeInterval, userTimezone]);
 
     const getChartLayoutSettingsWithCustomUnits = useChartLayoutSettingsWithCustomUnits({ config, chartData, barmode });
 
@@ -165,7 +278,7 @@ const BarVisualization = makeVisualization(
           config={config}
           axisType={visualizationConfig.axisType}
           chartData={chartData}
-          effectiveTimerange={effectiveTimerange}
+          effectiveTimerange={displayedTimerange}
           setChartColor={setChartColor}
           height={height}
           width={width}

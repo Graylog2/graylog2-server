@@ -44,11 +44,18 @@ export type RowInner = { source: 'row-inner' } & Keyed & SingleValue;
 export type Row = Leaf | NonLeaf | ColLeaf | RowLeaf | RowInner;
 export type ResultId = string;
 export type Rows = Array<Row>;
+export type RowTimeInterval = {
+  quantity: number;
+  unit: string;
+  timezone?: string;
+  all_messages?: boolean;
+};
 export type Result = {
   id: ResultId;
   rows: Rows;
   total: number;
   type: 'pivot';
+  row_time_interval?: RowTimeInterval;
 };
 
 export default {

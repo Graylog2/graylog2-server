@@ -38,6 +38,7 @@ import org.graylog2.plugin.indexer.searches.timeranges.RelativeRange;
 import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeUtils;
+import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,7 @@ import org.mockito.quality.Strictness;
 
 import java.util.Collections;
 import java.util.Date;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -114,6 +116,22 @@ public class ESPivotTest {
     }
 
     @Test
+    public void includesRowTimeIntervalInTheBucketingTimeZone() throws InvalidRangeParametersException {
+        returnDocumentCount(queryResult, 1);
+        final Aggregations mockMetricAggregation = createTimestampRangeAggregations((double) new Date().getTime(), (double) new Date().getTime());
+        when(queryResult.getAggregations()).thenReturn(mockMetricAggregation);
+        when(query.effectiveTimeRange(pivot)).thenReturn(RelativeRange.create(300));
+        final DateTimeZone berlin = DateTimeZone.forID("Europe/Berlin");
+        final PivotResult.RowTimeInterval interval = new PivotResult.RowTimeInterval(15, "m", "Europe/Berlin", false);
+        when(queryContext.timezone()).thenReturn(berlin);
+        when(pivot.rowTimeInterval(query, berlin)).thenReturn(Optional.of(interval));
+
+        final PivotResult result = (PivotResult) this.esPivot.doExtractResult(query, pivot, queryResult, queryContext);
+
+        assertThat(result.rowTimeInterval()).isEqualTo(interval);
+    }
+
+    @Test
     public void includesCustomNameinResultIfPresent() throws InvalidRangeParametersException {
         final Pivot pivot = Pivot.builder()
                 .id("somePivotId")
@@ -127,7 +145,7 @@ public class ESPivotTest {
         when(queryResult.getAggregations()).thenReturn(mockMetricAggregation);
         when(query.effectiveTimeRange(pivot)).thenReturn(RelativeRange.create(300));
 
-        final SearchType.Result result = esPivot.doExtractResult(query, pivot, queryResult, null);
+        final SearchType.Result result = esPivot.doExtractResult(query, pivot, queryResult, queryContext);
 
         assertThat(result.name()).contains("customPivot");
     }

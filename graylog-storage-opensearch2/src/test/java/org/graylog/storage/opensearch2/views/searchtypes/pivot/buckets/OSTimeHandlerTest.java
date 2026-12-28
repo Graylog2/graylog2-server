@@ -44,6 +44,7 @@ import static org.graylog.storage.opensearch2.views.searchtypes.pivot.buckets.OS
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -54,7 +55,7 @@ class OSTimeHandlerTest {
 
     private final Pivot pivot = mock(Pivot.class);
 
-    private final Time time = mock(Time.class);
+    private final Time time = mock(Time.class, CALLS_REAL_METHODS);
 
     private final OSGeneratedQueryContext queryContext = mock(OSGeneratedQueryContext.class, RETURNS_DEEP_STUBS);
 

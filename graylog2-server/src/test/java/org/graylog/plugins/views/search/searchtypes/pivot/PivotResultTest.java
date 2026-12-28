@@ -45,4 +45,20 @@ class PivotResultTest {
         assertThat(tree.has("total")).isTrue();
         assertThat(tree.get("total").asLong()).isZero();
     }
+
+    @Test
+    void roundTripsRowTimeInterval() throws Exception {
+        final PivotResult result = PivotResult.builder()
+                .id("pivot-1")
+                .rows(ImmutableList.of())
+                .total(5)
+                .effectiveTimerange(AbsoluteRange.create("2026-11-30T00:00:00.000Z", "2026-11-30T01:00:00.000Z"))
+                .rowTimeInterval(new PivotResult.RowTimeInterval(15, "m", "Europe/Berlin", false))
+                .build();
+
+        final String json = objectMapper.writeValueAsString(result);
+
+        assertThat(objectMapper.readTree(json).get("row_time_interval").toString()).isEqualTo("{\"quantity\":15,\"unit\":\"m\",\"timezone\":\"Europe/Berlin\",\"all_messages\":false}");
+        assertThat(objectMapper.readValue(json, PivotResult.class).rowTimeInterval()).isEqualTo(new PivotResult.RowTimeInterval(15, "m", "Europe/Berlin", false));
+    }
 }

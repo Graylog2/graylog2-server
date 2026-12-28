@@ -67,6 +67,7 @@ class PivotResultProcessor {
                 .total(extractDocumentCount(queryResult));
 
         pivot.name().ifPresent(resultBuilder::name);
+        pivot.rowTimeInterval(query, queryContext.timezone()).ifPresent(resultBuilder::rowTimeInterval);
 
         final InitialBucket initialBucket = InitialBucket.create(queryResult);
 

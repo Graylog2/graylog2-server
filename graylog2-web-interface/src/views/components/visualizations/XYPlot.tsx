@@ -27,7 +27,7 @@ import type { AxisType } from 'views/logic/aggregationbuilder/visualizations/XYV
 import { DEFAULT_AXIS_TYPE } from 'views/logic/aggregationbuilder/visualizations/XYVisualization';
 import assertUnreachable from 'logic/assertUnreachable';
 import useViewsDispatch from 'views/stores/useViewsDispatch';
-import { TIMESTAMP_FIELD } from 'views/Constants';
+import isTimestampChart from 'views/components/visualizations/utils/isTimestampChart';
 
 import GenericPlot from './GenericPlot';
 import type { ChartConfig, PlotLayout } from './GenericPlot';
@@ -77,9 +77,6 @@ const mapAxisType = (axisType: AxisType): 'linear' | 'log' => {
 const defaultSetColor = (chart: ChartConfig, colors: ColorMapper) => ({
   line: { color: colors.get(chart.originalName ?? chart.name) },
 });
-
-const isTimestampChart = (config: AggregationWidgetConfig) =>
-  config.isTimeline && config.rowPivots[0].fields.length === 1 && config.rowPivots[0].fields[0] === TIMESTAMP_FIELD;
 
 const XYPlot = ({
   axisType = DEFAULT_AXIS_TYPE,

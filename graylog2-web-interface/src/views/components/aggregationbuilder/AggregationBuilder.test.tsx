@@ -31,14 +31,17 @@ import OnVisualizationConfigChangeContext from '../aggregationwizard/OnVisualiza
 const mockDummyVisualization = ({
   data,
   effectiveTimerange,
+  rowTimeInterval = undefined,
   onChange,
 }: {
   data: { [_key: string]: Result };
   effectiveTimerange: TimeRange;
+  rowTimeInterval?: { quantity: number; unit: string };
   onChange: () => void;
 }) => (
   <span>
     Dummy Visualization: {data.chart?.[0]?.value} Effective Timerange: {effectiveTimerange}
+    {rowTimeInterval && ` Row Time Interval: ${rowTimeInterval.quantity}${rowTimeInterval.unit}`}
     <button type="button" onClick={onChange}>
       Change something
     </button>
@@ -157,5 +160,17 @@ describe('AggregationBuilder', () => {
     );
 
     await screen.findByText(/effective timerange: 42/i);
+  });
+
+  it('passes the row time interval of the result to the visualization', async () => {
+    const data = { chart: { total: 42, rows: [dataPoint], row_time_interval: { quantity: 15, unit: 'm' } } };
+    render(
+      <AggregationBuilder
+        config={AggregationWidgetConfig.builder().rowPivots([rowPivot]).visualization('dummy').build()}
+        data={data}
+      />,
+    );
+
+    await screen.findByText(/row time interval: 15m/i);
   });
 });
