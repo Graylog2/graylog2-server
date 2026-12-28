@@ -33,11 +33,6 @@ import {
   WhoisAdapterFieldSet,
   WhoisAdapterSummary,
 } from './components/adapters/whois/index';
-import {
-  AbuseChRansomAdapterDocumentation,
-  AbuseChRansomAdapterFieldSet,
-  AbuseChRansomAdapterSummary,
-} from './components/adapters/abusech/index';
 import { OTXAdapterDocumentation, OTXAdapterFieldSet, OTXAdapterSummary } from './components/adapters/otx';
 
 const bindings: PluginExports = {
@@ -69,13 +64,6 @@ const bindings: PluginExports = {
       formComponent: WhoisAdapterFieldSet,
       summaryComponent: WhoisAdapterSummary,
       documentationComponent: WhoisAdapterDocumentation,
-    },
-    {
-      type: 'abuse-ch-ransom',
-      displayName: '[Deprecated] Ransomware blocklists from abuse.ch',
-      formComponent: AbuseChRansomAdapterFieldSet,
-      summaryComponent: AbuseChRansomAdapterSummary,
-      documentationComponent: AbuseChRansomAdapterDocumentation,
     },
     {
       type: 'otx-api',
