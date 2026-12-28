@@ -109,22 +109,6 @@ These are vulnerabilities even when the attacker has Admin:
   OpenSearch exposes them. What Graylog does with them stays in scope: the queries it builds from user input, the
   stream filters it adds, and how the Data Node configures and runs its OpenSearch (see "The Data Node" above).
 
-## How to confirm a finding
-
-Reproduce findings with a unit test where you can. If you cannot reproduce a finding, say so and explain it from
-the code.
-
-- **Authorization bugs**: the server enforces `@RequiresPermissions` in a request filter, so a test that calls a
-  resource method directly skips it, and a missing check found that way may not be real. Use `@WithAuthorization`
-  (`WithAuthorizationExtension`; its Javadoc explains how to use it, and `AuthzRolesResourceTest` is an example).
-  It logs in a user with only the permissions you list and enforces the checks. Give that user the low-privilege
-  attacker's permissions and show that the call succeeds or returns data it should not.
-- **Frontend tests**: The tests run in Jest with jsdom; there is no browser. Start from the component's
-  existing test, if it has one. Permission checks in the web interface only hide controls; an authorization
-  bug must be shown on the server. To confirm XSS, write a Jest test that renders the affected component with
-  the hostile data (for example a message field value) and checks whether the markup or script ends up in the
-  DOM unescaped, and show from the code how that data reaches the component.
-
 ## How we rate severity
 
 We publish advisories with a CVSS v3.1 base score, and expect your severity to match that score's band
