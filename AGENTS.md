@@ -104,6 +104,10 @@ Common example: `"text".getBytes()` is forbidden — use `"text".getBytes(Standa
 
 Before working on a specific feature area, check for an `AGENTS.md` in the relevant package or directory. These contain domain-specific context and conventions.
 
+## Security
+
+Read `THREAT_MODEL.md` before you review code for security, assess or rate a vulnerability, or change authentication, permissions, inputs, outgoing requests or the Data Node API. It says what must hold, what is by design, and how we rate severity.
+
 ## Before Completing Work
 
 Before considering work complete, review your changes against the conventions in this file.
