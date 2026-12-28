@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix pipeline rules not being able to read fields of DNS lookup adapter multi-value results."
+
+issues = ["28832"]
+pulls = ["28833"]

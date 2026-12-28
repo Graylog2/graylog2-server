@@ -23,7 +23,9 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -73,5 +75,16 @@ public abstract class TxtDnsAnswer implements DnsAnswer {
 
     public static List<String> convertToStringListValue(List<TxtDnsAnswer> txtDnsAnswer) {
         return txtDnsAnswer.stream().map(TxtDnsAnswer::value).collect(Collectors.toList());
+    }
+
+    public static List<Map<String, Object>> convertToMultiValue(List<TxtDnsAnswer> txtDnsAnswers) {
+        return txtDnsAnswers.stream().map(TxtDnsAnswer::toMap).toList();
+    }
+
+    private Map<String, Object> toMap() {
+        final Map<String, Object> map = new LinkedHashMap<>();
+        map.put(FIELD_VALUE, value());
+        map.put(FIELD_DNS_TTL, dnsTTL());
+        return map;
     }
 }
