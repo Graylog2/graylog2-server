@@ -24,6 +24,13 @@ const MAX_HEIGHT = 5;
 const VALLEY_START = 2;
 const VALLEY_END = 11;
 
+const STAR_COUNT = 350;
+const STAR_NEAR = 0.08;
+const STAR_SPEED = 0.06;
+const STAR_TRAIL = 0.012;
+const STAR_SIZE = 2.2;
+const STAR_COLOR = '#cdf3ff';
+
 const LOW_COLOR = '#3a3fb0';
 const HIGH_COLOR = '#03c3ff';
 
@@ -76,6 +83,39 @@ const tracePolyline = (context: CanvasRenderingContext2D, points: Array<Point>) 
 };
 
 /* eslint-disable no-param-reassign */
+// Stars start spread across the sky at depth 1 and fly past the camera, away from the terrain's vanishing point.
+const renderStars = (
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  pixelRatio: number,
+  t: number,
+) => {
+  const horizon = height * HORIZON;
+
+  context.strokeStyle = STAR_COLOR;
+  context.lineCap = 'round';
+
+  for (let star = 0; star < STAR_COUNT; star += 1) {
+    const progress = t * STAR_SPEED + star / STAR_COUNT;
+    const cycle = Math.floor(progress);
+    const depth = lerp(1, STAR_NEAR, progress - cycle);
+    const x = (random(star, 2 * cycle) - 0.5) * width;
+    const y = -random(star, 2 * cycle + 1) * horizon;
+    const tailDepth = depth + STAR_TRAIL;
+    const closeness = 1 - depth;
+
+    context.globalAlpha = smoothstep(closeness / 0.6);
+    context.lineWidth = pixelRatio * lerp(0.6, STAR_SIZE, closeness);
+    context.beginPath();
+    context.moveTo(width / 2 + x / tailDepth, horizon + y / tailDepth);
+    context.lineTo(width / 2 + x / depth, horizon + y / depth);
+    context.stroke();
+  }
+
+  context.globalAlpha = 1;
+};
+
 // Expects to be blended with `screen`, where the black that hides covered lines is invisible.
 export const renderTerrainFrame = (
   context: CanvasRenderingContext2D,
@@ -92,6 +132,9 @@ export const renderTerrainFrame = (
   const lastRow = Math.floor(position + FAR);
 
   context.clearRect(0, 0, width, height);
+  // Drawn first, so the hills cover them.
+  renderStars(context, width, height, pixelRatio, t);
+
   context.lineWidth = pixelRatio;
   context.lineJoin = 'round';
   context.fillStyle = '#000';
