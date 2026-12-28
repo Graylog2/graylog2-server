@@ -122,7 +122,8 @@ themselves.
   off by default. Spoofed or forged log messages are not a finding unless they cross a boundary above (for example,
   getting past an input's authentication, or making a parser overwrite or remove other fields).
 - Admin-only features doing what they are documented to do, for example a CSV lookup adapter reading a file when
-  `allowed_auxiliary_paths` is not configured.
+  `allowed_auxiliary_paths` is not configured. This includes files that contain secrets: configuring that setting is
+  the protection.
 - Attacks that require write access to MongoDB, OpenSearch, the server's configuration file or its filesystem.
 - Missing rate limiting on login alone, missing security headers alone, self-XSS, clickjacking without a concrete
   state-changing action, and TLS cipher configuration.
