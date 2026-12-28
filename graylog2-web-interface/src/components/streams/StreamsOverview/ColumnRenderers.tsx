@@ -79,6 +79,7 @@ const customColumnRenderers = (
     outputs: {
       renderCell: (_outputs: Output[], stream) => <OutputsCell stream={stream} />,
       staticWidth: 'matchHeader' as const,
+      textAlign: 'right',
     },
     destination_filters: {
       renderCell: (_destinationFilters: string, stream) => <DestinationFilterRulesCell stream={stream} />,

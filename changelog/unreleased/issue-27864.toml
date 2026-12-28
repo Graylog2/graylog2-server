@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix number widgets failing with \"Maximum update depth exceeded\" (React error #185) in some browsers, such as the LG webOS TV browser."
+
+issues = ["27864"]
+pulls = ["28830"]
