@@ -2,4 +2,4 @@ type = "f"
 message = "Show a configuration error instead of a `NullPointerException` when a GELF output has no port."
 
 issues = ["28846"]
-pulls = [""]
+pulls = ["28848"]
