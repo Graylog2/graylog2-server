@@ -62,7 +62,7 @@ const FormWrap = ({
   onSubmit = () => {},
   title = null,
 }: FormWrapProps) => {
-  const formRef = useRef();
+  const formRef = useRef<HTMLFormElement>(null);
   const [disabledButton, setDisabledButton] = useState(disabled);
 
   const prevent = (event) => {

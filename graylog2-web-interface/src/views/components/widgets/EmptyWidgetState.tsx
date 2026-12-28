@@ -75,7 +75,7 @@ type Props = {
 
 export const EmptyWidgetStateContent = ({ widget, children }: Props) => (
   <Container>
-    <Dimmed aria-hidden="true" inert="">
+    <Dimmed aria-hidden="true" inert="on">
       {children}
     </Dimmed>
     <Overlay data-testid="empty-widget-state">

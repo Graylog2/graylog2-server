@@ -18,6 +18,7 @@ import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import chroma from 'chroma-js';
+import type { Map as LeafletMap } from 'leaflet';
 import flatten from 'lodash/flatten';
 import leafletStyles from 'leaflet/dist/leaflet.css';
 
@@ -136,8 +137,6 @@ const MapEvents = ({
   return null;
 };
 
-type MapRef = React.ComponentProps<typeof MapContainer>['ref'];
-
 const defaultOnRenderComplete = () => {};
 const MapVisualization = ({
   attribution = '&copy; <a href="http://osm.org/copyright" target="_blank">OpenStreetMap</a> contributors',
@@ -156,7 +155,7 @@ const MapVisualization = ({
   const [_isMapReady, setIsMapReady] = useState<boolean>(false);
   const [_areTilesReady, setAreTilesReady] = useState<boolean>(false);
   const [_viewport, setViewport] = useState<Viewport>(DEFAULT_VIEWPORT);
-  const _map: MapRef = useRef();
+  const _map = useRef<LeafletMap>(null);
 
   useEffect(() => {
     leafletStyles.use();

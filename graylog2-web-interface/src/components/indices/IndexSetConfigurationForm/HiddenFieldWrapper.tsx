@@ -32,7 +32,7 @@ const HiddenFieldWrapper = ({
 }: HiddenFieldWrapperProps) => (
   <>
     {React.Children.map(children, (child) => {
-      if (React.isValidElement(child)) {
+      if (React.isValidElement<{ name?: string }>(child)) {
         if (
           hiddenFields?.includes(namePrefix ? namePrefix + child.props.name : child.props.name) &&
           !ignoreFieldRestrictions

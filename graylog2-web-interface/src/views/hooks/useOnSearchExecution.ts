@@ -21,7 +21,7 @@ import { selectSearchJobId } from 'views/logic/slices/searchExecutionSelectors';
 
 const useOnSearchExecution = (fn: () => void) => {
   const searchResultId = useViewsSelector(selectSearchJobId);
-  const lastSearchResultId = useRef<string | undefined>();
+  const lastSearchResultId = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (lastSearchResultId.current !== searchResultId) {

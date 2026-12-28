@@ -15,8 +15,8 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen } from 'wrappedTestingLibrary';
-import { useRef } from 'react';
+import { render, screen, within } from 'wrappedTestingLibrary';
+import { useState } from 'react';
 
 import Portal from './Portal';
 
@@ -29,19 +29,27 @@ describe('Portal', () => {
 
   it('should render children when a container is specified', async () => {
     const ExampleComponent = () => {
-      const container = useRef<HTMLDivElement>();
+      const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
       return (
         <>
-          <div ref={container}>Current container children</div>
-          <Portal container={container.current}>The portal children</Portal>
+          <div ref={setContainer} data-testid="container">
+            Current container children
+          </div>
+          {container && (
+            <Portal container={container}>
+              <span>The portal children</span>
+            </Portal>
+          )}
         </>
       );
     };
 
     render(<ExampleComponent />);
 
-    await screen.findByText('The portal children');
-    await screen.findByText('Current container children');
+    const container = await screen.findByTestId('container');
+
+    await within(container).findByText('The portal children');
+    await within(container).findByText(/Current container children/);
   });
 });

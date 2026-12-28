@@ -114,7 +114,7 @@ const ModalSubmit = ({ ...props }: Props) => {
     submitButtonText,
     'submitLoadingText' in props ? props.submitLoadingText : undefined,
   );
-  const confirmRef = useRef<HTMLButtonElement>();
+  const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (autoFocus && !disabledSubmit && confirmRef.current) {
       confirmRef.current.focus();

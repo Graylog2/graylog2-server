@@ -116,7 +116,7 @@ const SearchActionsMenu = () => {
   const { scopePermissions } = useGetPermissionsByScope({ _scope: view?.scope });
   const isAllowedToEdit =
     view && view.id && _isAllowedToEdit(view, currentUser, isPermitted) && !!scopePermissions?.is_mutable;
-  const formTarget = useRef();
+  const formTarget = useRef<HTMLButtonElement>(null);
   const [showForm, setShowForm] = useState(false);
   const [showList, setShowList] = useState(false);
   const [showExport, setShowExport] = useState(false);

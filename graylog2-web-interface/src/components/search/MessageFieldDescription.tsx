@@ -34,7 +34,7 @@ type MessageFieldDescriptionProps = {
   message: Message;
   fieldName: string;
   renderForDisplay: (name: string) => React.ReactElement;
-  customFieldActions?: React.ReactElement;
+  customFieldActions?: React.ReactElement<{ fieldName?: string; message?: Message }>;
 };
 
 const MessageFieldDescription = ({
