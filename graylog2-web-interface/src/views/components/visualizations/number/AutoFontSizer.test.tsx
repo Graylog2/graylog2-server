@@ -40,16 +40,12 @@ const mockContentMetrics = (metrics: Metrics) => {
     return metrics(fontSizeOf(element.parentElement));
   };
 
-  jest
-    .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
-    .mockImplementation(function offsetWidth(this: HTMLElement) {
-      return measure(this).width;
-    });
-  jest
-    .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
-    .mockImplementation(function offsetHeight(this: HTMLElement) {
-      return measure(this).height;
-    });
+  jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function offsetWidth(this: HTMLElement) {
+    return measure(this).width;
+  });
+  jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function offsetHeight(this: HTMLElement) {
+    return measure(this).height;
+  });
 
   return measuredFontSizes;
 };
@@ -101,6 +97,14 @@ describe('AutoFontSizer', () => {
     renderSizer(300, 50);
 
     expect(await renderedFontSize()).toBe(50);
+  });
+
+  it('does not shrink very long content below a readable size', async () => {
+    mockContentMetrics((fontSize) => ({ width: fontSize * 500, height: fontSize }));
+
+    renderSizer(300, 200);
+
+    expect(await renderedFontSize()).toBe(8);
   });
 
   it('settles when content size does not scale linearly with the font size', async () => {

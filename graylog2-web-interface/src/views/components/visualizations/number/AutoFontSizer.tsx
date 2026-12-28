@@ -21,6 +21,9 @@ import styled, { css } from 'styled-components';
  * This component will calculate the largest possible font size for which the provided child fits into the given dimensions.
  */
 
+// Content that does not fit at this size is cut off instead of becoming unreadable.
+const MIN_FONT_SIZE = 8;
+
 type Alignment = 'center' | 'bottom-right' | 'bottom-left';
 
 const FontSize = styled.div<{ fontSize: number; $alignment: Alignment | undefined }>`
@@ -75,7 +78,28 @@ const isMeasurable = (element): element is ElementWithDimensions =>
   Number.isFinite(element?.offsetHeight) &&
   (element.offsetWidth > 0 || element.offsetHeight > 0);
 
-const largestFittingFontSize = (
+const searchLargest = (fits: (fontSize: number) => boolean, low: number, high: number): number => {
+  if (low >= high) {
+    return low;
+  }
+
+  const mid = Math.ceil((low + high) / 2);
+
+  return fits(mid) ? searchLargest(fits, mid, high) : searchLargest(fits, low, mid - 1);
+};
+
+const largestFittingFontSize = (fits: (fontSize: number) => boolean, maxFontSize: number, currentFontSize: number) => {
+  const start = Math.min(Math.max(currentFontSize, MIN_FONT_SIZE), maxFontSize);
+
+  if (!fits(start)) {
+    return searchLargest(fits, MIN_FONT_SIZE, start - 1);
+  }
+
+  // Usually nothing changed, so check the next size before searching all larger ones.
+  return start < maxFontSize && fits(start + 1) ? searchLargest(fits, start + 1, maxFontSize) : start;
+};
+
+const measureFontSize = (
   container: HTMLElement,
   content: ElementWithDimensions,
   width: number,
@@ -89,37 +113,11 @@ const largestFittingFontSize = (
     return content.offsetWidth <= width && content.offsetHeight <= height;
   };
 
-  let low = 1;
-  let high = Math.floor(height);
-  const start = Math.min(Math.max(currentFontSize, low), high);
-
-  if (fits(start)) {
-    low = start;
-
-    if (low < high) {
-      if (fits(low + 1)) {
-        low += 1;
-      } else {
-        high = low;
-      }
-    }
-  } else {
-    high = start - 1;
-  }
-
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-
-    if (fits(mid)) {
-      low = mid;
-    } else {
-      high = mid - 1;
-    }
-  }
-
+  const maxFontSize = Math.max(MIN_FONT_SIZE, Math.floor(height));
+  const fontSize = largestFittingFontSize(fits, maxFontSize, currentFontSize);
   style.fontSize = '';
 
-  return low;
+  return fontSize;
 };
 
 const useAutoFontSize = (target, _container, height, width, children) => {
@@ -134,7 +132,7 @@ const useAutoFontSize = (target, _container, height, width, children) => {
       return;
     }
 
-    lastFontSize.current = largestFittingFontSize(container, content, width, height, lastFontSize.current);
+    lastFontSize.current = measureFontSize(container, content, width, height, lastFontSize.current);
     setFontSize(lastFontSize.current);
   }, [target, _container, height, width, children]);
 
