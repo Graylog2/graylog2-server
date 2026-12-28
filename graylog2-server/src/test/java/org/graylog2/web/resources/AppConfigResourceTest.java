@@ -28,14 +28,11 @@ import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.web.customization.Config;
 import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URI;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.graylog2.shared.utilities.StringUtils.f;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -45,17 +42,27 @@ class AppConfigResourceTest {
         assertThat(new Configuration().isLoginAnimationEnabled()).isTrue();
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void exposesLoginAnimationSetting(boolean enabled) {
-        final Configuration configuration = mock(Configuration.class);
-        when(configuration.getRootTimeZone()).thenReturn(DateTimeZone.UTC);
-        when(configuration.isLoginAnimationEnabled()).thenReturn(enabled);
-
-        assertThat(renderConfig(configuration)).contains(f("loginAnimationEnabled: %s\n", enabled));
+    @Test
+    void exposesLoginAnimationSettingWhenDisabled() {
+        assertThat(renderConfig(false)).endsWith("""
+                  globalInputsOnly: false,
+                  loginAnimationEnabled: false
+                };
+                """);
     }
 
-    private String renderConfig(Configuration configuration) {
+    @Test
+    void omitsLoginAnimationSettingWhenEnabled() {
+        assertThat(renderConfig(true)).endsWith("""
+                  globalInputsOnly: false,
+                };
+                """);
+    }
+
+    private String renderConfig(boolean loginAnimationEnabled) {
+        final Configuration configuration = mock(Configuration.class);
+        when(configuration.getRootTimeZone()).thenReturn(DateTimeZone.UTC);
+        when(configuration.isLoginAnimationEnabled()).thenReturn(loginAnimationEnabled);
         final HttpConfiguration httpConfiguration = mock(HttpConfiguration.class);
         when(httpConfiguration.getHttpExternalUri()).thenReturn(URI.create("http://localhost:9000/"));
         final HttpHeaders headers = mock(HttpHeaders.class);

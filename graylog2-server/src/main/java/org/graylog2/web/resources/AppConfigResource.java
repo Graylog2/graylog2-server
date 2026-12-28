@@ -106,7 +106,7 @@ public class AppConfigResource {
                 .put("contentStream", toPrettyJsonString((contentStreamConfiguration.contentStreamFrontendSettings())))
                 .put("branding", toPrettyJsonString(customizationConfig))
                 .put("globalInputsOnly", configuration.isGlobalInputsOnly())
-                .put("loginAnimationEnabled", configuration.isLoginAnimationEnabled())
+                .put("loginAnimationDisabled", !configuration.isLoginAnimationEnabled())
                 .build();
         return templateEngine.transform(template, model);
     }

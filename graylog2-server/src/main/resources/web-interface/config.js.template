@@ -9,5 +9,5 @@ window.appConfig = {
   contentStream: ${contentStream},
   branding: ${branding},
   globalInputsOnly: ${globalInputsOnly},
-  loginAnimationEnabled: ${loginAnimationEnabled}
-};
+${if loginAnimationDisabled}  loginAnimationEnabled: false
+${end}};
