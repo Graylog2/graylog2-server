@@ -28,6 +28,7 @@ import { createCompositeKey, splitCompositeKey } from 'views/logic/compositeKey'
 
 import type { KeyMapper } from './TransformKeys';
 import transformKeys from './TransformKeys';
+import fillMissingValues from './fillMissingValues';
 
 export type ChartDefinition = Partial<Omit<ScatterData, 'type' | 'colorbar' | 'offsetgroup' | 'textposition'>> & {
   type: string;
@@ -207,6 +208,7 @@ export type ChartDataConfig = {
   seriesFormatter?: (values: { valuesBySeries: ValuesBySeries; xLabels: Array<any> }) => ExtractedSeries;
   leafValueMatcher?: (value: Value) => boolean;
   omitEmptyBuckets?: boolean;
+  fillMissing?: boolean;
   formatTime: (time: DateTime, format?: DateTimeFormats) => string;
   mapKeys?: (key: Key, field: string) => Key;
 };
@@ -220,19 +222,28 @@ export const chartData = (
     seriesFormatter: customSeriesFormatter = formatSeries,
     leafValueMatcher,
     omitEmptyBuckets = false,
+    fillMissing = false,
     formatTime,
     mapKeys,
   }: ChartDataConfig,
 ): Array<ChartDefinition> => {
   const { rowPivots, columnPivots, series } = config;
+  const keyJoiner = series.length === 1 ? doNotSuffixTraceForSingleSeries : _defaultKeyJoiner;
+
+  const extractAndFillSeries = (rows: Rows) => {
+    const extracted = extractSeries(keyJoiner, leafValueMatcher, omitEmptyBuckets)(rows);
+
+    return fillMissing
+      ? {
+          ...extracted,
+          valuesBySeries: fillMissingValues(getLeafsFromRows(rows), extracted.valuesBySeries, config, keyJoiner),
+        }
+      : extracted;
+  };
 
   return flow([
     transformKeys(rowPivots, columnPivots, formatTime),
-    extractSeries(
-      series.length === 1 ? doNotSuffixTraceForSingleSeries : undefined,
-      leafValueMatcher,
-      omitEmptyBuckets,
-    ),
+    extractAndFillSeries,
     customSeriesFormatter,
     removeNulls(),
     generateChart(chartType, generator, config, mapKeys),

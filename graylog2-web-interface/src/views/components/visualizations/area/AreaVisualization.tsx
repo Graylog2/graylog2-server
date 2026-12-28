@@ -58,6 +58,8 @@ const AreaVisualization = makeVisualization(
       widgetConfig: config,
       chartType: 'scatter',
       generator: chartGenerator,
+      // A value of 0 cannot be shown on a logarithmic axis and would interrupt the line.
+      fillMissing: visualizationConfig.axisType !== 'logarithmic',
     });
 
     const { eventChartData, shapes } = useEvents(config, data.events);
