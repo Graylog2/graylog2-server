@@ -37,11 +37,16 @@ import io.netty.handler.codec.dns.DnsSection;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Local UDP DNS server whose answer depends on the first label of the queried name:
  * {@code dual} has an A record and no AAAA record, {@code txt} has a TXT record, {@code missing} is NXDOMAIN,
  * {@code broken} is SERVFAIL, {@code refused} is REFUSED and {@code silent} never answers.
+ * {@code flaky} answers REFUSED once and then never answers, {@code recovering} answers REFUSED once and then has an
+ * A record.
  */
 public class FakeDnsServer implements AutoCloseable {
     private final NioEventLoopGroup group = new NioEventLoopGroup(1);
@@ -67,15 +72,18 @@ public class FakeDnsServer implements AutoCloseable {
     @Override
     public void close() {
         channel.close().syncUninterruptibly();
-        group.shutdownGracefully().syncUninterruptibly();
+        group.shutdownGracefully(0, 1, TimeUnit.SECONDS).syncUninterruptibly();
     }
 
     private static class Handler extends SimpleChannelInboundHandler<DatagramDnsQuery> {
+        private final Set<String> answeredOnce = ConcurrentHashMap.newKeySet();
+
         @Override
         protected void channelRead0(ChannelHandlerContext ctx, DatagramDnsQuery query) {
             final DnsQuestion question = query.recordAt(DnsSection.QUESTION);
             final String host = question.name().substring(0, question.name().indexOf('.'));
-            if (host.equals("silent")) {
+            final boolean firstQuery = answeredOnce.add(question.name() + question.type());
+            if (host.equals("silent") || (host.equals("flaky") && !firstQuery)) {
                 return;
             }
 
@@ -83,13 +91,14 @@ public class FakeDnsServer implements AutoCloseable {
                 case "missing" -> DnsResponseCode.NXDOMAIN;
                 case "broken" -> DnsResponseCode.SERVFAIL;
                 case "refused" -> DnsResponseCode.REFUSED;
+                case "flaky", "recovering" -> firstQuery ? DnsResponseCode.REFUSED : DnsResponseCode.NOERROR;
                 default -> DnsResponseCode.NOERROR;
             };
             final DatagramDnsResponse response = new DatagramDnsResponse(query.recipient(), query.sender(), query.id(), DnsOpCode.QUERY, code);
             response.setAuthoritativeAnswer(true);
             response.addRecord(DnsSection.QUESTION, question);
 
-            if (host.equals("dual") && question.type() == DnsRecordType.A) {
+            if ((host.equals("dual") || (host.equals("recovering") && !firstQuery)) && question.type() == DnsRecordType.A) {
                 response.addRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(question.name(), DnsRecordType.A, 60,
                         Unpooled.wrappedBuffer(new byte[]{10, 0, 0, 1})));
             } else if (host.equals("txt") && question.type() == DnsRecordType.TXT) {
