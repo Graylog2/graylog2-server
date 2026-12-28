@@ -20,12 +20,32 @@ package org.graylog2.lookup.adapters.dnslookup;
 import com.google.common.net.InternetDomainName;
 import org.junit.jupiter.api.Test;
 
+import java.net.UnknownHostException;
+import java.util.concurrent.ExecutionException;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class DnsClientTest {
+
+    @Test
+    void queryTimeoutIsNotTreatedAsMissingRecord() throws Exception {
+        try (FakeDnsServer dnsServer = new FakeDnsServer()) {
+            // The request timeout is far above the query timeout, so the resolver's own timeout always fires first.
+            final DnsClient dnsClient = new DnsClient(200, 5000);
+            dnsClient.start(dnsServer.address());
+            try {
+                assertThatThrownBy(() -> dnsClient.resolveIPv4AddressForHostname("silent.graylog.test", false))
+                        .isInstanceOf(ExecutionException.class)
+                        .hasCauseInstanceOf(UnknownHostException.class);
+            } finally {
+                dnsClient.stop();
+            }
+        }
+    }
 
     @Test
     public void testReverseIpFormat() {

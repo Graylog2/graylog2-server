@@ -28,10 +28,13 @@ import io.netty.handler.codec.dns.DefaultDnsPtrRecord;
 import io.netty.handler.codec.dns.DefaultDnsQuestion;
 import io.netty.handler.codec.dns.DefaultDnsRawRecord;
 import io.netty.handler.codec.dns.DefaultDnsRecordDecoder;
+import io.netty.handler.codec.dns.DnsQuestion;
 import io.netty.handler.codec.dns.DnsRecord;
 import io.netty.handler.codec.dns.DnsRecordType;
 import io.netty.handler.codec.dns.DnsResponse;
+import io.netty.handler.codec.dns.DnsResponseCode;
 import io.netty.handler.codec.dns.DnsSection;
+import io.netty.resolver.dns.DnsErrorCauseException;
 import io.netty.resolver.dns.DnsNameResolver;
 import org.apache.commons.lang3.StringUtils;
 import org.graylog2.lookup.adapters.dnslookup.DnsResolverPool.ResolverLease;
@@ -144,7 +147,7 @@ public class DnsClient {
     }
 
     private List<ADnsAnswer> resolveIpAddresses(String hostName, DnsRecordType dnsRecordType, boolean includeIpVersion)
-            throws InterruptedException, ExecutionException {
+            throws InterruptedException, ExecutionException, UnknownHostException {
 
         LOG.debug("Attempting to resolve [{}] records for [{}]", dnsRecordType, hostName);
 
@@ -164,11 +167,36 @@ public class DnsClient {
                            .map(dnsRecord -> decodeDnsRecord(dnsRecord, includeIpVersion))
                            .filter(Objects::nonNull) // Removes any entries which the IP address could not be extracted for.
                            .collect(Collectors.toList());
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof UnknownHostException unknownHostException
+                    && isRecordNotFound(unknownHostException, resolverLease.getResolver(), aRecordDnsQuestion)) {
+                throw unknownHostException;
+            }
+            throw e;
         } catch (TimeoutException e) {
             throw new ExecutionException("Resolver future didn't return a result in " + requestTimeout + " ms", e);
         }
         finally {
             resolverPool.returnLease(resolverLease);
+        }
+    }
+
+    // Netty fails every unresolved query with an UnknownHostException. NODATA and error codes such as REFUSED both come
+    // without a cause, so those are told apart by asking for the response code directly.
+    private boolean isRecordNotFound(UnknownHostException e, DnsNameResolver resolver, DnsQuestion question) throws InterruptedException {
+        if (e.getCause() != null) {
+            return e.getCause() instanceof DnsErrorCauseException dnsError && DnsResponseCode.NXDOMAIN.equals(dnsError.getCode());
+        }
+        DnsResponse response = null;
+        try {
+            response = resolver.query(question).get(requestTimeout, TimeUnit.MILLISECONDS).content();
+            return DnsResponseCode.NOERROR.equals(response.code()) || DnsResponseCode.NXDOMAIN.equals(response.code());
+        } catch (ExecutionException | TimeoutException queryException) {
+            return false;
+        } finally {
+            if (response != null) {
+                response.release();
+            }
         }
     }
 

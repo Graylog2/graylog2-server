@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix DNS lookup adapter returning an error for A+AAAA lookups of hosts without both record types, and logging errors for missing A/AAAA records."
+
+issues = ["28836"]
+pulls = ["28837"]
