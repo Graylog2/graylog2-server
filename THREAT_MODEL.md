@@ -10,10 +10,10 @@ Graylog is a log management and SIEM platform. This repository is Graylog Open: 
 it (`data-node/`), and the storage adapters (`graylog-storage-*`).
 
 Graylog Enterprise, Forwarder, Collector and Sidecar live in other repositories. This threat model also applies to
-Enterprise, which mostly adds functionality to Graylog Open, and largely to the Forwarder, which shares a lot of code
-with both. It applies only partly to the Collector and the Sidecar, very different components that run on the hosts
-logs come from and are managed by the server. The server's side of managing them is in this repository and fully in
-scope. The details below describe Graylog Open.
+Enterprise, which mostly adds functionality to Graylog Open, and largely to the Forwarder, which shares a lot of
+code with both. It applies only partly to the Collector and the Sidecar, very different components that run on the
+hosts logs come from and are managed by the server. They need separate threat models. The server's side of managing
+them is in this repository and fully in scope. The details below describe Graylog Open.
 
 A typical installation is one or more server nodes sharing MongoDB (configuration) and OpenSearch (messages), run
 by a security or operations team. Untrusted input enters through:
