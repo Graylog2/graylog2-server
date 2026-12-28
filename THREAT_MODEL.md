@@ -13,12 +13,12 @@ in other repositories and are out of scope.
 A typical installation is one or more server nodes sharing MongoDB (configuration) and OpenSearch (messages), run
 by a security or operations team. Untrusted input enters through:
 
-- **The web interface and REST API** (port 9000, API under `/api`): the boundary between users of different
+- **The web interface and REST API** (port 9000 by default, API under `/api`): the boundary between users of different
   privilege.
 - **Inputs**: listeners that receive log data (Syslog, GELF, Beats, CEF, NetFlow/IPFIX, OpenTelemetry, the
   collector endpoint and others), often reachable by every logging host and sometimes by the Internet, plus inputs
   that poll or consume external systems.
-- **The Data Node API** (port 8999), secured with certificates and JWTs the server issues.
+- **The Data Node API** (port 8999 by default), secured with certificates and JWTs the server issues.
 - **Files users supply**: content packs and certificates they upload, and lookup data and GeoIP databases that
   Graylog reads from a path or from cloud storage.
 
