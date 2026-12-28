@@ -1,7 +1,7 @@
 # Graylog threat model
 
-This file states our security goals, priorities and severity ratings. The areas and classes it names are
-priorities and starting points, not a complete list: look beyond them, and judge any finding against the goals.
+This file states our security goals and how we rate severity. It is not a complete list: judge any finding against
+the goals below.
 
 ## What this project does
 
@@ -69,25 +69,14 @@ Users with the Admin role are trusted to configure the system, except for the bo
 - **TLS and keys are handled properly.** Outbound TLS verifies certificates and hostnames when configured to;
   passwords and tokens are hashed properly; secrets (`password_secret`, encryption keys, the internal CA's private
   keys, encrypted input and adapter credentials) are never exposed or reused unsafely.
-- **The Data Node** accepts only valid JWTs and certificates from its server. Before its setup is complete, the
-  Data Node must not run OpenSearch, expose messages or secrets, or let anyone without credentials complete the
-  setup or control the node. Other information it reveals about itself during that time is low severity. The
-  OpenSearch it wraps is part of it: how the Data Node configures, secures and starts that OpenSearch (security
-  plugin, TLS, authentication, network binding, file permissions, users and roles) is in scope, and that OpenSearch
-  must not be reachable or usable without the credentials the Data Node sets up.
-
-## Past vulnerability classes
-
-Reports we have had fall into these classes; treat them as the most likely places for new ones:
-
-1. Missing or wrong permission checks (CWE-862, CWE-863, CWE-639)
-2. Privilege escalation through grants (CWE-269)
-3. SSRF (CWE-918)
-4. Unbounded resource use in inputs and parsers (CWE-770, CWE-409, CWE-674, CWE-1333)
-5. Unsafe file, proxy and class sinks (CWE-22, CWE-470)
-6. Data over-exposure in responses (CWE-213, CWE-204)
-7. Crypto, keys and TLS validation (CWE-297, CWE-916, CWE-320)
-8. Session and token lifecycle (CWE-613, CWE-614)
+- **Input authentication works when enabled.** An input configured to require credentials or client certificates
+  accepts nothing without them.
+- **The Data Node**, once set up, accepts only valid JWTs and certificates from its server. Before its setup is
+  complete, it must not run OpenSearch, expose messages or secrets, or let anyone without credentials complete the
+  setup or control the node. Other information it reveals about itself during that time is not a vulnerability by
+  itself. The OpenSearch it wraps is part of it: how the Data Node configures, secures and starts that OpenSearch
+  (security plugin, TLS, authentication, network binding, file permissions, users and roles) is in scope, and that
+  OpenSearch must not be usable without the credentials the Data Node sets up.
 
 ## Boundaries that hold even for admins
 
@@ -98,47 +87,40 @@ These are vulnerabilities even when the attacker has Admin:
 - Reading or writing files outside `allowed_auxiliary_paths`, when that setting is configured (it is empty,
   meaning unrestricted, by default), and any path built from request data escaping its directory.
 - Reading secrets the API deliberately never returns: stored passwords, encrypted credentials, `password_secret`,
-  other users' tokens, the internal CA's private keys.
+  other users' existing tokens, the internal CA's private keys.
 
 ## Scope
 
-- Less important: metrics, telemetry, version checks, sample-message inputs, Elasticsearch 7 storage (legacy).
 - Out of scope: `graylog-plugin-archetype/`, `misc/`, `docs/`, `changelog/`, `api-specs/`, `full-backend-tests/`,
   and test code, except test helpers shipped in a release.
 - Out of scope: vulnerabilities in third-party dependencies, unless you show a path through Graylog code that
-  reaches them with attacker-controlled input. Version bumps alone are not findings.
-- Out of scope: bugs in MongoDB's and OpenSearch's own code, unless the Data Node's configuration of its
-  OpenSearch exposes them. What Graylog does with them stays in scope: the queries it builds from user input, the
-  stream filters it adds, and how the Data Node configures and runs its OpenSearch (see "The Data Node" above).
+  reaches them with attacker-controlled input.
+- Out of scope: bugs in MongoDB's and OpenSearch's own code, unless the Data Node's configuration of its OpenSearch
+  exposes them. The queries Graylog builds and the stream filters it adds stay in scope.
 
 ## How we rate severity
 
-We publish advisories with a CVSS v3.1 base score, and expect your severity to match that score's band
-(low 0.1-3.9, medium 4.0-6.9, high 7.0-8.9, critical 9.0-10.0). Score the default configuration; a finding that
-needs a non-default setting is scored for the configuration that has it, and says so. As guidance:
+We publish advisories with a CVSS v3.1 base score, and the score decides the severity (low 0.1-3.9, medium 4.0-6.9,
+high 7.0-8.9, critical 9.0-10.0). Score the default configuration; a finding that needs a non-default setting is
+scored for the configuration that has it, and says so. Typical cases:
 
-- **Critical**: remote code execution, or a full authentication bypass, reachable without credentials (from an
-  input, the web interface/API, or a Data Node port). Stored XSS or another browser exploit that an
-  unauthenticated attacker plants through log data and that runs without unusual user interaction in a
-  privileged user's session, leading to account takeover.
-- **High**: code execution or escalation to Admin from a low-privilege account. Reading messages from streams the
-  user may not see. Stored XSS through log data in an ordinary analyst workflow (search results, message details,
-  dashboards). Crashing a server node or Data Node, or stopping message processing for all inputs, with a small
-  amount of unauthenticated traffic. Bypassing `allowed_auxiliary_paths`. Reading stored secrets.
-- **Medium**: IDOR that reads or changes another user's non-message entities (dashboards, saved searches, event
-  definitions, user metadata) that the caller was not given access to. Sharing gives access on purpose, up to the
-  level shared (view, manage or own), and so do roles and permissions. Resource exhaustion from
-  attacker-controlled log content that degrades but does not stop processing. Stored XSS that needs elevated
-  permissions to plant.
-- **Low**: disclosure of non-secret data (internal hostnames, versions, stack traces), CSRF on low-impact actions,
-  open redirects, missing hardening.
+- **Critical**: without credentials, code execution, a full authentication bypass, or stored XSS through log data
+  that can take over the viewer's account.
+- **High**: code execution, or escalation to Admin from any other account. Stored XSS planted by a logged-in user
+  that can take over an account. Stopping a node or all message processing with a small amount of unauthenticated
+  traffic.
+- **Medium**: reading messages, stored secrets or files the user may not read. Reading or changing other users'
+  entities without access. XSS that cannot take over an account. Stopping a node when that needs a login.
+- **Low**: small impact that also needs Admin or unlikely conditions.
 
-## Anything to leave alone
+Harmless information (versions, hostnames, paths, stack traces) and missing hardening are not vulnerabilities by
+themselves.
 
-- Unauthenticated inputs accepting messages from anyone is by design; input authentication and TLS are optional
-  and off by default. Spoofed or forged log messages are not a finding unless they cross a boundary above (for
-  example, reaching a stream the sender should not reach when input authentication is enabled, or making a parser
-  overwrite or remove other fields).
+## By design, or not a vulnerability
+
+- Unauthenticated inputs accepting messages from anyone is by design; input authentication and TLS are optional and
+  off by default. Spoofed or forged log messages are not a finding unless they cross a boundary above (for example,
+  getting past an input's authentication, or making a parser overwrite or remove other fields).
 - Admin-only features doing what they are documented to do, for example a CSV lookup adapter reading a file when
   `allowed_auxiliary_paths` is not configured.
 - Attacks that require write access to MongoDB, OpenSearch, the server's configuration file or its filesystem.
