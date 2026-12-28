@@ -27,8 +27,18 @@ const fontSizeOf = (element: HTMLElement) =>
   parseFloat(element.style.fontSize || window.getComputedStyle(element).fontSize);
 
 const mockContentMetrics = (metrics: Metrics) => {
-  const measure = (element: HTMLElement) =>
-    element.dataset.testid === 'content' ? metrics(fontSizeOf(element.parentElement)) : { width: 0, height: 0 };
+  const measuredFontSizes = new Set<number>();
+  const measure = (element: HTMLElement) => {
+    if (element.dataset.testid !== 'content') {
+      return { width: 0, height: 0 };
+    }
+
+    if (element.parentElement.style.fontSize) {
+      measuredFontSizes.add(fontSizeOf(element.parentElement));
+    }
+
+    return metrics(fontSizeOf(element.parentElement));
+  };
 
   jest
     .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
@@ -40,6 +50,8 @@ const mockContentMetrics = (metrics: Metrics) => {
     .mockImplementation(function offsetHeight(this: HTMLElement) {
       return measure(this).height;
     });
+
+  return measuredFontSizes;
 };
 
 const renderedFontSize = async () => fontSizeOf((await screen.findByText('Foo')).parentElement);
@@ -100,6 +112,25 @@ describe('AutoFontSizer', () => {
     renderSizer(300, 300);
 
     expect(await renderedFontSize()).toBe(20);
+  });
+
+  it('only checks the current and next font size if the dimensions did not change', async () => {
+    const measuredFontSizes = mockContentMetrics((fontSize) => ({ width: fontSize * 2, height: fontSize }));
+
+    const { rerender } = renderSizer(300, 300);
+
+    expect(await renderedFontSize()).toBe(150);
+
+    measuredFontSizes.clear();
+
+    rerender(
+      <AutoFontSizer width={300} height={300}>
+        <span data-testid="content">Foo</span>
+      </AutoFontSizer>,
+    );
+
+    expect(await renderedFontSize()).toBe(150);
+    expect([...measuredFontSizes]).toEqual([150, 151]);
   });
 
   it('changes font size upon resize', async () => {

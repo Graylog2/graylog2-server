@@ -75,7 +75,13 @@ const isMeasurable = (element): element is ElementWithDimensions =>
   Number.isFinite(element?.offsetHeight) &&
   (element.offsetWidth > 0 || element.offsetHeight > 0);
 
-const largestFittingFontSize = (container: HTMLElement, content: ElementWithDimensions, width: number, height: number) => {
+const largestFittingFontSize = (
+  container: HTMLElement,
+  content: ElementWithDimensions,
+  width: number,
+  height: number,
+  currentFontSize: number,
+) => {
   const { style } = container;
   const fits = (fontSize: number) => {
     style.fontSize = `${fontSize}px`;
@@ -85,6 +91,21 @@ const largestFittingFontSize = (container: HTMLElement, content: ElementWithDime
 
   let low = 1;
   let high = Math.floor(height);
+  const start = Math.min(Math.max(currentFontSize, low), high);
+
+  if (fits(start)) {
+    low = start;
+
+    if (low < high) {
+      if (fits(low + 1)) {
+        low += 1;
+      } else {
+        high = low;
+      }
+    }
+  } else {
+    high = start - 1;
+  }
 
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
@@ -103,6 +124,7 @@ const largestFittingFontSize = (container: HTMLElement, content: ElementWithDime
 
 const useAutoFontSize = (target, _container, height, width, children) => {
   const [fontSize, setFontSize] = useState(20);
+  const lastFontSize = useRef(fontSize);
 
   useLayoutEffect(() => {
     const container = _container.current;
@@ -112,9 +134,8 @@ const useAutoFontSize = (target, _container, height, width, children) => {
       return;
     }
 
-    // The font size can only be measured after render, which requires setting state in the effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFontSize(largestFittingFontSize(container, content, width, height));
+    lastFontSize.current = largestFittingFontSize(container, content, width, height, lastFontSize.current);
+    setFontSize(lastFontSize.current);
   }, [target, _container, height, width, children]);
 
   return fontSize;
