@@ -59,12 +59,11 @@ Users with the Admin role are trusted to configure the system, except for the bo
   endpoint or perform an action their own permissions do not allow. The server's own requests to OpenSearch and
   other backends are not covered by this; what users can see through them is governed by the permission rules
   above.
-- **Outgoing requests stay within the URL allowlist.** Administrators use the URL allowlist to limit which URLs
-  Graylog requests for event notifications and lookup data adapters. Someone who may configure these, but not the
-  allowlist, must not make the server request a URL it does not permit. This applies to the URL as configured, or
-  as built from a lookup key. Following a redirect from an allowlisted server is by design. Inputs are different:
-  whoever may create an input chooses what it connects to, so a request to an internal address through an input is
-  not a finding by itself.
+- **The URL allowlist cannot be bypassed where Graylog checks it.** Someone who may not edit the allowlist must not
+  get a feature that checks it to request a URL it does not permit. Which features should check the allowlist, and
+  whether it should also apply to redirects, needs more thought and may change in upcoming Graylog versions. Until
+  then, we decide case by case whether a request that is not checked is a vulnerability: report it, and say which
+  feature sends it and which permissions it takes.
 - **TLS and keys are handled properly.** Outbound TLS verifies certificates and hostnames when configured to;
   passwords and tokens are hashed properly; secrets (`password_secret`, encryption keys, the internal CA's private
   keys, encrypted input and adapter credentials) are never exposed or reused unsafely.
