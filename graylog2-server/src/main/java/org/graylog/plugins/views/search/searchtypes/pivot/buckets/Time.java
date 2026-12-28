@@ -17,6 +17,7 @@
 package org.graylog.plugins.views.search.searchtypes.pivot.buckets;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -44,9 +45,19 @@ public abstract class Time implements BucketSpec {
     @JsonProperty
     public abstract Interval interval();
 
+    /**
+     * Whether to return buckets for the full time range of the search, instead of only between the first and last message.
+     */
+    @JsonProperty("extend_to_time_range")
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    public abstract boolean extendToTimeRange();
+
+    public abstract Builder toBuilder();
+
     public static Time.Builder builder() {
         return new AutoValue_Time.Builder()
-                .type(NAME);
+                .type(NAME)
+                .extendToTimeRange(false);
     }
 
     @AutoValue.Builder
@@ -68,6 +79,9 @@ public abstract class Time implements BucketSpec {
 
         @JsonProperty
         public abstract Builder interval(Interval interval);
+
+        @JsonProperty("extend_to_time_range")
+        public abstract Builder extendToTimeRange(boolean extendToTimeRange);
     }
 }
 

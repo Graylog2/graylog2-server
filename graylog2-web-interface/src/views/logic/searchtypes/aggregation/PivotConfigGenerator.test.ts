@@ -81,6 +81,43 @@ describe('PivotConfigGenerator', () => {
     });
   });
 
+  describe('requests the full time range', () => {
+    const timestamp = Pivot.create(['timestamp'], 'time', { interval: { type: 'auto', scaling: 1 } });
+    const otherDate = Pivot.create(['created_at'], 'time', { interval: { type: 'auto', scaling: 1 } });
+    const source = Pivot.createValues(['source']);
+
+    const extendedGroups = (visualization: string, rowPivots: Array<Pivot>, columnPivots: Array<Pivot> = []) => {
+      const config = widgetConfigBuilder
+        .visualization(visualization)
+        .rowPivots(rowPivots)
+        .columnPivots(columnPivots)
+        .build();
+      const [{ config: pivotConfig }] = PivotConfigGenerator({ config });
+
+      return [...pivotConfig.row_groups, ...pivotConfig.column_groups]
+        .filter((group) => group.extend_to_time_range)
+        .map(({ fields }) => fields[0]);
+    };
+
+    it.each(['line', 'area', 'scatter', 'heatmap'])('for a timestamp row in %s charts', (visualization) => {
+      expect(extendedGroups(visualization, [timestamp], [source])).toEqual(['timestamp']);
+    });
+
+    it('for a timestamp column in heatmaps only', () => {
+      expect(extendedGroups('heatmap', [source], [timestamp])).toEqual(['timestamp']);
+      expect(extendedGroups('line', [source], [timestamp])).toEqual([]);
+    });
+
+    it.each(['table', 'bar', 'pie', 'numeric'])('but not in %s widgets', (visualization) => {
+      expect(extendedGroups(visualization, [timestamp], [source])).toEqual([]);
+    });
+
+    it('but not for other fields or nested groupings', () => {
+      expect(extendedGroups('line', [otherDate])).toEqual([]);
+      expect(extendedGroups('line', [source, timestamp])).toEqual([]);
+    });
+  });
+
   describe('maps time units for time pivots with timeunit intervals', () => {
     const createWidgetConfigWithPivot = (pivot) =>
       AggregationWidgetConfig.builder()

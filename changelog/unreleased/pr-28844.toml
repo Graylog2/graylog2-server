@@ -1,0 +1,9 @@
+type = "changed"
+message = "Show the full time range of the search in heatmap, line, area and scatter charts which are grouped by `timestamp`."
+
+details.user = """
+Existing widgets show the full time range after they have been edited and saved.
+"""
+
+issues = ["26021"]
+pulls = ["28844"]

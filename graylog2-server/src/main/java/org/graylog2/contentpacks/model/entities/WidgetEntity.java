@@ -44,6 +44,10 @@ import org.graylog.plugins.views.search.timeranges.OffsetRange;
 import org.graylog.plugins.views.search.views.WidgetConfigDTO;
 import org.graylog.plugins.views.search.views.WidgetDTO;
 import org.graylog.plugins.views.search.views.widgets.aggregation.AggregationConfigDTO;
+import org.graylog.plugins.views.search.views.widgets.aggregation.AreaVisualizationConfigDTO;
+import org.graylog.plugins.views.search.views.widgets.aggregation.HeatmapVisualizationConfigDTO;
+import org.graylog.plugins.views.search.views.widgets.aggregation.LineVisualizationConfigDTO;
+import org.graylog.plugins.views.search.views.widgets.aggregation.ScatterVisualizationConfigDTO;
 import org.graylog.plugins.views.search.views.widgets.aggregation.sort.PivotSortConfig;
 import org.graylog.plugins.views.search.views.widgets.aggregation.sort.SortConfigDTO;
 import org.graylog2.contentpacks.NativeEntityConverter;
@@ -73,6 +77,14 @@ import static org.graylog2.shared.utilities.StringUtils.verboseTruncate;
 @JsonDeserialize(builder = WidgetEntity.Builder.class)
 public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     private static final Logger LOG = LoggerFactory.getLogger(WidgetEntity.class);
+
+    // Must match `showsFullTimeRange` in the frontend.
+    private static final Set<String> FULL_TIME_RANGE_VISUALIZATIONS = Set.of(
+            AreaVisualizationConfigDTO.NAME,
+            HeatmapVisualizationConfigDTO.NAME,
+            LineVisualizationConfigDTO.NAME,
+            ScatterVisualizationConfigDTO.NAME
+    );
 
     /**
      * The suffix added by {@code verboseTruncate} is at most about 50 characters long. The margin keeps the
@@ -303,11 +315,15 @@ public abstract class WidgetEntity implements NativeEntityConverter<WidgetDTO> {
     }
 
     private List<BucketSpec> toRowGroups(AggregationConfigDTO config) {
+        final boolean extendToTimeRange = config.rowPivots().size() == 1
+                && FULL_TIME_RANGE_VISUALIZATIONS.contains(config.visualization());
         return config.rowPivots().stream().map(rowPivot -> {
             if (rowPivot.type().matches("time")) {
                 return Time.builder()
                         .fields(rowPivot.fields())
-                        .interval(AutoInterval.create()).build();
+                        .interval(AutoInterval.create())
+                        .extendToTimeRange(extendToTimeRange)
+                        .build();
             } else {
                 return Values.builder()
                         .fields(rowPivot.fields())
