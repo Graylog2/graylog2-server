@@ -31,14 +31,7 @@ public class OSAverageHandler extends OSBasicSeriesSpecHandler<Average, Avg> {
 
     @Override
     protected Object getValueFromAggregationResult(final Avg avg, final Average avgSpec) {
-        double value = avg.getValue();
-        if (avgSpec.wholeNumber()) {
-            if (Double.isNaN(value) || Double.isInfinite(value)) {
-                value = 0;
-            } else {
-                value = Math.round(value);
-            }
-        }
-        return value;
+        final double value = avg.getValue();
+        return avgSpec.wholeNumber() && Double.isFinite(value) ? (double) Math.round(value) : value;
     }
 }

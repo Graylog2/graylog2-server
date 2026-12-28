@@ -21,7 +21,6 @@ import org.graylog.storage.opensearch3.views.searchtypes.pivot.MutableNamedAggre
 import org.graylog.storage.opensearch3.views.searchtypes.pivot.SeriesAggregationBuilder;
 import org.opensearch.client.opensearch._types.aggregations.Aggregate;
 import org.opensearch.client.opensearch._types.aggregations.Aggregation;
-import org.opensearch.client.opensearch._types.aggregations.ExtendedStatsAggregateBase;
 
 import java.util.Optional;
 
@@ -38,7 +37,8 @@ public class OSSumOfSquaresHandler extends OSBasicSeriesSpecHandler<SumOfSquares
         return Optional.ofNullable(agg)
                 .filter(Aggregate::isExtendedStats)
                 .map(Aggregate::extendedStats)
-                .map(ExtendedStatsAggregateBase::sumOfSquares)
+                // OpenSearch returns null if there are no values, but the sum of nothing is 0.
+                .map(stats -> Optional.ofNullable(stats.sumOfSquares()).orElse(0.0))
                 .orElse(null);
     }
 }
