@@ -1,4 +1,0 @@
-type = "a"
-message = "Add `login_animation_enabled` server configuration option to show a static background on the login page instead of the animated one."
-
-pulls = ["28845"]
