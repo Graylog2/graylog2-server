@@ -18,6 +18,7 @@ import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
 
 import { asMock } from 'helpers/mocking';
+import defaultBackgroundImage from 'images/auth/login-bg.svg';
 import AppConfig from 'util/AppConfig';
 
 import LoginChrome from './LoginChrome';
@@ -29,6 +30,7 @@ const customSvg = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" heig
 describe('LoginChrome', () => {
   beforeEach(() => {
     asMock(AppConfig.branding).mockReturnValue(undefined);
+    asMock(AppConfig.loginAnimationEnabled).mockReturnValue(true);
   });
 
   it('shows the terrain effect for the default branding', async () => {
@@ -55,5 +57,30 @@ describe('LoginChrome', () => {
     await screen.findByText('Login form');
 
     expect(screen.queryByText('Terrain effect')).not.toBeInTheDocument();
+  });
+
+  it('shows the static background image instead of the terrain effect when the login animation is disabled', async () => {
+    asMock(AppConfig.loginAnimationEnabled).mockReturnValue(false);
+
+    render(<LoginChrome>Login form</LoginChrome>);
+
+    expect(await screen.findByTestId('login-background-image')).toHaveStyleRule(
+      'background-image',
+      `url(${defaultBackgroundImage})`,
+    );
+
+    expect(screen.queryByText('Terrain effect')).not.toBeInTheDocument();
+  });
+
+  it('prefers a custom login background when the login animation is disabled', async () => {
+    asMock(AppConfig.loginAnimationEnabled).mockReturnValue(false);
+    asMock(AppConfig.branding).mockReturnValue({ login: { background: customSvg } });
+
+    render(<LoginChrome>Login form</LoginChrome>);
+
+    expect(await screen.findByTestId('login-background-image')).toHaveStyleRule(
+      'background-image',
+      expect.stringContaining('data:image/svg+xml;base64,'),
+    );
   });
 });

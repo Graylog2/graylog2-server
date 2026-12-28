@@ -81,6 +81,7 @@ export type AppConfigs = {
   contentStream: { refresh_interval: string; rss_url: string };
   branding: Branding | undefined;
   globalInputsOnly: boolean;
+  loginAnimationEnabled?: boolean;
 };
 
 declare global {
@@ -157,6 +158,10 @@ const AppConfig = {
 
   globalInputsOnly(): boolean {
     return appConfig().globalInputsOnly;
+  },
+
+  loginAnimationEnabled(): boolean {
+    return appConfig().loginAnimationEnabled ?? true;
   },
 };
 

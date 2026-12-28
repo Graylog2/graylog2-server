@@ -23,6 +23,7 @@ import LoginBox from 'components/login/LoginBox';
 import TerrainBackground from 'components/login/TerrainBackground';
 import { Sanitize } from 'components/common';
 import PublicNotifications from 'components/common/PublicNotifications';
+import defaultBackgroundImage from 'images/auth/login-bg.svg';
 import { Logo } from 'components/navigation/NavigationBrand';
 import AppConfig from 'util/AppConfig';
 import useThemes from 'theme/hooks/useThemes';
@@ -166,7 +167,9 @@ const LoginChrome = ({ children }: Props) => {
   const customLoginBackground = useCustomLoginBackground();
   const showLogo = useShowLogo();
   const customLogo = useLoginCustomLogo();
-  const showTerrain = !customLoginBackground && !customLogo;
+  const animationEnabled = AppConfig.loginAnimationEnabled();
+  const backgroundImage = customLoginBackground ?? (animationEnabled ? undefined : defaultBackgroundImage);
+  const showTerrain = !backgroundImage && !customLogo;
 
   return (
     <LoginContainer>
@@ -178,7 +181,11 @@ const LoginChrome = ({ children }: Props) => {
         <NotificationsContainer>
           <PublicNotifications login />
         </NotificationsContainer>
-        {customLoginBackground ? <BackgroundImage $backgroundImage={customLoginBackground} /> : <BackgroundGradient />}
+        {backgroundImage ? (
+          <BackgroundImage data-testid="login-background-image" $backgroundImage={backgroundImage} />
+        ) : (
+          <BackgroundGradient />
+        )}
         {showTerrain && <TerrainBackground />}
         <BackgroundText>
           {showLogo && (

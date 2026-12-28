@@ -502,6 +502,10 @@ public class Configuration extends CaConfiguration implements CommonNodeConfigur
     @Parameter(value = "global_inputs_only")
     private boolean globalInputsOnly = false;
 
+    @Documentation("Show the animated background on the login page. Disable it to show a static image instead, e.g. if client computers are too slow for the animation.")
+    @Parameter(value = "login_animation_enabled")
+    private boolean loginAnimationEnabled = true;
+
     @Documentation("""
             This parameter defines the maximum size in bytes of cluster events. When it is exceeded, oldest events will
             be overwritten. This should be as small as possible (for performance), but large enough to hold events long
@@ -937,5 +941,9 @@ public class Configuration extends CaConfiguration implements CommonNodeConfigur
 
     public boolean isGlobalInputsOnly() {
         return globalInputsOnly;
+    }
+
+    public boolean isLoginAnimationEnabled() {
+        return loginAnimationEnabled;
     }
 }
