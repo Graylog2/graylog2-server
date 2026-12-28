@@ -24,7 +24,10 @@ import {
   EVENT_DEFINITIONS_QUERY_KEY,
 } from 'components/event-definitions/hooks/useEventDefinitions';
 import { Badge, BootstrapModalConfirm } from 'components/bootstrap';
+import { Stack } from 'components/common';
 import usePermissions from 'hooks/usePermissions';
+
+import getHeldBackReason from './getHeldBackReason';
 
 import type { EventDefinition } from '../event-definitions-types';
 import { isSystemEventDefinition } from '../event-definitions-types';
@@ -51,6 +54,7 @@ const StatusCell = ({ eventDefinition }: Props) => {
   const description = isEnabled ? 'Enabled' : 'Disabled';
   const title = _title(!isEnabled, disableChange, description);
   const toggleIcon = isEnabled ? 'pause' : 'play_arrow';
+  const heldBack = isEnabled ? getHeldBackReason(eventDefinition.scheduler) : undefined;
 
   const toggleEventDefinitionStatus = useCallback(async () => {
     if (isEnabled) {
@@ -69,15 +73,22 @@ const StatusCell = ({ eventDefinition }: Props) => {
 
   return (
     <>
-      <Badge
-        color={isEnabled ? 'success' : 'warning'}
-        variant="light"
-        onClick={disableChange ? undefined : toggleEventDefinitionStatus}
-        title={title}
-        aria-label={title}
-        rightIcon={disableChange ? undefined : toggleIcon}>
-        {description}
-      </Badge>
+      <Stack gap="xs" align="flex-start">
+        <Badge
+          color={isEnabled ? 'success' : 'warning'}
+          variant="light"
+          onClick={disableChange ? undefined : toggleEventDefinitionStatus}
+          title={title}
+          aria-label={title}
+          rightIcon={disableChange ? undefined : toggleIcon}>
+          {description}
+        </Badge>
+        {heldBack && (
+          <Badge color="warning" variant="light" dot title={heldBack.description}>
+            {heldBack.label}
+          </Badge>
+        )}
+      </Stack>
       {showConfirmDisableModal && (
         <BootstrapModalConfirm
           showModal

@@ -41,11 +41,6 @@ export const decorators = [withGraylogTheme];
 
 const preview: Preview = {
   parameters: {
-    options: {
-      storySort: {
-        order: ['Foundation', ['Typography', 'Spacings'], 'Components'],
-      },
-    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

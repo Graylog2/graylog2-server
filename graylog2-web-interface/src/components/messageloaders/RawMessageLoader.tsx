@@ -108,6 +108,11 @@ const ForwarderInputSelect = ({ onInputSelect }: Pick<InputSelectProps, 'onInput
   );
 };
 
+const INPUT_TYPE_OPTIONS = [
+  { label: 'Server Input', value: 'server' },
+  { label: 'Forwarder Input', value: 'forwarder' },
+];
+
 const InputSelect = ({ inputs, selectedInputId, onInputSelect, show }: InputSelectProps) => {
   const { ForwarderInputDropdown } = useForwarderMessageLoaders();
   const [selectedInputType, setSelectedInputType] = useState<'server' | 'forwarder' | undefined>();
@@ -125,16 +130,17 @@ const InputSelect = ({ inputs, selectedInputId, onInputSelect, show }: InputSele
       <legend>Input selection (optional)</legend>
       <Input
         id="inputTypeSelect"
-        type="select"
         label="Select an Input type (optional)"
-        help="Select the Input type you want to load the message from."
-        value={selectedInputType ?? 'placeholder'}
-        onChange={(e) => setSelectedInputType(e.target.value as 'server' | 'forwarder')}>
-        <option value="placeholder" disabled>
-          Select an Input type
-        </option>
-        <option value="server">Server Input</option>
-        <option value="forwarder">Forwarder Input</option>
+        help="Select the Input type you want to load the message from.">
+        <Select
+          inputId="inputTypeSelect"
+          aria-label="Select an Input type (optional)"
+          options={INPUT_TYPE_OPTIONS}
+          value={selectedInputType}
+          onChange={(newType: 'server' | 'forwarder') => setSelectedInputType(newType)}
+          placeholder="Select an Input type"
+          clearable={false}
+        />
       </Input>
 
       {selectedInputType === 'server' && (

@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
@@ -71,6 +72,24 @@ class DatanodeKeystoreTest {
     public void subscribe(DatanodeCertificateRevokedEvent event) {
         // remember received events so we can verify them later
         receivedEvents.add(event);
+    }
+
+    @Test
+    void testCertificateForAnotherKeyIsIgnored(@TempDir Path tempDir) throws Exception {
+        final DatanodeKeystore datanodeKeystore = new DatanodeKeystore(DatanodeTestUtils.tempDirectories(Files.createDirectories(tempDir.resolve("node"))), "foobar", this.eventBus);
+        datanodeKeystore.initWithSelfSignedCertificate();
+        // e.g. the key the node had before its certificate was revoked
+        final DatanodeKeystore otherKeystore = new DatanodeKeystore(DatanodeTestUtils.tempDirectories(Files.createDirectories(tempDir.resolve("other"))), "foobar", new EventBus());
+        otherKeystore.initWithSelfSignedCertificate();
+        final PKCS10CertificationRequest csr = otherKeystore.createCertificateSigningRequest("my-hostname", List.of());
+
+        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("Graylog CA").isCA(true).validity(Duration.ofDays(365)));
+        final X509Certificate otherCert = new CsrSigner().sign(ca.privateKey(), ca.certificate(), csr, 30);
+        receivedEvents.clear();
+        datanodeKeystore.replaceCertificatesInKeystore(new CertificateChain(otherCert, List.of(ca.certificate())));
+
+        Assertions.assertThat(datanodeKeystore.hasSignedCertificate()).isFalse();
+        Assertions.assertThat(this.receivedEvents).isEmpty();
     }
 
     @Test

@@ -22,7 +22,6 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
-import one.util.streamex.EntryStream;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -39,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -71,11 +71,11 @@ public class V20230113095301_MigrateGlobalPivotLimitsToGroupingsInSearches exten
                 .flatMap(document -> {
                     final String searchId = document.get("_id", ObjectId.class).toHexString();
                     final List<Document> queries = document.get("queries", Collections.emptyList());
-                    return EntryStream.of(queries)
+                    return indexed(queries)
                             .flatMap(entry -> {
                                 final Integer queryIndex = entry.getKey();
                                 final List<Document> searchTypes = entry.getValue().get("search_types", Collections.emptyList());
-                                return EntryStream.of(searchTypes)
+                                return indexed(searchTypes)
                                         .filter(searchType -> "pivot".equals(searchType.getValue().getString("type")))
                                         .flatMap(searchTypeEntry -> {
                                             final Document searchType = searchTypeEntry.getValue();
@@ -157,6 +157,10 @@ public class V20230113095301_MigrateGlobalPivotLimitsToGroupingsInSearches exten
 
     private Document doc(String key, Object value) {
         return new Document(key, value);
+    }
+
+    private static <T> Stream<Map.Entry<Integer, T>> indexed(List<T> list) {
+        return IntStream.range(0, list.size()).mapToObj(index -> Map.entry(index, list.get(index)));
     }
 
     public record SearchPivotLimitMigration(String searchId, Integer queryIndex, Integer searchTypeIndex,

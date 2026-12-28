@@ -75,12 +75,26 @@ public class IpSubnet {
             String networkPart = cidr.substring(index + 1);
 
             inetAddress = InetAddress.getByName(addressPart);
-            prefixLength = Integer.parseInt(networkPart);
+            prefixLength = parsePrefixLength(cidr, networkPart, inetAddress.getAddress().length * 8);
 
             calculate();
         } else {
             throw new UnknownHostException("Invalid subnet: " + cidr);
         }
+    }
+
+    private static int parsePrefixLength(String cidr, String networkPart, int maxPrefixLength) throws UnknownHostException {
+        final int parsed;
+        try {
+            parsed = Integer.parseInt(networkPart);
+        } catch (NumberFormatException e) {
+            throw new UnknownHostException("Invalid subnet: " + cidr);
+        }
+        // Without this check, out-of-range prefixes are silently accepted and produce a wrong range.
+        if (parsed < 0 || parsed > maxPrefixLength) {
+            throw new InvalidPrefixLengthException("Invalid subnet prefix length (must be 0-" + maxPrefixLength + "): " + cidr);
+        }
+        return parsed;
     }
 
     private void calculate() throws UnknownHostException {
@@ -199,5 +213,15 @@ public class IpSubnet {
         }
 
         return cidr;
+    }
+
+    /**
+     * Thrown for a numeric prefix length outside the address family's range, which older versions accepted.
+     * Callers can catch it separately to tolerate such values in existing configuration.
+     */
+    public static class InvalidPrefixLengthException extends UnknownHostException {
+        public InvalidPrefixLengthException(String message) {
+            super(message);
+        }
     }
 }

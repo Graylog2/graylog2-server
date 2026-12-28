@@ -24,6 +24,7 @@ import type {
   OptionProps,
   SingleValueProps,
   MultiValueGenericProps,
+  InputProps,
 } from 'react-select';
 import ReactSelect, { components as Components, createFilter } from 'react-select';
 import isEqual from 'lodash/isEqual';
@@ -97,7 +98,12 @@ const CustomMultiValueLabel =
     </Components.MultiValueLabel>
   );
 
-const CustomInput = (inputProps: { [key: string]: any }) => (props) => <Components.Input {...props} {...inputProps} />;
+// Mantine modals close on Escape unless the focused element has this attribute, so Escape only closes an open menu.
+const Input = (props: InputProps) => (
+  <Components.Input {...props} data-mantine-stop-propagation={props.selectProps.menuIsOpen ? 'true' : undefined} />
+);
+
+const CustomInput = (inputProps: { [key: string]: any }) => (props: InputProps) => <Input {...props} {...inputProps} />;
 
 const dropdownIndicator = (base, state) => ({
   ...base,
@@ -218,6 +224,7 @@ type OverriddenComponents = {
   MultiValueRemove: React.ComponentType<any>;
   IndicatorSeparator: React.ComponentType<any>;
   Control: React.ComponentType<any>;
+  Input: React.ComponentType<any>;
 };
 
 const _components: OverriddenComponents = {
@@ -225,6 +232,7 @@ const _components: OverriddenComponents = {
   MultiValueRemove,
   IndicatorSeparator,
   Control,
+  Input,
 };
 
 const _styles = ({ size, theme }) => ({

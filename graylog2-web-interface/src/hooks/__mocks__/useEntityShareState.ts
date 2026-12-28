@@ -16,6 +16,11 @@
  */
 import type { GRN } from 'logic/permissions/types';
 
+import type * as EntityShareStateHooks from '../useEntityShareState';
+
+export const { entityShareDetailsQueryKey } =
+  jest.requireActual<typeof EntityShareStateHooks>('../useEntityShareState');
+
 export const ENTITY_SHARE_QUERY_KEY = ['entity-share'] as const;
 
 export const entityShareQueryKey = jest.fn((entityGRN: GRN | null) => [...ENTITY_SHARE_QUERY_KEY, entityGRN ?? 'new']);

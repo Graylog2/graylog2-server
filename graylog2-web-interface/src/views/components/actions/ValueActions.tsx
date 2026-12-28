@@ -24,6 +24,7 @@ import useFieldActions from 'views/components/actions/useFieldActions';
 
 type Props = {
   children: React.ReactNode;
+  className?: string;
   element: React.ReactNode;
   field: string;
   menuContainer?: HTMLElement | undefined | null;
@@ -33,6 +34,7 @@ type Props = {
 
 const ValueActions = ({
   children,
+  className = undefined,
   element,
   field,
   menuContainer = document.body,
@@ -51,7 +53,12 @@ const ValueActions = ({
   const elementWithStatus = (() => element) as React.ComponentType<{ active: boolean }>;
 
   return (
-    <Action element={elementWithStatus} handlerArgs={handlerArgs} menuContainer={menuContainer} type="value">
+    <Action
+      className={className}
+      element={elementWithStatus}
+      handlerArgs={handlerArgs}
+      menuContainer={menuContainer}
+      type="value">
       {children}
     </Action>
   );

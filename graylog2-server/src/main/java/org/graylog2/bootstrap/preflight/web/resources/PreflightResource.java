@@ -47,6 +47,7 @@ import org.graylog2.bootstrap.preflight.web.resources.model.CertParameters;
 import org.graylog2.bootstrap.preflight.web.resources.model.CertificateAuthorityInformation;
 import org.graylog2.bootstrap.preflight.web.resources.model.CreateCARequest;
 import org.graylog2.cluster.NodeNotFoundException;
+import org.graylog2.cluster.certificates.CertificateExchange;
 import org.graylog2.cluster.nodes.DataNodeDto;
 import org.graylog2.cluster.nodes.DataNodeStatus;
 import org.graylog2.cluster.nodes.NodeService;
@@ -74,17 +75,20 @@ public class PreflightResource {
     private final DataNodeCommandService dataNodeCommandService;
 
     private final DatanodeConnectivityCheck datanodeConnectivityCheck;
+    private final CertificateExchange certificateExchange;
 
     @Inject
     public PreflightResource(final NodeService<DataNodeDto> nodeService,
                              CaKeystore caKeystore,
                              final ClusterConfigService clusterConfigService,
-                             DataNodeCommandService dataNodeCommandService, DatanodeConnectivityCheck datanodeConnectivityCheck) {
+                             DataNodeCommandService dataNodeCommandService, DatanodeConnectivityCheck datanodeConnectivityCheck,
+                             CertificateExchange certificateExchange) {
         this.nodeService = nodeService;
         this.caKeystore = caKeystore;
         this.clusterConfigService = clusterConfigService;
         this.dataNodeCommandService = dataNodeCommandService;
         this.datanodeConnectivityCheck = datanodeConnectivityCheck;
+        this.certificateExchange = certificateExchange;
     }
 
     public record DataNode(String nodeId, String transportAddress, DataNodeProvisioningConfig.State status,
@@ -179,6 +183,8 @@ public class PreflightResource {
     public void startOver() {
         caKeystore.reset();
         clusterConfigService.remove(RenewalPolicy.class);
+        // pending requests and certificates belong to the old CA and the keys that are revoked now
+        certificateExchange.clear();
         nodeService.allActive().values().stream()
                 .filter(n -> n.getDataNodeStatus() == DataNodeStatus.AVAILABLE)
                 .forEach(this::revokeCertificate);

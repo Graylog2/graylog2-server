@@ -48,6 +48,7 @@ export type Scheduler = {
     type: string;
     timerange_from: number;
     timerange_to: number;
+    held_back?: string;
   };
   next_time: string;
   triggered_at: string;

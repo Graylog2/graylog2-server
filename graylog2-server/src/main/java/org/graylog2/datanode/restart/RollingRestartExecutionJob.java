@@ -17,6 +17,7 @@
 package org.graylog2.datanode.restart;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -363,6 +364,8 @@ public class RollingRestartExecutionJob implements Job {
         @JsonProperty(FIELD_LAST_ERROR)
         public abstract String lastError();
 
+        // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty(FIELD_WAITING_GREEN_SINCE)
         public abstract Instant waitingGreenSince();
 
@@ -379,6 +382,8 @@ public class RollingRestartExecutionJob implements Job {
          * triggered. Only used for restarts without a version change.
          */
         @Nullable
+        // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty(FIELD_PREVIOUS_APPLIED_AT)
         public abstract Instant previousAppliedAt();
 

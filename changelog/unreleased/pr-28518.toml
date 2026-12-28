@@ -1,0 +1,4 @@
+type = "a"
+message = "Widgets without data now show a faded view of the widget together with an explanatory text, instead of an empty visualization."
+
+pulls = ["28518", "28511", "Graylog2/graylog-plugin-enterprise#16616"]

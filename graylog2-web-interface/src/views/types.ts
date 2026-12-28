@@ -129,6 +129,10 @@ export interface WidgetDefinition<Config extends WidgetConfig = WidgetConfig> {
   hasEditSubmitButton?: boolean;
   needsControlledHeight: (widget: { config: Config }) => boolean;
   searchResultTransformer?: (data: Array<unknown>) => unknown;
+  /** Returns true when the transformed result contains no data. Absent means the widget is never considered empty. */
+  isEmptyResult?: (data: unknown) => boolean;
+  /** Creates a transformed result without data, used to preview how the widget looks when it is empty. */
+  emptyResult?: () => unknown;
   searchTypes: (widget: Widget<string, Config>) => Array<any>;
   titleGenerator?: (widget: { config: Config }) => string;
   exportComponent?: React.ComponentType<{ widget: Widget<string, Config> }>;
@@ -459,12 +463,20 @@ type MessageActionComponentProps = {
   id: string;
 };
 
-export type MessageBulkActionsComponentProps<T = unknown> = {
+export type BulkActionComponentProps<T = unknown> = {
   modalRef: () => T;
 };
 
-export type MessageBulkActionsModalProps<T = unknown> = {
+export type BulkActionModalProps<T = unknown> = {
   ref: React.LegacyRef<T>;
+};
+
+// Bulk actions read the selection themselves, e.g. with `useSelectedEntities`.
+export type BulkAction<T = unknown> = {
+  component: React.ComponentType<BulkActionComponentProps<T>>;
+  modal?: React.ComponentType<BulkActionModalProps<T>>;
+  key: string;
+  useCondition?: () => boolean;
 };
 
 type SearchActionComponentProps = {
@@ -698,6 +710,7 @@ declare module 'graylog-web-plugin/plugin' {
     'views.components.eventProcedureSummary'?: Array<EventProcedureSummary>;
     'views.components.securityEventsPage'?: Array<SecurityEventsPage>;
     'views.components.dashboardActions'?: Array<DashboardAction<unknown>>;
+    'views.components.dashboardBulkActions'?: Array<BulkAction>;
     'views.components.eventActions'?: Array<EventAction<unknown>>;
     'views.components.eventReplay.sideBarDetails'?: EventReplaySideBarPlugin;
     'views.components.widgets.messageTable.previewOptions'?: Array<MessagePreviewOption>;
@@ -711,12 +724,7 @@ declare module 'graylog-web-plugin/plugin' {
       key: string;
       useCondition: () => boolean;
     }>;
-    'views.components.widgets.messageTable.messageBulkActions'?: Array<{
-      component: React.ComponentType<MessageBulkActionsComponentProps<unknown>>;
-      modal?: React.ComponentType<MessageBulkActionsModalProps<unknown>>;
-      key: string;
-      useCondition: () => boolean;
-    }>;
+    'views.components.widgets.messageTable.messageBulkActions'?: Array<BulkAction>;
     'views.components.widgets.events.filterComponents'?: FilterComponents;
     'views.components.widgets.events.attributes'?: Attributes;
     'views.components.widgets.events.detailsComponent'?: Array<{
@@ -726,6 +734,7 @@ declare module 'graylog-web-plugin/plugin' {
     }>;
     'views.components.widgets.events.actions'?: Array<EventWidgetAction<unknown>>;
     'views.components.searchActions'?: Array<SearchAction>;
+    'views.components.savedSearchBulkActions'?: Array<BulkAction>;
     'views.components.searchBar'?: Array<SearchBarControl>;
     'views.components.saveViewForm'?: Array<SaveViewControls>;
     'views.elements.header'?: Array<React.ComponentType>;

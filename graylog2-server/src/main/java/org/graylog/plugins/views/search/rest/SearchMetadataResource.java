@@ -30,7 +30,6 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
-import one.util.streamex.StreamEx;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.graylog.plugins.views.search.Parameter;
 import org.graylog.plugins.views.search.Query;
@@ -47,6 +46,7 @@ import org.graylog2.shared.rest.PublicCloudAPI;
 import org.graylog2.shared.rest.resources.RestResource;
 
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @PublicCloudAPI
 @Tag(name = "Search/Metadata")
@@ -86,7 +86,8 @@ public class SearchMetadataResource extends RestResource implements PluginRestRe
             //When parsing the query, ElasticsearchQueryString backend is expected... for DataLake just return empty metadata
             return SearchMetadata.create(Map.of(), ImmutableMap.of());
         } else {
-            final Map<String, QueryMetadata> queryMetadatas = StreamEx.of(search.queries()).toMap(Query::id, query -> queryEngine.parse(search, query));
+            final Map<String, QueryMetadata> queryMetadatas = search.queries().stream()
+                    .collect(Collectors.toMap(Query::id, query -> queryEngine.parse(search, query)));
             return SearchMetadata.create(queryMetadatas, Maps.uniqueIndex(search.parameters(), Parameter::name));
         }
     }

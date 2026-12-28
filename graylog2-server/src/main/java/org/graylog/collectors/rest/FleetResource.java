@@ -131,7 +131,6 @@ public class FleetResource extends RestResource {
         return PageListResponse.create(
                 query,
                 result.pagination(),
-                result.pagination().total(),
                 sort,
                 order,
                 result.stream().map(FleetResponse::fromDTO).toList(),

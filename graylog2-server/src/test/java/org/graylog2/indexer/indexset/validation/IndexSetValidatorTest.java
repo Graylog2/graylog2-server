@@ -256,11 +256,15 @@ class IndexSetValidatorTest {
         this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).fieldTypeProfile("smth").build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
-                assertThat(v.message()).contains("Profiles cannot be set for events and failures index sets"));
+                assertThat(v.message()).isEqualTo("Profiles cannot be set for index sets of type events"));
 
         config = testIndexSetConfig().toBuilder().indexTemplateType("failures").fieldTypeProfile("smth").build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
-                assertThat(v.message()).contains("Profiles cannot be set for events and failures index sets"));
+                assertThat(v.message()).isEqualTo("Profiles cannot be set for index sets of type failures"));
+
+        config = testIndexSetConfig().toBuilder().indexTemplateType(ILLUMINATE_INDEX_TEMPLATE_TYPE).fieldTypeProfile("smth").build();
+        assertThat(validator.validate(config)).hasValueSatisfying(v ->
+                assertThat(v.message()).isEqualTo("Profiles cannot be set for index sets of type illuminate_content"));
 
         config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).fieldTypeProfile("").build();
         assertThat(validator.validate(config)).isEmpty();
@@ -286,13 +290,19 @@ class IndexSetValidatorTest {
                 .customFieldMappings(new CustomFieldMappings(List.of(new CustomFieldMapping("john", "long"))))
                 .build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
-                assertThat(v.message()).contains("Custom field mappings cannot be set for events and failures index sets"));
+                assertThat(v.message()).isEqualTo("Custom field mappings cannot be set for index sets of type events"));
 
         config = testIndexSetConfig().toBuilder().indexTemplateType("failures")
                 .customFieldMappings(new CustomFieldMappings(List.of(new CustomFieldMapping("john", "long"))))
                 .build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
-                assertThat(v.message()).contains("Custom field mappings cannot be set for events and failures index sets"));
+                assertThat(v.message()).isEqualTo("Custom field mappings cannot be set for index sets of type failures"));
+
+        config = testIndexSetConfig().toBuilder().indexTemplateType(ILLUMINATE_INDEX_TEMPLATE_TYPE)
+                .customFieldMappings(new CustomFieldMappings(List.of(new CustomFieldMapping("john", "long"))))
+                .build();
+        assertThat(validator.validate(config)).hasValueSatisfying(v ->
+                assertThat(v.message()).isEqualTo("Custom field mappings cannot be set for index sets of type illuminate_content"));
 
         config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE)
                 .customFieldMappings(new CustomFieldMappings())

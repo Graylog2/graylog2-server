@@ -28,6 +28,10 @@ import InteractiveContext from 'views/components/contexts/InteractiveContext';
 import createSearch from 'views/logic/slices/createSearch';
 import type Search from 'views/logic/search/Search';
 import type { SearchExecutors } from 'views/logic/slices/searchExecutionSlice';
+import FieldTypesContext from 'views/components/contexts/FieldTypesContext';
+import FieldTypeMapping from 'views/logic/fieldtypes/FieldTypeMapping';
+import FieldType from 'views/logic/fieldtypes/FieldType';
+import useFieldTypes from 'views/logic/fieldtypes/useFieldTypes';
 
 import StandaloneWidgetGroup from './StandaloneWidgetGroup';
 import StandaloneWidgetContextProvider from './StandaloneWidgetContextProvider';
@@ -53,6 +57,7 @@ describe('StandaloneWidgetGroup', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    asMock(useFieldTypes).mockReturnValue({ data: [], refetch: () => {} });
   });
 
   it('runs the search once, not again on each render', async () => {
@@ -131,6 +136,46 @@ describe('StandaloneWidgetGroup', () => {
 
     await screen.findByText(/search could not be stored/i);
     expect(screen.queryByText(/widget content/i)).not.toBeInTheDocument();
+  });
+
+  describe('field types', () => {
+    const FieldTypeNames = () => {
+      const fieldTypes = useContext(FieldTypesContext);
+
+      return <span>Field types: {fieldTypes.all.map(({ name, type }) => `${name}:${type.type}`).join(', ')}</span>;
+    };
+
+    it('formats the widgets with the given field types instead of looking them up', async () => {
+      const fieldTypes = [new FieldTypeMapping('created', new FieldType('date', [], []))];
+
+      render(
+        <StandaloneWidgetGroup widgets={[widget()]} fieldTypes={fieldTypes}>
+          <StandaloneWidgetContextProvider widgetId="widget-1">
+            <FieldTypeNames />
+          </StandaloneWidgetContextProvider>
+        </StandaloneWidgetGroup>,
+      );
+
+      await screen.findByText(/field types: created:date/i);
+      expect(useFieldTypes).not.toHaveBeenCalled();
+    });
+
+    it('looks up the field types of the widgets without given ones', async () => {
+      asMock(useFieldTypes).mockReturnValue({
+        data: [new FieldTypeMapping('took_ms', new FieldType('long', [], []))],
+        refetch: () => {},
+      });
+
+      render(
+        <StandaloneWidgetGroup widgets={[widget()]}>
+          <StandaloneWidgetContextProvider widgetId="widget-1">
+            <FieldTypeNames />
+          </StandaloneWidgetContextProvider>
+        </StandaloneWidgetGroup>,
+      );
+
+      await screen.findByText(/field types: took_ms:long/i);
+    });
   });
 
   it('shows the widgets read-only by default', async () => {

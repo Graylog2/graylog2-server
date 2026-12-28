@@ -24,6 +24,8 @@ const tableColors = (
   colorScheme: ColorScheme,
   completeVariant: StyledComponentsTheme['colors']['variant'],
   colors: MantineColors,
+  // Tables use the border 1 token for their lines.
+  tableBorder: string,
 ) => {
   if (![COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT].includes(colorScheme)) {
     throw new Error(`Requires "${COLOR_SCHEME_DARK}" or "${COLOR_SCHEME_LIGHT}" color scheme option.`);
@@ -40,7 +42,7 @@ const tableColors = (
       backgroundStriped: isLightTheme ? opacify(colors.gray[0], 0.4) : opacify(colors.gray[4], 0.2),
       backgroundHover: isLightTheme ? opacify(colors.gray[1], 0.5) : colors.gray[4],
       backgroundExpanded: isLightTheme ? opacify(colors.gray[0], 0.75) : colors.gray[8],
-      divider: isLightTheme ? colors.gray[1] : opacify(colors.gray[4], 0.9),
+      divider: tableBorder,
     },
     column: {
       divider: isLightTheme ? opacify(colors.gray[2], 0.15) : opacify(colors.gray[2], 0.1),

@@ -52,6 +52,7 @@ const Sawmill = (mantineTheme: MantineTheme): StyledComponentsTheme => {
     colors,
     fonts: Theme.fonts,
     mode: mantineTheme.colorScheme,
+    shadows: mantineTheme.shadows,
     spacings: Theme.spacings,
     utils,
   };

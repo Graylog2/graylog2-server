@@ -100,16 +100,16 @@ const CreateEventDefinitionModal = ({
   const searchChecks = useMemo<Partial<Checked>>(() => pick(checked, searchGroup), [checked]);
   const restChecks = useMemo<Partial<Checked>>(() => omit(checked, [...searchGroup, ...aggregationGroup]), [checked]);
 
-  const aggregationLabels = useMemo<{ [name: string]: JSX.Element }>(
+  const aggregationLabels = useMemo<{ [name: string]: React.JSX.Element }>(
     () => checkboxLabels(pick(modalData, aggregationGroup)),
     [modalData],
   );
-  const searchLabels = useMemo<{ [name: string]: JSX.Element }>(
+  const searchLabels = useMemo<{ [name: string]: React.JSX.Element }>(
     () => checkboxLabels(pick(modalData, searchGroup)),
     [modalData],
   );
 
-  const restLabels = useMemo<{ [name: string]: JSX.Element }>(
+  const restLabels = useMemo<{ [name: string]: React.JSX.Element }>(
     () => checkboxLabels(omit(modalData, [...aggregationGroup, ...searchGroup])),
     [modalData],
   );

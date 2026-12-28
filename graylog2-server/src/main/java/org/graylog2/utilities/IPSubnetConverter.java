@@ -20,6 +20,8 @@ import com.github.joschi.jadconfig.Converter;
 import com.github.joschi.jadconfig.ParameterException;
 import com.google.common.base.Joiner;
 import com.google.common.base.Splitter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.UnknownHostException;
 import java.util.LinkedHashSet;
@@ -27,8 +29,12 @@ import java.util.Set;
 
 /**
  * Converts a comma separated list of IP addresses / sub nets to set of {@link IpSubnet}.
+ * Entries with an out-of-range prefix length are logged and skipped, since older versions accepted them;
+ * any other invalid entry fails server startup.
  */
 public class IPSubnetConverter implements Converter<Set<IpSubnet>> {
+    private static final Logger LOG = LoggerFactory.getLogger(IPSubnetConverter.class);
+
     @Override
     public Set<IpSubnet> convertFrom(String value) {
         final Set<IpSubnet> converted = new LinkedHashSet<>();
@@ -37,6 +43,10 @@ public class IPSubnetConverter implements Converter<Set<IpSubnet>> {
             for (String subnet : subnets) {
                 try {
                     converted.add(new IpSubnet(subnet));
+                } catch (IpSubnet.InvalidPrefixLengthException e) {
+                    // Older versions accepted these, so failing would break startup on upgrade. Skipping
+                    // leaves the entry untrusted.
+                    LOG.error("Ignoring invalid subnet <{}>: {}", subnet, e.getMessage());
                 } catch (UnknownHostException e) {
                     throw new ParameterException("Invalid subnet: " + subnet);
                 }

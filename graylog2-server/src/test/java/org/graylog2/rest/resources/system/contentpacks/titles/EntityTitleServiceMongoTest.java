@@ -50,7 +50,7 @@ public class EntityTitleServiceMongoTest {
     public void setUp(MongoDBTestService mongoDBTestService) {
         DbEntitiesCatalog entitiesCatalog = new DbEntitiesCatalog(
                 List.of(
-                        new DbEntityCatalogEntry("streams", "title", StreamImpl.class, "streams:read", List.of()),
+                        new DbEntityCatalogEntry("streams", "title", StreamImpl.class, "streams:read", List.of("_id", "title", "categories")),
                         new DbEntityCatalogEntry("nodes", "node_id", StreamImpl.class, "nodes:read", List.of()),
                         new DbEntityCatalogEntry("users", "full_name", UserImpl.class, "users:read",
                                 List.of("_id", "username", "email", "full_name"))
@@ -128,6 +128,154 @@ public class EntityTitleServiceMongoTest {
         assertThat(response.notPermitted())
                 .isNotNull()
                 .containsExactly("01020302e16f9a1d1f6b0751");
+    }
+
+    @Test
+    public void doesNotQueryOrLeakNonReadableArrayIdentifierFields() {
+        //Look up users by an element of their non-readable "roles" array
+        final EntityTitleRequest request = new EntityTitleRequest(
+                List.of(
+                        new EntityIdentifier("01020302e16f9a1d1f6b0761", "users", "roles", "STRING", null, null),
+                        new EntityIdentifier("dashboards:read:secret-dashboard", "users", "permissions", "STRING", null, null)
+                )
+        );
+
+        //user is even permitted to read the user that has this role and permission
+        final SearchUser searchUser = TestSearchUser.builder()
+                .allowUserRead("01020302e16f9a1d1f6b0751")
+                .build();
+
+        final EntitiesTitleResponse response = toTest.getTitles(request, searchUser);
+
+        //only the requested values come back, never the matched user's arrays
+        assertThat(response.entities())
+                .isNotNull()
+                .containsExactlyInAnyOrder(
+                        new EntityTitleResponse("01020302e16f9a1d1f6b0761", "users", TITLE_IF_NOT_PERMITTED),
+                        new EntityTitleResponse("dashboards:read:secret-dashboard", "users", TITLE_IF_NOT_PERMITTED));
+
+        assertThat(response.notPermitted())
+                .isNotNull()
+                .containsExactlyInAnyOrder("01020302e16f9a1d1f6b0761", "dashboards:read:secret-dashboard");
+    }
+
+    @Test
+    public void doesNotRevealWhetherNonReadableIdentifierFieldValuesExist() {
+        final SearchUser searchUser = TestSearchUser.builder().build();
+
+        final EntitiesTitleResponse matchingValue = toTest.getTitles(new EntityTitleRequest(List.of(
+                new EntityIdentifier("deadbeefsecrethash", "users", "password", "STRING", null, null))), searchUser);
+        final EntitiesTitleResponse nonMatchingValue = toTest.getTitles(new EntityTitleRequest(List.of(
+                new EntityIdentifier("wronghash", "users", "password", "STRING", null, null))), searchUser);
+
+        assertThat(matchingValue.entities())
+                .containsExactly(new EntityTitleResponse("deadbeefsecrethash", "users", TITLE_IF_NOT_PERMITTED));
+        assertThat(matchingValue.notPermitted()).containsExactly("deadbeefsecrethash");
+
+        assertThat(nonMatchingValue.entities())
+                .containsExactly(new EntityTitleResponse("wronghash", "users", TITLE_IF_NOT_PERMITTED));
+        assertThat(nonMatchingValue.notPermitted()).containsExactly("wronghash");
+    }
+
+    @Test
+    public void doesNotEchoArrayValuesOfReadableIdentifierFields() {
+        //"categories" is readable, but it is an array, so the lookup matches on any of its elements
+        final EntityTitleRequest request = new EntityTitleRequest(
+                List.of(
+                        new EntityIdentifier("category-a", "streams", "categories", "STRING", null, null)
+                )
+        );
+
+        final SearchUser searchUser = TestSearchUser.builder()
+                .allowStream("01020302e16f9a1d1f6b074c")
+                .build();
+
+        final EntitiesTitleResponse response = toTest.getTitles(request, searchUser);
+
+        //the matched stream's whole array must not be returned as its id, only the requested value
+        assertThat(response.entities())
+                .containsExactly(new EntityTitleResponse("category-a", "streams", TITLE_IF_NOT_PERMITTED));
+        assertThat(response.notPermitted()).containsExactly("category-a");
+    }
+
+    @Test
+    public void doesNotRevealWhetherReadableIdentifierFieldValuesExistWithoutReadPermission() {
+        //user has no permission to read any user
+        final SearchUser searchUser = TestSearchUser.builder().build();
+
+        final EntitiesTitleResponse existingUsername = toTest.getTitles(new EntityTitleRequest(List.of(
+                new EntityIdentifier("jane", "users", "username", "STRING", null, null))), searchUser);
+        final EntitiesTitleResponse missingUsername = toTest.getTitles(new EntityTitleRequest(List.of(
+                new EntityIdentifier("john", "users", "username", "STRING", null, null))), searchUser);
+
+        assertThat(existingUsername.entities())
+                .containsExactly(new EntityTitleResponse("jane", "users", TITLE_IF_NOT_PERMITTED));
+        assertThat(existingUsername.notPermitted()).containsExactly("jane");
+
+        assertThat(missingUsername.entities())
+                .containsExactly(new EntityTitleResponse("john", "users", TITLE_IF_NOT_PERMITTED));
+        assertThat(missingUsername.notPermitted()).containsExactly("john");
+    }
+
+    @Test
+    public void resolvesReadableIdentifierFieldValuesAndHidesTheRestInOneRequest() {
+        final EntityTitleRequest request = new EntityTitleRequest(
+                List.of(
+                        new EntityIdentifier("jane", "users", "username", "STRING", null, null),
+                        new EntityIdentifier("john", "users", "username", "STRING", null, null)
+                )
+        );
+
+        final SearchUser searchUser = TestSearchUser.builder()
+                .allowUserRead("01020302e16f9a1d1f6b0751")
+                .build();
+
+        final EntitiesTitleResponse response = toTest.getTitles(request, searchUser);
+
+        assertThat(response.entities())
+                .containsExactlyInAnyOrder(
+                        new EntityTitleResponse("jane", "users", "Jane Doe"),
+                        new EntityTitleResponse("john", "users", TITLE_IF_NOT_PERMITTED));
+        assertThat(response.notPermitted()).containsExactly("john");
+    }
+
+    @Test
+    public void resolvesTitleByReadableIdentifierField() {
+        final EntityTitleRequest request = new EntityTitleRequest(
+                List.of(
+                        new EntityIdentifier("jane", "users", "username", "STRING", null, null)
+                )
+        );
+
+        final SearchUser searchUser = TestSearchUser.builder()
+                .allowUserRead("01020302e16f9a1d1f6b0751")
+                .build();
+
+        final EntitiesTitleResponse response = toTest.getTitles(request, searchUser);
+
+        assertThat(response.entities())
+                .containsExactly(new EntityTitleResponse("jane", "users", "Jane Doe"));
+        assertThat(response.notPermitted()).isEmpty();
+    }
+
+    @Test
+    public void checksPermissionsAgainstEntityIdInsteadOfIdentifierFieldValue() {
+        final EntityTitleRequest request = new EntityTitleRequest(
+                List.of(
+                        new EntityIdentifier("jane", "users", "username", "STRING", null, null)
+                )
+        );
+
+        //permission on an entity id that happens to equal the identifier value, not on the user's real id
+        final SearchUser searchUser = TestSearchUser.builder()
+                .allowUserRead("jane")
+                .build();
+
+        final EntitiesTitleResponse response = toTest.getTitles(request, searchUser);
+
+        assertThat(response.entities())
+                .containsExactly(new EntityTitleResponse("jane", "users", TITLE_IF_NOT_PERMITTED));
+        assertThat(response.notPermitted()).containsExactly("jane");
     }
 
     @Test

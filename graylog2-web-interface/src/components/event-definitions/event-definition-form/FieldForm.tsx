@@ -18,13 +18,12 @@ import React from 'react';
 import { PluginStore } from 'graylog-web-plugin/plugin';
 import isNumber from 'lodash/isNumber';
 
-import { Select, HoverForHelp } from 'components/common';
+import { Select, HoverForHelp, TextInput } from 'components/common';
 import {
   Button,
   ButtonToolbar,
   Col,
   ControlLabel,
-  FormControl,
   FormGroup,
   HelpBlock,
   InputGroup,
@@ -269,7 +268,7 @@ class FieldForm extends React.Component<
                   checked={isKey}
                 />
               </InputGroup.Addon>
-              <FormControl
+              <TextInput
                 id="field-key"
                 name="key"
                 type="number"
@@ -285,7 +284,7 @@ class FieldForm extends React.Component<
 
           <FormGroup>
             <ControlLabel>Field Data Type</ControlLabel>
-            <FormControl.Static>String</FormControl.Static>
+            <p>String</p>
           </FormGroup>
 
           <FormGroup

@@ -16,7 +16,7 @@
  */
 import * as React from 'react';
 import { render, screen } from 'wrappedTestingLibrary';
-import type { Location } from 'history';
+import type { Location } from 'react-router-dom';
 import { defaultUser } from 'defaultMockValues';
 import { PluginManifest, PluginStore } from 'graylog-web-plugin/plugin';
 

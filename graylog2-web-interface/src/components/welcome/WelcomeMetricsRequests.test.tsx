@@ -52,8 +52,8 @@ const SEARCH_ID = 'welcome-search-id';
 type FetchCall = [string, string, unknown?];
 
 const callsFor = (path: RegExp) =>
-  ([...asMock(fetch).mock.calls, ...asMock(fetchIgnoringUnauthorized).mock.calls] as Array<FetchCall>).filter(([, url]) =>
-    path.test(url),
+  ([...asMock(fetch).mock.calls, ...asMock(fetchIgnoringUnauthorized).mock.calls] as Array<FetchCall>).filter(
+    ([, url]) => path.test(url),
   );
 
 const searchesCreated = () => callsFor(/\/views\/search$/);

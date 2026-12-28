@@ -16,13 +16,17 @@
  */
 package org.graylog2.utilities;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Collection;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class IpSubnetTest {
     public static Collection<Object[]> data() {
@@ -47,4 +51,42 @@ public class IpSubnetTest {
         assertThat(ipSubnet.contains(ipAddress)).isEqualTo(isInSubnet);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"0.0.0.0/0", "10.0.0.0/32", "::/0", "::1/128"})
+    public void acceptsBoundaryPrefixLengths(String cidr) throws Exception {
+        assertThat(new IpSubnet(cidr).getPrefixLength()).isEqualTo(Integer.parseInt(cidr.substring(cidr.indexOf('/') + 1)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"192.168.1.1/33", "192.168.1.1/64", "192.168.1.1/-1", "::1/129", "::1/256", "::1/-1", "10.0.0.0/abc", "10.0.0.0/"})
+    public void rejectsInvalidPrefixLengths(String cidr) {
+        assertThatThrownBy(() -> new IpSubnet(cidr)).isInstanceOf(UnknownHostException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"192.168.1.1/33", "192.168.1.1/-1", "::1/129", "::1/-1"})
+    public void outOfRangePrefixLengthsThrowInvalidPrefixLengthException(String cidr) {
+        assertThatThrownBy(() -> new IpSubnet(cidr)).isInstanceOf(IpSubnet.InvalidPrefixLengthException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10.0.0.0/abc", "10.0.0.0/", "HODOR"})
+    public void malformedSubnetsDoNotThrowInvalidPrefixLengthException(String cidr) {
+        assertThatThrownBy(() -> new IpSubnet(cidr))
+                .isInstanceOf(UnknownHostException.class)
+                .isNotInstanceOf(IpSubnet.InvalidPrefixLengthException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"192.168.1.1/64", "::1/256", "10.0.0.0/abc"})
+    public void formatCIDRRejectsInvalidPrefixLengths(String value) {
+        assertThat(IpSubnet.formatCIDR(value)).isEmpty();
+    }
+
+    @Test
+    public void formatCIDRKeepsValidInput() {
+        assertThat(IpSubnet.formatCIDR("10.0.0.0/8")).contains("10.0.0.0/8");
+        assertThat(IpSubnet.formatCIDR("10.0.0.1")).contains("10.0.0.1/32");
+        assertThat(IpSubnet.formatCIDR("::1")).contains("::1/128");
+    }
 }

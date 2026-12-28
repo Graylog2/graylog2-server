@@ -35,6 +35,7 @@ export const DATE_TIME_FORMATS = {
   shortReadable: 'MMM D, YYYY', // easy to read
   internal: 'YYYY-MM-DDTHH:mm:ss.SSSZ', // ISO 8601, internal default, not really nice to read. Mostly used communication with the API.
   internalIndexer: 'YYYY-MM-DDTHH:mm:ss.SSS[Z]', // ISO 8601, used for ES search queries, when a timestamp has to be reformatted
+  internalIndexerManagedFields: 'YYYY-MM-DD HH:mm:ss.SSS', // used for search queries on Graylog-managed date fields like timestamp
   date: 'YYYY-MM-DD',
   hourAndMinute: 'HH:mm',
   dateHourAndMinute: 'YYYY-MM-DD HH:mm',

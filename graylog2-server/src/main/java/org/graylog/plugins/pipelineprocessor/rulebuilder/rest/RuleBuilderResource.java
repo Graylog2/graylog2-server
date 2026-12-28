@@ -142,6 +142,7 @@ public class RuleBuilderResource extends RestResource implements PluginRestResou
     @Operation(summary = "Validate rule builder")
     @Path("/validate")
     @POST
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_RULE_CREATE)
     @NoAuditEvent("Used to validate rule builder")
     public RuleBuilderDto validate(@Parameter(name = "rule", required = true) @NotNull RuleBuilderDto ruleBuilderDto) {
         final RuleBuilderDto validated = validatorService.validate(ruleBuilderDto);
@@ -153,6 +154,7 @@ public class RuleBuilderResource extends RestResource implements PluginRestResou
     @Operation(summary = "Simulate a single processing rule created by the rule builder")
     @Path("/simulate")
     @POST
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_RULE_CREATE)
     @NoAuditEvent("Only used to simulate a rule builder")
     public RuleBuilderSimulatorResponse simulate(@Parameter(name = "rule", required = true) @NotNull SimulateRuleBuilderRequest simulateRuleBuilderRequest) {
         Message message = ruleSimulator.createMessage(simulateRuleBuilderRequest.message());

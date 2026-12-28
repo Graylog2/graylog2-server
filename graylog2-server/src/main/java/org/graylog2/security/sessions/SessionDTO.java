@@ -17,6 +17,7 @@
 package org.graylog2.security.sessions;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -55,9 +56,13 @@ public abstract class SessionDTO implements BuildableMongoEntity<SessionDTO, Ses
     @JsonProperty(FIELD_TIMEOUT)
     public abstract long timeout();
 
+    // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @JsonProperty(FIELD_START_TIMESTAMP)
     public abstract Instant startTimestamp();
 
+    // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     @JsonProperty(FIELD_LAST_ACCESS_TIME)
     public abstract Instant lastAccessTime();
 

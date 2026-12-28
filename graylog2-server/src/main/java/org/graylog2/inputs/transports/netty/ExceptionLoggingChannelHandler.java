@@ -22,6 +22,8 @@ import io.netty.handler.timeout.ReadTimeoutException;
 import org.graylog2.plugin.inputs.MessageInput;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+
 public class ExceptionLoggingChannelHandler extends ChannelInboundHandlerAdapter {
     private final MessageInput input;
     private final Logger logger;
@@ -33,11 +35,14 @@ public class ExceptionLoggingChannelHandler extends ChannelInboundHandlerAdapter
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-        if (logger.isTraceEnabled() && "Connection reset by peer".equals(cause.getMessage())) {
-            logger.trace("{} in Input {} (channel {})",
-                    cause.getMessage(),
-                    input.toIdentifier(),
-                    ctx.channel());
+        if (isConnectionReset(cause)) {
+            // Peers such as load balancers routinely close connections with a TCP RST. This is harmless.
+            if (logger.isTraceEnabled()) {
+                logger.trace("{} in Input {} (channel {})",
+                        cause.getMessage(),
+                        input.toIdentifier(),
+                        ctx.channel());
+            }
         } else if (cause instanceof ReadTimeoutException) {
             // A read timeout is raised when the io.netty.handler.timeout.ReadTimeoutHandler closes an idle connection.
             // This is desired behavior.
@@ -54,5 +59,12 @@ public class ExceptionLoggingChannelHandler extends ChannelInboundHandlerAdapter
         }
 
         ctx.close();
+    }
+
+    // epoll reports "recvAddress(..) failed with error(-104): Connection reset by peer", NIO on Java 21 "Connection reset".
+    private static boolean isConnectionReset(Throwable cause) {
+        return cause instanceof IOException
+                && cause.getMessage() != null
+                && cause.getMessage().contains("Connection reset");
     }
 }

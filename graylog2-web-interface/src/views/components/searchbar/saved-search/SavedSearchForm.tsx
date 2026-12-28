@@ -19,8 +19,9 @@ import { useCallback, useState } from 'react';
 import styled from 'styled-components';
 import { useFormikContext } from 'formik';
 
-import { ButtonToolbar, Button, ControlLabel, FormControl, FormGroup } from 'components/bootstrap';
+import { ButtonToolbar, Button, ControlLabel, FormGroup } from 'components/bootstrap';
 import Popover from 'components/common/Popover';
+import TextInput from 'components/common/TextInput';
 import EntityCreateShareFormGroup from 'components/permissions/EntityCreateShareFormGroup';
 import useSaveViewFormControls from 'views/hooks/useSaveViewFormControls';
 import type { EntitySharePayload } from 'actions/permissions/EntityShareActions';
@@ -87,7 +88,7 @@ const SavedSearchForm = ({
           )}
           <FormGroup>
             <ControlLabel htmlFor="title">Title</ControlLabel>
-            <FormControl type="text" value={title} id="title" placeholder="Enter title" onChange={onChangeTitle} />
+            <TextInput value={title} id="title" placeholder="Enter title" onChange={onChangeTitle} />
           </FormGroup>
           {pluggableSaveViewControls?.map(
             ({ component: Component, id }) => Component && <Component key={id} disabledViewCreation={disableSaveAs} />,

@@ -25,6 +25,7 @@ import com.google.common.eventbus.Subscribe;
 import com.google.common.primitives.Ints;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -45,8 +46,10 @@ import org.joda.time.DateTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Optional;
 import java.util.SortedSet;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
@@ -54,6 +57,7 @@ import static com.mongodb.client.model.Filters.exists;
 import static com.mongodb.client.model.Filters.gte;
 import static com.mongodb.client.model.Filters.in;
 import static com.mongodb.client.model.Filters.lte;
+import static com.mongodb.client.model.Filters.ne;
 import static com.mongodb.client.model.Filters.or;
 import static org.graylog2.audit.AuditEventTypes.ES_INDEX_RANGE_CREATE;
 import static org.graylog2.audit.AuditEventTypes.ES_INDEX_RANGE_DELETE;
@@ -63,6 +67,7 @@ import static org.graylog2.indexer.indices.Indices.checkIfHealthy;
 public class MongoIndexRangeService implements IndexRangeService {
     private static final Logger LOG = LoggerFactory.getLogger(MongoIndexRangeService.class);
     private static final String COLLECTION_NAME = "index_ranges";
+    private static final int FIND_OLDEST_BATCH_SIZE = 10;
 
     private final Indices indices;
     private final IndexSetRegistry indexSetRegistry;
@@ -87,6 +92,7 @@ public class MongoIndexRangeService implements IndexRangeService {
 
         collection.createIndex(Indexes.ascending(MongoIndexRange.FIELD_INDEX_NAME));
         collection.createIndex(Indexes.ascending(MongoIndexRange.FIELD_BEGIN, MongoIndexRange.FIELD_END));
+        collection.createIndex(Indexes.ascending(MongoIndexRange.FIELD_STREAM_IDS, MongoIndexRange.FIELD_BEGIN));
     }
 
     @Override
@@ -132,6 +138,27 @@ public class MongoIndexRangeService implements IndexRangeService {
     @Override
     public SortedSet<IndexRange> find(Bson query) {
         return ImmutableSortedSet.copyOf(IndexRange.COMPARATOR, collection.find(query));
+    }
+
+    @Override
+    public Optional<IndexRange> findOldest(Bson query, Predicate<IndexRange> filter) {
+        final var knownRanges = and(
+                exists("start", false),  // "start" has been used by the old index ranges in MongoDB
+                or(ne(IndexRange.FIELD_BEGIN, 0L), ne(IndexRange.FIELD_END, 0L)),
+                query);
+        // Small batches: the first range usually passes the filter, so the server stops after it.
+        try (var cursor = collection.find(knownRanges)
+                .sort(Sorts.ascending(IndexRange.FIELD_BEGIN))
+                .batchSize(FIND_OLDEST_BATCH_SIZE)
+                .cursor()) {
+            while (cursor.hasNext()) {
+                final IndexRange range = cursor.next();
+                if (filter.test(range)) {
+                    return Optional.of(range);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     @Override

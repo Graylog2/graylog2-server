@@ -20,11 +20,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.google.auto.value.AutoValue;
 import jakarta.annotation.Nullable;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 
 import java.time.Instant;
 import java.util.Collections;
@@ -41,7 +38,6 @@ public abstract class ComponentHealthDTO {
     public abstract boolean healthy();
 
     @JsonProperty("start_time")
-    @JsonSerialize(contentUsing = MongoInstantSerializer.class)
     public abstract Optional<Instant> startTime();
 
     @JsonProperty("last_error")
@@ -51,7 +47,6 @@ public abstract class ComponentHealthDTO {
     public abstract Optional<String> status();
 
     @JsonProperty("status_time")
-    @JsonSerialize(contentUsing = MongoInstantSerializer.class)
     public abstract Optional<Instant> statusTime();
 
     @JsonProperty("components")
@@ -74,7 +69,6 @@ public abstract class ComponentHealthDTO {
         public abstract Builder healthy(boolean healthy);
 
         @JsonProperty("start_time")
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         public abstract Builder startTime(@Nullable Instant startTime);
 
         @JsonProperty("last_error")
@@ -84,7 +78,6 @@ public abstract class ComponentHealthDTO {
         public abstract Builder status(@Nullable String status);
 
         @JsonProperty("status_time")
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         public abstract Builder statusTime(@Nullable Instant statusTime);
 
         @JsonProperty("components")

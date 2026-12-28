@@ -93,7 +93,6 @@ public class IndexFieldTypesListService {
                         retrievedPage.size(),
                         page,
                         perPage),
-                total,
                 sort,
                 order.toString().toLowerCase(Locale.ROOT),
                 retrievedPage,

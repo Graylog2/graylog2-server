@@ -23,7 +23,6 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
-import one.util.streamex.EntryStream;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -40,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -76,7 +76,7 @@ public class V20230113095300_MigrateGlobalPivotLimitsToGroupingsInViews extends 
                             .flatMap(entry -> {
                                 final String queryId = entry.getKey();
                                 final List<Document> widgets = entry.getValue().get("widgets", Collections.emptyList());
-                                return EntryStream.of(widgets)
+                                return indexed(widgets)
                                         .filter(widget -> "aggregation".equals(widget.getValue().getString("type")))
                                         .flatMap(widgetEntry -> {
                                             final Document widget = widgetEntry.getValue();
@@ -159,6 +159,10 @@ public class V20230113095300_MigrateGlobalPivotLimitsToGroupingsInViews extends 
 
     private Document doc(String key, Object value) {
         return new Document(key, value);
+    }
+
+    private static <T> Stream<Map.Entry<Integer, T>> indexed(List<T> list) {
+        return IntStream.range(0, list.size()).mapToObj(index -> Map.entry(index, list.get(index)));
     }
 
     public record ViewWidgetLimitMigration(String viewId, String queryId, Integer widgetIndex,

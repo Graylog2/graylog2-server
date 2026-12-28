@@ -39,6 +39,7 @@ export default class MessagesWidget extends Widget<'messages', MessagesWidgetCon
     filters?: FiltersType,
     description?: string,
     context?: string,
+    emptyState?: string,
   ) {
     super(
       id,
@@ -52,6 +53,7 @@ export default class MessagesWidget extends Widget<'messages', MessagesWidgetCon
       filters,
       description,
       context,
+      emptyState,
     );
   }
 
@@ -65,7 +67,19 @@ export default class MessagesWidget extends Widget<'messages', MessagesWidgetCon
   }
 
   static fromJSON(value: WidgetState) {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } = value;
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = value;
 
     return new MessagesWidget(
       id,
@@ -78,12 +92,13 @@ export default class MessagesWidget extends Widget<'messages', MessagesWidgetCon
       filters,
       description,
       context,
+      empty_state,
     );
   }
 
   equals(other: any) {
     if (other instanceof MessagesWidget) {
-      return widgetAttributesForComparison.every((key) => isDeepEqual(this[key], other[key]));
+      return [...widgetAttributesForComparison, 'emptyState'].every((key) => isDeepEqual(this[key], other[key]));
     }
 
     return false;
@@ -102,12 +117,35 @@ export default class MessagesWidget extends Widget<'messages', MessagesWidgetCon
   }
 
   toBuilder() {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } =
-      this._value;
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = this._value;
 
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     return new Builder(
-      Map({ id, config, filter, timerange, query, streams, stream_categories, filters, description, context }),
+      Map({
+        id,
+        config,
+        filter,
+        timerange,
+        query,
+        streams,
+        stream_categories,
+        filters,
+        description,
+        context,
+        empty_state,
+      }),
     );
   }
 
@@ -123,8 +161,19 @@ export default class MessagesWidget extends Widget<'messages', MessagesWidgetCon
 
 class Builder extends Widget.Builder {
   build() {
-    const { id, config, filter, timerange, query, streams, stream_categories, filters, description, context } =
-      this.value.toObject();
+    const {
+      id,
+      config,
+      filter,
+      timerange,
+      query,
+      streams,
+      stream_categories,
+      filters,
+      description,
+      context,
+      empty_state,
+    } = this.value.toObject();
 
     return new MessagesWidget(
       id,
@@ -137,6 +186,7 @@ class Builder extends Widget.Builder {
       filters,
       description,
       context,
+      empty_state,
     );
   }
 }

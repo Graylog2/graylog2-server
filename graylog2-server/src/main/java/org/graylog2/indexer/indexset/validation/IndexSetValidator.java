@@ -153,10 +153,10 @@ public class IndexSetValidator {
 
     public Violation validateMappingChangesAreLegal(final IndexSetConfig config) {
         if (!config.canHaveProfile() && config.fieldTypeProfile() != null && !config.fieldTypeProfile().isEmpty()) {
-            return Violation.create("Profiles cannot be set for events and failures index sets");
+            return Violation.create(f("Profiles cannot be set for index sets of type %s", config.indexTemplateType().orElse("unknown")));
         }
         if (!config.canHaveCustomFieldMappings() && config.customFieldMappings() != null && !config.customFieldMappings().isEmpty()) {
-            return Violation.create("Custom field mappings cannot be set for events and failures index sets");
+            return Violation.create(f("Custom field mappings cannot be set for index sets of type %s", config.indexTemplateType().orElse("unknown")));
         }
         if (!config.canHaveFieldLimitAndDynamicMapping() && config.fieldLimit() != null) {
             return Violation.create("A field limit can only be set for message index sets");

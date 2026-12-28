@@ -39,9 +39,14 @@ const executeSafely = <T extends () => ReturnType<T>>(
   return fallbackResult;
 };
 
-const initialValues = <T>(currentQuery: T, initialValuesHandler: Array<(entity: T) => { [key: string]: any }>) => {
+// Named as a hook so the React Compiler does not cache its result and skip the plugin hooks on re-renders.
+const useInitialValuesFromPlugins = <T>(
+  currentQuery: T,
+  initialValuesHandler: Array<(entity: T) => { [key: string]: any }>,
+) => {
   const _initialValues = initialValuesHandler.map((useInitialValues) =>
     executeSafely(
+      // eslint-disable-next-line react-hooks/rules-of-hooks -- the list of plugin hooks does not change between renders
       () => useInitialValues(currentQuery),
       'An error occurred when collecting initial search bar form values from a plugin',
       {},
@@ -57,7 +62,7 @@ export const useInitialSearchValues = (currentQuery?: Query) => {
     .map(({ useInitialSearchValues: useInitialValues }) => useInitialValues)
     .filter((useInitialValues) => !!useInitialValues);
 
-  return initialValues(currentQuery, initialValuesHandler);
+  return useInitialValuesFromPlugins(currentQuery, initialValuesHandler);
 };
 
 export const useInitialDashboardWidgetValues = (currentWidget: Widget) => {
@@ -65,7 +70,7 @@ export const useInitialDashboardWidgetValues = (currentWidget: Widget) => {
     .map(({ useInitialDashboardWidgetValues: useInitialValues }) => useInitialValues)
     .filter((useInitialValues) => !!useInitialValues);
 
-  return initialValues(currentWidget, initialValuesHandler);
+  return useInitialValuesFromPlugins(currentWidget, initialValuesHandler);
 };
 
 const executeSubmitHandler = async <T>(

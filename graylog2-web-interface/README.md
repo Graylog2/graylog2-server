@@ -31,6 +31,8 @@ Please have a look at the [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribu
 ## Design system
 The [graylog-luma design system](https://graylog2.github.io/design-system) documents our shared components, foundations and UI patterns. Its sources live in `docs/`.
 
+To run it locally, install the web interface's dependencies first (see [Development Setup](#development-setup)). Then run `yarn install` and `yarn storybook` in `docs/`. Storybook opens on http://localhost:6006.
+
 ## Configure your editor
 
 We mainly develop using IntelliJ or WebStorm. If you also decide to use them to work in Graylog, enable `React JSX` as Javascript language version to support the JSX language extension. This setting was called `JSX harmony` before, and it is available in one or the other form since IntelliJ 14 and WebStorm 9.

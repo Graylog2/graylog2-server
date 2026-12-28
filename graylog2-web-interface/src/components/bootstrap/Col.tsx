@@ -18,8 +18,8 @@ import * as React from 'react';
 import { forwardRef } from 'react';
 import styled, { css } from 'styled-components';
 
-// Direct port of Bootstrap 3's `.col-*-*` rules. Breakpoint values are taken
-// from `public/stylesheets/bootstrap-config.json` (`@screen-xs: 480px`,
+// Direct port of Bootstrap 3's `.col-*-*` rules. Breakpoint values are the ones
+// our Bootstrap build used (`@screen-xs: 480px`,
 // `@screen-sm: 992px`, `@screen-md: 992px`, `@screen-lg: 1200px`). `sm` and
 // `md` resolve to the same breakpoint in this project; the `md` block is
 // emitted after `sm` so it wins ties, matching Bootstrap's CSS source order.

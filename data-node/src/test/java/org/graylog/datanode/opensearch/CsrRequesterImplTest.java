@@ -157,6 +157,11 @@ class CsrRequesterImplTest {
             public void pollCertificate(String nodeId, Consumer<CertificateChain> chainConsumer) {
 
             }
+
+            @Override
+            public void clear() {
+                queue.clear();
+            }
         };
     }
 }

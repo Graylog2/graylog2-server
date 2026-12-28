@@ -58,4 +58,17 @@ describe('MarkdownEditor', () => {
 
     expect(onChange).toHaveBeenLastCalledWith('# this would be a title');
   });
+
+  it('removes dangerous HTML from pasted text', async () => {
+    const onChange = jest.fn();
+    render(<Editor value="" height={100} onChange={onChange} />);
+
+    const editor = await screen.findByRole('textbox');
+    const pastedText = '# Title <img src=x onerror="alert(1)">';
+
+    // eslint-disable-next-line testing-library/prefer-user-event
+    fireEvent.paste(editor, { clipboardData: { types: ['text/plain'], getData: () => pastedText } });
+
+    expect(onChange).toHaveBeenLastCalledWith('# Title ');
+  });
 });

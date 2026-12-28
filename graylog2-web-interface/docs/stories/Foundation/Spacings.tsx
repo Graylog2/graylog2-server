@@ -15,102 +15,148 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled, { useTheme } from 'styled-components';
+import styled, { css, useTheme } from 'styled-components';
+import { useMantineTheme } from '@mantine/core';
 
-import { COL_WIDTH_SIZE, COL_WIDTH_VARIABLE, FoundationTable, PxLabel, StoryContainer, Token } from './shared';
+import { StoryContainer, Token } from './shared';
+import SpecGrid, { SpecCard, SpecPreview } from './SpecGrid';
+import { dividerBorder } from './lumaTokens';
 
-// ─── Spacings ──────────────────────────────────────────────────────────────
+const ROOT_FONT_SIZE_PX = 16;
 
-const SpacingBar = styled.div<{ $height: string }>`
-  width: 100%;
-  height: ${({ $height }) => $height};
-  background-color: #6366f1;
-  border-radius: 2px;
-`;
+const remToPx = (rem: number) => Math.round(rem * ROOT_FONT_SIZE_PX * 100) / 100;
+
+// Mantine radius values look like "calc(0.25rem * var(--mantine-scale))".
+const parseRem = (value: string | number) =>
+  typeof value === 'number' ? value / ROOT_FONT_SIZE_PX : parseFloat(String(value).replace(/^calc\(/, ''));
+
+// ─── Spacing ───────────────────────────────────────────────────────────────
+
+const SpacingSquare = styled.div<{ $size: number }>(
+  ({ theme, $size }) => css`
+    width: ${$size}px;
+    height: ${$size}px;
+    background-color: ${theme.colors.componentBackgrounds.filled.blue};
+  `,
+);
 
 type SpacingKey = 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
 
-type SpacingEntry = {
-  key: SpacingKey;
-  token: string;
-  usage: string;
-};
-
-const SPACINGS: SpacingEntry[] = [
-  {
-    key: 'xxs',
-    token: 'theme.spacings.xxs',
-    usage:
-      'Corner radius on interactive elements (buttons, inputs, cards). Border widths. The minimum meaningful visual unit — not for padding or layout gaps.',
-  },
-  {
-    key: 'xs',
-    token: 'theme.spacings.xs',
-    usage:
-      'Padding within compact elements (chips, badges, icon buttons). Horizontal gap between inline siblings such as an icon and its label.',
-  },
+const SPACINGS: Array<{ key: SpacingKey; usage: string }> = [
+  { key: 'xxs', usage: 'Border widths and the smallest gaps. Not for padding or layout gaps.' },
+  { key: 'xs', usage: 'Padding in compact elements like chips and badges. Gap between an icon and its label.' },
   {
     key: 'sm',
-    token: 'theme.spacings.sm',
-    usage:
-      'Standard padding inside components (inputs, list items, table cells). Vertical gap between a label and its associated control. Gap between tightly related elements within a component.',
+    usage: 'Padding inside components like inputs, list items and table cells. Gap between a label and its control.',
   },
-  {
-    key: 'md',
-    token: 'theme.spacings.md',
-    usage:
-      'Default gap in flex and grid layouts. Padding inside medium-sized containers. Vertical separation between elements that belong to the same section but are visually distinct.',
-  },
-  {
-    key: 'lg',
-    token: 'theme.spacings.lg',
-    usage:
-      'Margin between visually distinct groups within a panel. Larger padding for prominent containers such as empty states or dialog content areas.',
-  },
-  {
-    key: 'xl',
-    token: 'theme.spacings.xl',
-    usage: 'Separation between major independent sections on a page. Use sparingly, most layouts do not need this.',
-  },
-  {
-    key: 'xxl',
-    token: 'theme.spacings.xxl',
-    usage: 'Page-level whitespace only. Rarely appropriate in component authoring.',
-  },
+  { key: 'md', usage: 'Default gap in flex and grid layouts. Padding inside medium containers.' },
+  { key: 'lg', usage: 'Margin between distinct groups in a panel. Padding of empty states and dialog content.' },
+  { key: 'xl', usage: 'Separation between major sections of a page. Use sparingly.' },
+  { key: 'xxl', usage: 'Page-level whitespace only. Rarely needed in components.' },
 ];
 
 export const SpacingsDoc = () => {
   const theme = useTheme();
-
-  const columns = [
-    {
-      header: 'Style',
-      width: '120px',
-      render: (row: SpacingEntry) => <SpacingBar $height={theme.spacings[row.key]} />,
-    },
-    {
-      header: 'Variable',
-      width: COL_WIDTH_VARIABLE,
-      render: (row: SpacingEntry) => <Token>{row.token}</Token>,
-    },
-    {
-      header: 'Size',
-      width: COL_WIDTH_SIZE,
-      render: (row: SpacingEntry) => (
-        <PxLabel>
-          {theme.spacings[row.key]} / {theme.spacings.px[row.key]}px
-        </PxLabel>
-      ),
-    },
-    {
-      header: 'Usage',
-      render: (row: SpacingEntry) => row.usage,
-    },
-  ];
+  const largest = theme.spacings.px.xxl;
 
   return (
     <StoryContainer>
-      <FoundationTable columns={columns} rows={SPACINGS} keyBy={(row) => row.key} />
+      <SpecGrid>
+        {SPACINGS.map(({ key, usage }) => (
+          <SpecCard
+            key={key}
+            label={<Token>{`theme.spacings.${key}`}</Token>}
+            preview={
+              <SpecPreview $height={largest}>
+                <SpacingSquare $size={theme.spacings.px[key]} />
+              </SpecPreview>
+            }
+            title={`${theme.spacings.px[key]} px`}
+            meta={`${parseRem(theme.spacings[key])} rem`}>
+            {usage}
+          </SpecCard>
+        ))}
+      </SpecGrid>
+    </StoryContainer>
+  );
+};
+
+// ─── Corner radius ─────────────────────────────────────────────────────────
+
+const RADIUS_BOX_SIZE = 112;
+const CORNER_SIZE = 36;
+
+// A container with the radius applied. The accent square in its top right corner is clipped by the radius,
+// so the curve of the corner is easy to see.
+const RadiusBox = styled.div<{ $radius: string }>(
+  ({ theme, $radius }) => css`
+    position: relative;
+    width: ${RADIUS_BOX_SIZE}px;
+    height: ${RADIUS_BOX_SIZE}px;
+    border: ${dividerBorder(theme)};
+    border-radius: ${$radius};
+    background-color: ${theme.colors.surfaces[3]};
+    overflow: hidden;
+  `,
+);
+
+const Corner = styled.div(
+  ({ theme }) => css`
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: ${CORNER_SIZE}px;
+    height: ${CORNER_SIZE}px;
+    background-color: ${theme.colors.componentBackgrounds.filled.blue};
+  `,
+);
+
+type RadiusKey = 'xxs' | 'sm' | 'md' | 'lg';
+
+// The Luma radius tokens, set in src/theme/sawmill/mantine/Sawmill.ts.
+const RADII: Array<{ key: RadiusKey; usage: string }> = [
+  { key: 'xxs', usage: 'Small elements, e.g. the SegmentedControl.' },
+  { key: 'sm', usage: 'Small containers.' },
+  { key: 'md', usage: 'Medium containers.' },
+  { key: 'lg', usage: 'Large containers.' },
+];
+
+export const RadiusDoc = () => {
+  const mantineTheme = useMantineTheme();
+
+  return (
+    <StoryContainer>
+      <SpecGrid>
+        <SpecCard
+          label={<Token>radius=&#123;0&#125;</Token>}
+          preview={
+            <RadiusBox $radius="0">
+              <Corner />
+            </RadiusBox>
+          }
+          title="0 px"
+          meta="0 rem">
+          The default. Mantine components without a radius prop have square corners.
+        </SpecCard>
+        {RADII.map(({ key, usage }) => {
+          const rem = parseRem(mantineTheme.radius[key]);
+
+          return (
+            <SpecCard
+              key={key}
+              label={<Token>{`radius="${key}"`}</Token>}
+              preview={
+                <RadiusBox $radius={`${rem}rem`}>
+                  <Corner />
+                </RadiusBox>
+              }
+              title={`${remToPx(rem)} px`}
+              meta={`${rem} rem`}>
+              {usage}
+            </SpecCard>
+          );
+        })}
+      </SpecGrid>
     </StoryContainer>
   );
 };

@@ -24,9 +24,9 @@ import { validateExternalIdRequiresArn } from 'integrations/aws/utils/awsValidat
 
 import type { ErrorMessageType, HandleFieldUpdateType, HandleSubmitType } from './types';
 
-import { renderOptions } from '../common/Options';
 import FormWrap from '../common/FormWrap';
 import ValidatedInput from '../common/ValidatedInput';
+import ValidatedSelect from '../common/ValidatedSelect';
 import AWSAuthenticationTypes from '../authentication/AWSAuthenticationTypes';
 
 type StepAuthorizeProps = {
@@ -130,27 +130,27 @@ const StepAuthorize = ({ onSubmit, onChange }: StepAuthorizeProps) => {
 
       <AWSAuthenticationTypes onChange={onChange} requireCredentials={false} />
 
-      <ValidatedInput
-        type="select"
+      <ValidatedSelect
         id="awsCloudTrailSqsRegion"
         onChange={onChange}
         fieldData={formData.awsCloudTrailSqsRegion}
         help="AWS region where the SQS queue is located."
+        options={regions}
+        placeholder="Choose SQS region"
         required
-        label="AWS SQS Region">
-        {renderOptions(regions, 'Choose SQS region', false)}
-      </ValidatedInput>
+        label="AWS SQS Region"
+      />
 
-      <ValidatedInput
-        type="select"
+      <ValidatedSelect
         id="awsCloudTrailS3Region"
         onChange={onChange}
         fieldData={formData.awsCloudTrailS3Region}
         help="AWS region where the S3 bucket is located."
+        options={regions}
+        placeholder="Choose S3 region"
         required
-        label="AWS S3 Region">
-        {renderOptions(regions, 'Choose S3 region', false)}
-      </ValidatedInput>
+        label="AWS S3 Region"
+      />
 
       <ValidatedInput
         className=""

@@ -16,8 +16,10 @@
  */
 import React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import selectEvent from 'helpers/selectEvent';
+import { Modal } from 'components/bootstrap';
 
 import Select from './index';
 import type { SelectProps } from './Select';
@@ -61,6 +63,28 @@ describe('Select', () => {
     await selectEvent.chooseOption('Select value', '42');
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(42, expect.any(Object)));
+  });
+
+  it('closes only its menu, not the surrounding modal, on Escape', async () => {
+    const onHide = jest.fn();
+
+    render(
+      <Modal show onHide={onHide}>
+        <SimpleSelect />
+      </Modal>,
+    );
+
+    selectEvent.openMenu(await selectEvent.findSelectInput('Select value'));
+    await screen.findByRole('option', { name: 'label1' });
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'label1' })).not.toBeInTheDocument());
+    expect(onHide).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onHide).toHaveBeenCalled();
   });
 
   describe('Upgrade to react-select v2', () => {

@@ -292,11 +292,10 @@ public class StreamResource extends RestResource {
                     return streamDTO.toBuilder().rules(rules).build();
                 })
                 .toList();
-        final long total = paginatedStreamService.count();
         final PaginatedList<StreamDTOResponse> streamDTOS = new PaginatedList<>(
                 streams.stream().map(this::dtoToResponse).toList(), result.pagination().total(), result.pagination().page(), result.pagination().perPage()
         );
-        return PageListResponse.create(query, streamDTOS.pagination(), total, sort, order, streamDTOS, attributes, settings);
+        return PageListResponse.create(query, streamDTOS.pagination(), sort, order, streamDTOS, attributes, settings);
     }
 
     @GET

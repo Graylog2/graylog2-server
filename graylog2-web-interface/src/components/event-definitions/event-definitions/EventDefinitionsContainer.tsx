@@ -65,7 +65,7 @@ const getCustomColumnRenderers = (
       renderCell: (_status: string, eventDefinition: EventDefinition) => (
         <StatusCell eventDefinition={eventDefinition} />
       ),
-      staticWidth: 120,
+      staticWidth: 150,
     },
     type: {
       renderCell: (_type: string, eventDefinition: EventDefinition) => (
@@ -76,6 +76,7 @@ const getCustomColumnRenderers = (
     priority: {
       renderCell: (priority: number) => <PriorityName priority={priority} />,
       staticWidth: 'matchHeader' as const,
+      textAlign: 'left',
     },
     notifications: {
       renderCell: (_notifications: EventDefinition['notifications'], eventDefinition: EventDefinition) => (

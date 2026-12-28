@@ -61,7 +61,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -138,11 +138,12 @@ class JobSchedulerServiceIT {
                 jobFactories,
                 workerPool,
                 definitionLookup,
-                triggerService
+                triggerService,
+                engineEventBus
         ) -> new JobExecutionEngine(
                 triggerService,
                 definitionLookup,
-                eventBus,
+                engineEventBus,
                 scheduleStrategies,
                 jobTriggerUpdatesFactory,
                 () -> new RefreshingLockService(lockService, scheduler, leaderElectionLockTTL),
@@ -157,12 +158,13 @@ class JobSchedulerServiceIT {
                 new JobWorkerPool(name, poolSize, metricRegistry);
 
         jobSchedulerService = new TestJobSchedulerService(
-                workerPool -> engineFactory.create(
+                (workerPool, serviceEventBus) -> engineFactory.create(
                         "test",
                         jobFactories,
                         workerPool,
                         jobDefinitionService::get,
-                        jobTriggerService
+                        jobTriggerService,
+                        serviceEventBus
                 ),
                 workerPoolFactory.create("test", schedulerConfig.numberOfWorkerThreads()), schedulerConfig, clock,
                 eventBus, serverStatus);
@@ -171,7 +173,7 @@ class JobSchedulerServiceIT {
     static class TestJobSchedulerService extends JobSchedulerService {
         private static final Logger LOG = LoggerFactory.getLogger(TestJobSchedulerService.class);
 
-        public TestJobSchedulerService(Function<JobWorkerPool, JobExecutionEngine> engineFactory,
+        public TestJobSchedulerService(BiFunction<JobWorkerPool, JobSchedulerEventBus, JobExecutionEngine> engineFactory,
                                        JobWorkerPool workerPool,
                                        JobSchedulerConfig schedulerConfig,
                                        JobSchedulerClock clock,

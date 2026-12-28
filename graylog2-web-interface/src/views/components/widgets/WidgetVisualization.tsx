@@ -16,17 +16,18 @@
  */
 import * as React from 'react';
 
-import type { WidgetResults } from 'views/types';
-import { withWidgetDefinition } from 'views/logic/Widgets';
+import { widgetDefinition } from 'views/logic/Widgets';
 import type WidgetConfig from 'views/logic/widgets/WidgetConfig';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
 import useWidgetResults from 'views/components/useWidgetResults';
-import FullSizeContainer from 'views/components/aggregationbuilder/FullSizeContainer';
 import type WidgetType from 'views/logic/widgets/Widget';
 
 import LoadingWidget from './LoadingWidget';
 import ErrorWidget from './ErrorWidget';
+import EmptyWidgetState from './EmptyWidgetState';
+import WidgetVisualizationContent from './WidgetVisualizationContent';
+import skeletonVisualization from './skeletonVisualization';
 
 type Props = {
   id: string;
@@ -57,38 +58,35 @@ const WidgetVisualization = ({
     return <ErrorWidget errors={errors} />;
   }
 
+  const visualization = skeletonVisualization(widget);
+
+  // An aggregation without metrics or groupings renders its own prompt to configure it, even without results.
+  const isUnconfiguredAggregation = widget.config instanceof AggregationWidgetConfig && widget.config.isEmpty;
+
   if (data) {
-    return (
-      <FullSizeContainer>
-        {({ height, width }) =>
-          withWidgetDefinition(widget, (typedWidget, { visualizationComponent: VisComponent }) => (
-            <VisComponent
-              config={typedWidget.config}
-              data={data as WidgetResults}
-              editing={editing}
-              fields={fields}
-              filter={typedWidget.filter}
-              queryId={queryId}
-              onConfigChange={onWidgetConfigChange}
-              setLoadingState={setLoadingState}
-              title={title}
-              toggleEdit={onToggleEdit}
-              type={typedWidget.type}
-              id={id}
-              height={height}
-              width={width}
-            />
-          ))
-        }
-      </FullSizeContainer>
+    const content = (
+      <WidgetVisualizationContent
+        id={id}
+        widget={widget}
+        data={data}
+        title={title}
+        editing={editing}
+        queryId={queryId}
+        fields={fields}
+        setLoadingState={setLoadingState}
+        onToggleEdit={onToggleEdit}
+        onWidgetConfigChange={onWidgetConfigChange}
+      />
     );
+
+    if (!isUnconfiguredAggregation && widgetDefinition(widget.type).isEmptyResult?.(data)) {
+      return <EmptyWidgetState widget={widget}>{content}</EmptyWidgetState>;
+    }
+
+    return content;
   }
 
-  return (
-    <LoadingWidget
-      visualization={widget.config instanceof AggregationWidgetConfig ? widget.config.visualization : undefined}
-    />
-  );
+  return <LoadingWidget visualization={visualization} />;
 };
 
 export default WidgetVisualization;

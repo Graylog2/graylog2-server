@@ -22,6 +22,7 @@ import { useMemo } from 'react';
 
 import { Input } from 'components/bootstrap';
 import { Spinner } from 'components/common';
+import Select from 'components/common/Select';
 import { formatTrafficData } from 'util/TrafficUtils';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
@@ -49,13 +50,15 @@ const Wrapper = styled.div(
     .graph-days-select {
       display: flex;
       align-items: baseline;
-
-      select {
-        padding-top: ${theme.spacings.xxs};
-      }
     }
   `,
 );
+
+const DaysSelectContainer = styled.div`
+  width: 90px;
+`;
+
+const DAYS_OPTIONS = DAYS.map((days) => ({ label: String(days), value: days }));
 
 type Props = {
   traffic: Traffic;
@@ -75,10 +78,7 @@ const TrafficGraphWithDaySelect = ({
 
   const sendTelemetry = useSendTelemetry(trafficType === 'input-indexed' ? 'incoming-traffic' : 'outgoing-traffic');
 
-  const onGraphDaysChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
-    event.preventDefault();
-    const newDays = Number(event.target.value);
-
+  const onGraphDaysChange = (newDays: number): void => {
     setGraphDays(newDays);
 
     sendTelemetry(TELEMETRY_EVENT_TYPE.TRAFFIC_GRAPH_DAYS_CHANGED, {
@@ -103,19 +103,17 @@ const TrafficGraphWithDaySelect = ({
   return (
     <>
       <Wrapper className="form-inline graph-days pull-right">
-        <Input
-          id="graph-days"
-          type="select"
-          bsSize="small"
-          label="Days"
-          value={graphDays}
-          onChange={onGraphDaysChange}
-          formGroupClassName="graph-days-select">
-          {DAYS.map((size) => (
-            <option key={`option-${size}`} value={size}>
-              {size}
-            </option>
-          ))}
+        <Input id="graph-days" label="Days" formGroupClassName="graph-days-select">
+          <DaysSelectContainer>
+            <Select
+              inputId="graph-days"
+              size="small"
+              options={DAYS_OPTIONS}
+              value={graphDays}
+              onChange={onGraphDaysChange}
+              clearable={false}
+            />
+          </DaysSelectContainer>
         </Input>
       </Wrapper>
 

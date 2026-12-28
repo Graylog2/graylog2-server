@@ -1,0 +1,4 @@
+type = "s"
+message = "Fixed the entity title lookup letting any signed-in user read restricted user fields, such as roles and permissions, and check whether values exist in fields they are not allowed to read."
+
+pulls = ["28721"]

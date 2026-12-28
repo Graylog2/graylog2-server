@@ -57,12 +57,13 @@ public class SystemJobSchedulerService extends JobSchedulerService {
                                      @Named(JobSchedulerConfiguration.LOOP_SLEEP_DURATION) Duration loopSleepDuration,
                                      @Named(JobSchedulerConfiguration.SYSTEM_WORKER_THREADS) int systemWorkerThreads) {
         super(LOG,
-                (workerPool) -> engineFactory.create(
+                (workerPool, eventBus) -> engineFactory.create(
                         NAME,
                         systemJobFactories.getJobFactories(),
                         workerPool,
                         SystemJobSchedulerService::createJobDefinitionLookup,
-                        systemJobTriggerService // MUST be the system job trigger service!
+                        systemJobTriggerService, // MUST be the system job trigger service!
+                        eventBus
                 ),
                 workerPoolFactory.create(NAME, systemWorkerThreads),
                 () -> true, // System jobs should always be allowed to execute on all nodes

@@ -268,7 +268,6 @@ public class CollectorInstancesResource extends RestResource {
         return PageListResponse.create(
                 query,
                 list.pagination(),
-                list.pagination().total(),
                 sort,
                 order,
                 list.stream().map(dto -> toResponse(dto, offlineCutoff, pendingChangesLookup.isPending(dto), pendingReassignments)).toList(),

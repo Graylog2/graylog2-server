@@ -17,11 +17,14 @@
 package org.graylog2.bindings.providers;
 
 import com.fasterxml.jackson.databind.BeanDescription;
+import com.fasterxml.jackson.databind.DeserializationConfig;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.SerializationConfig;
+import com.fasterxml.jackson.databind.deser.BeanDeserializerModifier;
 import com.fasterxml.jackson.databind.deser.DeserializationProblemHandler;
 import com.fasterxml.jackson.databind.jsontype.TypeIdResolver;
 import com.fasterxml.jackson.databind.module.SimpleModule;
@@ -33,6 +36,8 @@ import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 import org.graylog.plugins.views.search.views.MongoIgnore;
 import org.graylog2.indexer.retention.strategies.UnknownRetentionStrategyConfig;
+import org.graylog2.jackson.MongoInstantDeserializer;
+import org.graylog2.jackson.MongoInstantSerializer;
 import org.graylog2.jackson.MongoJodaDateTimeDeserializer;
 import org.graylog2.jackson.MongoJodaDateTimeSerializer;
 import org.graylog2.jackson.MongoZonedDateTimeDeserializer;
@@ -43,6 +48,7 @@ import org.joda.time.DateTime;
 import org.mongojack.internal.MongoJackModule;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -75,11 +81,13 @@ public class MongoJackObjectMapperProvider implements Provider<ObjectMapper> {
 
     private SimpleModule serializationModule() {
         return new SimpleModule("JSR-310-MongoJack")
+                .addSerializer(Instant.class, new MongoInstantSerializer())
                 .addSerializer(ZonedDateTime.class, new MongoZonedDateTimeSerializer())
                 .addDeserializer(ZonedDateTime.class, new MongoZonedDateTimeDeserializer())
                 .addSerializer(DateTime.class, new MongoJodaDateTimeSerializer())
                 .addDeserializer(DateTime.class, new MongoJodaDateTimeDeserializer())
-                .setSerializerModifier(serializerModifier());
+                .setSerializerModifier(serializerModifier())
+                .setDeserializerModifier(deserializerModifier());
     }
 
     private BeanSerializerModifier serializerModifier() {
@@ -89,6 +97,18 @@ public class MongoJackObjectMapperProvider implements Provider<ObjectMapper> {
                                                              List<BeanPropertyWriter> beanProperties) {
                 beanProperties.removeIf(prop -> prop.getAnnotation(MongoIgnore.class) != null);
                 return beanProperties;
+            }
+        };
+    }
+
+    private BeanDeserializerModifier deserializerModifier() {
+        return new BeanDeserializerModifier() {
+            @Override
+            public JsonDeserializer<?> modifyDeserializer(DeserializationConfig config, BeanDescription beanDesc,
+                                                          JsonDeserializer<?> deserializer) {
+                // Replaces MongoJack's Instant deserializer, which can't read BSON dates for every @JsonFormat.
+                // Modifiers also apply to deserializers registered by modules, regardless of registration order.
+                return beanDesc.getBeanClass() == Instant.class ? new MongoInstantDeserializer() : deserializer;
             }
         };
     }

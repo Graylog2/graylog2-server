@@ -39,7 +39,9 @@ import java.util.List;
 @Produces(MediaType.APPLICATION_JSON)
 public class LogsController {
 
-    private static final String MEMORY_APPENDER_NAME = "datanode-internal-logs";
+    static final String MEMORY_APPENDER_NAME = "datanode-internal-logs";
+    // The log4j2.xml shipped before 7.1 used this name, and package upgrades keep an existing /etc/graylog/datanode/log4j2.xml
+    static final String LEGACY_MEMORY_APPENDER_NAME = "graylog-internal-logs";
 
     private final OpensearchProcess managedOpensearch;
 
@@ -65,7 +67,8 @@ public class LogsController {
     @OnlyInSecuredNode
     @Path("/internal")
     public Response getOpensearchInternal() {
-        final Appender appender = getAppender(MEMORY_APPENDER_NAME);
+        final LoggerContext loggerContext = (LoggerContext) LogManager.getContext(false);
+        final Appender appender = findMemoryAppender(loggerContext.getConfiguration());
         if (appender == null) {
             throw new NotFoundException("Memory appender is disabled. Please refer to the example log4j.xml file.");
         }
@@ -82,9 +85,8 @@ public class LogsController {
     }
 
 
-    private Appender getAppender(final String appenderName) {
-        final LoggerContext loggerContext = (LoggerContext) LogManager.getContext(false);
-        final Configuration configuration = loggerContext.getConfiguration();
-        return configuration.getAppender(appenderName);
+    static Appender findMemoryAppender(final Configuration configuration) {
+        final Appender appender = configuration.getAppender(MEMORY_APPENDER_NAME);
+        return appender != null ? appender : configuration.getAppender(LEGACY_MEMORY_APPENDER_NAME);
     }
 }

@@ -192,7 +192,6 @@ const RelativeRangeSelectInner = ({
         <input
           aria-label={unsetRangeLabel}
           checked={isAllTime}
-          className="mousetrap"
           disabled={disableUnsetRange}
           id={`relative-unset-${fieldName}`}
           onChange={_onUnsetRange}
@@ -215,7 +214,6 @@ const RelativeRangeSelectInner = ({
         clearable={false}
         disabled={disabled || isAllTime}
         id={`relative-timerange-${fieldName}-unit`}
-        inputProps={{ className: 'mousetrap' }}
         name={`relative-timerange-${fieldName}-unit`}
         onChange={_onChangeUnit}
         options={availableRangeTypes}

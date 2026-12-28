@@ -20,26 +20,29 @@ import styled, { css } from 'styled-components';
 import DOMPurify from 'dompurify';
 
 import LoginBox from 'components/login/LoginBox';
+import TerrainBackground from 'components/login/TerrainBackground';
 import { Sanitize } from 'components/common';
 import PublicNotifications from 'components/common/PublicNotifications';
-import backgroundImage from 'images/auth/login-bg.svg';
 import { Logo } from 'components/navigation/NavigationBrand';
 import AppConfig from 'util/AppConfig';
 import useThemes from 'theme/hooks/useThemes';
 import useCustomLogo from 'brand-customization/useCustomLogo';
 import useProductName from 'brand-customization/useProductName';
 
-const LogoContainer = styled.div`
-  display: block;
-  width: auto;
-  margin: auto;
+const LogoContainer = styled.div<{ $glow: boolean }>(
+  ({ $glow }) => css`
+    display: block;
+    width: auto;
+    margin: auto;
+    filter: ${$glow ? 'drop-shadow(0 0 12px rgb(3 195 255 / 50%))' : 'none'};
 
-  svg {
-    width: 100%;
-    min-height: 120px;
-    height: 8vh;
-  }
-`;
+    svg {
+      width: 100%;
+      min-height: 120px;
+      height: 8vh;
+    }
+  `,
+);
 
 const Background = styled.div`
   position: relative;
@@ -47,22 +50,38 @@ const Background = styled.div`
   width: 100%;
 `;
 
-const BackgroundText = styled.div<{ $backgroundImage: string }>(
+const BackgroundImage = styled.div<{ $backgroundImage: string }>(
   ({ $backgroundImage }) => css`
     z-index: -1;
-    display: flex;
-    flex-direction: column;
     position: absolute;
-    vertical-align: middle;
-    justify-content: center;
-    height: 100%;
-    width: 100%;
-    padding: 0 30px;
+    inset: 0;
     background-image: url(${$backgroundImage});
     background-position: center;
     background-size: cover;
   `,
 );
+
+const BackgroundGradient = styled.div`
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, rgb(3 194 255 / 48%), rgb(2 116 153 / 0%) 22.5%),
+    linear-gradient(116deg, rgb(3 194 255 / 48%), rgb(2 116 153 / 0%) 51%),
+    linear-gradient(129deg, #12182b 61%, #25267c);
+`;
+
+const BackgroundText = styled.div`
+  z-index: -1;
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  vertical-align: middle;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  padding: 0 30px;
+`;
 
 const NotificationsContainer = styled.div`
   position: absolute;
@@ -103,16 +122,21 @@ const CustomLogo = styled.div`
   }
 `;
 
-const CustomizableLogo = () => {
+const useLoginCustomLogo = () => {
   const { colorScheme } = useThemes('dark', false);
-  const customLogo = useCustomLogo(colorScheme);
+
+  return useCustomLogo(colorScheme);
+};
+
+const CustomizableLogo = ({ glow }: { glow: boolean }) => {
+  const customLogo = useLoginCustomLogo();
 
   return customLogo ? (
     <CustomLogo>
       <Sanitize html={customLogo} />
     </CustomLogo>
   ) : (
-    <LogoContainer>
+    <LogoContainer $glow={glow}>
       <Logo color="#03C3FF" />
     </LogoContainer>
   );
@@ -126,12 +150,12 @@ type Props = {
 };
 
 const svgDataUrl = (content: string) => `data:image/svg+xml;base64,${Buffer.from(content).toString('base64')}`;
-const useLoginBackground = () =>
+const useCustomLoginBackground = () =>
   useMemo(
     () =>
       AppConfig.branding()?.login?.background
         ? svgDataUrl(sanitize(AppConfig.branding()?.login?.background))
-        : backgroundImage,
+        : undefined,
     [],
   );
 
@@ -139,8 +163,10 @@ const useShowLogo = () => useMemo(() => AppConfig.branding()?.login?.show_logo ?
 
 const LoginChrome = ({ children }: Props) => {
   const productName = useProductName();
-  const loginBackground = useLoginBackground();
+  const customLoginBackground = useCustomLoginBackground();
   const showLogo = useShowLogo();
+  const customLogo = useLoginCustomLogo();
+  const showTerrain = !customLoginBackground && !customLogo;
 
   return (
     <LoginContainer>
@@ -152,10 +178,12 @@ const LoginChrome = ({ children }: Props) => {
         <NotificationsContainer>
           <PublicNotifications login />
         </NotificationsContainer>
-        <BackgroundText $backgroundImage={loginBackground}>
+        {customLoginBackground ? <BackgroundImage $backgroundImage={customLoginBackground} /> : <BackgroundGradient />}
+        {showTerrain && <TerrainBackground />}
+        <BackgroundText>
           {showLogo && (
             <TextContainer>
-              <CustomizableLogo />
+              <CustomizableLogo glow={showTerrain} />
             </TextContainer>
           )}
         </BackgroundText>

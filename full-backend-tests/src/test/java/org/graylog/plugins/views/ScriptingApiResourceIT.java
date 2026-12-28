@@ -399,8 +399,9 @@ public class ScriptingApiResourceIT {
         final List<String[]> lines = new ArrayList<>();
 
         try (final var reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
-            while (reader.ready()) {
-                lines.add(csvParser.parseLine(reader.readLine()));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(csvParser.parseLine(line));
             }
         }
 

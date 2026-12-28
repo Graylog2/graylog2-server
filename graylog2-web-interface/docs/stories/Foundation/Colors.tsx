@@ -15,34 +15,90 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import React from 'react';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
-import { ColorSwatch, HexValue, StoryContainer } from './shared';
+import { HexValue, StoryContainer } from './shared';
 import { PALETTES } from './colorPalette';
 import type { PaletteKey } from './colorPalette';
+import { dividerBorder } from './lumaTokens';
 
-const SwatchGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: ${({ theme }) => `${theme.spacings.sm} ${theme.spacings.xs}`};
+// A bordered card around each section of the page. The MDX puts the section's heading, intro and palettes inside it.
+export const ColorSection = styled.section(
+  ({ theme }) => css`
+    margin-top: ${theme.spacings.xl};
+    padding: ${theme.spacings.lg};
+    border: ${dividerBorder(theme)};
+    border-radius: var(--mantine-radius-md);
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    /* Like the section titles of the page, see .storybook/DocsContainer.tsx: no divider line. */
+    &&& > h2 {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+  `,
+);
+
+// The swatches of a palette fill the width in one row, without gaps or rounded corners.
+const SwatchRow = styled.div`
+  display: flex;
 `;
 
-const SwatchLabel = styled.div`
-  margin-top: ${({ theme }) => theme.spacings.xs};
+// The number (or name) of a swatch is black or white, whichever is more readable on the color.
+const SwatchTile = styled.div<{ $color: string }>`
+  display: flex;
+  align-items: flex-end;
+  height: 56px;
+  padding: ${({ theme }) => theme.spacings.xs};
+  border: ${({ theme }) => dividerBorder(theme)};
+  background-color: ${({ $color }) => $color};
+  color: ${({ $color, theme }) => theme.utils.readableColor($color)};
   font-size: ${({ theme }) => theme.fonts.size.small};
-  font-weight: 600;
+  font-weight: 700;
+`;
+
+// Each swatch has a border in the divider color, so light swatches stand out from the page. Neighboring swatches
+// share one border line.
+const SwatchColumn = styled.div`
+  flex: 1 1 0;
+  min-width: 0;
+
+  &:not(:first-child) ${SwatchTile} {
+    border-left: none;
+  }
+`;
+
+const SwatchLabel = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const SwatchHex = styled(HexValue)`
+  margin-top: ${({ theme }) => theme.spacings.xxs};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 export const PaletteDoc = ({ palette }: { palette: PaletteKey }) => (
   <StoryContainer>
-    <SwatchGrid>
+    <SwatchRow>
       {PALETTES[palette].swatches.map((swatch) => (
-        <div key={swatch.label}>
-          <ColorSwatch color={swatch.hex} width="100%" height="44px" />
-          <SwatchLabel>{swatch.label}</SwatchLabel>
-          <HexValue>{swatch.hex}</HexValue>
-        </div>
+        <SwatchColumn key={swatch.label}>
+          <SwatchTile $color={swatch.hex}>
+            <SwatchLabel title={swatch.label}>{swatch.label}</SwatchLabel>
+          </SwatchTile>
+          <SwatchHex>{swatch.hex}</SwatchHex>
+        </SwatchColumn>
       ))}
-    </SwatchGrid>
+    </SwatchRow>
   </StoryContainer>
 );
