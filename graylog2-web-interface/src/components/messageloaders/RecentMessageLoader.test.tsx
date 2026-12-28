@@ -18,9 +18,9 @@
 import React from 'react';
 import { screen, render } from 'wrappedTestingLibrary';
 import { PluginStore } from 'graylog-web-plugin/plugin';
-import userEvent from '@testing-library/user-event';
 
 import asMock from 'helpers/mocking/AsMock';
+import selectEvent from 'helpers/selectEvent';
 import AppConfig from 'util/AppConfig';
 import { inputs } from 'components/messageloaders/MessageLoaders.fixtures';
 
@@ -35,28 +35,28 @@ jest.mock('graylog-web-plugin/plugin', () => ({
 jest.mock('components/inputs/useInputTypes', () => () => ({}));
 
 describe('<RecentMessageLoader>', () => {
-  it('shows server input select when no forwarder plugin is installed', () => {
+  it('shows server input select when no forwarder plugin is installed', async () => {
     asMock(PluginStore.exports).mockReturnValue([]);
 
     render(<RecentMessageLoader onMessageLoaded={jest.fn()} inputs={inputs} />);
 
-    expect(screen.getByText(/select an input from the list below/i)).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /server input select/i })).toBeInTheDocument();
-    expect(screen.getByDisplayValue(/select an input/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /load message/i })).toBeInTheDocument();
+    await screen.findByText(/select an input from the list below/i);
+    await selectEvent.findSelectInput('server input select');
+    await screen.findByText('Select an Input');
+    expect(await screen.findByRole('button', { name: /load message/i })).toBeDisabled();
   });
 
-  it('selects input when preselected input id is given', () => {
+  it('selects input when preselected input id is given', async () => {
     asMock(PluginStore.exports).mockReturnValue([]);
 
     render(
       <RecentMessageLoader onMessageLoaded={jest.fn()} inputs={inputs} selectedInputId="5c26a37b3885e50480aa12a2" />,
     );
 
-    expect(screen.getByText(/click on "load message" to load/i)).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toBeDisabled();
-    expect(screen.getByDisplayValue(/syslog udp/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /load message/i })).toBeInTheDocument();
+    await screen.findByText(/click on "load message" to load/i);
+    expect(await screen.findByLabelText('server input select')).toBeDisabled();
+    await screen.findByText(/syslog udp/i);
+    expect(await screen.findByRole('button', { name: /load message/i })).toBeEnabled();
   });
 
   describe('with forwarder plugin installed', () => {
@@ -78,70 +78,60 @@ describe('<RecentMessageLoader>', () => {
     it('allows user to select between server and forwarder input on premise', async () => {
       render(<RecentMessageLoader onMessageLoaded={jest.fn()} inputs={inputs} />);
 
-      expect(screen.getByRole('combobox', { name: /input type select/i })).toBeInTheDocument();
+      await screen.findByText('Select an Input type');
 
-      const inputTypeSelect = screen.getByDisplayValue(/select an input type/i);
+      await selectEvent.chooseOption('input type select', 'Server Input');
 
-      expect(inputTypeSelect).toBeInTheDocument();
-
-      await userEvent.selectOptions(inputTypeSelect, ['server']);
-
-      expect(screen.getByText(/select an input from the list below/i)).toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: /server input select/i })).toBeInTheDocument();
-      expect(screen.getByDisplayValue(/select an input/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /load message/i })).toBeInTheDocument();
+      await screen.findByText(/select an input from the list below/i);
+      await selectEvent.findSelectInput('server input select');
+      await screen.findByText('Select an Input');
+      await screen.findByRole('button', { name: /load message/i });
       expect(screen.queryByText(/select an input profile from the list/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/forwarder inputs/i)).not.toBeInTheDocument();
 
-      await userEvent.selectOptions(inputTypeSelect, ['forwarder']);
+      await selectEvent.chooseOption('input type select', 'Forwarder Input');
 
-      expect(screen.getByText(/select an input profile from the list/i)).toBeInTheDocument();
-      expect(screen.getByText(/forwarder inputs/i)).toBeInTheDocument();
+      await screen.findByText(/select an input profile from the list/i);
+      await screen.findByText(/forwarder inputs/i);
       expect(screen.queryByRole('combobox', { name: /server input select/i })).not.toBeInTheDocument();
     });
 
-    it('preselects server input type when selectedInputId is in inputs', () => {
+    it('preselects server input type when selectedInputId is in inputs', async () => {
       render(
         <RecentMessageLoader onMessageLoaded={jest.fn()} inputs={inputs} selectedInputId="5c26a37b3885e50480aa12a2" />,
       );
 
-      const inputTypeSelect = screen.getByDisplayValue(/server input/i);
+      await screen.findByText('Server Input');
+      expect(await screen.findByLabelText('input type select')).toBeDisabled();
+      await screen.findByText(/click on "load message" to load/i);
 
-      expect(inputTypeSelect).toBeInTheDocument();
-      expect(inputTypeSelect).toBeDisabled();
-      expect(screen.getByText(/click on "load message" to load/i)).toBeInTheDocument();
-
-      const inputSelect = screen.getByDisplayValue(/syslog udp/i);
-
-      expect(inputSelect).toBeInTheDocument();
-      expect(inputSelect).toBeDisabled();
-      expect(screen.getByRole('button', { name: /load message/i })).toBeInTheDocument();
+      await screen.findByText(/syslog udp/i);
+      expect(await screen.findByLabelText('server input select')).toBeDisabled();
+      await screen.findByRole('button', { name: /load message/i });
     });
 
-    it('preselects forwarder input type when selectedInputId is not in inputs', () => {
+    it('preselects forwarder input type when selectedInputId is not in inputs', async () => {
       render(
         <RecentMessageLoader onMessageLoaded={jest.fn()} inputs={inputs} selectedInputId="5c26a37b3885e50480aa12a4" />,
       );
 
-      const inputTypeSelect = screen.getByDisplayValue(/forwarder input/i);
+      await screen.findByText('Forwarder Input');
+      expect(await screen.findByLabelText('input type select')).toBeDisabled();
+      await screen.findByText(/click on "load message" to load/i);
 
-      expect(inputTypeSelect).toBeInTheDocument();
-      expect(inputTypeSelect).toBeDisabled();
-      expect(screen.getByText(/click on "load message" to load/i)).toBeInTheDocument();
-
-      expect(screen.getByText(/forwarder inputs/i)).toBeInTheDocument();
+      await screen.findByText(/forwarder inputs/i);
     });
 
-    it('shows only forwarder input select on cloud', () => {
+    it('shows only forwarder input select on cloud', async () => {
       asMock(AppConfig.isCloud).mockImplementation(() => true);
 
       render(<RecentMessageLoader onMessageLoaded={jest.fn()} inputs={inputs} />);
 
-      expect(screen.getByText(/select an input profile from the list/i)).toBeInTheDocument();
-      expect(screen.getByText(/forwarder inputs/i)).toBeInTheDocument();
+      await screen.findByText(/select an input profile from the list/i);
+      await screen.findByText(/forwarder inputs/i);
 
       expect(screen.queryByRole('combobox', { name: /server input select/i })).not.toBeInTheDocument();
-      expect(screen.queryByDisplayValue(/select an input/i)).not.toBeInTheDocument();
+      expect(screen.queryByText('Select an Input')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /load message/i })).not.toBeInTheDocument();
     });
   });

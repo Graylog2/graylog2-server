@@ -163,8 +163,7 @@ public class OutdatedIndexResource extends RestResource {
     ) throws QueryNodeException, IOException {
         final SearchQuery parsedQuery = searchQueryParser.parse(query);
         final PaginatedList<OutdatedIndex> result = outdatedIndexSearchService.search(parsedQuery, sort, order, page, perPage);
-        return PageListResponse.create(query, result.pagination(),
-                result.grandTotal().orElse(0L), sort, order, result.stream().toList(), attributes, settings);
+        return PageListResponse.create(query, result.pagination(), sort, order, result.stream().toList(), attributes, settings);
     }
 
     @POST

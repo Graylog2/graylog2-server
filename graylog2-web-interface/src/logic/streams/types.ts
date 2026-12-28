@@ -48,6 +48,8 @@ export type StreamRule = {
   description: string;
 };
 
+export type StreamRuleData = Pick<StreamRule, 'field' | 'type' | 'value' | 'inverted' | 'description'>;
+
 export type StreamRuleType = {
   id: number;
   short_desc: string;

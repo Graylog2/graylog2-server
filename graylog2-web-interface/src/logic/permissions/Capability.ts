@@ -18,6 +18,8 @@ import * as Immutable from 'immutable';
 
 import type { CapabilityType } from 'logic/permissions/types';
 
+export const CAPABILITY_TITLES = { own: 'Owner', view: 'Viewer', manage: 'Manager' } as const;
+
 type InternalState = CapabilityType;
 
 export default class Capability {

@@ -27,7 +27,7 @@ type Props = {
   triggerNode: React.ReactElement;
   color: string;
   colors?: Array<Array<string>>;
-  onChange: (color: string, event: React.ChangeEvent<HTMLInputElement>, handleToggle: () => void) => void;
+  onChange: (color: string, event: React.MouseEvent<HTMLButtonElement>, handleToggle: () => void) => void;
 };
 
 /**
@@ -54,17 +54,15 @@ const ColorPickerPopover = ({
     setShow(!show);
   }, [show]);
 
-  const onClose = useCallback(() => setShow(false), []);
-
   const handleChange = useCallback(
-    (newColor: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    (newColor: string, event: React.MouseEvent<HTMLButtonElement>) => {
       onChange(newColor, event, handleToggle);
     },
     [handleToggle, onChange],
   );
 
   return (
-    <Popover id={id} opened={show} position={placement} onClose={onClose}>
+    <Popover id={id} opened={show} onChange={setShow} position={placement}>
       <Popover.Target>
         {cloneElement(triggerNode, {
           onClick: handleToggle,

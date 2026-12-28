@@ -1,0 +1,4 @@
+type = "r"
+message = "Removed the StreamEx library from the server dependencies. Plugins that use it must declare it as their own dependency."
+
+pulls = ["28576"]

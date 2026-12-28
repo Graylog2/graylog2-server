@@ -67,7 +67,7 @@ public class TokenUsageResourceTest {
 
         final PageListResponse<TokenUsageDTO> actual = testee.getPage(PAGE, PER_PAGE, query, sort, order);
 
-        final PageListResponse<TokenUsageDTO> expected = PageListResponse.create(query, paginatedList.pagination(), paginatedList.pagination().total(), sort, order, paginatedList, TokenUsageResource.ATTRIBUTES, TokenUsageResource.SETTINGS);
+        final PageListResponse<TokenUsageDTO> expected = PageListResponse.create(query, paginatedList.pagination(), sort, order, paginatedList, TokenUsageResource.ATTRIBUTES, TokenUsageResource.SETTINGS);
         assertEquals(expected, actual);
 
         verify(tokenUsageService, times(1)).loadTokenUsage(eq(PAGE), eq(PER_PAGE), any(SearchQuery.class), eq(sort), eq(order));

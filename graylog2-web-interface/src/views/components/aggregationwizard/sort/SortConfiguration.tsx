@@ -19,8 +19,8 @@ import { Field, useFormikContext } from 'formik';
 
 import Select from 'components/common/Select';
 import { Input } from 'components/bootstrap';
+import { formatSeriesFunction } from 'views/logic/aggregationbuilder/Series';
 
-import { seriesFunctionForMetric } from '../metric/MetricElement';
 import type { GroupByFormValues, MetricFormValues, WidgetConfigFormValues } from '../WidgetConfigForm';
 
 type Props = {
@@ -34,7 +34,7 @@ const directionOptions = [
 
 const formatSeries = (metric: MetricFormValues) => {
   // The sort field needs to match the function of the series, including its parameter (e.g. percentile).
-  const seriesFunction = seriesFunctionForMetric(metric);
+  const seriesFunction = formatSeriesFunction({ ...metric, type: metric.function });
 
   return {
     label: metric.name || seriesFunction,

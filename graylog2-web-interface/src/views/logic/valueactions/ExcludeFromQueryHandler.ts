@@ -16,7 +16,15 @@
  */
 import uniq from 'lodash/uniq';
 
-import { escape, addToQuery, predicate, not, concatQueryStrings, edgeClause } from 'views/logic/queries/QueryHelper';
+import {
+  escape,
+  addToQuery,
+  predicate,
+  not,
+  concatQueryStrings,
+  edgeClause,
+  formatValueForQuery,
+} from 'views/logic/queries/QueryHelper';
 import recordQueryStringUsage from 'views/logic/queries/recordQueryStringUsage';
 import type FieldType from 'views/logic/fieldtypes/FieldType';
 import type { ViewsDispatch } from 'views/stores/useViewsDispatch';
@@ -33,8 +41,8 @@ type ValueArgument = QueryValue | Array<QueryValue>;
 type ValueToExclude = { field: string; value?: ValueArgument; type?: FieldType };
 type ArrayValueToExclude = QueryValueForClause & { field: string };
 
-const formatNewQuery = (oldQuery: string, field: string, value: any) =>
-  addToQuery(oldQuery, not(predicate(field, escape(value))));
+const formatNewQuery = (oldQuery: string, field: string, value: any, type?: FieldType) =>
+  addToQuery(oldQuery, not(predicate(field, formatValueForQuery(value, type, field))));
 
 const valuesFromArray = (field: string, value: Array<QueryValue>, type?: FieldType): Array<ArrayValueToExclude> =>
   value.map((arrayValue) => ({ field, value: arrayValue, type }));
@@ -101,7 +109,7 @@ export const excludeValueFromQuery = (oldQuery: string, { field, value, type, co
     newQuery = addToQuery(oldQuery, not(fieldValueOrClause(field, arrayValuesToExclude)));
   } else {
     newQuery = valuesToAdd.reduce(
-      (prev, valueToAdd) => formatNewQuery(prev, valueToAdd.field, valueToAdd.value),
+      (prev, valueToAdd) => formatNewQuery(prev, valueToAdd.field, valueToAdd.value, valueToAdd.type),
       oldQuery,
     );
   }

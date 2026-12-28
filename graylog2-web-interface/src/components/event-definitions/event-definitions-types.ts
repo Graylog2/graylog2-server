@@ -48,6 +48,7 @@ export type Scheduler = {
     type: string;
     timerange_from: number;
     timerange_to: number;
+    held_back?: string;
   };
   next_time: string;
   triggered_at: string;
@@ -67,6 +68,14 @@ export type SearchFilter = {
   description?: string;
 };
 
+export type EventDefinitionSeries = {
+  id: string;
+  type?: string;
+  field?: string | null;
+  percentile?: number;
+  strategy?: string;
+};
+
 export type EventProcessorConfig = {
   type: string;
   query?: string;
@@ -76,7 +85,7 @@ export type EventProcessorConfig = {
   stream_categories?: string[];
   group_by?: string[];
   _is_scheduled?: boolean;
-  series?: Array<{ field: string; id: string; type: string }>;
+  series?: Array<EventDefinitionSeries>;
   conditions?: {
     expression: string | null | {};
   };

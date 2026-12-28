@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed duplicate event definitions from repeated create clicks and a redundant error toast on refused saves."
+
+issues = ["27216", "Graylog2/graylog-plugin-enterprise#15676"]
+pulls = ["28644"]

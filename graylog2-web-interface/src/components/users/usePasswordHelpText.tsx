@@ -18,7 +18,7 @@ import * as React from 'react';
 import { useField, useFormikContext } from 'formik';
 
 import { passwordComplexityErrors, passwordComplexityHelpLines } from 'logic/users/passwordComplexity';
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 import PasswordRules from 'components/users/PasswordRules';
 
 type Options = {

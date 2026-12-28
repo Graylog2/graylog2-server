@@ -28,9 +28,15 @@ const Wrapper = styled.div`
   line-height: normal;
 `;
 
+// Nested elements can truncate on their own, e.g. the parts of a multi-value label.
+const isTruncated = (element: HTMLElement) =>
+  [element, ...element.querySelectorAll<HTMLElement>('*')].some((el) => el.scrollWidth > el.clientWidth);
+
 type Props = {
   className?: string;
-  children: string;
+  children: React.ReactNode;
+  /** The untruncated text for the tooltip, needed when `children` isn't plain text. */
+  fullText?: string;
   titleOverride?: string;
 };
 
@@ -41,19 +47,24 @@ type Props = {
  * A `titleOverride` is always shown on hover, since it usually surfaces additional
  * information rather than just the untruncated version of the visible text.
  */
-const TextOverflowEllipsis = ({ children, titleOverride = undefined, className = undefined }: Props) => {
+const TextOverflowEllipsis = ({
+  children,
+  fullText = undefined,
+  titleOverride = undefined,
+  className = undefined,
+}: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   const { width } = useElementDimensions(ref);
-  const [isTruncated, setIsTruncated] = useState(false);
+  const [truncated, setTruncated] = useState(false);
 
   useLayoutEffect(() => {
-    setIsTruncated(!!ref.current && ref.current.scrollWidth > ref.current.clientWidth);
+    setTruncated(!!ref.current && isTruncated(ref.current));
   }, [children, width]);
 
   return (
     <Tooltip
-      label={titleOverride || children}
-      disabled={titleOverride === undefined && !isTruncated}
+      label={titleOverride || fullText || children}
+      disabled={titleOverride === undefined && !truncated}
       multiline
       maw={400}>
       <Wrapper ref={ref} className={className}>

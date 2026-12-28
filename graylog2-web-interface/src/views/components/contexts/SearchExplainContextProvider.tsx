@@ -24,7 +24,7 @@ import type { SearchExplainContextType, WidgetExplain } from 'views/components/c
 import { buildSearchExecutionState } from 'views/logic/slices/executeJobResult';
 import type { WidgetMapping } from 'views/logic/views/types';
 import { selectSearchTypesToSearch, selectSearchExecutionState } from 'views/logic/slices/searchExecutionSelectors';
-import fetch from 'logic/rest/FetchProvider';
+import { fetchIgnoringUnauthorized } from 'logic/rest/FetchProvider';
 import { qualifyUrl } from 'util/URLUtils';
 import useViewType from 'views/hooks/useViewType';
 import View from 'views/logic/views/View';
@@ -38,9 +38,9 @@ const SearchExplainContextProvider = ({ children }: { children: React.ReactNode 
     undefined,
   );
 
-  const { mutateAsync: onSearchExplain } = useMutation({
+  const { mutate: onSearchExplain } = useMutation({
     mutationFn: () =>
-      fetch(
+      fetchIgnoringUnauthorized(
         'POST',
         qualifyUrl(`views/search/${view.search.id}/explain`),
         buildSearchExecutionState(searchTypesToSearch, executionState),

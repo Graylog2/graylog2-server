@@ -111,7 +111,6 @@ public class DatanodeResource extends RestResource {
         final PaginatedList<DataNodeDto> result = dataNodePaginatedService.searchPaginated(searchQuery, order.toBsonSort(sort), page, perPage);
 
 
-        return PageListResponse.create(query, result.pagination(),
-                result.grandTotal().orElse(0L), sort, order, result.stream().toList(), attributes, settings);
+        return PageListResponse.create(query, result.pagination(), sort, order, result.stream().toList(), attributes, settings);
     }
 }

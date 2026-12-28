@@ -16,13 +16,15 @@
  */
 import React from 'react';
 
+import FileInput from 'components/common/FileInput';
 import InputDescription from 'components/common/InputDescription';
 import type { BsSize } from 'components/bootstrap/types';
 import Radio from 'components/common/Radio';
+import TextArea from 'components/common/TextArea';
+import TextInput, { textInputSize } from 'components/common/TextInput';
 
 import Checkbox from './Checkbox';
 import ControlLabel from './ControlLabel';
-import FormControl from './FormControl';
 import FormGroup from './FormGroup';
 import InputGroup from './InputGroup';
 import InputWrapper from './InputWrapper';
@@ -88,9 +90,10 @@ class Input extends React.Component<
     children: null,
   };
 
-  private input: HTMLInputElement;
+  private input: HTMLInputElement | HTMLTextAreaElement;
 
-  getInputDOMNode = () => this.input;
+  // Typed as an input to keep callers simple; for `type="textarea"` it's the textarea.
+  getInputDOMNode = () => this.input as HTMLInputElement;
 
   // eslint-disable-next-line react/no-unused-class-component-methods
   getValue = () => {
@@ -112,16 +115,54 @@ class Input extends React.Component<
   // eslint-disable-next-line react/no-unused-class-component-methods
   getChecked = () => this.getInputDOMNode().checked;
 
-  _renderFormControl = (componentClass, controlProps, children?) => (
-    <FormControl
-      inputRef={(ref) => {
-        this.input = ref;
-      }}
-      componentClass={componentClass}
-      {...controlProps}>
-      {children}
-    </FormControl>
-  );
+  _renderFileInput = ({ bsSize: _bsSize = undefined, ...fileInputProps }) => {
+    const { id, name } = this.props;
+
+    return (
+      <FileInput
+        {...fileInputProps}
+        id={id}
+        name={name ?? id}
+        ref={(ref) => {
+          this.input = ref;
+        }}
+      />
+    );
+  };
+
+  _renderTextInput = (type: string, { bsSize = undefined, ...inputProps }) => {
+    const { id, name, bsStyle, error } = this.props;
+
+    return (
+      <TextInput
+        {...inputProps}
+        id={id}
+        name={name ?? id}
+        type={type}
+        size={textInputSize(bsSize)}
+        error={!!error || bsStyle === 'error'}
+        ref={(ref) => {
+          this.input = ref;
+        }}
+      />
+    );
+  };
+
+  _renderTextArea = ({ bsSize: _bsSize = undefined, ...textAreaProps }) => {
+    const { id, name, bsStyle, error } = this.props;
+
+    return (
+      <TextArea
+        {...textAreaProps}
+        id={id}
+        name={name ?? id}
+        error={!!error || bsStyle === 'error'}
+        ref={(ref) => {
+          this.input = ref;
+        }}
+      />
+    );
+  };
 
   _renderFormGroup = (children) => {
     const {
@@ -274,13 +315,12 @@ class Input extends React.Component<
       case 'password':
       case 'email':
       case 'number':
-      case 'file':
       case 'tel':
-        return this._renderFormGroup(this._renderFormControl('input', commonProps));
+        return this._renderFormGroup(this._renderTextInput(type, controlProps));
+      case 'file':
+        return this._renderFormGroup(this._renderFileInput(controlProps));
       case 'textarea':
-        return this._renderFormGroup(this._renderFormControl('textarea', commonProps));
-      case 'select':
-        return this._renderFormGroup(this._renderFormControl('select', commonProps, children));
+        return this._renderFormGroup(this._renderTextArea(controlProps));
       case 'checkbox':
         return this._renderCheckboxGroup(commonProps);
       case 'radio':

@@ -20,18 +20,24 @@ import com.github.joschi.jadconfig.JadConfig;
 import com.github.joschi.jadconfig.RepositoryException;
 import com.github.joschi.jadconfig.ValidationException;
 import com.github.joschi.jadconfig.repositories.InMemoryRepository;
+import com.google.common.eventbus.EventBus;
 import jakarta.annotation.Nonnull;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.graylog.datanode.configuration.DatanodeConfiguration;
 import org.graylog.datanode.configuration.DatanodeDirectories;
+import org.graylog.datanode.configuration.DatanodeKeystore;
 import org.graylog.security.certutil.CertRequest;
 import org.graylog.security.certutil.CertificateGenerator;
 import org.graylog.security.certutil.KeyPair;
+import org.graylog.security.certutil.cert.CertificateChain;
+import org.graylog.security.certutil.csr.CsrSigner;
 import org.graylog2.security.jwt.IndexerJwtAuthToken;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +84,26 @@ public class DatanodeTestUtils {
                 .isCA(true)
                 .validity(validity);
         return CERTIFICATE_GENERATOR.generateKeyPair(certRequest);
+    }
+
+    /**
+     * Datanode keystore with a certificate signed by a CA, as after provisioning or renewal.
+     */
+    public static DatanodeKeystore signedDatanodeKeystore(Path tempDir, Duration certValidity, List<String> altNames) throws Exception {
+        final DatanodeKeystore datanodeKeystore = new DatanodeKeystore(tempDirectories(tempDir), "foobar", new EventBus());
+        datanodeKeystore.create(generateKeyPair(certValidity));
+        signCertificate(datanodeKeystore, certValidity, altNames);
+        return datanodeKeystore;
+    }
+
+    /**
+     * Replaces the certificate of the keystore with one signed by a new CA.
+     */
+    public static void signCertificate(DatanodeKeystore datanodeKeystore, Duration certValidity, List<String> altNames) throws Exception {
+        final PKCS10CertificationRequest csr = datanodeKeystore.createCertificateSigningRequest("my-hostname", altNames);
+        final KeyPair ca = CERTIFICATE_GENERATOR.generateKeyPair(CertRequest.selfSigned("Graylog CA").isCA(true).validity(Duration.ofDays(365)));
+        final X509Certificate datanodeCert = new CsrSigner().sign(ca.privateKey(), ca.certificate(), csr, (int) certValidity.toDays());
+        datanodeKeystore.replaceCertificatesInKeystore(new CertificateChain(datanodeCert, List.of(ca.certificate())));
     }
 
     public static DatanodeConfiguration mockDatanodeConfiguration(Path tempDir) {

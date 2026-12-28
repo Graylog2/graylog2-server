@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed duplicate event definition copies when Confirm in the Duplicate dialog was clicked more than once. The dialog now disables its buttons while the request runs."
+
+issues = ["Graylog2/graylog-plugin-enterprise#15621"]
+pulls = ["28566"]

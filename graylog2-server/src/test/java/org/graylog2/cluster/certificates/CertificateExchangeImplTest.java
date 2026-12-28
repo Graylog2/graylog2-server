@@ -39,6 +39,7 @@ import java.io.IOException;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -137,6 +138,67 @@ public class CertificateExchangeImplTest {
 
         Assertions.assertThat(counter.get()).isEqualTo(1);
 
+    }
+
+    @Test
+    public void testRequestReplacedDuringSigningIsKept() throws CSRGenerationException, IOException {
+        certificateExchange.requestCertificate(new CertificateSigningRequest(FIRST_NODE_ID, createCertificateSigningRequest("old-request")));
+
+        // the node sends a new request while the old one is being signed
+        certificateExchange.signPendingCertificateRequests(request -> {
+            try {
+                certificateExchange.requestCertificate(new CertificateSigningRequest(FIRST_NODE_ID, createCertificateSigningRequest("new-request")));
+            } catch (CSRGenerationException | IOException e) {
+                throw new RuntimeException(e);
+            }
+            return signCertificate(request);
+        });
+
+        final List<String> signed = new ArrayList<>();
+        certificateExchange.signPendingCertificateRequests(request -> {
+            signed.add(request.request().getSubject().toString());
+            return signCertificate(request);
+        });
+        Assertions.assertThat(signed).containsExactly("CN=new-request");
+    }
+
+    @Test
+    public void testChainReplacedDuringPollingIsKept() throws CSRGenerationException, IOException {
+        certificateExchange.requestCertificate(new CertificateSigningRequest(FIRST_NODE_ID, createCertificateSigningRequest("old-chain")));
+        certificateExchange.signPendingCertificateRequests(this::signCertificate);
+
+        // a new chain is signed while the old one is being consumed
+        certificateExchange.pollCertificate(FIRST_NODE_ID, chain -> {
+            try {
+                certificateExchange.requestCertificate(new CertificateSigningRequest(FIRST_NODE_ID, createCertificateSigningRequest("new-chain")));
+                certificateExchange.signPendingCertificateRequests(this::signCertificate);
+            } catch (CSRGenerationException | IOException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        AtomicReference<CertificateChain> chain = new AtomicReference<>();
+        certificateExchange.pollCertificate(FIRST_NODE_ID, chain::set);
+        verifyCertChain(chain, "new-chain");
+    }
+
+    @Test
+    public void testClear() throws CSRGenerationException, IOException {
+        certificateExchange.requestCertificate(new CertificateSigningRequest(FIRST_NODE_ID, createCertificateSigningRequest("my-datanode-host")));
+        certificateExchange.signPendingCertificateRequests(this::signCertificate);
+        certificateExchange.requestCertificate(new CertificateSigningRequest(SECOND_NODE_ID, createCertificateSigningRequest("my-second-node")));
+
+        certificateExchange.clear();
+
+        AtomicInteger signed = new AtomicInteger();
+        certificateExchange.signPendingCertificateRequests(request -> {
+            signed.incrementAndGet();
+            return signCertificate(request);
+        });
+        AtomicReference<CertificateChain> chain = new AtomicReference<>();
+        certificateExchange.pollCertificate(FIRST_NODE_ID, chain::set);
+        Assertions.assertThat(signed.get()).isZero();
+        Assertions.assertThat(chain.get()).isNull();
     }
 
     private void verifyCertChain(AtomicReference<CertificateChain> ref, String hostname) {

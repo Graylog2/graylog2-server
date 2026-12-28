@@ -18,7 +18,7 @@ import * as React from 'react';
 import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 
-import { asMock, MockStore } from 'helpers/mocking';
+import { asMock } from 'helpers/mocking';
 import AppConfig from 'util/AppConfig';
 import useInputsStates from 'hooks/useInputsStates';
 import useSendCollectorsTelemetry from 'components/collectors/hooks/useSendCollectorsTelemetry';
@@ -39,12 +39,13 @@ import { configuredCollectorsConfig, mockCollectorInput, unconfiguredCollectorsC
 jest.mock('../../hooks');
 jest.mock('hooks/useInputsStates');
 jest.mock('components/collectors/hooks/useSendCollectorsTelemetry');
-jest.mock('stores/nodes/NodesStore', () => ({
-  NodesStore: MockStore([
-    'getInitialState',
-    () => ({ nodes: { 'node-1': { short_node_id: 'node-1', hostname: 'node-1.example.org' } } }),
-  ]),
-}));
+jest.mock('hooks/useClusterNodes', () =>
+  jest.fn(() => ({
+    nodes: { 'node-1': { short_node_id: 'node-1', hostname: 'node-1.example.org' } },
+    clusterId: undefined,
+    nodeCount: 0,
+  })),
+);
 
 const withInputs = (inputs: Array<ReturnType<typeof mockCollectorInput>>) => {
   const ids = inputs.map((i) => i.id);

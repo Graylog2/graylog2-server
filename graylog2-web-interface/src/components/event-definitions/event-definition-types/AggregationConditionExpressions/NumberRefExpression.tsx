@@ -29,14 +29,7 @@ import type FieldType from 'views/logic/fieldtypes/FieldType';
 import { Properties, type Property } from 'views/logic/fieldtypes/FieldType';
 import FieldTypeIcon from 'views/components/sidebar/fields/FieldTypeIcon';
 import getSeriesId from 'components/event-definitions/event-definition-types/getSeriesId';
-
-type Series = {
-  id: string;
-  type?: string;
-  field?: string | null;
-  strategy?: string;
-  percentile?: number;
-};
+import type { EventDefinitionSeries } from 'components/event-definitions/event-definitions-types';
 
 const formatFunctions = (functions: Array<string>) =>
   functions.sort(naturalSort).map((fn) => ({ label: `${fn.toLowerCase()}()`, value: fn }));
@@ -99,21 +92,21 @@ const NumberRefExpression = ({
   validation = {},
 }: NumberRefExpressionProps) => {
   const getSeries = useCallback(
-    (seriesId: string): Series | undefined =>
-      eventDefinition?.config?.series?.find((series: Series) => series.id === seriesId),
+    (seriesId: string): EventDefinitionSeries | undefined =>
+      eventDefinition?.config?.series?.find((series: EventDefinitionSeries) => series.id === seriesId),
     [eventDefinition?.config?.series],
   );
 
-  const createSeries = useCallback((): Series => ({ id: expression.ref }), [expression.ref]);
+  const createSeries = useCallback((): EventDefinitionSeries => ({ id: expression.ref }), [expression.ref]);
 
   const getOrCreateSeries = useCallback(
-    (seriesId: string): Series => getSeries(seriesId) || createSeries(),
+    (seriesId: string): EventDefinitionSeries => getSeries(seriesId) || createSeries(),
     [createSeries, getSeries],
   );
 
   const handleFieldChange = useCallback(
-    <K extends keyof Series>(key: K, value: Series[K]) => {
-      const series: Array<Series> = cloneDeep(eventDefinition?.config?.series);
+    <K extends keyof EventDefinitionSeries>(key: K, value: EventDefinitionSeries[K]) => {
+      const series: Array<EventDefinitionSeries> = cloneDeep(eventDefinition?.config?.series);
       const nextSeries = cloneDeep(getOrCreateSeries(expression.ref));
 
       if (value !== undefined) {
@@ -131,7 +124,7 @@ const NumberRefExpression = ({
       const nextSeriesId = getSeriesId(nextSeries);
       nextSeries.id = nextSeriesId;
 
-      const seriesIndex = series.findIndex((s: Series) => s.id === nextSeries.id);
+      const seriesIndex = series.findIndex((s: EventDefinitionSeries) => s.id === nextSeries.id);
 
       if (seriesIndex >= 0) {
         series[seriesIndex] = nextSeries;
@@ -167,7 +160,7 @@ const NumberRefExpression = ({
     [handleFieldChange],
   );
 
-  const series: Partial<Series> = getSeries(expression.ref) || {};
+  const series: Partial<EventDefinitionSeries> = getSeries(expression.ref) || {};
 
   const elements = ['percentage', 'percentile'].includes(series.type) ? 3 : 2;
 

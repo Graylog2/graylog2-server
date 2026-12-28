@@ -19,7 +19,7 @@ import React from 'react';
 import { screen, render, within, waitFor } from 'wrappedTestingLibrary';
 
 import selectEvent from 'helpers/selectEvent';
-import type { Url } from 'stores/configurations/ConfigurationsStore';
+import type { AllowListConfig, Url } from 'components/configurations/Types';
 
 import UrlAllowListForm from './UrlAllowListForm';
 
@@ -29,7 +29,7 @@ jest.mock('api/tools', () => ({
   testRegexValidity: () => mockTestRegexValidity(),
 }));
 
-const config = {
+const config: AllowListConfig = {
   entries: [
     {
       id: 'f7033f1f-d50f-4323-96df-294ede41d951',
@@ -93,19 +93,18 @@ describe('UrlAllowlistForm', () => {
     await setupUser().clear(titleInput);
     await setupUser().type(titleInput, nextValue);
 
-    const numberCalls = 2; // First render + debounce
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(numberCalls));
-
-    expect(mockTestRegexValidity).toHaveBeenCalledTimes(numberCalls - 1);
-
     const expectedEntry = { ...config.entries[0], title: nextValue };
 
-    expect(onUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        entries: expect.arrayContaining([expectedEntry]),
-      }),
-      true,
+    await waitFor(() =>
+      expect(onUpdate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          entries: expect.arrayContaining([expectedEntry]),
+        }),
+        true,
+      ),
     );
+
+    expect(mockTestRegexValidity).toHaveBeenCalledTimes(1);
   });
 
   it('should update type changes', async () => {
@@ -117,19 +116,18 @@ describe('UrlAllowlistForm', () => {
 
     await selectEvent.chooseOption('Select url type', 'Regex', { container: row });
 
-    const numberCalls = 2; // First render + debounce
-    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(numberCalls));
-
-    expect(mockTestRegexValidity).toHaveBeenCalledTimes(numberCalls - 1);
-
     const expectedEntry = { ...config.entries[0], type: 'regex' };
 
-    expect(onUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        entries: expect.arrayContaining([expectedEntry]),
-      }),
-      true,
+    await waitFor(() =>
+      expect(onUpdate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          entries: expect.arrayContaining([expectedEntry]),
+        }),
+        true,
+      ),
     );
+
+    expect(mockTestRegexValidity).toHaveBeenCalledTimes(1);
   });
 
   it('should add a new row to the form', async () => {
@@ -190,19 +188,18 @@ describe('UrlAllowlistForm', () => {
       await setupUser().clear(urlInput);
       await setupUser().type(urlInput, nextValue);
 
-      const numberCalls = 2; // First render + debounce
-      await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(numberCalls));
-
-      expect(mockTestRegexValidity).toHaveBeenCalledTimes(numberCalls - 1);
-
       const expectedEntry = { ...config.entries[0], value: nextValue };
 
-      expect(onUpdate).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          entries: expect.arrayContaining([expectedEntry]),
-        }),
-        true,
+      await waitFor(() =>
+        expect(onUpdate).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            entries: expect.arrayContaining([expectedEntry]),
+          }),
+          true,
+        ),
       );
+
+      expect(mockTestRegexValidity).toHaveBeenCalledTimes(1);
     });
 
     it('should validate title', async () => {
@@ -221,7 +218,6 @@ describe('UrlAllowlistForm', () => {
 
       await screen.findByText(/Required field/i);
 
-      expect(onUpdate).toHaveBeenCalledTimes(2);
       expect(onUpdate).toHaveBeenLastCalledWith(expect.any(Object), false);
     });
 

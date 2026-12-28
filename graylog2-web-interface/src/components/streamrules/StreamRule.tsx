@@ -25,7 +25,7 @@ import StreamRuleModal from 'components/streamrules/StreamRuleModal';
 import UserNotification from 'util/UserNotification';
 import useStreamRulesInputs from 'hooks/useStreamRulesInputs';
 import useStreamRuleMutations from 'hooks/useStreamRuleMutations';
-import type { StreamRule as StreamRuleTypeDefinition, Stream } from 'logic/streams/types';
+import type { StreamRule as StreamRuleTypeDefinition, Stream, StreamRuleData } from 'logic/streams/types';
 import usePermissions from 'hooks/usePermissions';
 
 const ActionButtonsWrap = styled.span`
@@ -70,7 +70,7 @@ const StreamRule = ({ matchData = undefined, stream, streamRule, onSubmit = () =
     }
   };
 
-  const _onSubmit = (streamRuleId: string, data: StreamRuleTypeDefinition) =>
+  const _onSubmit = (streamRuleId: string, data: StreamRuleData) =>
     updateStreamRule({ streamId: stream.id, streamRuleId, data }).then(() => {
       if (onSubmit) {
         onSubmit(streamRuleId, data);

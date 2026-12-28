@@ -65,7 +65,7 @@ const getCustomColumnRenderers = (
       renderCell: (_status: string, eventDefinition: EventDefinition) => (
         <StatusCell eventDefinition={eventDefinition} />
       ),
-      staticWidth: 120,
+      staticWidth: 150,
     },
     type: {
       renderCell: (_type: string, eventDefinition: EventDefinition) => (

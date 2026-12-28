@@ -103,6 +103,10 @@ public class EventsModule extends PluginModule {
         OptionalBinder.newOptionalBinder(binder(), TacticsTechniquesValidator.class)
                 .setDefault().to(TacticsTechniquesValidator.NoOp.class);
 
+        // Declare the sets so they can be injected when no plugin adds a normalizer or an enable check
+        eventDefinitionNormalizerBinder();
+        eventDefinitionEnableCheckBinder();
+
         addSystemRestResource(AvailableEntityTypesResource.class);
         addSystemRestResource(EventDefinitionsResource.class);
         addSystemRestResource(EventNotificationsResource.class);

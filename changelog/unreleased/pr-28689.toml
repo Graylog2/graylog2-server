@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix value actions shifting Graylog-managed date values by the browser's UTC offset."
+
+pulls = ["28689"]

@@ -41,7 +41,7 @@ const filterComponents: FilterComponents = [
     configuration: (selectedValues, _editValue: string, onChange: (newValue: string) => void) => (
       <EventTypeFilter onSelect={onChange} selectedValues={selectedValues} />
     ),
-    renderValue: (isAlert: 'true' | 'false') => (isAlert === 'true' ? 'Alert' : 'Event'),
+    renderValue: (isAlert) => (isAlert === 'true' ? 'Alert' : 'Event'),
   },
   {
     attribute: 'priority',

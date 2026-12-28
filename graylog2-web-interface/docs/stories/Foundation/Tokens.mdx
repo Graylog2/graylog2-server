@@ -5,14 +5,24 @@ import { TokenGroupDoc } from './Tokens';
 
 # Color Tokens
 
-Tokens are the color names used in code. Use them instead of hex values so components work in both light and dark mode. Each token shows its light and dark value and the Luma palette color it maps to. Click a token to copy it.
+Tokens are named colors. Use them instead of hex values so components work in both light and dark mode. Each token maps to a Luma palette color, some with an opacity, separately for light and dark mode. Click a token to copy it.
+
+These are the Luma tokens from Figma. They are in the Graylog theme, e.g. `theme.colors.text.primary` or `theme.colors.surfaces[1]`, and the values below are read from it.
 
 ## Text
 
-Colors for text and inline links.
+Colors for text.
 
 <Unstyled>
-  <TokenGroupDoc group="text" />
+  <TokenGroupDoc group="Text" />
+</Unstyled>
+
+## Text Accents
+
+Colored text, e.g. for a status or a label on a colored background.
+
+<Unstyled>
+  <TokenGroupDoc group="Text Accents" />
 </Unstyled>
 
 ## Surfaces
@@ -20,13 +30,37 @@ Colors for text and inline links.
 Background colors for the page and the containers on it, from back to front.
 
 <Unstyled>
-  <TokenGroupDoc group="surfaces" />
+  <TokenGroupDoc group="Surfaces" />
 </Unstyled>
 
 ## Borders
 
-Border colors. These Luma tokens are not in the Graylog theme yet, so Storybook builds them from the Luma palette.
+Border colors.
 
 <Unstyled>
-  <TokenGroupDoc group="borders" />
+  <TokenGroupDoc group="Borders" />
+</Unstyled>
+
+## Component Backgrounds: Filled
+
+Solid backgrounds of components such as buttons and badges. Use `textAccents.default` for the text on them.
+
+<Unstyled>
+  <TokenGroupDoc group="Component Backgrounds: Filled" />
+</Unstyled>
+
+## Component Backgrounds: Secondary
+
+Tinted backgrounds of components, e.g. light badges and chips. Use the matching text accent for the text.
+
+<Unstyled>
+  <TokenGroupDoc group="Component Backgrounds: Secondary" />
+</Unstyled>
+
+## Component Tokens
+
+Tokens of specific components. They use the Luma tokens above, so they follow them when those change.
+
+<Unstyled>
+  <TokenGroupDoc group="Component Tokens" />
 </Unstyled>

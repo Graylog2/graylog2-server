@@ -14,21 +14,12 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import MockStore from 'helpers/mocking/StoreMock';
-import MockAction from 'helpers/mocking/MockAction';
 import AggregationWidget from 'views/logic/aggregationbuilder/AggregationWidget';
 import AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type Widget from 'views/logic/widgets/Widget';
 import DataTable from 'views/components/datatable';
 
 import bindings from './bindings';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-  ConfigurationsActions: {
-    listSearchesClusterConfig: MockAction(),
-  },
-}));
 
 jest.mock('@graylog/server-api', () => ({
   SearchDecorators: {
@@ -62,6 +53,18 @@ describe('Views bindings enterprise widgets', () => {
         .build();
 
       expect(aggregationConfig.needsControlledHeight(widget)).toBe(false);
+    });
+  });
+
+  describe('empty result predicates', () => {
+    it('are exposed by the aggregation, message list and events widgets', () => {
+      expect(findWidgetConfig('aggregation').isEmptyResult).toBeInstanceOf(Function);
+      expect(findWidgetConfig('messages').isEmptyResult).toBeInstanceOf(Function);
+      expect(findWidgetConfig('events').isEmptyResult).toBeInstanceOf(Function);
+    });
+
+    it('are not exposed by the text widget', () => {
+      expect(findWidgetConfig('text').isEmptyResult).toBeUndefined();
     });
   });
 });

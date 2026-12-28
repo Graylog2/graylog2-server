@@ -16,9 +16,9 @@
  */
 package org.graylog2.jackson;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.mongodb.client.model.Filters;
 import jakarta.annotation.Nullable;
 import org.bson.Document;
 import org.graylog.testing.mongodb.MongoDBExtension;
@@ -84,6 +84,24 @@ class MongoInstantSerDeTest {
         assertThat(result.timestamp()).isNull();
     }
 
+    @Test
+    void stringFormattedInstantIsStoredAsStringAndMatchedByStringFilter(MongoCollections mongoCollections) {
+        final Instant now = Instant.parse("2024-06-15T10:30:00.123456789Z");
+        final var collection = mongoCollections.collection(COLLECTION_NAME, StringFormatTestDTO.class);
+
+        collection.insertOne(new StringFormatTestDTO(null, now));
+
+        final Document raw = mongoCollections.mongoConnection().getMongoDatabase()
+                .getCollection(COLLECTION_NAME)
+                .find()
+                .first();
+
+        assertThat(raw).isNotNull();
+        assertThat(raw.get("timestamp")).isEqualTo("2024-06-15T10:30:00.123456789Z");
+        assertThat(collection.find(Filters.eq("timestamp", now.toString())).first())
+                .isEqualTo(new StringFormatTestDTO(raw.getObjectId("_id").toHexString(), now));
+    }
+
     record TestDTO(
             @Nullable
             @ObjectId
@@ -91,8 +109,19 @@ class MongoInstantSerDeTest {
             @JsonProperty("id")
             String id,
 
-            @JsonSerialize(using = MongoInstantSerializer.class)
-            @JsonDeserialize(using = MongoInstantDeserializer.class)
+            @JsonProperty("timestamp")
+            Instant timestamp
+    ) implements MongoEntity {
+    }
+
+    record StringFormatTestDTO(
+            @Nullable
+            @ObjectId
+            @Id
+            @JsonProperty("id")
+            String id,
+
+            @JsonFormat(shape = JsonFormat.Shape.STRING)
             @JsonProperty("timestamp")
             Instant timestamp
     ) implements MongoEntity {

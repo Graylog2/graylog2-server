@@ -40,7 +40,6 @@ import useViewType from 'views/hooks/useViewType';
 import fetchSearch from 'views/logic/views/fetchSearch';
 import useWidgetResults from 'views/components/useWidgetResults';
 import TestFieldTypesContextProvider from 'views/components/contexts/TestFieldTypesContextProvider';
-import useWindowConfirmMock from 'helpers/mocking/useWindowConfirmMock';
 import { getView, updateView } from 'views/api/views';
 
 import WidgetActionsMenu from './WidgetActionsMenu';
@@ -303,11 +302,7 @@ describe('<WidgetActionsMenu />', () => {
   });
 
   describe('delete action', () => {
-    useWindowConfirmMock();
-
-    it('should delete widget when no deletion hook is installed and prompt is confirmed', async () => {
-      asMock(window.confirm).mockReturnValue(true);
-
+    it('should delete widget without confirmation when no deletion hook is installed', async () => {
       render(<DummyWidget />);
 
       await openActionDropdown();
@@ -315,20 +310,6 @@ describe('<WidgetActionsMenu />', () => {
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
       await waitFor(() => expect(removeWidget).toHaveBeenCalledWith('widget-id'));
-    });
-
-    it('should not delete widget when no deletion hook is installed and prompt is cancelled', async () => {
-      asMock(window.confirm).mockReturnValue(false);
-
-      render(<DummyWidget />);
-
-      await openActionDropdown();
-
-      await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-
-      await waitFor(() => expect(window.confirm).toHaveBeenCalled());
-
-      expect(removeWidget).not.toHaveBeenCalled();
     });
 
     describe('with custom deletion hook', () => {
@@ -350,7 +331,6 @@ describe('<WidgetActionsMenu />', () => {
 
       it('should delete widget when deletion hook is installed that returns true', async () => {
         asMock(deletingWidgetHook).mockResolvedValue(true);
-        asMock(window.confirm).mockReturnValue(null);
 
         render(<DummyWidget />);
 
@@ -365,7 +345,6 @@ describe('<WidgetActionsMenu />', () => {
 
       it('should not delete widget when deletion hook is installed that returns false', async () => {
         asMock(deletingWidgetHook).mockResolvedValue(false);
-        asMock(window.confirm).mockReturnValue(null);
 
         render(<DummyWidget />);
 
@@ -383,7 +362,6 @@ describe('<WidgetActionsMenu />', () => {
       it('should skip custom deletion hook if it throws exception', async () => {
         const e = new Error('Boom!');
         asMock(deletingWidgetHook).mockRejectedValue(e);
-        asMock(window.confirm).mockReturnValue(true);
 
         render(<DummyWidget />);
 
@@ -400,7 +378,6 @@ describe('<WidgetActionsMenu />', () => {
         expect(console.trace).toHaveBeenCalledWith('Exception occurred in deletion confirmation hook: ', e);
 
         expect(deletingWidgetHook).toHaveBeenCalled();
-        expect(window.confirm).toHaveBeenCalled();
 
         console.trace = oldConsoleTrace;
         /* eslint-enable no-console */

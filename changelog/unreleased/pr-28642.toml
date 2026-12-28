@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix CIDR Data Adapters accepting invalid CIDR prefix lengths. `trusted_proxies` entries with an out-of-range prefix length (e.g. `10.0.0.5/33`) are now logged and ignored."
+
+issues = ["Graylog2/graylog-plugin-enterprise#6010"]
+pulls = ["28642"]

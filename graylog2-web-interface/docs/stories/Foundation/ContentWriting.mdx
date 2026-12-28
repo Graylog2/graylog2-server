@@ -15,11 +15,13 @@ Two casing styles are used, depending on the context: headlines and section titl
 - Capitalize the first and last word, plus all major words: nouns, verbs, adjectives, adverbs, pronouns, and subordinating conjunctions
 - Keep minor words lowercase — articles (`a`, `an`, `the`), coordinating conjunctions (`and`, `but`, `or`, `nor`), and short prepositions (`in`, `on`, `at`, `to`, `of`, `for`, `with`, `as`) — unless they're the first or last word
 - Examples: "Log Sources", "Waiting for First Messages"
+- Applies to page titles, section headings, and the titles of modals, popovers, cards, alerts and collapsible sections
 
 ### Sentence Case (Everything Else)
 
 - Buttons, links and body copy capitalize only the first word (and proper nouns)
 - Example: a button reads "Configure sources", not "Configure Sources"
+- Also applies to form labels, menu items, tabs, tooltips, badges, chips, table column headers and bold labels at the start of a sentence, e.g. "Target size:"
 
 ## Button Labels
 
@@ -28,3 +30,24 @@ Label a button with the action it performs, not a generic confirmation.
 - Name the action and, when useful, the object it acts on — e.g. "Create stream", "Delete input", "Save changes" instead of "Confirm", "OK", or "Submit"
 - Users encounter buttons out of context: scanning a page, tabbing through with a keyboard, or navigating with a screen reader that reads controls in isolation. A generic label forces them to backtrack to the surrounding text to know what will happen; a specific one doesn't
 - This matters most for destructive or hard-to-reverse actions, where a vague label increases the chance of a costly mistake
+
+## Counts and Plurals
+
+When a word follows a number, match the word to the number: "1 day", "0 days", "3 days". Don't write "day(s)" or "1 days".
+
+- Use the plural for every count except exactly 1, including 0, e.g. "0 messages"
+- Put the number first, then the word, e.g. "3 shards", not "Shards: 3"
+
+In a component, `Pluralize` from `components/common` picks the form for you. It takes both forms, so it works with irregular plurals such as "index" and "indices":
+
+```tsx
+import { Pluralize } from 'components/common';
+
+const ShardCount = ({ count }: { count: number }) => (
+  <span>
+    {count} <Pluralize value={count} singular="shard" plural="shards" />
+  </span>
+);
+```
+
+Outside of JSX, e.g. in a string for a title, a toast or an `aria-label`, use `StringUtils.pluralize(count, 'shard', 'shards')` from `util/StringUtils`.

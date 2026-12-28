@@ -17,6 +17,7 @@
 package org.graylog.events.notifications;
 
 import org.graylog.events.notifications.types.HTTPEventNotificationConfig;
+import org.graylog.events.notifications.types.HTTPEventNotificationConfigV2;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.scheduler.DBJobDefinitionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -88,5 +89,20 @@ public class NotificationResourceHandlerTest {
             assertThat(ctx.notificationConfig().type()).isEqualTo(HTTPEventNotificationConfig.TYPE_NAME);
             assertThat(ctx.eventDefinition().get().title()).isEqualTo("Event Definition Test Title");
         });
+    }
+
+    @Test
+    public void testExecutionWithChangedNotificationType() throws EventNotificationException {
+        final NotificationDto v2Notification = getHttpNotification().toBuilder()
+                .config(HTTPEventNotificationConfigV2.Builder.create()
+                        .url("http://localhost")
+                        .build())
+                .build();
+
+        notificationResourceHandler.test(v2Notification, "testUser");
+
+        ArgumentCaptor<EventNotificationContext> captor = ArgumentCaptor.forClass(EventNotificationContext.class);
+        verify(eventNotification, times(1)).execute(captor.capture());
+        assertThat(captor.getValue().notificationConfig()).isEqualTo(v2Notification.config());
     }
 }

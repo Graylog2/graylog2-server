@@ -28,7 +28,7 @@ import { FormikFormGroup } from 'components/common';
 import type User from 'logic/users/User';
 import SectionComponent from 'components/common/Section/SectionComponent';
 import usePasswordComplexityConfig from 'components/users/usePasswordComplexityConfig';
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 import usePasswordHelpText from 'components/users/usePasswordHelpText';
 
 import { validatePasswords } from '../UserCreate/PasswordFormGroup';

@@ -29,7 +29,9 @@ import org.graylog.events.contentpack.entities.EventDefinitionEntity;
 import org.graylog.events.processor.DBEventDefinitionService;
 import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventDefinitionDto;
+import org.graylog.events.processor.EventDefinitionEnableException;
 import org.graylog.events.processor.EventDefinitionHandler;
+import org.graylog.events.processor.EventDefinitionNormalizers;
 import org.graylog.events.processor.EventProcessorExecutionJob;
 import org.graylog.scheduler.DBJobDefinitionService;
 import org.graylog.scheduler.JobDefinitionDto;
@@ -69,6 +71,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
     private final DBEventDefinitionService eventDefinitionService;
     private final Set<PluginMetaData> pluginMetaData;
     private final UserService userService;
+    private final EventDefinitionNormalizers normalizers;
 
     @Inject
     public EventDefinitionFacade(ObjectMapper objectMapper,
@@ -76,13 +79,15 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                                  Set<PluginMetaData> pluginMetaData,
                                  DBJobDefinitionService jobDefinitionService,
                                  DBEventDefinitionService eventDefinitionService,
-                                 UserService userService) {
+                                 UserService userService,
+                                 EventDefinitionNormalizers normalizers) {
         this.objectMapper = objectMapper;
         this.pluginMetaData = pluginMetaData;
         this.eventDefinitionHandler = eventDefinitionHandler;
         this.jobDefinitionService = jobDefinitionService;
         this.eventDefinitionService = eventDefinitionService;
         this.userService = userService;
+        this.normalizers = normalizers;
     }
 
     @VisibleForTesting
@@ -108,7 +113,7 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
     public Optional<Entity> exportEntity(EntityDescriptor entityDescriptor, EntityDescriptorIds entityDescriptorIds) {
         final ModelId modelId = entityDescriptor.id();
         final Optional<EventDefinitionDto> eventDefinition = eventDefinitionService.get(modelId.id());
-        if (!eventDefinition.isPresent()) {
+        if (eventDefinition.isEmpty()) {
             LOG.debug("Couldn't find event definition {}", entityDescriptor);
             return Optional.empty();
         }
@@ -141,10 +146,10 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                                                     Map<EntityDescriptor, Object> nativeEntities, User user) {
         final EventDefinitionEntity eventDefinitionEntity = objectMapper.convertValue(entity.data(),
                 EventDefinitionEntity.class);
-        final EventDefinitionDto eventDefinition = eventDefinitionEntity.toNativeEntity(parameters, nativeEntities);
+        final EventDefinitionDto eventDefinition = normalizers.normalize(eventDefinitionEntity.toNativeEntity(parameters, nativeEntities));
         final EventDefinitionDto savedDto;
         if (eventDefinitionEntity.isScheduled().asBoolean(parameters)) {
-            savedDto = eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
+            savedDto = createScheduledOrDisabled(eventDefinition, user);
         } else {
             savedDto = eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
         }
@@ -171,13 +176,27 @@ public class EventDefinitionFacade implements EntityFacade<EventDefinitionDto>, 
                 EventDefinitionEntity.class);
         // Seed with the existing entity so fields the pack doesn't carry (id, state, ...) keep their
         // stored values; guard scope since the mutability bypass below would otherwise let the pack change it.
-        final EventDefinitionDto updated = eventDefinitionEntity
-                .toNativeEntity(parameters, nativeEntities, existing.toBuilder())
+        final EventDefinitionDto updated = normalizers.normalize(eventDefinitionEntity
+                        .toNativeEntity(parameters, nativeEntities, existing.toBuilder()))
                 .toBuilder().scope(existing.scope()).build();
         // Scheduling follows the user's enabled/disabled choice, not the pack's is_scheduled flag.
         final boolean schedule = existing.state() == EventDefinition.State.ENABLED;
         // checkMutability = false: installer-driven write, must rewrite immutable Illuminate content in place.
-        eventDefinitionHandler.update(updated, schedule, false);
+        try {
+            eventDefinitionHandler.update(updated, schedule, false);
+        } catch (EventDefinitionEnableException e) {
+            LOG.warn("Storing event definition <{}/{}> disabled, it cannot be enabled: {}", updated.id(), updated.title(), e.getMessage());
+            eventDefinitionHandler.update(updated.toBuilder().state(EventDefinition.State.DISABLED).build(), false, false);
+        }
+    }
+
+    private EventDefinitionDto createScheduledOrDisabled(EventDefinitionDto eventDefinition, User user) {
+        try {
+            return eventDefinitionHandler.create(eventDefinition, Optional.ofNullable(user));
+        } catch (EventDefinitionEnableException e) {
+            LOG.warn("Installing event definition <{}> disabled, it cannot be enabled: {}", eventDefinition.title(), e.getMessage());
+            return eventDefinitionHandler.createWithoutSchedule(eventDefinition, Optional.ofNullable(user));
+        }
     }
 
     @Override

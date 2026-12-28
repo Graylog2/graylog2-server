@@ -73,6 +73,7 @@ type Props = {
   onCancel: () => void;
   onSubmit: () => void;
   formControls?: React.ComponentType<EventDefinitionFormControlsProps>;
+  isSubmitting?: boolean;
 };
 
 const EventDefinitionForm = ({
@@ -83,6 +84,7 @@ const EventDefinitionForm = ({
   onCancel,
   onChangeStep,
   onSubmit,
+  isSubmitting = false,
 }: Props) => {
   const sendTelemetry = useSendTelemetry(action === 'create' ? 'new-event-definition' : 'edit-event-definition');
 
@@ -131,7 +133,7 @@ const EventDefinitionForm = ({
       <Col md={12}>
         <WizardContainer>
           <Wizard
-            steps={steps}
+            steps={isSubmitting ? steps.map((step) => ({ ...step, disabled: true })) : steps}
             activeStep={activeStep}
             onStepChange={handleStepChange}
             horizontal
@@ -148,6 +150,7 @@ const EventDefinitionForm = ({
           steps={steps}
           onSubmit={handleSubmit}
           onCancel={onCancel}
+          isSubmitting={isSubmitting}
         />
       </Col>
     </Row>

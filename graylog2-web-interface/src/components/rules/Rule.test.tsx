@@ -61,7 +61,7 @@ const SUT = ({ rule }: { rule: RuleType }) => (
         handleDescription: handleDescription,
         ruleSource: rule.source,
         handleSavePipelineRule,
-        ruleSourceRef: {},
+        ruleSourceRef: { current: undefined },
         usedInPipelines: [],
         onAceLoaded: () => {},
         onChangeSource: () => {},

@@ -105,11 +105,16 @@ const DownloadSpecSelect = () => (
 );
 
 const fetchSpec = () => fetch('GET', qualifyUrl('/openapi.json'));
-const addRequestedByHeader = (event: CustomEvent) => {
+type RequestEvent = CustomEvent<{ request: { headers: Headers } }>;
+
+const addRequestedByHeader = (event: RequestEvent) => {
   event.detail.request.headers.append('X-Requested-By', 'API Browser');
 };
 
-type ExplorerElement = HTMLElement & { loadSpec: (spec: object) => void };
+type ExplorerElement = HTMLElement & {
+  loadSpec: (spec: object) => void;
+  addEventListener(type: 'request', listener: (event: RequestEvent) => void): void;
+};
 
 const ApiBrowserPage = () => {
   const explorerRef = useRef<ExplorerElement | null>(null);

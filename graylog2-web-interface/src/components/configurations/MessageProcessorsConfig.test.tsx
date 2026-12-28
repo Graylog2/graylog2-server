@@ -18,11 +18,13 @@ import React from 'react';
 import { screen, render } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
-import { StoreMock as MockStore } from 'helpers/mocking';
+import { SystemClusterConfig, SystemMessageProcessors } from '@graylog/server-api';
+
+import asMock from 'helpers/mocking/AsMock';
 
 import MessageProcessorsConfig from './MessageProcessorsConfig';
 
-const mockTimestampConfig = {
+const mockProcessorConfig = {
   processor_order: [
     {
       name: 'AWS Instance Name Lookup',
@@ -51,40 +53,24 @@ const mockTimestampConfig = {
   ],
   disabled_processors: [],
 };
-const mockMessageProcessingConfig = {
+const mockTimestampConfig = {
   grace_period: 'PT48H',
 };
 
-let mockUpdate;
-let mockUpdateMessageProcessorsConfig;
-
-jest.mock('stores/configurations/ConfigurationsStore', () => {
-  mockUpdate = jest.fn().mockReturnValue(Promise.resolve());
-  mockUpdateMessageProcessorsConfig = jest.fn().mockReturnValue(Promise.resolve());
-
-  return {
-    ConfigurationsStore: MockStore([
-      'getInitialState',
-      () => ({
-        configuration: {
-          'org.graylog2.shared.buffers.processors.TimeStampConfig': mockTimestampConfig,
-          'org.graylog2.messageprocessors.MessageProcessorsConfig': mockMessageProcessingConfig,
-        },
-      }),
-    ]),
-    ConfigurationsActions: {
-      list: jest.fn(() => Promise.resolve()),
-      update: mockUpdate,
-      updateMessageProcessorsConfig: mockUpdateMessageProcessorsConfig,
-      listMessageProcessorsConfig: jest.fn(),
-    },
-  };
-});
+jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: { read: jest.fn(), update: jest.fn() },
+  SystemMessageProcessors: { config: jest.fn(), updateConfig: jest.fn() },
+}));
 
 const setupUser = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
 describe('MessageProcessorsConfig', () => {
   beforeAll(() => jest.useFakeTimers());
+
+  beforeEach(() => {
+    asMock(SystemMessageProcessors.config).mockResolvedValue(mockProcessorConfig);
+    asMock(SystemClusterConfig.read).mockResolvedValue(mockTimestampConfig);
+  });
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -104,5 +90,15 @@ describe('MessageProcessorsConfig', () => {
     await screen.findByRole('heading', {
       name: /update message processors configuration/i,
     });
+  });
+
+  it('shows an error and no edit button when loading the processor config fails', async () => {
+    asMock(SystemMessageProcessors.config).mockRejectedValue(new Error('Boom'));
+
+    render(<MessageProcessorsConfig />);
+
+    await screen.findByText(/Could not load the Message Processors configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
   });
 });

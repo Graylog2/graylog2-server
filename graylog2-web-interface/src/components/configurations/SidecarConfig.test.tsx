@@ -18,7 +18,9 @@ import * as React from 'react';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
-import MockStore from 'helpers/mocking/StoreMock';
+import { SystemClusterConfig } from '@graylog/server-api';
+
+import asMock from 'helpers/mocking/AsMock';
 
 import SidecarConfig from './SidecarConfig';
 
@@ -30,29 +32,20 @@ const mockConfig = {
   sidecar_update_interval: 'PT30S',
 };
 
-let mockUpdate;
-
-jest.mock('stores/configurations/ConfigurationsStore', () => {
-  mockUpdate = jest.fn().mockReturnValue(Promise.resolve());
-
-  return {
-    ConfigurationsStore: MockStore([
-      'getInitialState',
-      () => ({
-        configuration: {
-          'org.graylog.plugins.sidecar.system.SidecarConfiguration': mockConfig,
-        },
-      }),
-    ]),
-    ConfigurationsActions: {
-      list: jest.fn(() => Promise.resolve()),
-      update: mockUpdate,
-    },
-  };
-});
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
+jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: {
+    read: jest.fn(),
+    update: jest.fn(),
+  },
+}));
 
 describe('SidecarConfig', () => {
-  afterEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    asMock(SystemClusterConfig.read).mockResolvedValue(mockConfig);
+    asMock(SystemClusterConfig.update).mockImplementation(async (_key, config) => config);
+  });
 
   it('updates config after change', async () => {
     render(<SidecarConfig />);
@@ -74,10 +67,29 @@ describe('SidecarConfig', () => {
     );
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith(
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith(
         'org.graylog.plugins.sidecar.system.SidecarConfiguration',
         expect.objectContaining({ sidecar_configuration_override: true }),
       );
     });
+  });
+
+  it('shows the defaults when no config was saved yet', async () => {
+    asMock(SystemClusterConfig.read).mockResolvedValue(null);
+
+    render(<SidecarConfig />);
+
+    await screen.findByText('PT1M');
+    await screen.findByRole('button', { name: /edit configuration/i });
+  });
+
+  it('shows an error instead of the config when loading it fails', async () => {
+    asMock(SystemClusterConfig.read).mockRejectedValue(new Error('Boom'));
+
+    render(<SidecarConfig />);
+
+    await screen.findByText(/Could not load the Sidecars configuration. Boom/);
+
+    expect(screen.queryByRole('button', { name: /edit configuration/i })).not.toBeInTheDocument();
   });
 });

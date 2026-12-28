@@ -18,13 +18,13 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import useStreamMutations from 'hooks/useStreamMutations';
-import type { StreamRule } from 'logic/streams/types';
+import type { StreamRuleData } from 'logic/streams/types';
 import UserNotification from 'util/UserNotification';
 import useStreamRuleMutations from 'hooks/useStreamRuleMutations';
 import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 import { TELEMETRY_EVENT_TYPE } from 'logic/telemetry/Constants';
 
-type CreateStreamRuleHandler = (streamRuleId: string | undefined | null, streamRule: StreamRule) => Promise<void>;
+type CreateStreamRuleHandler = (streamRuleId: string | undefined | null, streamRule: StreamRuleData) => Promise<void>;
 
 type Props = {
   streamId: string;

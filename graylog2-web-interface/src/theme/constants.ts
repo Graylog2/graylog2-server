@@ -23,7 +23,7 @@ export type LegacyColorScheme = 'teint' | 'noir';
 export type PreferencesThemeMode = 'themeMode';
 
 const PREFERENCES_THEME_MODE: PreferencesThemeMode = 'themeMode';
-const ROOT_FONT_SIZE = 16; // This value is also being maintained as @font-size-base in bootstrap-config.js
+const ROOT_FONT_SIZE = 16; // Also the base font size of the Bootstrap styles in `theme/bootstrap`
 
 const LEGACY_COLOR_SCHEME_LIGHT = 'teint';
 const LEGACY_COLOR_SCHEME_DARK = 'noir';

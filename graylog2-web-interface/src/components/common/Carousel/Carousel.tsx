@@ -51,6 +51,7 @@ type Props = {
 
 const StyledDiv = styled.div`
   &.carousel {
+    position: relative;
     overflow: hidden;
 
     .${CAROUSEL_CONTAINER_CLASS_NAME} {

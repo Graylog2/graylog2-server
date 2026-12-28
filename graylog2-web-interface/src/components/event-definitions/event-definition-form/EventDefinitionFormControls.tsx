@@ -56,6 +56,7 @@ const EventDefinitionFormControls = ({
       <ModalSubmit
         onCancel={onCancel}
         onSubmit={onSubmit}
+        disabledCancel={isSubmitting}
         disabledSubmit={disabledSubmit || isSubmitting}
         submitButtonText={
           <SubmitTextRow>

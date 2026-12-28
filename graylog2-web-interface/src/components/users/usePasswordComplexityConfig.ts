@@ -15,7 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 import useClusterConfig from 'hooks/useClusterConfig';
 import { DEFAULT_PASSWORD_COMPLEXITY_CONFIG } from 'logic/users/passwordComplexity';
 

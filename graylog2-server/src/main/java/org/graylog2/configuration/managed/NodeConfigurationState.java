@@ -17,12 +17,8 @@
 package org.graylog2.configuration.managed;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import jakarta.annotation.Nullable;
 import org.graylog2.database.MongoEntity;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 import org.mongojack.Id;
 import org.mongojack.ObjectId;
 
@@ -44,11 +40,7 @@ import java.time.Instant;
 public record NodeConfigurationState(
         @ObjectId @Id @Nullable @JsonProperty(FIELD_ID) String id,
         @JsonProperty(FIELD_NODE_ID) String nodeId,
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_LOADED_AT) @Nullable Instant loadedAt,
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty(FIELD_APPLIED_AT) @Nullable Instant appliedAt,
         @JsonProperty(FIELD_LIVE_SETTINGS_ERROR) @Nullable String liveSettingsError
 ) implements MongoEntity {

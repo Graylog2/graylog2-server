@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -99,6 +100,16 @@ class CollectorCaCacheTest {
 
         assertThat(entry).isNotNull();
         assertThat(entry.fingerprint()).isEqualTo(serverCert.fingerprint());
+    }
+
+    @Test
+    void holdsBouncyCastleObjects() {
+        // The BouncyCastle TLS provider only uses its own objects for the server identity
+        for (final var entry : List.of(cache.getCa(), cache.getSigning(), cache.getServer())) {
+            assertThat(entry.privateKey().getAlgorithm()).isEqualTo("Ed25519");
+            assertThat(entry.privateKey().getClass().getName()).startsWith("org.bouncycastle.");
+            assertThat(entry.cert().getClass().getName()).startsWith("org.bouncycastle.");
+        }
     }
 
     @Test

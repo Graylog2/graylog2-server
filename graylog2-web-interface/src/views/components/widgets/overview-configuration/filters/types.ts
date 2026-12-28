@@ -26,14 +26,12 @@ export type FilterComponent = {
   attribute: string;
   configuration: (
     selectedValues: Array<string>,
-    editValue: unknown,
-    onChange: (newValue: unknown, shouldSubmit?: boolean) => void,
+    editValue: string,
+    onChange: (newValue: string, shouldSubmit?: boolean) => void,
   ) => React.ReactNode;
   multiEdit?: boolean;
   renderValue?: (values: string) => React.ReactNode;
   submitChangesOnClose?: boolean;
-  valueForConfig?: (value: unknown) => string;
-  valueFromConfig?: (value: string) => unknown;
 };
 
 export type FilterComponents = Array<FilterComponent>;

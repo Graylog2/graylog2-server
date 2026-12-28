@@ -14,30 +14,33 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams } from 'react-router-dom';
 
-import { Row, Col } from 'components/bootstrap';
+import { Alert, Row, Col } from 'components/bootstrap';
 import { DocumentTitle, PageHeader, Spinner, Timestamp } from 'components/common';
-import { fetchThreadDump } from 'hooks/useClusterOverview';
-import { NodesStore } from 'stores/nodes/NodesStore';
-import { useStore } from 'stores/connect';
+import { useThreadDump } from 'hooks/useClusterOverview';
+import { useClusterNode } from 'hooks/useClusterNodes';
+import NotFoundPage from 'pages/NotFoundPage';
 
 const ThreadDumpPage = () => {
   const { nodeId } = useParams();
-  const { nodes } = useStore(NodesStore);
-  const [threadDump, setThreadDump] = useState<string>();
-  const node = nodes?.[nodeId];
+  const { node, isNotFound } = useClusterNode(nodeId);
+  const { dump: threadDump, isError } = useThreadDump(node ? nodeId : undefined);
 
-  useEffect(() => {
-    if (nodeId) {
-      fetchThreadDump(nodeId).then((result) => setThreadDump(result));
-    }
-  }, [nodeId]);
+  if (isNotFound) {
+    return <NotFoundPage displayPageLayout={false} />;
+  }
 
   if (!node) {
     return <Spinner />;
   }
+
+  const content = isError ? (
+    <Alert bsStyle="danger">Could not get the thread dump.</Alert>
+  ) : (
+    <pre className="threaddump">{threadDump}</pre>
+  );
 
   return (
     <DocumentTitle title={`Thread dump of node ${node.short_node_id} / ${node.hostname}`}>
@@ -54,7 +57,7 @@ const ThreadDumpPage = () => {
           }
         />
         <Row className="content">
-          <Col md={12}>{threadDump ? <pre className="threaddump">{threadDump}</pre> : <Spinner />}</Col>
+          <Col md={12}>{threadDump || isError ? content : <Spinner />}</Col>
         </Row>
       </div>
     </DocumentTitle>

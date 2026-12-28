@@ -58,9 +58,7 @@ const _renderOption = (option: Option) => (
  * Component that renders a form input with all available locale settings. It also makes easy to filter
  * values to quickly find the locale needed.
  */
-const LocaleSelect = (
-  props: Omit<SelectProps<string, Option>, 'placeholder' | 'options' | 'optionRenderer'>,
-) => {
+const LocaleSelect = (props: Omit<SelectProps<string, Option>, 'placeholder' | 'options' | 'optionRenderer'>) => {
   const locales = useSystemLocales();
 
   if (!locales.data) {

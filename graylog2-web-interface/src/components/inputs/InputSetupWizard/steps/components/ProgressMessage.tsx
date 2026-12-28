@@ -17,7 +17,6 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import type FetchError from 'logic/errors/FetchError';
 import { Spinner, Icon } from 'components/common';
 import type { ProcessingSteps } from 'components/inputs/InputSetupWizard/steps/StartInputStep';
 
@@ -27,7 +26,7 @@ type Props = {
   isSuccess: boolean;
   name?: string;
   isError: boolean;
-  errorMessage?: FetchError;
+  errorMessage?: Error;
   title?: string;
   details?: string;
 };

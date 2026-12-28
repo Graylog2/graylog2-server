@@ -1,0 +1,4 @@
+type = "fixed"
+message = "Fixed replaying the search of alerts and events whose event definition uses a percentile series, which failed with an error about a missing percentile."
+
+pulls = ["28506"]

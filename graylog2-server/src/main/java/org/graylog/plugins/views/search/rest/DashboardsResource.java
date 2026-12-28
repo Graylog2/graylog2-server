@@ -167,7 +167,7 @@ public class DashboardsResource extends RestResource {
                     page,
                     perPage);
 
-            return PageListResponse.create(query, result.pagination(), result.pagination().total(), sortField, order, result, attributes, settings);
+            return PageListResponse.create(query, result.pagination(), sortField, order, result, attributes, settings);
         } catch (IllegalArgumentException e) {
             throw new BadRequestException(e.getMessage(), e);
         }

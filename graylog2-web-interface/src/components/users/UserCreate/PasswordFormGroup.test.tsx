@@ -19,7 +19,7 @@ import { Formik, Form } from 'formik';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
-import type { PasswordComplexityConfigType } from 'stores/configurations/ConfigurationsStore';
+import type { PasswordComplexityConfigType } from 'components/configurations/Types';
 import { PASSWORD_SPECIAL_CHARACTERS } from 'logic/users/passwordComplexity';
 
 import PasswordFormGroup, { validatePasswords } from './PasswordFormGroup';

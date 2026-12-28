@@ -1,0 +1,18 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { ShadowsDoc } from './Shadows';
+
+<Meta title="Foundation/Shadows" />
+
+# Shadows
+
+Shadows show elevation: how far an element sits above the page. The higher an element floats, the larger its shadow. Use the smallest shadow that separates the element from what's behind it.
+
+## Elevation
+
+Use the shadows from the theme, e.g. `box-shadow: ${theme.shadows.md}`, never your own shadow values.
+
+Dark mode uses the same shadows as light mode with a higher opacity, so they stay visible on dark surfaces.
+
+<Unstyled>
+  <ShadowsDoc />
+</Unstyled>

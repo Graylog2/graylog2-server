@@ -17,9 +17,9 @@
 
 import React from 'react';
 import { screen, render, waitFor } from 'wrappedTestingLibrary';
-import userEvent from '@testing-library/user-event';
 
-import { dropdownField, requiredDropdownField } from 'fixtures/configurationforms';
+import { dropdownField } from 'fixtures/configurationforms';
+import selectEvent from 'helpers/selectEvent';
 
 import DropdownField from './DropdownField';
 
@@ -39,53 +39,23 @@ describe('<DropdownField>', () => {
     jest.resetAllMocks();
   });
 
-  it('should render an empty field', () => {
-    render(<SUT />);
-
-    const fieldLabel = screen.getByText(`${dropdownField.human_name} (optional)`);
-    const select = screen.getByLabelText(dropdownField.human_name, { exact: false });
-
-    expect(fieldLabel).toBeInTheDocument();
-    expect(select).toBeInTheDocument();
-
-    const selectedValue = Object.keys(dropdownField.attributes.values)[0];
-
-    expect(select).toHaveValue(selectedValue);
-    expect(select).not.toBeRequired();
-  });
-
-  it('should render an empty field with placeholder', () => {
-    render(<SUT addPlaceholder />);
-
-    const select = screen.getByLabelText(dropdownField.human_name, { exact: false });
-
-    expect(select).toBeInTheDocument();
-    expect(select).not.toHaveValue(undefined);
-  });
-
-  it('should render a required field', () => {
-    render(<SUT field={requiredDropdownField} addPlaceholder />);
-
-    const select = screen.getByLabelText(dropdownField.human_name, { exact: false });
-
-    expect(select).toBeInTheDocument();
-    expect(select).not.toHaveValue(undefined);
-    expect(select).toBeRequired();
-  });
-
-  it('should display options from attributes', () => {
-    render(<SUT />);
-
-    expect(screen.getByText('one')).toBeInTheDocument();
-    expect(screen.getByText('two')).toBeInTheDocument();
-  });
-
   it('should render a field with a value', async () => {
     render(<SUT value="dos" />);
 
-    const select = screen.getByLabelText(dropdownField.human_name, { exact: false });
+    await screen.findByText(`${dropdownField.human_name} (optional)`);
+    await screen.findByText('two');
+  });
 
-    expect(select).toHaveValue('dos');
+  it('should render a placeholder', async () => {
+    render(<SUT addPlaceholder />);
+
+    await screen.findByText(`Select ${dropdownField.human_name}`);
+  });
+
+  it('should display options from attributes', async () => {
+    render(<SUT />);
+
+    await selectEvent.assertOptionExists(dropdownField.human_name, ['one', 'two']);
   });
 
   it('should call onChange when value changes', async () => {
@@ -93,9 +63,8 @@ describe('<DropdownField>', () => {
 
     render(<SUT onChange={updateFunction} />);
 
-    const select = screen.getByLabelText(dropdownField.human_name, { exact: false });
+    await selectEvent.chooseOption(dropdownField.human_name, 'two');
 
-    await userEvent.selectOptions(select, 'two');
     await waitFor(() => expect(updateFunction).toHaveBeenCalledWith('example_dropdown_field', 'dos'));
   });
 });

@@ -17,14 +17,14 @@
 import React from 'react';
 import 'preload';
 import 'theme/theme-styles';
-import 'bootstrap/less/bootstrap.less';
+import 'theme/bootstrap';
 import type { Decorator } from '@storybook/react';
-import { useDarkMode } from 'storybook-dark-mode';
 import { createGlobalStyle, css } from 'styled-components';
 
-import { COLOR_SCHEME_DARK, COLOR_SCHEME_LIGHT } from 'theme/sawmill';
 import GraylogThemeProvider from 'theme/GraylogThemeProvider';
 import GlobalThemeStyles from 'theme/GlobalThemeStyles';
+
+import { colorSchemeFromGlobals } from './colorScheme';
 
 const StoryBodyBackground = createGlobalStyle(
   ({ theme }) => css`
@@ -34,20 +34,14 @@ const StoryBodyBackground = createGlobalStyle(
   `,
 );
 
-const GraylogThemeDecorator = ({ children }: { children: React.ReactNode }) => {
-  const colorScheme = useDarkMode() ? COLOR_SCHEME_DARK : COLOR_SCHEME_LIGHT;
+export const withGraylogTheme: Decorator = (Story, { globals }) => {
+  const colorScheme = colorSchemeFromGlobals(globals);
 
   return (
     <GraylogThemeProvider initialThemeModeOverride={colorScheme} key={colorScheme} userIsLoggedIn={true}>
       <GlobalThemeStyles />
       <StoryBodyBackground />
-      {children}
+      <Story />
     </GraylogThemeProvider>
   );
 };
-
-export const withGraylogTheme: Decorator = (Story) => (
-  <GraylogThemeDecorator>
-    <Story />
-  </GraylogThemeDecorator>
-);

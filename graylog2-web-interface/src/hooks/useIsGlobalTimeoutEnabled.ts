@@ -14,25 +14,13 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import { useEffect } from 'react';
+import useClusterConfig from 'hooks/useClusterConfig';
+import { ConfigurationType } from 'components/configurations/ConfigurationTypes';
 
-import type { UserConfigType } from 'stores/configurations/ConfigurationsStore';
-import { ConfigurationsStore, ConfigurationsActions } from 'stores/configurations/ConfigurationsStore';
-import { useStore } from 'stores/connect';
+const useIsGlobalTimeoutEnabled = (): boolean => {
+  const { data } = useClusterConfig(ConfigurationType.USER_CONFIG);
 
-const USER_CONFIG = 'org.graylog2.users.UserConfiguration';
-
-const useIsGlobalTimeoutEnabled = () => {
-  const configuration = useStore(ConfigurationsStore, (state) => state?.configuration[USER_CONFIG] as UserConfigType);
-  const isGlobalTimeoutEnabled = configuration?.enable_global_session_timeout || false;
-
-  useEffect(() => {
-    ConfigurationsActions.list(USER_CONFIG);
-
-    return () => {};
-  }, []);
-
-  return isGlobalTimeoutEnabled;
+  return data?.enable_global_session_timeout ?? false;
 };
 
 export default useIsGlobalTimeoutEnabled;

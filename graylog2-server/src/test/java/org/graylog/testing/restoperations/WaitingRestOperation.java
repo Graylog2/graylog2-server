@@ -27,10 +27,8 @@ import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
-import org.apache.http.NoHttpResponseException;
 
-import javax.net.ssl.SSLHandshakeException;
-import java.net.SocketException;
+import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -57,9 +55,8 @@ public abstract class WaitingRestOperation extends RestOperation {
         final RetryerBuilder<ValidatableResponse> builder = RetryerBuilder.<ValidatableResponse>newBuilder()
                 .withWaitStrategy(WaitStrategies.fixedWait(1, TimeUnit.SECONDS))
                 .withStopStrategy(StopStrategies.stopAfterAttempt(parameters.attempts_count()))
-                .retryIfException(input -> input instanceof NoHttpResponseException)
-                .retryIfException(input -> input instanceof SocketException)
-                .retryIfException(input -> input instanceof SSLHandshakeException) // may happen before SSL is configured properly
+                // Connection failures, empty responses while the server starts, and SSL handshake errors before SSL is configured properly
+                .retryIfException(input -> input instanceof IOException)
                 .retryIfResult(r -> r.extract().statusCode() != 200)
                 .retryIfResult(input -> !input.extract().contentType().startsWith("application/json"))
                 .withRetryListener(new RetryListener() {

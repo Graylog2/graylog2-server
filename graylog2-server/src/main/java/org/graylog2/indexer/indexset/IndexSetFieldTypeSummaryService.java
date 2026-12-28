@@ -115,7 +115,6 @@ public class IndexSetFieldTypeSummaryService {
                         pageWithIndexSetsSummaries.size(),
                         page,
                         perPage),
-                total,
                 sort,
                 order.toString().toLowerCase(Locale.ROOT),
                 pageWithIndexSetsSummaries,

@@ -24,7 +24,7 @@ import { humanSeparator, multipleValuesActionsSupportedVisualizations } from 'vi
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 
 type Props = ValueGroups & {
-  setFieldData: React.Dispatch<React.SetStateAction<FieldData>>;
+  setFieldData: (data: FieldData) => void;
   config: AggregationWidgetConfig;
 };
 

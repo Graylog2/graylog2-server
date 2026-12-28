@@ -25,7 +25,7 @@ import { Button } from 'components/bootstrap';
 import StreamRuleModal from 'components/streamrules/StreamRuleModal';
 import useStreamRulesInputs from 'hooks/useStreamRulesInputs';
 import useStreamRuleMutations from 'hooks/useStreamRuleMutations';
-import type { StreamRule as StreamRuleTypeDefinition, Stream, StreamRule } from 'logic/streams/types';
+import type { StreamRule as StreamRuleTypeDefinition, Stream, StreamRuleData } from 'logic/streams/types';
 import usePermissions from 'hooks/usePermissions';
 
 const ActionButtonsWrap = styled.span(
@@ -63,7 +63,7 @@ const DetailsStreamRule = ({ stream, streamRule, onSubmit = () => {}, onDelete =
     });
   };
 
-  const _onSubmit = (streamRuleId: string, data: StreamRule) =>
+  const _onSubmit = (streamRuleId: string, data: StreamRuleData) =>
     updateStreamRule({ streamId: stream.id, streamRuleId, data }).then(() => {
       onSubmit(streamRuleId, data);
       UserNotification.success('Stream rule has been successfully updated.', 'Success');

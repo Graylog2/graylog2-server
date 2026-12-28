@@ -51,7 +51,7 @@ const ColorConfigurationPopover = ({ onColorSelect, curColor, title }) => {
   );
 
   return (
-    <Popover position="top" withArrow opened={showPopover}>
+    <Popover position="top" withArrow opened={showPopover} onChange={setShowPopover}>
       <Popover.Target>
         <ColorHintWrapper>
           <ColorHint aria-label="Color Hint" onClick={togglePopover} color={curColor} />

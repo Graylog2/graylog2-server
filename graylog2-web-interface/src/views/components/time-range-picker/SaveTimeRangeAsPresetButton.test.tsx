@@ -22,7 +22,9 @@ import debounce from 'lodash/debounce';
 import type { DebouncedFunc } from 'lodash';
 import { Formik } from 'formik';
 
-import { StoreMock as MockStore, asMock } from 'helpers/mocking';
+import { SystemClusterConfig } from '@graylog/server-api';
+
+import { asMock } from 'helpers/mocking';
 import mockSearchClusterConfig from 'fixtures/searchClusterConfig';
 import useSearchConfiguration from 'hooks/useSearchConfiguration';
 import type { TimeRange } from 'views/logic/queries/Query';
@@ -32,26 +34,10 @@ import SaveTimeRangeAsPresetButton from './SaveTimeRangeAsPresetButton';
 jest.mock('hooks/useSearchConfiguration', () => jest.fn());
 jest.mock('lodash/debounce', () => jest.fn());
 jest.mock('logic/generateId', () => jest.fn(() => 'timerange-id'));
-let mockUpdate;
-
-jest.mock('stores/configurations/ConfigurationsStore', () => {
-  mockUpdate = jest.fn().mockReturnValue(Promise.resolve());
-
-  return {
-    ConfigurationsStore: MockStore([
-      'getInitialState',
-      () => ({
-        configuration: {
-          'org.graylog2.indexer.searches.SearchesClusterConfig': mockSearchClusterConfig,
-        },
-      }),
-    ]),
-    ConfigurationsActions: {
-      list: jest.fn(() => Promise.resolve()),
-      update: mockUpdate,
-    },
-  };
-});
+jest.mock('@graylog/server-api', () => ({
+  SystemClusterConfig: { read: jest.fn(), update: jest.fn() },
+}));
+jest.mock('util/UserNotification', () => ({ success: jest.fn(), error: jest.fn() }));
 
 describe('SaveTimeRangeAsPresetButton', () => {
   const SUT = ({ timeRange }: { timeRange: TimeRange }) => (
@@ -70,6 +56,7 @@ describe('SaveTimeRangeAsPresetButton', () => {
     });
 
     asMock(debounce as DebouncedFunc<(...args: any) => any>).mockImplementation((fn) => fn);
+    asMock(SystemClusterConfig.update).mockImplementation(async (_configClass, config) => config);
   });
 
   const findOpenButton = () =>
@@ -159,7 +146,7 @@ describe('SaveTimeRangeAsPresetButton', () => {
     await userEvent.click(submitButton);
 
     await waitFor(() =>
-      expect(mockUpdate).toHaveBeenCalledWith('org.graylog2.indexer.searches.SearchesClusterConfig', {
+      expect(SystemClusterConfig.update).toHaveBeenCalledWith('org.graylog2.indexer.searches.SearchesClusterConfig', {
         ...mockSearchClusterConfig,
         quick_access_timerange_presets: [
           ...mockSearchClusterConfig.quick_access_timerange_presets,
@@ -176,6 +163,14 @@ describe('SaveTimeRangeAsPresetButton', () => {
     );
 
     expect(submitButton).not.toBeInTheDocument();
+  });
+
+  it('disables saving while the search configuration is not loaded', async () => {
+    asMock(useSearchConfiguration).mockReturnValue({ config: undefined, refresh: jest.fn(), isInitialLoading: true });
+
+    render(<SUT timeRange={{ type: 'relative', from: 500 }} />);
+
+    expect(await findOpenButton()).toBeDisabled();
   });
 
   it('not runs action to update config on submitting form when description is empty', async () => {

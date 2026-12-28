@@ -17,7 +17,11 @@
 package org.graylog2.security.encryption;
 
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonFormatVisitorWrapper;
+import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonObjectFormatVisitor;
 import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 
 import java.io.IOException;
@@ -41,5 +45,21 @@ public class EncryptedValueSerializer extends StdSerializer<EncryptedValue> {
         }
 
         gen.writeEndObject();
+    }
+
+    // Describes the HTTP shape: responses contain "is_set", requests one of the other properties.
+    @Override
+    public void acceptJsonFormatVisitor(JsonFormatVisitorWrapper visitor, JavaType typeHint) throws JsonMappingException {
+        final JsonObjectFormatVisitor objectVisitor = visitor.expectObjectFormat(typeHint);
+        if (objectVisitor == null) {
+            return;
+        }
+        final SerializerProvider provider = visitor.getProvider();
+        final JavaType booleanType = provider.constructType(Boolean.class);
+        final JavaType stringType = provider.constructType(String.class);
+        objectVisitor.optionalProperty("is_set", provider.findValueSerializer(booleanType), booleanType);
+        objectVisitor.optionalProperty("set_value", provider.findValueSerializer(stringType), stringType);
+        objectVisitor.optionalProperty("keep_value", provider.findValueSerializer(booleanType), booleanType);
+        objectVisitor.optionalProperty("delete_value", provider.findValueSerializer(booleanType), booleanType);
     }
 }

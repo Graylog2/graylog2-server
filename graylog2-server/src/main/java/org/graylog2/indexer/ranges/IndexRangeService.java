@@ -20,7 +20,9 @@ import org.bson.conversions.Bson;
 import org.graylog2.database.NotFoundException;
 import org.joda.time.DateTime;
 
+import java.util.Optional;
 import java.util.SortedSet;
+import java.util.function.Predicate;
 
 public interface IndexRangeService {
     IndexRange get(String index) throws NotFoundException;
@@ -30,6 +32,14 @@ public interface IndexRangeService {
     SortedSet<IndexRange> findAll();
 
     SortedSet<IndexRange> find(Bson query);
+
+    /**
+     * Finds the index range with the lowest begin that matches the query and the filter. Leaves out indices whose range
+     * is unknown, with a begin and end of 0: the write index before it rotates, and indices whose range calculation
+     * failed. The filter sees the matching ranges in the order of their begin, and the search stops at the first range
+     * it accepts.
+     */
+    Optional<IndexRange> findOldest(Bson query, Predicate<IndexRange> filter);
 
     void save(IndexRange indexRange);
 

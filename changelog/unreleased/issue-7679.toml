@@ -1,0 +1,5 @@
+type = "c"
+message = "Removed the confirmation dialog when deleting a widget, since deletion can be undone."
+
+issues = ["7679"]
+pulls = ["28612"]

@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix the Data Node refusing to start when its OpenSearch data directory contains a shard that was never committed."
+
+issues = ["24724"]
+pulls = ["28607"]

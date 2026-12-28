@@ -15,51 +15,76 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
-import { render, screen, waitFor } from 'wrappedTestingLibrary';
+import { render, screen } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import RangeInput from './RangeInput';
 
-// eslint-disable-next-line compat/compat
-window.ResizeObserver =
-  window.ResizeObserver ||
-  jest.fn().mockImplementation(() => ({
-    disconnect: jest.fn(),
-    observe: jest.fn(),
-    unobserve: jest.fn(),
-  }));
-
 describe('<RangeInput />', () => {
-  const SUT = (onAfterChange: (value) => void) => (
-    <RangeInput
-      label="Range"
-      id="range"
-      labelClassName="col-sm-3"
-      wrapperClassName="col-sm-9"
-      value={[1, 4]}
-      min={1}
-      step={1}
-      max={100}
-      onAfterChange={(value) => onAfterChange(value)}
-    />
+  const SUT = (props: Partial<React.ComponentProps<typeof RangeInput>>) => (
+    <RangeInput label="Range" id="range" value={[1, 4]} min={1} step={1} max={100} {...props} />
   );
 
-  it('should render RangeInput', () => {
-    render(SUT(jest.fn()));
+  it('should render label and values', () => {
+    render(<SUT />);
 
     expect(screen.getByText(/range/i)).toBeInTheDocument();
+
+    const [thumb1, thumb2] = screen.getAllByRole('slider');
+
+    expect(thumb1).toHaveAttribute('aria-valuenow', '1');
+    expect(thumb2).toHaveAttribute('aria-valuenow', '4');
   });
 
-  it('should update on range slider drag', async () => {
-    const updateConfig = jest.fn();
+  it('should update range with keyboard', async () => {
+    const onChange = jest.fn();
+    const onAfterChange = jest.fn();
 
-    render(SUT(updateConfig));
+    render(<SUT onChange={onChange} onAfterChange={onAfterChange} />);
+
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+
     const [, thumb2] = screen.getAllByRole('slider');
 
-    await userEvent.click(thumb2);
-    expect(thumb2).toHaveFocus();
-    await userEvent.keyboard('{arrowright>}');
+    expect(thumb2).toHaveAttribute('aria-valuenow', '5');
+    expect(onChange).toHaveBeenCalledWith([1, 5]);
+    expect(onAfterChange).toHaveBeenCalledWith([1, 5]);
+  });
 
-    await waitFor(() => expect(thumb2).toHaveAttribute('aria-valuenow', '5'));
+  it('should allow both thumbs on the same value', async () => {
+    const onAfterChange = jest.fn();
+
+    render(<SUT value={[3, 4]} onAfterChange={onAfterChange} />);
+
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(onAfterChange).toHaveBeenCalledWith([4, 4]);
+  });
+
+  it('should render a single slider for a single value', async () => {
+    const onAfterChange = jest.fn();
+
+    render(<SUT value={4} onAfterChange={onAfterChange} />);
+
+    const thumb = screen.getByRole('slider');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(thumb).toHaveAttribute('aria-valuenow', '5');
+    expect(onAfterChange).toHaveBeenCalledWith(5);
+  });
+
+  it('should show value passed by parent after change', () => {
+    const { rerender } = render(<SUT />);
+
+    rerender(<SUT value={[2, 8]} />);
+
+    const [thumb1, thumb2] = screen.getAllByRole('slider');
+
+    expect(thumb1).toHaveAttribute('aria-valuenow', '2');
+    expect(thumb2).toHaveAttribute('aria-valuenow', '8');
   });
 });

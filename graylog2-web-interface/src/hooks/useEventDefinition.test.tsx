@@ -78,6 +78,26 @@ describe('useEventDefinition', () => {
     expect(result.current.data.aggregations).toEqual(mockedMappedAggregation);
   });
 
+  it('should keep the percentile in the series function', async () => {
+    const eventDefinition = {
+      ...mockEventDefinitionTwoAggregations,
+      id: 'percentile-definition',
+      config: {
+        ...mockEventDefinitionTwoAggregations.config,
+        series: [
+          { id: 'count-field1', type: 'percentile', field: 'field1', percentile: 95 },
+          { id: 'count-field2', type: 'count', field: 'field2' },
+        ],
+      },
+    };
+    asMock(fetch).mockImplementation(() => Promise.resolve(eventDefinition));
+    const { result } = renderHook(() => useEventDefinition(eventDefinition.id), { wrapper });
+
+    await waitFor(() => expect(result.current.isFetched).toBeTruthy());
+
+    expect(result.current.data.aggregations[0].fnSeries).toBe('percentile(field1,95)');
+  });
+
   it('should display notification on fail', async () => {
     await suppressConsole(async () => {
       asMock(fetch).mockImplementation(() => Promise.reject(new Error('Error')));

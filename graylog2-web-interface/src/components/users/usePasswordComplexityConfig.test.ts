@@ -20,7 +20,6 @@ import { waitFor } from 'wrappedTestingLibrary';
 import { SystemClusterConfig } from '@graylog/server-api';
 
 import { asMock } from 'helpers/mocking';
-import MockStore from 'helpers/mocking/StoreMock';
 import { DEFAULT_PASSWORD_COMPLEXITY_CONFIG } from 'logic/users/passwordComplexity';
 
 import usePasswordComplexityConfig from './usePasswordComplexityConfig';
@@ -29,12 +28,6 @@ jest.mock('@graylog/server-api', () => ({
   SystemClusterConfig: {
     read: jest.fn(),
   },
-}));
-
-// Outdated plugins can register an older copy of these actions, which lacks `listPasswordComplexityConfig`.
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(['getInitialState', () => ({ configuration: {} })]),
-  ConfigurationsActions: {},
 }));
 
 const config = {

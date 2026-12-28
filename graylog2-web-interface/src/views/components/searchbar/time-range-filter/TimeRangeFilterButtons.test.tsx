@@ -19,14 +19,9 @@ import userEvent from '@testing-library/user-event';
 import { Formik } from 'formik';
 import * as React from 'react';
 
-import MockStore from 'helpers/mocking/StoreMock';
 import mockSearchClusterConfig from 'fixtures/searchClusterConfig';
 
 import TimeRangeFilterButtons from './TimeRangeFilterButtons';
-
-jest.mock('stores/configurations/ConfigurationsStore', () => ({
-  ConfigurationsStore: MockStore(),
-}));
 
 jest.mock('hooks/useSearchConfiguration', () => () => ({
   config: mockSearchClusterConfig,

@@ -14,6 +14,5 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-export { default as NodesList } from './NodesList';
 export { default as NodeMaintenanceDropdown } from './NodeMaintenanceDropdown';
 export { default as NodeOverview } from './NodeOverview';

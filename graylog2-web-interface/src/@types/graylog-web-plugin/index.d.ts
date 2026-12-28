@@ -344,7 +344,7 @@ declare module 'graylog-web-plugin/plugin' {
       | 'passwordchange'
       | 'rolesedit'
       | 'list';
-    view: 'edit' | 'read';
+    view: 'delete' | 'edit' | 'read';
   }
 
   interface PluginDataLake {

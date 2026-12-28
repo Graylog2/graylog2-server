@@ -25,7 +25,6 @@ import useCurrentUser from 'hooks/useCurrentUser';
 
 import IfPermitted from './IfPermitted';
 
-jest.mock('stores/connect', () => (x) => x);
 jest.mock('hooks/useCurrentUser');
 
 declare module 'graylog-web-plugin/plugin' {

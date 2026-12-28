@@ -51,4 +51,4 @@ const List = <ItemType extends ListItemType>({
   </ListGroup>
 );
 
-export default React.memo(List);
+export default List;

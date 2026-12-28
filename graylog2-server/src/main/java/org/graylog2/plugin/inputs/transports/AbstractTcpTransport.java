@@ -94,6 +94,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static com.google.common.base.Preconditions.checkState;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public abstract class AbstractTcpTransport extends NettyTransport {
     private static final Logger LOG = LoggerFactory.getLogger(AbstractTcpTransport.class);
@@ -266,7 +267,7 @@ public abstract class AbstractTcpTransport extends NettyTransport {
         handlers.put("traffic-counter", () -> throughputCounter);
         handlers.put("connection-counter", () -> connectionCounter);
         if (tlsEnable) {
-            LOG.info("Enabled TLS for input {}. key-file=\"{}\" cert-file=\"{}\"", input.toIdentifier(), tlsKeyFile, tlsCertFile);
+            LOG.info("Enabled TLS for input {}. {}", input.toIdentifier(), tlsLogDetails());
             handlers.put("tls", createSslHandler(input));
         }
         handlers.putAll(getCustomChildChannelHandlers(input));
@@ -282,6 +283,13 @@ public abstract class AbstractTcpTransport extends NettyTransport {
 
     protected Callable<? extends ChannelHandler> createSslHandler(MessageInput input) {
         return getSslHandlerCallable(input);
+    }
+
+    /**
+     * The TLS settings to log when the input starts. Override together with {@link #createSslHandler(MessageInput)}.
+     */
+    protected String tlsLogDetails() {
+        return f("key-file=\"%s\" cert-file=\"%s\"", tlsKeyFile, tlsCertFile);
     }
 
     private Callable<ChannelHandler> getSslHandlerCallable(MessageInput input) {

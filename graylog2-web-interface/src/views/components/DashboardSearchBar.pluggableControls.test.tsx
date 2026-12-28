@@ -72,7 +72,7 @@ describe('DashboardSearchBar pluggable controls', () => {
         {},
         {
           'views.components.searchBar': [
-            () => ({
+            {
               id: 'pluggable-search-bar-control',
               component: PluggableSearchBarControl,
               useInitialSearchValues: () => ({
@@ -91,7 +91,7 @@ describe('DashboardSearchBar pluggable controls', () => {
               },
               onValidate: mockOnValidate,
               placement: 'right',
-            }),
+            },
           ],
         },
       ),

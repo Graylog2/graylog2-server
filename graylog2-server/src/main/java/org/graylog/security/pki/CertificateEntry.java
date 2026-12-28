@@ -16,6 +16,7 @@
  */
 package org.graylog.security.pki;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.annotation.Nullable;
 import org.graylog2.database.MongoEntity;
@@ -62,12 +63,18 @@ public record CertificateEntry(
         @JsonProperty(FIELD_ISSUER_DN)
         String issuerDn,
 
+        // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty(FIELD_NOT_BEFORE)
         Instant notBefore,
 
+        // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty(FIELD_NOT_AFTER)
         Instant notAfter,
 
+        // Keeps ISO string storage in MongoDB. Remove after migrating to dates, see #25639.
+        @JsonFormat(shape = JsonFormat.Shape.STRING)
         @JsonProperty(FIELD_CREATED_AT)
         Instant createdAt
 ) implements MongoEntity {

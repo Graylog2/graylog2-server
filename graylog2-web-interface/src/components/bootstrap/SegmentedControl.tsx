@@ -45,6 +45,11 @@ const SegmentedControl = <OptionValue extends string>({
   color = 'info',
 }: Props<OptionValue>) => {
   const theme = useTheme();
+  const handleChange = (newValue: string) => {
+    const option = data.find((item) => item.value === newValue);
+
+    if (option) onChange?.(option.value);
+  };
 
   return (
     <MantineSegmentedControl
@@ -56,7 +61,7 @@ const SegmentedControl = <OptionValue extends string>({
       radius={radius}
       disabled={disabled}
       value={value}
-      onChange={onChange}
+      onChange={handleChange}
       styles={{ label: { marginBottom: 0 } }}
     />
   );

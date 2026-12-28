@@ -18,12 +18,13 @@ package org.graylog2.rest.resources.entities.preferences.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
 public record SlicingPreferences(@JsonProperty("slice_column") String sliceColumn,
                                  @JsonProperty("sort_by") String sortBy,
                                  @JsonProperty("order") SortOrder sortOrder,
-                                 @JsonProperty("read_only") boolean readOnly) {
+                                 @JsonProperty("read_only") @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) boolean readOnly) {
 
     public SlicingPreferences(final String sliceColumn, final String sortBy, final SortOrder sortOrder) {
         this(sliceColumn, sortBy, sortOrder, false);

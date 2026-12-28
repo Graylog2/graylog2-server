@@ -17,10 +17,6 @@
 package org.graylog.collectors;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import org.graylog2.jackson.MongoInstantDeserializer;
-import org.graylog2.jackson.MongoInstantSerializer;
 import org.graylog2.security.encryption.EncryptedValue;
 
 import java.time.Instant;
@@ -39,8 +35,6 @@ public record TokenSigningKey(
         @JsonProperty("public_key")
         String publicKey,
         @JsonProperty("fingerprint") String fingerprint,
-        @JsonSerialize(using = MongoInstantSerializer.class)
-        @JsonDeserialize(using = MongoInstantDeserializer.class)
         @JsonProperty("created_at")
         Instant createdAt
 ) {

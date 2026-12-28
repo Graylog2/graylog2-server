@@ -17,8 +17,7 @@
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import ProductName from 'brand-customization/ProductName';
-import HelpText, { HelpTextList } from 'components/datanode/HelpText';
+import HelpText from 'components/datanode/HelpText';
 
 const Container = styled(HelpText)(
   ({ theme }) => css`
@@ -26,20 +25,32 @@ const Container = styled(HelpText)(
   `,
 );
 
-const PrecedenceList = styled(HelpTextList)`
-  list-style-type: decimal;
-`;
+const PrecedenceList = styled.ol(
+  ({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: ${theme.spacings.sm};
+    margin: ${theme.spacings.xs} 0 0;
+    padding: 0;
+    list-style: decimal inside;
+
+    > li:not(:last-child)::after {
+      content: '>';
+      margin-left: ${theme.spacings.sm};
+    }
+  `,
+);
 
 const ConfigurationPrecedenceHelp = () => (
   <Container>
-    <ProductName /> and Data Node configuration can be set in a number of locations. To prevent conflicts, upon startup
-    the services always use the following order of precedence when choosing which value is used:
-    <PrecedenceList as="ol">
-      <li>Configuration management in the UI (First).</li>
-      <li>Environment variables.</li>
-      <li>System properties.</li>
-      <li>Configuration files.</li>
-      <li>The built-in defaults (Last).</li>
+    Data Node configuration can be set in a number of locations. To prevent conflicts, this order of precedence decides
+    which value is used:
+    <PrecedenceList>
+      <li>Values saved here</li>
+      <li>Environment variables</li>
+      <li>System properties</li>
+      <li>Configuration files</li>
+      <li>Built-in defaults</li>
     </PrecedenceList>
   </Container>
 );

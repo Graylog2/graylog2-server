@@ -52,27 +52,16 @@ const Title = ({ title, typeName, create }: TitleProps) => {
   );
 };
 
-const INIT_ADAPTER = {
-  id: undefined,
-  title: '',
-  description: '',
-  name: '',
-  custom_error_ttl_enabled: false,
-  custom_error_ttl: null,
-  custom_error_ttl_unit: null,
-  config: {},
-};
-
 type Props = {
   type: string;
   title: string;
   saved: (response: any) => void;
   onCancel: () => void;
   create?: boolean;
-  dataAdapter?: LookupTableAdapter;
+  dataAdapter: LookupTableAdapter;
 };
 
-const DataAdapterForm = ({ type, title, saved, onCancel, create = false, dataAdapter = INIT_ADAPTER }: Props) => {
+const DataAdapterForm = ({ type, title, saved, onCancel, create = false, dataAdapter }: Props) => {
   const sendTelemetry = useSendTelemetry('lut_data_adapter');
   const { loadingScopePermissions, scopePermissions } = useScopePermissions(dataAdapter);
   const { createAdapter, creatingAdapter } = useCreateAdapter();

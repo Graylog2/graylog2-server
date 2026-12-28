@@ -14,7 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 
 import useHistory from 'routing/useHistory';
@@ -75,26 +75,33 @@ const RuleBuilder = () => {
   const [ruleSourceCodeToShow, setRuleSourceCodeToShow] = useState<RuleBuilderRule | null>(null);
   const [lastOutputIndex, setLastOutputIndex] = useState<number>(0);
 
-  useEffect(() => {
-    if (initialRule) {
-      setRule(initialRule);
-      setLastOutputIndex(getLastOutputIndexFromRule(initialRule));
+  const [loadedRule, setLoadedRule] = useState<typeof initialRule>(undefined);
+
+  if (initialRule !== loadedRule) {
+    setLoadedRule(initialRule);
+
+    if (initialRule?.rule_builder) {
+      const { _scope: _ruleScope, errors: _parseErrors, ...ruleFields } = initialRule;
+      const ruleBuilderRule = { ...ruleFields, rule_builder: initialRule.rule_builder };
+
+      setRule(ruleBuilderRule);
+      setLastOutputIndex(getLastOutputIndexFromRule(ruleBuilderRule));
     }
-  }, [initialRule]);
+  }
 
   const history = useHistory();
   const sendTelemetry = useSendTelemetry('pipeline-rules');
 
   const setOutputVariable = (block: RuleBlock, outputIndex: number): RuleBlock => {
-    const newBlock = block;
     const blockDict = getDictForFunction(actionsDict, block.function);
 
-    if (blockDict?.return_type !== RuleBuilderTypes.Void && !newBlock.outputvariable) {
-      newBlock.outputvariable = `output_${outputIndex}`;
+    if (blockDict?.return_type !== RuleBuilderTypes.Void && !block.outputvariable) {
       setLastOutputIndex(outputIndex);
+
+      return { ...block, outputvariable: `output_${outputIndex}` };
     }
 
-    return newBlock;
+    return block;
   };
 
   const newConditionBlockIndex = rule.rule_builder.conditions.length;
@@ -255,8 +262,7 @@ const RuleBuilder = () => {
         },
       );
 
-      const { _scope, ...updatedRule } = rule;
-      await updateRule(updatedRule);
+      await updateRule(rule);
       if (closeAfter) handleCancel();
     } else {
       sendTelemetry(TELEMETRY_EVENT_TYPE.PIPELINE_RULE_BUILDER.ADD_RULE_CLICKED, {

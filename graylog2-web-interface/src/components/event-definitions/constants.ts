@@ -63,7 +63,6 @@ const getEventDefinitionTableElements = (
   // here, otherwise PaginatedEntityTable would render duplicate columns.
   const additionalAttributes: Array<Attribute> = [
     { id: 'scheduling', title: 'Scheduling', sortable: false },
-    { id: 'matched_at', title: 'Last Matched', sortable: true },
     { id: 'notifications', title: 'Notifications', sortable: false },
     ...(pluggableAttributes?.attributes || []),
   ];

@@ -22,7 +22,7 @@ import { waitFor } from '@testing-library/react';
 import { renderHook } from 'wrappedTestingLibrary/hooks';
 
 import { asMock } from 'helpers/mocking';
-import fetch from 'logic/rest/FetchProvider';
+import { fetchIgnoringUnauthorized as fetch } from 'logic/rest/FetchProvider';
 import TestStoreProvider from 'views/test/TestStoreProvider';
 import useViewsPlugin from 'views/test/testViewsPlugin';
 import SearchExplainContextProvider from 'views/components/contexts/SearchExplainContextProvider';
@@ -35,7 +35,7 @@ jest.mock('logic/users/CurrentUser', () => ({
     .ExternalStoreMock(() => ({ currentUser: mockDefaultUser.toJSON() }), { reload: jest.fn(() => Promise.resolve()) }),
 }));
 
-jest.mock('logic/rest/FetchProvider', () => jest.fn(() => Promise.resolve()));
+jest.mock('logic/rest/FetchProvider', () => ({ fetchIgnoringUnauthorized: jest.fn(() => Promise.resolve()) }));
 
 const explainedWidget = {
   query_string:

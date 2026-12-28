@@ -29,7 +29,6 @@ import type { Input } from 'components/messageloaders/Types';
 import WindowDimensionsContextProvider from 'contexts/WindowDimensionsContextProvider';
 import { fetchInput } from 'hooks/useInputs';
 import FetchError from 'logic/errors/FetchError';
-import { NodesActions } from 'stores/nodes/NodesStore';
 import { isLocalNode } from 'views/hooks/useIsLocalNode';
 import ViewsStoreProvider from 'views/stores/ViewsStoreProvider';
 import View from 'views/logic/views/View';
@@ -96,10 +95,6 @@ const ShowMessagePage = ({ message, messageId, index }: ShowMessagePageProps) =>
     [streams],
   );
   const inputs = useInputs(message?.source_input_id, message?.fields.gl2_source_node);
-
-  useEffect(() => {
-    NodesActions.list();
-  }, []);
 
   const isLoaded = useMemo(() => message !== undefined && inputs !== undefined, [message, inputs]);
 

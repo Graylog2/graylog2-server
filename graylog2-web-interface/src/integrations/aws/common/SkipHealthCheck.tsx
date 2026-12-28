@@ -19,8 +19,7 @@ import styled from 'styled-components';
 
 import FormWrap from 'integrations/aws/common/FormWrap';
 import AdditionalFields from 'integrations/aws/common/AdditionalFields';
-import { renderOptions } from 'integrations/aws/common/Options';
-import ValidatedInput from 'integrations/aws/common/ValidatedInput';
+import ValidatedSelect from 'integrations/aws/common/ValidatedSelect';
 import { KINESIS_LOG_TYPES } from 'integrations/aws/common/constants';
 import FormDataContext from 'integrations/contexts/FormDataContext';
 
@@ -50,15 +49,15 @@ const SkipHealthCheck = ({ onChange, onSubmit }: SkipHealthCheckProps) => {
             our automated check.
           </p>
         }>
-        <ValidatedInput
+        <ValidatedSelect
           id="awsCloudWatchKinesisInputType"
-          type="select"
           fieldData={formData.awsCloudWatchKinesisInputType}
           onChange={onChange}
           label="Choose AWS Input Type"
-          required>
-          {renderOptions(KINESIS_LOG_TYPES, 'Choose Log Type')}
-        </ValidatedInput>
+          options={KINESIS_LOG_TYPES}
+          placeholder="Choose Log Type"
+          required
+        />
       </StyledFormWrap>
     </AdditionalFields>
   );

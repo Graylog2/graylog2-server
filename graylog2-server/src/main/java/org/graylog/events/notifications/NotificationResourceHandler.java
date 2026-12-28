@@ -100,6 +100,10 @@ public class NotificationResourceHandler {
         }
         final NotificationDto existingDto = notificationService.get(newDto.id())
                 .orElseThrow(() -> new IllegalArgumentException("Couldn't find notification for ID " + newDto.id()));
+        if (!existingDto.config().type().equals(newDto.config().type())) {
+            // The notification type changed, so all config values must be provided in the request.
+            return newDto;
+        }
         EventNotificationConfig newConfig = existingDto.config().prepareConfigUpdate(newDto.config());
         return newDto.toBuilder().config(newConfig).build();
     }

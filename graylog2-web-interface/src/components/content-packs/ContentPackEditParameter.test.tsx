@@ -19,6 +19,7 @@ import { render, screen, fireEvent } from 'wrappedTestingLibrary';
 import userEvent from '@testing-library/user-event';
 
 import ContentPackEditParameter from 'components/content-packs/ContentPackEditParameter';
+import selectEvent from 'helpers/selectEvent';
 
 // eslint-disable-next-line no-restricted-properties -- component has no submit button, jsdom doesn't support implicit form submission
 const submitForm = async () => fireEvent.submit(await screen.findByTestId('parameter-form'));
@@ -71,7 +72,7 @@ describe('<ContentPackEditParameter />', () => {
     await userEvent.type(screen.getByLabelText(/name/i), 'name');
     await userEvent.type(screen.getByLabelText(/title/i), 'title');
     await userEvent.type(screen.getByLabelText(/description/i), 'descr');
-    await userEvent.selectOptions(screen.getByLabelText(/type/i), 'integer');
+    await selectEvent.chooseOption('Value Type', 'Integer');
     await userEvent.type(screen.getByLabelText(/default value/i), '1');
 
     await submitForm();
@@ -150,7 +151,7 @@ describe('<ContentPackEditParameter />', () => {
     });
 
     it('should validate the parameter input from type double', async () => {
-      await userEvent.selectOptions(screen.getByLabelText(/type/i), 'double');
+      await selectEvent.chooseOption('Value Type', 'Double');
       await userEvent.type(screen.getByLabelText(/default value/i), 'test');
       await submitForm();
 
@@ -165,7 +166,7 @@ describe('<ContentPackEditParameter />', () => {
     });
 
     it('should validate the parameter input from type integer', async () => {
-      await userEvent.selectOptions(screen.getByLabelText(/type/i), 'integer');
+      await selectEvent.chooseOption('Value Type', 'Integer');
       await userEvent.type(screen.getByLabelText(/default value/i), 'test');
       await submitForm();
 
@@ -180,7 +181,7 @@ describe('<ContentPackEditParameter />', () => {
     });
 
     it('should validate the parameter input from type boolean', async () => {
-      await userEvent.selectOptions(screen.getByLabelText(/type/i), 'boolean');
+      await selectEvent.chooseOption('Value Type', 'Boolean');
       await userEvent.type(screen.getByLabelText(/default value/i), 'test');
       await submitForm();
 

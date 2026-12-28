@@ -46,7 +46,7 @@ import FormWarningsContext from 'contexts/FormWarningsContext';
 import FormWarningsProvider from 'contexts/FormWarningsProvider';
 import debounceWithPromise from 'views/logic/debounceWithPromise';
 import validateQuery from 'views/components/searchbar/queryvalidation/validateQuery';
-import usePluginEntities from 'hooks/usePluginEntities';
+import usePluggableSearchBarControls from 'views/hooks/usePluggableSearchBarControls';
 import PluggableSearchBarControls from 'views/components/searchbar/PluggableSearchBarControls';
 import useParameters from 'views/hooks/useParameters';
 import ValidateOnParameterChange from 'views/components/searchbar/ValidateOnParameterChange';
@@ -96,7 +96,7 @@ const StreamsAndRefresh = styled.div`
 const defaultOnSubmit = async (
   dispatch: ViewsDispatch,
   values: SearchBarFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   currentQuery: Query,
   restartAutoRefresh: () => void,
 ) => {
@@ -151,7 +151,7 @@ const useInitialFormValues = ({
 
 const _validateQueryString = (
   values: SearchBarFormValues,
-  pluggableSearchBarControls: Array<() => SearchBarControl>,
+  pluggableSearchBarControls: Array<SearchBarControl>,
   userTimezone: string,
   context: HandlerContext,
 ) => {
@@ -170,7 +170,7 @@ type Props = {
   onSubmit?: (
     dispatch: ViewsDispatch,
     update: SearchBarFormValues,
-    pluggableSearchBarControls: Array<() => SearchBarControl>,
+    pluggableSearchBarControls: Array<SearchBarControl>,
     query: Query,
     restartAutoRefresh: () => void,
   ) => Promise<any>;
@@ -209,7 +209,7 @@ const SearchBar = ({ onSubmit = defaultProps.onSubmit, scrollContainer }: Props)
   const currentQuery = useCurrentQuery();
   const queryFilters = useQueryFilters();
   const results = useViewsSelector(selectCurrentQueryResults);
-  const pluggableSearchBarControls = usePluginEntities('views.components.searchBar');
+  const pluggableSearchBarControls = usePluggableSearchBarControls();
   const initialValues = useInitialFormValues({ queryFilters, currentQuery });
   const dispatch = useViewsDispatch();
   const { restartAutoRefresh } = useAutoRefresh();

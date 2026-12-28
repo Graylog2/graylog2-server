@@ -90,7 +90,8 @@ public class CpuLoadGauge implements Gauge<Double> {
             LOG.warn("Disabling the system CPU-load metric: unable to read CPU statistics via the OSHI native library. " +
                     "This usually means the Graylog data directory (which holds the unpacked JNA native library) is on " +
                     "a 'noexec' mounted filesystem. To enable the metric, point 'jna.tmpdir' at a writable, " +
-                    "exec-capable directory via the JVM options.", e);
+                    "exec-capable directory via the JVM options, or set " +
+                    "'disable_native_system_stats_collector = true' to disable native system stats collection.", e);
         }
     }
 
