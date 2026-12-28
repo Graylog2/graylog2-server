@@ -118,18 +118,17 @@ const ConfigurationForm = ({
 
   const _debouncedValidateFormData = debounce(_validateFormData, 200);
 
-  const _formDataUpdate =
-    (key: string) => (nextValue, _event?: unknown, hideCallback?: () => void) => {
-      const nextFormData = cloneDeep(formData);
+  const _formDataUpdate = (key: string) => (nextValue, _event?: unknown, hideCallback?: () => void) => {
+    const nextFormData = cloneDeep(formData);
 
-      nextFormData[key] = nextValue;
-      _debouncedValidateFormData(nextFormData, false);
-      setFormData(nextFormData);
+    nextFormData[key] = nextValue;
+    _debouncedValidateFormData(nextFormData, false);
+    setFormData(nextFormData);
 
-      if (hideCallback) {
-        hideCallback();
-      }
-    };
+    if (hideCallback) {
+      hideCallback();
+    }
+  };
 
   const _onTemplateChange = (nextTemplate: string) => {
     _formDataUpdate('template')(nextTemplate);
