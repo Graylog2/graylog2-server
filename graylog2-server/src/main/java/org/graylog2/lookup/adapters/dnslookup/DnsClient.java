@@ -36,6 +36,8 @@ import io.netty.handler.codec.dns.DnsResponseCode;
 import io.netty.handler.codec.dns.DnsSection;
 import io.netty.resolver.dns.DnsErrorCauseException;
 import io.netty.resolver.dns.DnsNameResolver;
+import io.netty.resolver.dns.DnsServerAddressStream;
+import io.netty.resolver.dns.DnsServerAddressStreamProvider;
 import org.apache.commons.lang3.StringUtils;
 import org.graylog2.lookup.adapters.dnslookup.DnsResolverPool.ResolverLease;
 import org.graylog2.shared.utilities.ExceptionUtils;
@@ -45,11 +47,13 @@ import org.slf4j.LoggerFactory;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -80,6 +84,7 @@ public class DnsClient {
     private final long resolverPoolSize;
     private final long resolverPoolRefreshSeconds;
     private DnsResolverPool resolverPool;
+    private DnsServerAddressStreamProvider nameServerProvider;
 
     /**
      * Creates a new DNS client with the given query timeout. The request timeout will be the query timeout plus
@@ -122,6 +127,7 @@ public class DnsClient {
     public void start(String dnsServerIps) {
         LOG.debug("Attempting to start DNS client");
         this.resolverPool = new DnsResolverPool(dnsServerIps, queryTimeout, resolverPoolSize, resolverPoolRefreshSeconds);
+        this.nameServerProvider = DnsNameResolverFactory.nameServerProvider(dnsServerIps);
         this.resolverPool.initialize();
     }
 
@@ -182,22 +188,50 @@ public class DnsClient {
     }
 
     // Netty fails every unresolved query with an UnknownHostException. NODATA and error codes such as REFUSED both come
-    // without a cause, so those are told apart by asking for the response code directly.
+    // without a cause, so those are told apart by asking each name server for the response code.
     private boolean isRecordNotFound(UnknownHostException e, DnsNameResolver resolver, DnsQuestion question) throws InterruptedException {
         if (e.getCause() != null) {
             return e.getCause() instanceof DnsErrorCauseException dnsError && DnsResponseCode.NXDOMAIN.equals(dnsError.getCode());
         }
+        final DnsServerAddressStream nameServers = nameServerProvider.nameServerAddressStream(question.name());
+        for (int i = 0; i < nameServers.size(); i++) {
+            final Optional<Boolean> notFound = queryRecordNotFound(resolver, nameServers.next(), question);
+            if (notFound.isPresent()) {
+                return notFound.get();
+            }
+        }
+        return false;
+    }
+
+    // Empty if the name server gave no usable answer, so the next one should be asked.
+    private Optional<Boolean> queryRecordNotFound(DnsNameResolver resolver, InetSocketAddress nameServer, DnsQuestion question)
+            throws InterruptedException {
         DnsResponse response = null;
         try {
-            response = resolver.query(question).get(requestTimeout, TimeUnit.MILLISECONDS).content();
-            return DnsResponseCode.NOERROR.equals(response.code()) || DnsResponseCode.NXDOMAIN.equals(response.code());
+            response = resolver.query(nameServer, question).get(requestTimeout, TimeUnit.MILLISECONDS).content();
+            if (DnsResponseCode.NXDOMAIN.equals(response.code())) {
+                return Optional.of(true);
+            }
+            if (DnsResponseCode.NOERROR.equals(response.code())) {
+                return Optional.of(!hasAnswerOfType(response, question.type()));
+            }
+            return Optional.empty();
         } catch (ExecutionException | TimeoutException queryException) {
-            return false;
+            return Optional.empty();
         } finally {
             if (response != null) {
                 response.release();
             }
         }
+    }
+
+    private static boolean hasAnswerOfType(DnsResponse response, DnsRecordType type) {
+        for (int i = 0; i < response.count(DnsSection.ANSWER); i++) {
+            if (type.equals(response.recordAt(DnsSection.ANSWER, i).type())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

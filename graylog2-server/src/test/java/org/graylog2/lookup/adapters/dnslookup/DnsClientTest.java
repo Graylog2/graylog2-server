@@ -20,6 +20,8 @@ package org.graylog2.lookup.adapters.dnslookup;
 import com.google.common.net.InternetDomainName;
 import org.junit.jupiter.api.Test;
 
+import java.net.DatagramSocket;
+import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.concurrent.ExecutionException;
 
@@ -30,6 +32,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class DnsClientTest {
+
+    @Test
+    void missingRecordIsConfirmedByAnotherNameServerWhenTheFirstDoesNotAnswer() throws Exception {
+        try (FakeDnsServer dnsServer = new FakeDnsServer();
+             DatagramSocket silentServer = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
+            final DnsClient dnsClient = new DnsClient(200, 5000);
+            dnsClient.start("127.0.0.1:" + silentServer.getLocalPort() + "," + dnsServer.address());
+            try {
+                assertThatThrownBy(() -> dnsClient.resolveIPv6AddressForHostname("dual.graylog.test", false))
+                        .isInstanceOf(UnknownHostException.class);
+            } finally {
+                dnsClient.stop();
+            }
+        }
+    }
 
     @Test
     void queryTimeoutIsNotTreatedAsMissingRecord() throws Exception {
