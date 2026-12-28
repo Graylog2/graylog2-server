@@ -69,10 +69,12 @@ Users with the Admin role are trusted to configure the system, except for the bo
 - **TLS and keys are handled properly.** Outbound TLS verifies certificates and hostnames when configured to;
   passwords and tokens are hashed properly; secrets (`password_secret`, encryption keys, the internal CA's private
   keys, encrypted input and adapter credentials) are never exposed or reused unsafely.
-- **The Data Node** accepts only valid JWTs and certificates from its server, and its preflight (setup) mode must
-  not be usable by others. The OpenSearch it wraps is part of it: how the Data Node configures, secures and starts
-  that OpenSearch (security plugin, TLS, authentication, network binding, file permissions, users and roles) is
-  in scope, and that OpenSearch must not be reachable or usable without the credentials the Data Node sets up.
+- **The Data Node** accepts only valid JWTs and certificates from its server. Before its setup is complete, the
+  Data Node must not run OpenSearch, expose messages or secrets, or let anyone without credentials complete the
+  setup or control the node. Other information it reveals about itself during that time is low severity. The
+  OpenSearch it wraps is part of it: how the Data Node configures, secures and starts that OpenSearch (security
+  plugin, TLS, authentication, network binding, file permissions, users and roles) is in scope, and that OpenSearch
+  must not be reachable or usable without the credentials the Data Node sets up.
 
 ## Past vulnerability classes
 
