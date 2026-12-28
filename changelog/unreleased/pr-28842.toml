@@ -6,8 +6,8 @@ Metrics like `avg`, `min` and `max` do not have a value anymore if there is noth
 Before, they could be `0` or infinite, depending on the search backend.
 
 This can change when event definitions trigger: a condition like `avg(took_ms) < 5` does not match anymore if no message
-contains the field.
+contains the field. See the upgrade notes for how to keep triggering in this case.
 """
 
-issues = ["18172"]
+issues = ["28843", "18172"]
 pulls = ["28842"]

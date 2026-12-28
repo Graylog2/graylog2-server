@@ -29,6 +29,27 @@ following locations where they are displayed:
 - The Vulnerabilities tab in the asset details
 - The `vulnerability_count_*` fields of messages in the Asset History stream
 
+### Metrics Without Values No Longer Match Event Definition Conditions
+
+Metrics now return the same result on all search backends if there are no values to calculate them from, for example
+because no message contains the field. `avg`, `min`, `max`, `stddev`, `variance` and `percentile` have no value in this
+case, and neither has `percentage` if its total is `0`. `sumofsquares` is `0`. Before, the result could be `0`, infinite
+or missing, depending on the search backend.
+
+This can change when existing event definitions trigger, because a comparison with a missing value does not match. The
+following conditions could match without any value before, and no longer do:
+
+| Search backend                | Condition examples                       | Previous value |
+|-------------------------------|------------------------------------------|----------------|
+| OpenSearch 3                  | `avg(x) < 5`                             | `0`            |
+| OpenSearch 2, Elasticsearch 7 | `avg(x) > 5`, `min(x) > 5`, `max(x) < 5` | infinite       |
+| OpenSearch 2, Elasticsearch 7 | `stddev(x) < 5`, `variance(x) < 5`       | `0`            |
+
+Review event definitions which should also trigger if a field is missing. Add an explicit condition on the number of
+values to them, for example `avg(x) < 5 OR count(x) < 1`. This works the same on all search backends.
+
+See [#28843](https://github.com/Graylog2/graylog2-server/issues/28843) for details.
+
 ## Configuration File Changes
 
 | Option | Action    | Description |
