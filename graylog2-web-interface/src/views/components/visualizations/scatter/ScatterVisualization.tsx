@@ -54,6 +54,8 @@ const ScatterVisualization = makeVisualization(
       widgetConfig: config,
       chartType: 'scatter',
       generator: seriesGenerator,
+      // A value of 0 cannot be shown on a logarithmic axis.
+      fillMissing: visualizationConfig.axisType !== 'logarithmic',
     });
     const { eventChartData, shapes } = useEvents(config, data.events);
     const chartDataResult = useMemo(
