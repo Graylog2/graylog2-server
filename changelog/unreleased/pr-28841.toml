@@ -1,0 +1,5 @@
+type = "fixed"
+message = "Show a value of 0 instead of skipping time buckets without messages in line, area and scatter charts, for metrics like `count` and `sum`."
+
+issues = ["18172"]
+pulls = ["28841"]
