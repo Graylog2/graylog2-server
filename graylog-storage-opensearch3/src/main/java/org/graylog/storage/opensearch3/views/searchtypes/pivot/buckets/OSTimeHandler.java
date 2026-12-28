@@ -21,6 +21,7 @@ import org.graylog.plugins.views.search.Query;
 import org.graylog.plugins.views.search.searchtypes.pivot.BucketSpec;
 import org.graylog.plugins.views.search.searchtypes.pivot.Pivot;
 import org.graylog.plugins.views.search.searchtypes.pivot.buckets.AutoInterval;
+import org.graylog.plugins.views.search.searchtypes.pivot.buckets.HistogramBounds;
 import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Interval;
 import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Time;
 import org.graylog.storage.opensearch3.views.OSGeneratedQueryContext;
@@ -38,6 +39,7 @@ import org.opensearch.client.opensearch._types.aggregations.BucketSortAggregatio
 import org.opensearch.client.opensearch._types.aggregations.CalendarInterval;
 import org.opensearch.client.opensearch._types.aggregations.DateHistogramAggregation;
 import org.opensearch.client.opensearch._types.aggregations.DateHistogramBucket;
+import org.opensearch.client.opensearch._types.aggregations.FieldDateMath;
 import org.opensearch.client.opensearch._types.aggregations.HistogramOrder;
 import org.opensearch.client.opensearch._types.aggregations.MultiBucketAggregateBase;
 import org.opensearch.client.opensearch._types.aggregations.MultiBucketBase;
@@ -101,6 +103,10 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
                 if (histogramOrder != null) {
                     aggBuilder.order(histogramOrder);
                 }
+                HistogramBounds.create(query, pivot, timeSpec)
+                        .ifPresent(bounds -> aggBuilder.extendedBounds(b -> b
+                                .min(FieldDateMath.of(d -> d.expr(bounds.min().toString())))
+                                .max(FieldDateMath.of(d -> d.expr(bounds.max().toString())))));
                 setInterval(aggBuilder, dateHistogramInterval);
 
                 DateHistogramAggregation aggregation = aggBuilder.build();

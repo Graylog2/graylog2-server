@@ -63,4 +63,23 @@ describe('AggregationWidgetConfig', () => {
       expect(config.isTimeline).toEqual(true);
     });
   });
+
+  describe('equalsForSearch', () => {
+    const configFor = (visualization: string, field = TIMESTAMP_FIELD) =>
+      AggregationWidgetConfig.builder()
+        .rowPivots([Pivot.create([field], DateType)])
+        .visualization(visualization)
+        .build();
+
+    it('differs if only one of the visualizations shows the full time range', () => {
+      expect(configFor('table').equalsForSearch(configFor('line'))).toBe(false);
+      expect(configFor('line').equalsForSearch(configFor('table'))).toBe(false);
+    });
+
+    it('is equal if the visualization does not influence the search', () => {
+      expect(configFor('area').equalsForSearch(configFor('line'))).toBe(true);
+      expect(configFor('table').equalsForSearch(configFor('bar'))).toBe(true);
+      expect(configFor('table', 'created_at').equalsForSearch(configFor('line', 'created_at'))).toBe(true);
+    });
+  });
 });

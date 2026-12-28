@@ -22,6 +22,7 @@ import type { Definition } from 'views/logic/aggregationbuilder/Series';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { TimeConfigType, TimeUnitConfig } from 'views/logic/aggregationbuilder/Pivot';
 import type Pivot from 'views/logic/aggregationbuilder/Pivot';
+import showsFullTimeRange from 'views/logic/aggregationbuilder/showsFullTimeRange';
 import type NumberVisualizationConfig from 'views/logic/aggregationbuilder/visualizations/NumberVisualizationConfig';
 import type { TimeUnit } from 'views/Constants';
 import generateId from 'logic/generateId';
@@ -56,9 +57,10 @@ type FormattedPivot = {
   type: string;
   fields: Array<string>;
   interval: FormattedInterval;
+  extend_to_time_range?: boolean;
 };
 
-const formatPivot = (pivot: Pivot): FormattedPivot => {
+const formatPivot = (pivot: Pivot, extendToTimeRange: boolean): FormattedPivot => {
   const { type, fields, config } = pivot;
   const newConfig = { ...config } as unknown;
 
@@ -83,6 +85,7 @@ const formatPivot = (pivot: Pivot): FormattedPivot => {
     type,
     fields,
     ...(newConfig as { interval: FormattedInterval }),
+    ...(extendToTimeRange ? { extend_to_time_range: true } : {}),
   } as FormattedPivot;
 };
 
@@ -95,20 +98,24 @@ type FormattedSeries = $Shape<
 const generateConfig = (
   id: string,
   name: string,
-  { rollupForBackendQuery, rowPivots, columnPivots, series, sort }: AggregationWidgetConfig,
-) => ({
-  id,
-  name,
-  type: 'pivot',
-  config: {
-    id: 'vals',
-    rollup: rollupForBackendQuery,
-    row_groups: rowPivots.map(formatPivot),
-    column_groups: columnPivots.map(formatPivot),
-    series: series.map<FormattedSeries>((s) => ({ id: s.effectiveName, ...parseSeries(s.function) })),
-    sort,
-  },
-});
+  { rollupForBackendQuery, rowPivots, columnPivots, series, sort, visualization }: AggregationWidgetConfig,
+) => {
+  const fullTimeRange = showsFullTimeRange({ rowPivots, columnPivots, visualization });
+
+  return {
+    id,
+    name,
+    type: 'pivot',
+    config: {
+      id: 'vals',
+      rollup: rollupForBackendQuery,
+      row_groups: rowPivots.map((pivot) => formatPivot(pivot, fullTimeRange.row)),
+      column_groups: columnPivots.map((pivot) => formatPivot(pivot, fullTimeRange.column)),
+      series: series.map<FormattedSeries>((s) => ({ id: s.effectiveName, ...parseSeries(s.function) })),
+      sort,
+    },
+  };
+};
 
 export default ({ config }: { config: AggregationWidgetConfig }) => {
   const chartConfig = generateConfig(generateId(), 'chart', config);

@@ -25,6 +25,7 @@ import Pivot, { DateType } from './Pivot';
 import Series from './Series';
 import VisualizationConfig from './visualizations/VisualizationConfig';
 import SortConfig from './SortConfig';
+import showsFullTimeRange from './showsFullTimeRange';
 import type { SeriesJson } from './Series';
 import type { SortConfigJson } from './SortConfig';
 import type { VisualizationConfigJson } from './visualizations/VisualizationConfig';
@@ -214,8 +215,10 @@ export default class AggregationWidgetConfig extends WidgetConfig {
 
   equalsForSearch(other: any) {
     if (other instanceof AggregationWidgetConfig) {
-      return ['rowPivots', 'columnPivots', 'series', 'sort', 'rollup', 'eventAnnotation', 'visualizationConfig'].every(
-        (key) => isEqualForSearch(this[key], other[key]),
+      return (
+        ['rowPivots', 'columnPivots', 'series', 'sort', 'rollup', 'eventAnnotation', 'visualizationConfig'].every(
+          (key) => isEqualForSearch(this[key], other[key]),
+        ) && isDeepEqual(showsFullTimeRange(this), showsFullTimeRange(other))
       );
     }
 

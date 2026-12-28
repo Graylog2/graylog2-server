@@ -34,6 +34,8 @@ import org.graylog.plugins.views.search.searchtypes.pivot.series.Percentage;
 import org.graylog.testing.completebackend.apis.GraylogApis;
 import org.graylog.testing.completebackend.FullBackendTest;
 import org.graylog.testing.completebackend.GraylogBackendConfiguration;
+import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
+import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.Collection;
@@ -45,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -351,6 +354,36 @@ public class SearchAggregationsIT {
                         List.of("2022-09-26T14:12:24.000Z", "count()"),
                         List.of("2022-09-26T14:12:24.000Z", "max(took_ms)")))
                 .body(putValues + ".find { it.key == ['2022-09-26T14:12:24.000Z', 'count()'] }.value", equalTo(0));
+    }
+
+    @FullBackendTest
+    void testTimeBucketsCoverTheFullTimeRangeIfEnabled() {
+        // The first message is from 14:12:19.998, the last one from 14:12:45.240.
+        final TimeRange timeRange = AbsoluteRange.create("2022-09-26T14:12:00.000Z", "2022-09-26T14:13:00.000Z");
+        final Time time = Time.builder()
+                .field("timestamp")
+                .interval(TimeUnitInterval.Builder.builder().timeunit("10s").build())
+                .extendToTimeRange(true)
+                .build();
+        final Pivot.Builder pivot = Pivot.builder().rollup(false).timerange(timeRange).series(Count.builder().build());
+        final List<String> withMessages = List.of("2022-09-26T14:12:10.000Z", "2022-09-26T14:12:20.000Z",
+                "2022-09-26T14:12:30.000Z", "2022-09-26T14:12:40.000Z");
+        final List<String> fullTimeRange = List.of("2022-09-26T14:12:00.000Z", "2022-09-26T14:12:10.000Z",
+                "2022-09-26T14:12:20.000Z", "2022-09-26T14:12:30.000Z", "2022-09-26T14:12:40.000Z",
+                "2022-09-26T14:12:50.000Z");
+
+        executePivot(pivot.rowGroups(time.toBuilder().extendToTimeRange(false).build()).build())
+                .body("rows.collect { it.key[0] }", equalTo(withMessages));
+
+        executePivot(pivot.rowGroups(time).build())
+                .body("rows.collect { it.key[0] }", equalTo(fullTimeRange))
+                .body("rows.findAll { it.values[0].empty }.collect { it.key[0] }",
+                        equalTo(List.of(fullTimeRange.getFirst(), fullTimeRange.getLast())))
+                .body("rows[0].values[0].value", equalTo(0));
+
+        executePivot(pivot.rowGroups(Values.builder().field("http_method").build()).columnGroups(time).build())
+                .body("rows", hasSize(4))
+                .body("rows.collect { row -> row.values.collect { it.key[0] } }", everyItem(equalTo(fullTimeRange)));
     }
 
     @FullBackendTest
