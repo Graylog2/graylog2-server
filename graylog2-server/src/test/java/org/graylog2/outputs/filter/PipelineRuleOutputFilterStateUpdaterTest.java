@@ -221,6 +221,66 @@ class PipelineRuleOutputFilterStateUpdaterTest {
         });
     }
 
+    @Test
+    void initSkipsFiltersWhoseRuleSourceCannotBeGenerated() {
+        final var validFilter = StreamDestinationFilterRuleDTO.builder()
+                .id("54e3deadbeefdeadbeef0001")
+                .title("Valid")
+                .streamId(defaultStream.getId())
+                .destinationType("indexer")
+                .rule(RuleBuilder.builder().build())
+                .build();
+        final var invalidFilter = StreamDestinationFilterRuleDTO.builder()
+                .id("54e3deadbeefdeadbeef0002")
+                .title("Invalid")
+                .streamId(defaultStream.getId())
+                .destinationType("indexer")
+                .rule(RuleBuilder.builder().build())
+                .build();
+        final var validRuleDao = RuleDao.builder()
+                .id(validFilter.id())
+                .title("does-not-matter")
+                .source("""
+                        rule "%s"
+                        when has_field(field : "source")
+                        then
+                          __remove_from_stream_destination__(stream_id : "%s", destination_type : "indexer");
+                        end
+                        """.formatted(ruleTitle(validFilter), defaultStream.getId()))
+                .build();
+
+        doAnswer((Answer<Void>) invocation -> {
+            final Consumer<StreamDestinationFilterService.GroupByStreamResult> consumer = invocation.getArgument(0);
+            consumer.accept(new StreamDestinationFilterService.GroupByStreamResult(defaultStream.getId(), Set.of(validFilter, invalidFilter)));
+            return null;
+        }).when(filterService).forEachEnabledFilterGroupedByStream(any());
+
+        when(resolverFactory.create(any(), any())).thenReturn(createResolver(List.of(validRuleDao)));
+        when(ruleBuilderService.generateRuleSource(eq(ruleTitle(validFilter)), any(RuleBuilder.class), anyBoolean()))
+                .thenReturn(validRuleDao.source());
+        when(ruleBuilderService.generateRuleSource(eq(ruleTitle(invalidFilter)), any(RuleBuilder.class), anyBoolean()))
+                .thenThrow(new IllegalArgumentException("Invalid output variable"));
+
+        final var stateUpdater = new PipelineRuleOutputFilterStateUpdater(
+                filterService,
+                (pipelines, destinations, activeStreams) -> new PipelineRuleOutputFilterState(
+                        pipelines, destinations, activeStreams, new MetricRegistry(), 1, true),
+                Map.of("indexer", mock(FilteredMessageOutput.class)),
+                ruleBuilderService,
+                resolverFactory,
+                ruleParser,
+                new MetricRegistry()
+        );
+
+        final var activeState = new AtomicReference<PipelineRuleOutputFilterState>();
+        stateUpdater.init(activeState);
+
+        assertThat(activeState.get()).isNotNull().satisfies(state ->
+                assertThat(state.getCurrentPipelines().get(defaultStream.getId())).isNotNull().satisfies(pipeline ->
+                        assertThat(pipeline.stages().first().ruleReferences())
+                                .containsExactly(ruleTitle(validFilter))));
+    }
+
     private PipelineResolver createResolver(List<RuleDao> rules) {
         final var ruleParser = new PipelineRuleParser(new FunctionRegistry(
                 Map.of(HasField.NAME, new HasField()),

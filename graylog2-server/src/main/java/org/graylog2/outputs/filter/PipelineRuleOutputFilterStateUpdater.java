@@ -43,6 +43,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -118,7 +119,7 @@ public class PipelineRuleOutputFilterStateUpdater {
             final var streamId = streamGroup.streamId();
             final var ruleList = streamGroup.filters()
                     .stream()
-                    .map(this::streamDestinationFilterToRuleDao)
+                    .flatMap(filter -> streamDestinationFilterToRuleDao(filter).stream())
                     .toList();
 
             final var filterPipeline = Pipeline.builder()
@@ -167,7 +168,17 @@ public class PipelineRuleOutputFilterStateUpdater {
         });
     }
 
-    private RuleDao streamDestinationFilterToRuleDao(StreamDestinationFilterRuleDTO dto) {
+    private Optional<RuleDao> streamDestinationFilterToRuleDao(StreamDestinationFilterRuleDTO dto) {
+        try {
+            return Optional.of(createRuleDao(dto));
+        } catch (IllegalArgumentException e) {
+            // A single invalid filter must not prevent loading all other filters.
+            LOG.warn("Skipping stream destination filter <{}>: cannot generate rule source: {}", dto.id(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private RuleDao createRuleDao(StreamDestinationFilterRuleDTO dto) {
         // The filter rules are exclude rules. For each matching rule we remove the filter rule's stream from the
         // destination.
         final var removalAction = RuleBuilderStep.builder()

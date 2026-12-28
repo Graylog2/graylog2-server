@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.integer;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.string;
 import static org.mockito.Mockito.mock;
@@ -183,5 +184,18 @@ public class ActionParserTest {
                 """.stripTrailing());
     }
 
+    @Test
+    public void generateAction_RejectsOutputVariableThatIsNotAnIdentifier() {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function(FUNCTION2_NAME)
+                .outputvariable("x = 1; lookup_clear_key(\"table\", \"key\"); let y")
+                .build();
+
+        assertThatThrownBy(() -> actionParser.generateAction(step, false, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("output variable");
+        assertThatThrownBy(() -> actionParser.generateAction(step, true, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("output variable");
+    }
 
 }

@@ -68,6 +68,10 @@ public class RuleBuilderService {
     }
 
     public String generateRuleSource(String title, RuleBuilder ruleBuilder, boolean generateSimulatorFields) {
+        if (title != null) {
+            // Must not be escaped: the parser does not unescape rule names, and pipelines reference rules by name.
+            ParserUtil.requireStringLiteralContent(title, "title");
+        }
         final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, title,
                 conditionParser.generate(ruleBuilder.conditions(), ruleBuilder.operator(), 1),
                 actionParser.generate(ruleBuilder.actions(), generateSimulatorFields));
