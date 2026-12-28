@@ -18,13 +18,11 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import styled, { css } from 'styled-components';
 
 /**
- * This component will calculate the largest possible font size for the provided child.
- * The calculation is based on the ratio of the current dimensions of the child and the dimensions of its container.
- * The font size is being multiplied by this ratio, unless it has a difference to 1 that is smaller than the defined tolerance.
+ * This component will calculate the largest possible font size for which the provided child fits into the given dimensions.
  */
 
-const TOLERANCE = 0.05;
-const CHILD_SIZE_RATIO = 1; // Proportion of the child size in relation to the container
+// Content that does not fit at this size is cut off instead of becoming unreadable.
+const MIN_FONT_SIZE = 8;
 
 type Alignment = 'center' | 'bottom-right' | 'bottom-left';
 
@@ -75,52 +73,68 @@ type Props = {
   alignment?: Alignment;
 };
 
-const _multiplierForElement = (element, targetWidth, targetHeight) => {
-  const contentWidth = element.offsetWidth;
-  const contentHeight = element.offsetHeight;
+const isMeasurable = (element): element is ElementWithDimensions =>
+  Number.isFinite(element?.offsetWidth) &&
+  Number.isFinite(element?.offsetHeight) &&
+  (element.offsetWidth > 0 || element.offsetHeight > 0);
 
-  const widthMultiplier = (targetWidth * CHILD_SIZE_RATIO) / contentWidth;
-  const heightMultiplier = (targetHeight * CHILD_SIZE_RATIO) / contentHeight;
+const searchLargest = (fits: (fontSize: number) => boolean, low: number, high: number): number => {
+  if (low >= high) {
+    return low;
+  }
 
-  return Math.min(widthMultiplier, heightMultiplier);
+  const mid = Math.ceil((low + high) / 2);
+
+  return fits(mid) ? searchLargest(fits, mid, high) : searchLargest(fits, low, mid - 1);
 };
 
-const isValidFontSize = (fontSize) => fontSize !== 0 && Number.isFinite(fontSize);
+const largestFittingFontSize = (fits: (fontSize: number) => boolean, maxFontSize: number, currentFontSize: number) => {
+  const start = Math.min(Math.max(currentFontSize, MIN_FONT_SIZE), maxFontSize);
+
+  if (!fits(start)) {
+    return searchLargest(fits, MIN_FONT_SIZE, start - 1);
+  }
+
+  // Usually nothing changed, so check the next size before searching all larger ones.
+  return start < maxFontSize && fits(start + 1) ? searchLargest(fits, start + 1, maxFontSize) : start;
+};
+
+const measureFontSize = (
+  container: HTMLElement,
+  content: ElementWithDimensions,
+  width: number,
+  height: number,
+  currentFontSize: number,
+) => {
+  const { style } = container;
+  const fits = (fontSize: number) => {
+    style.fontSize = `${fontSize}px`;
+
+    return content.offsetWidth <= width && content.offsetHeight <= height;
+  };
+
+  const maxFontSize = Math.max(MIN_FONT_SIZE, Math.floor(height));
+  const fontSize = largestFittingFontSize(fits, maxFontSize, currentFontSize);
+  style.fontSize = '';
+
+  return fontSize;
+};
 
 const useAutoFontSize = (target, _container, height, width, children) => {
   const [fontSize, setFontSize] = useState(20);
+  const lastFontSize = useRef(fontSize);
 
   useLayoutEffect(() => {
-    const container = target ? { current: { children: [target] } } : _container;
-    const containerChildren = container?.current?.children;
+    const container = _container.current;
+    const content = target ?? container?.children?.[0];
 
-    if (!containerChildren || containerChildren.length <= 0) {
+    if (!container || !isMeasurable(content) || !(height >= 1) || !(width >= 1)) {
       return;
     }
 
-    const contentElement = containerChildren[0];
-    const multiplier = _multiplierForElement(contentElement, width, height);
-    // multiplier < 1 means the content currently overflows — tolerate being a bit smaller than the
-    // container, never a bit bigger.
-    const isOverflowing = multiplier < 1;
-
-    if (!isOverflowing && multiplier - 1 <= TOLERANCE) {
-      return;
-    }
-
-    let newFontSize = Math.floor(fontSize * multiplier);
-
-    if (isOverflowing && newFontSize >= fontSize) {
-      // Rounding alone didn't produce a smaller size even though we're overflowing — force it down.
-      newFontSize = fontSize - 1;
-    }
-
-    if (newFontSize !== fontSize && isValidFontSize(newFontSize)) {
-      // The font size is measured and iteratively adjusted after render, which requires setting state in the effect.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFontSize(newFontSize);
-    }
-  }, [target, _container, fontSize, height, width, children]);
+    lastFontSize.current = measureFontSize(container, content, width, height, lastFontSize.current);
+    setFontSize(lastFontSize.current);
+  }, [target, _container, height, width, children]);
 
   return fontSize;
 };
