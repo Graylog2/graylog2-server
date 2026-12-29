@@ -43,7 +43,7 @@ public class EventsIndexMappingTest {
 
     private static final IndexTemplateConfig INDEX_TEMPLATE_CONFIG = mock(IndexTemplateConfig.class);
     private static final IndexSetMappingTemplate INDEX_SET_MAPPING_TEMPLATE = mock(IndexSetMappingTemplate.class);
-    public static final String DATE_FORMAT = "uuuu-MM-dd HH:mm:ss.SSS";
+    public static final String DATE_FORMAT = "uuuu-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis";
 
     private static ElasticsearchConfiguration elasticsearchConfigurationWithRefreshInterval(Duration refreshInterval) {
         final ElasticsearchConfiguration elasticsearchConfiguration = mock(ElasticsearchConfiguration.class);

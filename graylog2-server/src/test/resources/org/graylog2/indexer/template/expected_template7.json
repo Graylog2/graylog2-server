@@ -33,7 +33,7 @@
       },
       "timestamp" : {
         "type" : "date",
-        "format" : "uuuu-MM-dd HH:mm:ss.SSS"
+        "format" : "uuuu-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis"
       },
       "gl2_accounted_message_size" : {
         "type" : "long"
@@ -43,15 +43,15 @@
       },
       "gl2_receive_timestamp" : {
         "type" : "date",
-        "format" : "uuuu-MM-dd HH:mm:ss.SSS"
+        "format" : "uuuu-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis"
       },
       "gl2_original_timestamp" : {
         "type" : "date",
-        "format" : "uuuu-MM-dd HH:mm:ss.SSS"
+        "format" : "uuuu-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis"
       },
       "gl2_processing_timestamp" : {
         "type" : "date",
-        "format" : "uuuu-MM-dd HH:mm:ss.SSS"
+        "format" : "uuuu-MM-dd HH:mm:ss.SSS||strict_date_optional_time||epoch_millis"
       },
       "gl2_processing_duration_ms": {
         "type": "integer"
