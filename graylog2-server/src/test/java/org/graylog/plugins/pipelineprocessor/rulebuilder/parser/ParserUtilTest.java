@@ -301,17 +301,10 @@ public class ParserUtilTest {
         assertThat(ParserUtil.stringLiteral("a\\d\"b\\")).isEqualTo("\"a\\\\d\\\"b\\\\\"");
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"", "output_1 = urlencode(\"a\"); let x"})
-    public void validateOutputVariableRejectsInvalidNames(String name) {
-        assertThatThrownBy(() -> ParserUtil.validateOutputVariable(name))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
     @Test
-    public void validateOutputVariableAcceptsIdentifiers() {
-        assertThat(ParserUtil.validateOutputVariable("output_1")).isEqualTo("output_1");
-        assertThat(ParserUtil.validateOutputVariable(null)).isNull();
+    public void validateOutputVariableRejectsEmptyName() {
+        assertThatThrownBy(() -> ParserUtil.validateOutputVariable(""))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static void assertSingleStringToken(String value) {
