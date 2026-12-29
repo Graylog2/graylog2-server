@@ -23,7 +23,7 @@ import RuleMetricsConfigContainer from 'components/rules/RuleMetricsConfigContai
 
 import useDebugMetricsConfig from './useDebugMetricsConfig';
 
-const EDIT_PERMISSION = 'pipeline:edit';
+const EDIT_PERMISSION = 'pipeline_rule:edit';
 
 const HELP_TEXT =
   'Pipeline Load (15m) shows the relative share of pipeline rule execution time across the cluster. ' +

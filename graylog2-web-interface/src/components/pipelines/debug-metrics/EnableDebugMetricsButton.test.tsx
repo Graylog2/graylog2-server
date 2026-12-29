@@ -80,7 +80,7 @@ describe('EnableDebugMetricsButton', () => {
     expect(screen.queryByRole('button', { name: /enable debug metrics/i })).not.toBeInTheDocument();
   });
 
-  it('renders nothing without the pipeline:edit permission', () => {
+  it('renders nothing without the pipeline_rule:edit permission', () => {
     asMock(usePermissions).mockReturnValue({ isPermitted: () => false, isAnyPermitted: () => false, isAdmin: false });
     render(<EnableDebugMetricsButton />);
 

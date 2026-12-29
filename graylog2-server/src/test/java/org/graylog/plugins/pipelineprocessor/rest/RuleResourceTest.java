@@ -17,18 +17,22 @@
 package org.graylog.plugins.pipelineprocessor.rest;
 
 import com.google.common.collect.ImmutableSet;
+import jakarta.ws.rs.ForbiddenException;
 import org.graylog.plugins.pipelineprocessor.db.PaginatedRuleService;
 import org.graylog.plugins.pipelineprocessor.db.PipelineDao;
 import org.graylog.plugins.pipelineprocessor.db.PipelineService;
 import org.graylog.plugins.pipelineprocessor.db.PipelineServiceHelper;
 import org.graylog.plugins.pipelineprocessor.db.RuleDao;
+import org.graylog.plugins.pipelineprocessor.db.RuleMetricsConfigDto;
 import org.graylog.plugins.pipelineprocessor.db.RuleMetricsConfigService;
 import org.graylog.plugins.pipelineprocessor.db.RuleService;
 import org.graylog.plugins.pipelineprocessor.parser.FunctionRegistry;
 import org.graylog.plugins.pipelineprocessor.simulator.RuleSimulator;
+import org.graylog2.security.SecurityTestUtils;
 import org.graylog2.streams.StreamService;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,11 +43,14 @@ import org.mockito.quality.Strictness;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog2.shared.utilities.StringUtils.f;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 
@@ -83,6 +90,33 @@ public class RuleResourceTest {
     public void setup() {
         underTest = new RuleResource(ruleService, ruleSimulator, pipelineService, ruleMetricsConfigService,
                 pipelineRuleService, paginatedRuleService, functionRegistry, pipelineServiceHelper);
+    }
+
+    @AfterEach
+    public void tearDown() {
+        SecurityTestUtils.clearSecurityContext();
+    }
+
+    @Test
+    public void updateMetricsConfig_rejectsUserWithoutTypeLevelRuleEditPermission() {
+        final RuleResource resource = withPermissions("pipeline:edit", "pipeline_rule:read", "pipeline_rule:edit:rule-1");
+
+        assertThatThrownBy(() -> resource.updateMetricsConfig(RuleMetricsConfigDto.builder().metricsEnabled(true).build()))
+                .isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(ruleMetricsConfigService);
+    }
+
+    @Test
+    public void updateMetricsConfig_savesConfigWithRuleEditPermission() {
+        final RuleMetricsConfigDto config = RuleMetricsConfigDto.builder().metricsEnabled(true).build();
+        when(ruleMetricsConfigService.save(config)).thenReturn(config);
+
+        assertThat(withPermissions("pipeline_rule:edit").updateMetricsConfig(config)).isEqualTo(config);
+    }
+
+    private RuleResource withPermissions(String... permissions) {
+        SecurityTestUtils.setupSecurityContext("test_user", "test_role", Set.of(permissions));
+        return SecurityTestUtils.injectSecurityManager(underTest, RuleResource.class);
     }
 
     @Test

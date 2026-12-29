@@ -353,6 +353,7 @@ public class RuleResource extends RestResource implements PluginRestResource {
     @Operation(summary = "Update rule metrics configuration")
     @Path("/config/metrics")
     @PUT
+    @RequiresPermissions(PipelineRestPermissions.PIPELINE_RULE_EDIT)
     @AuditEvent(type = PipelineProcessorAuditEventTypes.RULE_METRICS_UPDATE)
     public RuleMetricsConfigDto updateMetricsConfig(RuleMetricsConfigDto config) {
         return ruleMetricsConfigService.save(config);

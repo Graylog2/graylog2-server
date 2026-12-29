@@ -1,0 +1,2 @@
+type = "s"
+message = "Require pipeline rule edit permission to change the rule metrics configuration. [GHSA-fg63-2vgx-65x3](https://github.com/Graylog2/graylog2-server/security/advisories/GHSA-fg63-2vgx-65x3)"
