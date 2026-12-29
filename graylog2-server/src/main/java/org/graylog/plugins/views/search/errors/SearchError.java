@@ -40,4 +40,11 @@ public interface SearchError {
     String description();
 
     default boolean fatal() { return false; }
+
+    /**
+     * Whether this error was caused by the request rather than by the server, for example a query that
+     * uses a parameter the search does not declare. When a {@link SearchException} carrying such an error
+     * reaches the REST layer, it is answered with a 400 instead of a 500.
+     */
+    default boolean clientError() { return false; }
 }

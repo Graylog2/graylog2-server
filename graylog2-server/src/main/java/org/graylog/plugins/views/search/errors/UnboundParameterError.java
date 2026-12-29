@@ -42,4 +42,9 @@ public class UnboundParameterError extends QueryError {
     public Set<QueryParam> allUnknownParameters() {
         return allUnknownParameters;
     }
+
+    @Override
+    public boolean clientError() {
+        return true;
+    }
 }

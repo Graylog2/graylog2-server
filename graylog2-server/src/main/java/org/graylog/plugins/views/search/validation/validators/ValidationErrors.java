@@ -55,7 +55,7 @@ public class ValidationErrors {
                     ValidationType.EMPTY_PARAMETER,
                     param -> error.description());
         }
-        return create(searchException);
+        return create((Exception) searchException);
     }
 
     public static List<ValidationMessage> create(MissingEnterpriseLicenseException licenseException) {

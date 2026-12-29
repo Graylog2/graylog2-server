@@ -84,6 +84,7 @@ import org.graylog.plugins.views.search.rest.contexts.SearchUserBinder;
 import org.graylog.plugins.views.search.rest.exceptionmappers.IllegalTimeRangeExceptionMapper;
 import org.graylog.plugins.views.search.rest.exceptionmappers.MissingCapabilitiesExceptionMapper;
 import org.graylog.plugins.views.search.rest.exceptionmappers.PermissionExceptionMapper;
+import org.graylog.plugins.views.search.rest.exceptionmappers.SearchExceptionMapper;
 import org.graylog.plugins.views.search.rest.export.AggregationWidgetExportResource;
 import org.graylog.plugins.views.search.rest.export.response.AggregationWidgetExportResponseWriter;
 import org.graylog.plugins.views.search.rest.remote.SearchJobsStatusResource;
@@ -339,6 +340,7 @@ public class ViewsBindings extends ViewsModule {
         addJerseyExceptionMapper(MissingCapabilitiesExceptionMapper.class);
         addJerseyExceptionMapper(PermissionExceptionMapper.class);
         addJerseyExceptionMapper(IllegalTimeRangeExceptionMapper.class);
+        addJerseyExceptionMapper(SearchExceptionMapper.class);
     }
 
 }
