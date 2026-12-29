@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import java.time.Clock;
 import java.util.Collections;
 import java.util.concurrent.Executors;
 
@@ -44,7 +45,7 @@ public class GrokTesterResourceTest {
         final ClusterEventBus clusterEventBus = new ClusterEventBus("cluster-event-bus", Executors.newSingleThreadExecutor());
         final InMemoryGrokPatternService grokPatternService = new InMemoryGrokPatternService(clusterEventBus);
         grokPatternService.save(GrokPattern.create("NUMBER", "[0-9]+"));
-        resource = new GrokTesterResource(grokPatternService);
+        resource = new GrokTesterResource(new GrokPatternTester(grokPatternService, new SafePattern(Clock.systemUTC())));
     }
 
     @Test
@@ -120,10 +121,25 @@ public class GrokTesterResourceTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void testGrokAbortsCatastrophicBacktracking() {
         final GrokTesterResponse response = resource.grokTest("(.*a){12}$", "a".repeat(30) + "!", false);
         assertThat(response.matched()).isFalse();
         assertThat(response.errorMessage()).contains("took too long");
+    }
+
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    public void testGrokRejectsUnclosedInlineDefinition() {
+        final GrokTesterResponse response = resource.grokTest("%{A=" + "a".repeat(30), "abc", false);
+        assertThat(response.matched()).isFalse();
+        assertThat(response.errorMessage()).contains("must be closed");
+    }
+
+    @Test
+    public void testGrokWithInlineDefinition() {
+        final GrokTesterResponse response = resource.grokTest("%{DIGITS=[0-9]+}", "abc 1234", false);
+        assertThat(response.matched()).isTrue();
+        assertThat(response.matches()).extracting(GrokTesterResponse.Match::match).containsOnly("1234");
     }
 }

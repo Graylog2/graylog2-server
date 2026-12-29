@@ -27,6 +27,8 @@ import org.graylog2.grok.InMemoryGrokPatternService;
 import org.graylog2.grok.PaginatedGrokPatternService;
 import org.graylog2.plugin.database.ValidationException;
 import org.graylog2.rest.models.system.grokpattern.requests.GrokPatternTestRequest;
+import org.graylog2.rest.resources.tools.GrokPatternTester;
+import org.graylog2.rest.resources.tools.SafePattern;
 import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +44,7 @@ import jakarta.ws.rs.core.Response;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -179,13 +182,33 @@ public class GrokResourceTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void testPatternAbortsCatastrophicBacktracking() {
         final GrokPatternTestRequest request = GrokPatternTestRequest.create(
                 GrokPattern.create("REDOS", "(.*a){12}$"), "a".repeat(30) + "!");
 
         final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
         assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("took too long");
+    }
+
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    public void testPatternRejectsUnclosedInlineDefinitionInPattern() {
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
+                GrokPattern.create("REDOS", "%{A=" + "a".repeat(30)), "abc");
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
+        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("must be closed");
+    }
+
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    public void testPatternRejectsUnclosedInlineDefinitionInName() {
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
+                GrokPattern.create("A=" + "a".repeat(30) + "{", "abc"), "abc");
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
+        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("must be closed");
     }
 
     static class GrokPatternsChangedEventSubscriber {
@@ -205,7 +228,7 @@ public class GrokResourceTest {
     static class PermittedTestResource extends GrokResource {
         PermittedTestResource(GrokPatternService grokPatternService,
                               PaginatedGrokPatternService paginatedGrokPatternService) {
-            super(grokPatternService, paginatedGrokPatternService);
+            super(grokPatternService, paginatedGrokPatternService, new GrokPatternTester(grokPatternService, new SafePattern(Clock.systemUTC())));
         }
 
         @Override

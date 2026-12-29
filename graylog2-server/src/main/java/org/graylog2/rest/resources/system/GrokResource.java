@@ -57,6 +57,7 @@ import org.graylog2.rest.models.PaginatedResponse;
 import org.graylog2.rest.models.SortOrder;
 import org.graylog2.rest.models.system.grokpattern.requests.GrokPatternTestRequest;
 import org.graylog2.rest.models.system.responses.GrokPatternList;
+import org.graylog2.rest.resources.tools.GrokPatternTester;
 import org.graylog2.search.SearchQuery;
 import org.graylog2.search.SearchQueryField;
 import org.graylog2.search.SearchQueryParser;
@@ -70,6 +71,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -93,12 +95,15 @@ public class GrokResource extends RestResource {
     private final GrokPatternService grokPatternService;
     private final SearchQueryParser searchQueryParser;
     private final PaginatedGrokPatternService paginatedGrokPatternService;
+    private final GrokPatternTester grokPatternTester;
 
     @Inject
     public GrokResource(GrokPatternService grokPatternService,
-                        PaginatedGrokPatternService paginatedGrokPatternService) {
+                        PaginatedGrokPatternService paginatedGrokPatternService,
+                        GrokPatternTester grokPatternTester) {
 
         this.paginatedGrokPatternService = paginatedGrokPatternService;
+        this.grokPatternTester = grokPatternTester;
         this.grokPatternService = grokPatternService;
         this.searchQueryParser = new SearchQueryParser(GrokPattern.FIELD_NAME, SEARCH_FIELD_MAPPING);
     }
@@ -162,8 +167,10 @@ public class GrokResource extends RestResource {
     public Response testPattern(@Parameter(name = "pattern", required = true) GrokPatternTestRequest request) {
         Map<String, Object> result;
         try {
-            result = grokPatternService.match(request.grokPattern(), request.sampleData());
-        } catch (GrokException | IllegalArgumentException e) {
+            final GrokPattern pattern = request.grokPattern();
+            result = grokPatternTester.match("%{" + pattern.name() + "}", false,
+                    Collections.singletonMap(pattern.name(), pattern.pattern()), request.sampleData());
+        } catch (IllegalArgumentException e) {
             Map<String, String> error = ImmutableMap.of("message", e.getMessage());
 
             throw new BadRequestException(Response.status(Response.Status.BAD_REQUEST).entity(error).build());
