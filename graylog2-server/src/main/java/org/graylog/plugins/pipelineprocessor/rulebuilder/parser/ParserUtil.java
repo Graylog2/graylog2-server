@@ -29,12 +29,15 @@ import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class ParserUtil {
 
+    private static final Pattern IDENTIFIER = Pattern.compile("[a-zA-Z_][a-zA-Z_0-9]*");
+    private static final String HEX_DIGITS = "0123456789abcdefABCDEF";
 
     static final String generateForFunction(RuleBuilderStep step, FunctionDescriptor<?> function) {
         return generateForFunction(step, function, 1);
@@ -67,36 +70,34 @@ public class ParserUtil {
             if (StringUtils.isEmpty(valueString)) {
                 return null;
             } else if (valueString.startsWith("$")) { // value set as variable
-                syntax += valueString.substring(1);
+                syntax += variableReference(valueString);
             } else {
                 syntax += "\"" + StringEscapeUtils.escapeJava(valueString) + "\""; // value set as string
             }
         } else {
-            syntax += value;
+            syntax += scalar(value);
         }
         return syntax;
     }
 
     static final String generateForFragment(RuleBuilderStep step, Configuration configuration) {
         final String fragmentName = step.function();
+        Map<String, Object> filteredParams = new HashMap<>();
+        if (step.parameters() != null) {
+            for (Map.Entry<String, Object> val : step.parameters().entrySet()) {
+                if (val.getValue() instanceof String s) {
+                    if (StringUtils.isBlank(s)) {
+                        continue;
+                    }
+                    filteredParams.put(val.getKey(), s.startsWith("$") ? variableReference(s) : stringLiteral(s));
+                } else if (val.getValue() != null) {
+                    filteredParams.put(val.getKey(), scalar(val.getValue()));
+                }
+            }
+        }
         try {
             Template template = configuration.getTemplate(fragmentName);
             StringWriter writer = new StringWriter();
-            Map<String, Object> filteredParams = new HashMap<>();
-            if (step.parameters() != null) {
-                for (Map.Entry<String, Object> val : step.parameters().entrySet()) {
-                    if (val.getValue() instanceof String s) {
-                        if (StringUtils.isBlank(s)) {
-                        } else if (s.startsWith("$")) {
-                            filteredParams.put(val.getKey(), s.substring(1));
-                        } else {
-                            filteredParams.put(val.getKey(), "\"" + s + "\"");
-                        }
-                    } else {
-                        filteredParams.put(val.getKey(), val.getValue());
-                    }
-                }
-            }
             template.process(filteredParams, writer);
             writer.close();
             return writer.toString();
@@ -108,4 +109,81 @@ public class ParserUtil {
 
     }
 
+    static String validateOutputVariable(String name) {
+        if (name != null && !IDENTIFIER.matcher(name).matches()) {
+            throw new IllegalArgumentException(f("Invalid output variable name: %s", name));
+        }
+        return name;
+    }
+
+    static String variableReference(String value) {
+        final String name = value.substring(1);
+        if (!IDENTIFIER.matcher(name).matches()) {
+            throw new IllegalArgumentException(f("Invalid variable reference: %s", value));
+        }
+        return name;
+    }
+
+    static Object scalar(Object value) {
+        if (value instanceof Number || value instanceof Boolean) {
+            return value;
+        }
+        throw new IllegalArgumentException(f("Unsupported parameter value type: %s", value.getClass().getSimpleName()));
+    }
+
+    // Keeps valid escape sequences as they are, so existing rule builder rules generate unchanged source.
+    static String stringLiteral(String value) {
+        final StringBuilder sb = new StringBuilder(value.length() + 2).append('"');
+        int i = 0;
+        while (i < value.length()) {
+            final char c = value.charAt(i);
+            if (c == '"') {
+                sb.append("\\\"");
+                i++;
+            } else if (c == '\\') {
+                final int len = escapeSequenceLength(value, i);
+                if (len > 0) {
+                    sb.append(value, i, i + len);
+                    i += len;
+                } else {
+                    sb.append("\\\\");
+                    i++;
+                }
+            } else {
+                sb.append(c);
+                i++;
+            }
+        }
+        return sb.append('"').toString();
+    }
+
+    private static int escapeSequenceLength(String s, int start) {
+        if (start + 1 >= s.length()) {
+            return 0;
+        }
+        final char next = s.charAt(start + 1);
+        if ("btnfr\"'\\".indexOf(next) >= 0) {
+            return 2;
+        }
+        if (next == 'u') {
+            if (start + 6 > s.length()) {
+                return 0;
+            }
+            for (int j = start + 2; j < start + 6; j++) {
+                if (HEX_DIGITS.indexOf(s.charAt(j)) < 0) {
+                    return 0;
+                }
+            }
+            return 6;
+        }
+        if (next >= '0' && next <= '7') {
+            int end = start + 2;
+            final int max = next <= '3' ? start + 4 : start + 3;
+            while (end < Math.min(max, s.length()) && s.charAt(end) >= '0' && s.charAt(end) <= '7') {
+                end++;
+            }
+            return end - start;
+        }
+        return 0;
+    }
 }

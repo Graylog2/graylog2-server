@@ -108,4 +108,11 @@ public class RuleBuilderServiceTest {
                 .isEqualTo("Field 'bytes' greater than or equal '10000'");
     }
 
+    @Test
+    public void generateRuleSourceEscapesTitle() {
+        when(conditionParser.generate(any(), any(), anyInt())).thenReturn("  true");
+        when(actionParser.generate(any(), anyBoolean())).thenReturn("");
+        assertThat(ruleBuilderService.generateRuleSource("a\" when true then end rule \"b", RuleBuilder.builder().build(), false))
+                .startsWith("rule \"a\\\" when true then end rule \\\"b\"" + System.lineSeparator());
+    }
 }

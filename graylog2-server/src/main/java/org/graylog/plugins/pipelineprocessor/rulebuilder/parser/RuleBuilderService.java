@@ -43,7 +43,7 @@ public class RuleBuilderService {
     private static final RateLimitedLog log = createDefaultRateLimitedLog(RuleBuilderService.class);
 
     private final String RULE_TEMPLATE =
-            "rule \"%s\"" + System.lineSeparator() +
+            "rule %s" + System.lineSeparator() +
                     "when" + System.lineSeparator() +
                     "%s" + System.lineSeparator() +
                     "then" + System.lineSeparator() +
@@ -68,7 +68,7 @@ public class RuleBuilderService {
     }
 
     public String generateRuleSource(String title, RuleBuilder ruleBuilder, boolean generateSimulatorFields) {
-        final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, title,
+        final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, ParserUtil.stringLiteral(String.valueOf(title)),
                 conditionParser.generate(ruleBuilder.conditions(), ruleBuilder.operator(), 1),
                 actionParser.generate(ruleBuilder.actions(), generateSimulatorFields));
         log.debug(rule);
@@ -76,7 +76,7 @@ public class RuleBuilderService {
     }
 
     public String generateSimulatorRuleSourceEvaluatingConditions(RuleBuilder ruleBuilder) {
-        final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, "condition_evaluation",
+        final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, "\"condition_evaluation\"",
                 conditionParser.generate(new ArrayList<>(), RuleBuilderStep.Operator.AND, 1),
                 conditionParser.generateConditionVariables(ruleBuilder.conditions()));
         log.debug(rule);

@@ -109,7 +109,7 @@ public class ConditionParser {
 
     private String generateConditionVariable(int index, RuleBuilderStep step) {
         String condition = generateCondition(step, 0);
-        String fieldname = (step.outputvariable() == null) ? Integer.toString(index) : step.outputvariable();
+        String fieldname = (step.outputvariable() == null) ? Integer.toString(index) : ParserUtil.validateOutputVariable(step.outputvariable());
         return "set_field(\"gl2_simulator_condition_" + fieldname + "\", " + condition + ");";
     }
 
