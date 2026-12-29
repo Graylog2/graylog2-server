@@ -18,10 +18,9 @@ import * as React from 'react';
 
 import type { ColumnRenderers } from 'components/common/EntityDataTable';
 import type { InputSummary } from 'hooks/usePaginatedInputs';
-import type { InputTypesSummary } from 'hooks/useInputTypes';
 import type { InputStates } from 'hooks/useInputsStates';
 import type { NodesById } from 'hooks/useClusterNodes';
-import { TypeCell, NodeCell, ThroughputCell } from 'components/inputs/InputsOveriew';
+import { NodeCell, ThroughputCell } from 'components/inputs/InputsOveriew';
 import FailuresCell from 'components/inputs/InputsOveriew/cells/FailuresCell';
 import MessageCountCell from 'components/inputs/InputsOveriew/cells/MessageCountCell';
 import ExtractorCountCell from 'components/inputs/InputsOveriew/cells/ExtractorCountCell';
@@ -33,18 +32,12 @@ import { Link } from 'components/common';
 import { COLUMN_WIDTH } from 'components/common/EntityDataTable/Constants';
 
 type Props = {
-  inputTypes: InputTypesSummary;
   inputStates?: InputStates;
   nodes: NodesById | undefined;
   isNodesError: boolean;
 };
 
-const customColumnRenderers = ({
-  inputTypes,
-  inputStates,
-  nodes,
-  isNodesError,
-}: Props): ColumnRenderers<InputSummary> => ({
+const customColumnRenderers = ({ inputStates, nodes, isNodesError }: Props): ColumnRenderers<InputSummary> => ({
   attributes: {
     title: {
       renderCell: (_title: string, input: InputSummary) => (
@@ -54,7 +47,7 @@ const customColumnRenderers = ({
       ),
     },
     type: {
-      renderCell: (type: string) => <TypeCell type={type} inputTypes={inputTypes} />,
+      renderCell: (_type: string, input: InputSummary) => input.name,
     },
     desired_state: {
       renderCell: (_state: string, input: InputSummary) => (
