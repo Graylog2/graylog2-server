@@ -27,10 +27,13 @@ import org.graylog.plugins.pipelineprocessor.db.mongodb.MongoDbInputsMetadataSer
 import org.graylog2.Configuration;
 import org.graylog2.configuration.HttpConfiguration;
 import org.graylog2.events.ClusterEventBus;
+import org.graylog2.inputs.Input;
 import org.graylog2.inputs.InputService;
 import org.graylog2.inputs.diagnosis.InputDiagnosticService;
 import org.graylog2.inputs.diagnosis.InputRoutingRulesService;
+import org.graylog2.plugin.IOState;
 import org.graylog2.plugin.database.users.User;
+import org.graylog2.plugin.configuration.ConfigurationException;
 import org.graylog2.plugin.inputs.MessageInput;
 import org.graylog2.rest.models.system.inputs.requests.InputCreateRequest;
 import org.graylog2.security.WithAuthorization;
@@ -58,6 +61,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -142,6 +146,32 @@ class InputsResourceTest {
         when(inputService.save(any())).thenReturn("id");
 
         assertThat(inputsResource.create(false, getCR(true)).getStatus()).isEqualTo(201);
+    }
+
+    @Test
+    void createReturnsTheReasonOfAFailedConfigurationCheck() throws Exception {
+        when(messageInputFactory.create(any(), any(), any(), anyBoolean())).thenReturn(messageInput);
+        doThrow(new ConfigurationException("Polling Interval cannot be less than 1 minute."))
+                .when(messageInput).checkConfiguration();
+
+        assertThatThrownBy(() -> inputsResource.create(false, getCR(true)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Missing or invalid input configuration: Polling Interval cannot be less than 1 minute.");
+    }
+
+    @Test
+    void updateRejectsAFailedConfigurationCheckAsBadRequest() throws Exception {
+        final Input input = mock(Input.class);
+        when(input.getType()).thenReturn("myType");
+        when(input.getDesiredState()).thenReturn(IOState.Type.RUNNING);
+        when(inputService.find("inputId")).thenReturn(input);
+        when(messageInputFactory.create(any(), any(), any(), any(IOState.Type.class))).thenReturn(messageInput);
+        doThrow(new ConfigurationException("Polling Interval cannot be less than 1 minute."))
+                .when(messageInput).checkConfiguration();
+
+        assertThatThrownBy(() -> inputsResource.update(getCR(true), "inputId"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Missing or invalid input configuration: Polling Interval cannot be less than 1 minute.");
     }
 
     @Test

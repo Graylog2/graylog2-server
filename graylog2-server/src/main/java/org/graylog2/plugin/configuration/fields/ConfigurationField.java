@@ -54,4 +54,13 @@ public interface ConfigurationField {
     default boolean isEncrypted() {
         return DEFAULT_IS_ENCRYPTED;
     }
+
+    /**
+     * Whether the field is an advanced setting. Configuration forms show advanced fields in a collapsed section. A
+     * mandatory field without a default value is shown in the main section all the same, because the user has to fill
+     * it in.
+     */
+    default boolean isAdvanced() {
+        return false;
+    }
 }

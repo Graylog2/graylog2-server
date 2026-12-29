@@ -41,17 +41,34 @@ const Toggle = styled.button`
 type Props = {
   label: string;
   defaultOpen?: boolean;
+  // Makes the section controlled: it is open when this is true, and `onToggle` has to update it.
+  opened?: boolean;
+  // Keeps the children in the DOM while collapsed, without animation. Form fields need this: the browser validates
+  // only fields in the DOM, and Mantine's Collapse removes its children when the user prefers reduced motion.
+  keepMounted?: boolean;
   children: React.ReactNode;
   // Receives the state being switched to, not the one being left.
   onToggle?: (opened: boolean) => void;
 };
 
-const Collapsible = ({ label, children, defaultOpen = false, onToggle = undefined }: Props) => {
-  const [opened, { toggle }] = useDisclosure(defaultOpen);
+const Collapsible = ({
+  label,
+  children,
+  defaultOpen = false,
+  opened: controlledOpened = undefined,
+  keepMounted = false,
+  onToggle = undefined,
+}: Props) => {
+  const [uncontrolledOpened, { toggle }] = useDisclosure(defaultOpen);
+  const isControlled = controlledOpened !== undefined;
+  const opened = isControlled ? controlledOpened : uncontrolledOpened;
 
   const handleToggle = () => {
     onToggle?.(!opened);
-    toggle();
+
+    if (!isControlled) {
+      toggle();
+    }
   };
 
   return (
@@ -60,7 +77,7 @@ const Collapsible = ({ label, children, defaultOpen = false, onToggle = undefine
         <Icon name={opened ? 'keyboard_arrow_down' : 'chevron_right'} />
         {label}
       </Toggle>
-      <Collapse in={opened}>{children}</Collapse>
+      {keepMounted ? <div hidden={!opened}>{children}</div> : <Collapse in={opened}>{children}</Collapse>}
     </Container>
   );
 };

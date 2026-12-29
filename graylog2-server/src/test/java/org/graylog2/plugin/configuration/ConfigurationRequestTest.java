@@ -65,4 +65,13 @@ public class ConfigurationRequestTest {
         assertThat(configurationRequest.asList().keySet())
                 .containsSequence("field0", "field1", "field2", "field3", "field4");
     }
+
+    @Test
+    public void asListMarksAdvancedFields() {
+        configurationRequest.addField(new TextField("basic", "Basic", "", "description"));
+        configurationRequest.addField(new TextField("advanced", "Advanced", "", "description").setAdvanced(true));
+
+        assertThat(configurationRequest.asList().get("basic")).containsEntry("is_advanced", false);
+        assertThat(configurationRequest.asList().get("advanced")).containsEntry("is_advanced", true);
+    }
 }

@@ -92,6 +92,7 @@ public class ConfigurationRequest {
             config.put("additional_info", f.getAdditionalInformation());
             config.put("position", f.getPosition());
             config.put("is_encrypted", f.isEncrypted());
+            config.put("is_advanced", f.isAdvanced());
 
             configs.put(f.getName(), config);
         }

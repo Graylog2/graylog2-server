@@ -168,7 +168,7 @@ const CreateInputControl = () => {
       app_action_value: 'input-create',
     });
 
-    createInputRequest(data).then((response: { id: string }) => {
+    return createInputRequest(data).then((response: { id: string }) => {
       queryClient.invalidateQueries({ queryKey: KEY_PREFIX });
 
       if (inputSetupFeatureFlagIsEnabled && response?.id) {

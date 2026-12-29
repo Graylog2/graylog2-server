@@ -20,8 +20,10 @@ import { useEffect, useState, useRef } from 'react';
 import { NodeOrGlobalSelect } from 'components/inputs';
 import type { ConfigurationField } from 'components/configurationforms';
 import { ConfigurationForm } from 'components/configurationforms';
+import { isPromiseLike } from 'components/configurationforms/ConfigurationForm';
 import HideOnCloud from 'util/conditional/HideOnCloud';
 import AppConfig from 'util/AppConfig';
+import useIsMountedRef from 'hooks/useIsMountedRef';
 import type { Input } from 'components/messageloaders/Types';
 import { Alert } from 'components/bootstrap';
 
@@ -37,7 +39,8 @@ type Props = {
   typeName: string;
   title: React.ReactNode;
   includeTitleField?: boolean;
-  handleSubmit: (data: any) => void;
+  // When it returns a promise, the form stays open until it resolves, so that rejected values can be corrected.
+  handleSubmit: (data: any) => void | PromiseLike<unknown>;
   values?: FormValues;
   setShowModal: (show: boolean) => void;
   submitButtonText: string;
@@ -61,6 +64,7 @@ const InputForm = ({
   const [global, setGlobal] = useState<boolean>(globalValue ?? true);
   const [node, setNode] = useState<string | undefined>(nodeValue);
   const configFormRef = useRef(null);
+  const isMountedRef = useIsMountedRef();
 
   useEffect(() => {
     configFormRef.current?.open();
@@ -85,41 +89,25 @@ const InputForm = ({
       },
     };
 
-    handleSubmit(newData);
+    const result = handleSubmit(newData);
+
+    if (isPromiseLike(result)) {
+      // The form may have been cancelled and opened again in the meantime: only close it if it is still this one.
+      return result.then(() => {
+        if (isMountedRef.current) {
+          setShowModal(false);
+        }
+      });
+    }
 
     setShowModal(false);
+
+    return undefined;
   };
 
   const onCancel = () => {
     setShowModal(false);
   };
-
-  const getValues = () => {
-    if (values) {
-      return values;
-    }
-
-    if (configFormRef.current) {
-      return configFormRef.current.getValue().configuration;
-    }
-
-    return {};
-  };
-
-  const getTitleValue = () => {
-    if (titleValue) {
-      return titleValue;
-    }
-
-    if (configFormRef.current) {
-      return configFormRef.current.getValue().titleValue;
-    }
-
-    return '';
-  };
-
-  const formValues = getValues();
-  const formTitleValue = getTitleValue();
 
   return (
     <ConfigurationForm<FormValues>
@@ -127,8 +115,8 @@ const InputForm = ({
       configFields={configFields}
       includeTitleField={includeTitleField}
       title={title}
-      values={formValues}
-      titleValue={formTitleValue}
+      values={values}
+      titleValue={titleValue}
       submitButtonText={submitButtonText}
       submitAction={onSubmit}
       typeName={typeName}

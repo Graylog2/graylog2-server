@@ -24,6 +24,7 @@ export type NumberField = {
   default_value: number;
   description: string;
   human_name: string;
+  is_advanced?: boolean;
   is_optional: boolean;
   position: number;
   type: 'number';
@@ -35,6 +36,7 @@ export type TextField = {
   default_value: string;
   description: string;
   human_name: string;
+  is_advanced?: boolean;
   is_encrypted: boolean;
   is_optional: boolean;
   position: number;
@@ -51,6 +53,7 @@ export type ListField = {
   default_value: Array<string>;
   description: string;
   human_name: string;
+  is_advanced?: boolean;
   is_optional: boolean;
   position: number;
   type: 'list';
@@ -66,6 +69,7 @@ export type DropdownField = {
   default_value: string;
   description: string;
   human_name: string;
+  is_advanced?: boolean;
   is_optional: boolean;
   position: number;
   type: 'dropdown';
@@ -77,6 +81,7 @@ export type BooleanField = {
   default_value: boolean;
   description: string;
   human_name: string;
+  is_advanced?: boolean;
   is_optional: true;
   position: number;
   type: 'boolean';
@@ -88,6 +93,7 @@ export type InlineBinaryField = {
   default_value: string;
   description: string;
   human_name: string;
+  is_advanced?: boolean;
   is_encrypted: boolean;
   is_optional: boolean;
   position: number;
