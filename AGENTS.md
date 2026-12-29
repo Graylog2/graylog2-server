@@ -104,6 +104,10 @@ Common example: `"text".getBytes()` is forbidden — use `"text".getBytes(Standa
 
 Before working on a specific feature area, check for an `AGENTS.md` in the relevant package or directory. These contain domain-specific context and conventions.
 
+## Security
+
+Read `THREAT_MODEL.md` before you review code for security, assess or rate a vulnerability, or make a change that could affect security. That includes any change to what users can see or do, or to how Graylog handles data or requests from outside, for example adding or changing an API endpoint, an input or a parser, or displaying log messages. If in doubt, read it. It says what must hold, what is by design, and how we rate severity.
+
 ## Before Completing Work
 
 Before considering work complete, review your changes against the conventions in this file.

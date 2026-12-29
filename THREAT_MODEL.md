@@ -1,0 +1,130 @@
+# Graylog threat model
+
+This file states our security goals and how we rate severity. It is not a complete list: judge any finding against
+the goals below.
+
+## What this project does
+
+Graylog is a log management and SIEM platform. This repository is Graylog Open: the Java server
+(`graylog2-server/`), its React web interface (`graylog2-web-interface/`), the Data Node that runs OpenSearch for
+it (`data-node/`), and the storage adapters (`graylog-storage-*`).
+
+Graylog Enterprise, Forwarder, Collector and Sidecar live in other repositories. This threat model also applies to
+Enterprise, which mostly adds functionality to Graylog Open, and largely to the Forwarder, which shares a lot of
+code with both. It applies only partly to the Collector and the Sidecar, very different components that run on the
+hosts logs come from and are managed by the server. They need separate threat models. The server's side of managing
+them is in this repository and fully in scope. The details below describe Graylog Open.
+
+A typical installation is one or more server nodes sharing MongoDB (configuration) and OpenSearch (messages), run
+by a security or operations team. Untrusted input enters through:
+
+- **The web interface and REST API** (port 9000 by default, API under `/api`): the boundary between users of different
+  privilege.
+- **Inputs**: listeners that receive log data (Syslog, GELF, Beats, CEF, NetFlow/IPFIX, OpenTelemetry, the
+  collector endpoint and others), often reachable by every logging host and sometimes by the Internet, plus inputs
+  that poll or consume external systems.
+- **The Data Node API** (port 8999 by default), secured with certificates and JWTs the server issues.
+- **Files users supply**: content packs and certificates they upload, and lookup data and GeoIP databases that
+  Graylog reads from a path or from cloud storage.
+
+## Who the attackers are
+
+In order of how much we care:
+
+1. An unauthenticated network attacker who can reach an input, the web interface/API, or a Data Node.
+2. Anyone who can get text into a log message. Message content is attacker-controlled by design and flows through
+   parsers, pipeline rules and lookups into storage and analysts' screens. Treat every field as hostile.
+3. An authenticated user with few permissions (for example the Reader role, or access to only some streams).
+4. A user with powerful but non-admin permissions (inputs, pipeline rules, lookup tables, notifications).
+5. Whoever supplies a content pack or another file Graylog reads.
+
+Users with the Admin role are trusted to configure the system, except for the boundaries listed below.
+
+## What must hold
+
+- **Permissions hold between users.** Every API endpoint and MCP tool enforces the caller's permissions on the
+  entity it acts on. A user who may read only some streams must not read messages from others
+  by any route (search, aggregation, export, dashboards, event definitions, the API directly). Responses must not
+  contain entities or fields the caller may not see.
+- **No one gains more than they were given.** Creating users, changing roles and permissions, sharing entities
+  (view, manage and own are levels) and creating or revoking tokens must never give anyone, the caller or others,
+  more than the caller holds. Installing a content pack must not create anything the installing user could not
+  create directly.
+- **Sessions and tokens end when they should**: after logout, expiry, revocation, a password change, or when the
+  user is disabled or deleted. A session ID an attacker plants must not become an authenticated session, and
+  trusted-header authentication must accept the header only from `trusted_proxies`.
+- **Log content stays data.** Message content must not execute in the browser, must not make a parser overwrite or
+  remove other fields or set fields Graylog reserves for itself, and must not make processing stall: a small
+  crafted input must not cause unbounded memory, CPU (including regular expressions), decompression or recursion.
+- **Proxied API calls cannot be redirected.** Some API endpoints pass a user's request on to another Graylog node
+  or a Data Node. The parts the user controls (node ID, path, parameters) must not let them call a different
+  endpoint or perform an action their own permissions do not allow. The server's own requests to OpenSearch and
+  other backends are not covered by this; what users can see through them is governed by the permission rules
+  above.
+- **The URL allowlist cannot be bypassed where Graylog checks it.** Someone who may not edit the allowlist must not
+  get a feature that checks it to request a URL it does not permit. Which features should check the allowlist, and
+  whether it should also apply to redirects, needs more thought and may change in upcoming Graylog versions. Until
+  then, we decide case by case whether a request that is not checked is a vulnerability: report it, and say which
+  feature sends it and which permissions it takes.
+- **TLS and keys are handled properly.** Outbound TLS verifies certificates and hostnames when configured to;
+  passwords and tokens are hashed properly; secrets (`password_secret`, encryption keys, the internal CA's private
+  keys, encrypted input and adapter credentials) are never exposed or reused unsafely.
+- **Input authentication works when enabled.** An input configured to require credentials or client certificates
+  accepts nothing without them.
+- **The Data Node**, once set up, accepts only valid JWTs and certificates from its server. Before its setup is
+  complete, it must not run OpenSearch, expose messages or secrets, or let anyone without credentials complete the
+  setup or control the node. Other information it reveals about itself during that time is not a vulnerability by
+  itself. The OpenSearch it wraps is part of it: how the Data Node configures, secures and starts that OpenSearch
+  (security plugin, TLS, authentication, network binding, file permissions, users and roles) is in scope, and that
+  OpenSearch must not be usable without the credentials the Data Node sets up.
+
+## Boundaries that hold even for admins
+
+These are vulnerabilities even when the attacker has Admin:
+
+- Executing operating-system commands or arbitrary Java code on the server or Data Node through a feature not
+  designed to run code, including by having the server load or instantiate a class not on its allowlist.
+- Reading or writing files outside `allowed_auxiliary_paths`, when that setting is configured (it is empty,
+  meaning unrestricted, by default), and any path built from request data escaping its directory.
+- Reading secrets the API deliberately never returns: stored passwords, encrypted credentials, `password_secret`,
+  other users' existing tokens, the internal CA's private keys.
+
+## Scope
+
+- Out of scope: `graylog-plugin-archetype/`, `misc/`, `docs/`, `changelog/`, `api-specs/`, `full-backend-tests/`,
+  and test code, except test helpers shipped in a release.
+- Out of scope: vulnerabilities in third-party dependencies, unless you show a path through Graylog code that
+  reaches them with attacker-controlled input.
+- Out of scope: bugs in MongoDB's and OpenSearch's own code, unless the Data Node's configuration of its OpenSearch
+  exposes them. The queries Graylog builds and the stream filters it adds stay in scope.
+
+## How we rate severity
+
+We publish advisories with a CVSS v3.1 base score, and the score decides the severity (low 0.1-3.9, medium 4.0-6.9,
+high 7.0-8.9, critical 9.0-10.0). Score the default configuration; a finding that needs a non-default setting is
+scored for the configuration that has it, and says so. Typical cases:
+
+- **Critical**: without credentials, code execution, a full authentication bypass, or stored XSS through log data
+  that can take over the viewer's account.
+- **High**: code execution, or escalation to Admin from any other account. Stored XSS planted by a logged-in user
+  that can take over an account. Stopping a node or all message processing with a small amount of unauthenticated
+  traffic.
+- **Medium**: reading messages, stored secrets or files the user may not read. Reading or changing other users'
+  entities without access. XSS that cannot take over an account. Stopping a node when that needs a login.
+- **Low**: small impact that also needs Admin or unlikely conditions.
+
+Harmless information (versions, hostnames, paths, stack traces) and missing hardening are not vulnerabilities by
+themselves.
+
+## By design, or not a vulnerability
+
+- Unauthenticated inputs accepting messages from anyone is by design; input authentication and TLS are optional and
+  off by default. Spoofed or forged log messages are not a finding unless they cross a boundary above (for example,
+  getting past an input's authentication, or making a parser overwrite or remove other fields).
+- Admin-only features doing what they are documented to do, for example a CSV lookup adapter reading a file when
+  `allowed_auxiliary_paths` is not configured. This includes files that contain secrets: configuring that setting is
+  the protection.
+- Attacks that require write access to MongoDB, OpenSearch, the server's configuration file or its filesystem.
+- Missing rate limiting on login alone, missing security headers alone, self-XSS, clickjacking without a concrete
+  state-changing action, and TLS cipher configuration.
+- Denial of service that needs sustained high-volume traffic (a flood) rather than a small crafted input.
