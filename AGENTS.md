@@ -106,7 +106,7 @@ Before working on a specific feature area, check for an `AGENTS.md` in the relev
 
 ## Security
 
-Read `THREAT_MODEL.md` before you review code for security, assess or rate a vulnerability, or change authentication, permissions, inputs, outgoing requests or the Data Node API. It says what must hold, what is by design, and how we rate severity.
+Read `THREAT_MODEL.md` before you review code for security, assess or rate a vulnerability, or make a change that could affect security. That includes any change to what users can see or do, or to how Graylog handles data or requests from outside, for example adding or changing an API endpoint, an input or a parser, or displaying log messages. If in doubt, read it. It says what must hold, what is by design, and how we rate severity.
 
 ## Before Completing Work
 
