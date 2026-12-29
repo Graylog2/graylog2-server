@@ -41,7 +41,7 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "6.30.6",
     "redux": "^5.0.1",
-    "styled-components": "6.1.1",
+    "styled-components": "6.7.0",
     "typescript": "6.0.3",
     "use-query-params": "^2.2.0",
     "webpack": "5.114.2",
