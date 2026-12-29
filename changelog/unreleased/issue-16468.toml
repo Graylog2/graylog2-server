@@ -1,0 +1,4 @@
+type = "s"
+message = "Check the `notifications:read` permission when rendering system notification messages, as the list of system notifications does."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16468"]
