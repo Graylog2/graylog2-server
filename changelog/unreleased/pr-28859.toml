@@ -1,0 +1,5 @@
+type = "s"
+message = "Limit matching time in the grok pattern test endpoints."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16811"]
+pulls = ["28859"]
