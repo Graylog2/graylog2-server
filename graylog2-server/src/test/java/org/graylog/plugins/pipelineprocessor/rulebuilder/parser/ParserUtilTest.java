@@ -23,7 +23,6 @@ import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.Token;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 import org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor;
-import org.graylog.plugins.pipelineprocessor.parser.PipelineRuleParser;
 import org.graylog.plugins.pipelineprocessor.parser.RuleLangLexer;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.RuleBuilderStep;
 import org.graylog2.bindings.providers.SecureFreemarkerConfigProvider;
@@ -232,7 +231,7 @@ public class ParserUtilTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"$", "$1a", "$a b", "$x) && urlencode(\"a\""})
+    @ValueSource(strings = {"$", "$1a", "$a b", "$`a`", "$x) && urlencode(\"a\""})
     public void addFunctionParameterRejectsInvalidVariableReference(String value) {
         final RuleBuilderStep step = RuleBuilderStep.builder().function("f").parameters(Map.of("foo", value)).build();
         assertThatThrownBy(() -> ParserUtil.addFunctionParameter(string("foo").build(), step))
@@ -263,7 +262,7 @@ public class ParserUtilTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"$", "$a b", "$x; urlencode(\"a\")"})
+    @ValueSource(strings = {"$", "$a b", "$`a`", "$x; urlencode(\"a\")"})
     public void generateForFragmentRejectsInvalidVariableReference(String value) {
         final RuleBuilderStep step = RuleBuilderStep.builder().function("test_fragment1").parameters(Map.of("field", value)).build();
         assertThatThrownBy(() -> ParserUtil.generateForFragment(step, configuration))
@@ -303,8 +302,7 @@ public class ParserUtilTest {
 
     @Test
     public void stringLiteralEscapesInvalidBackslashesAndQuotes() {
-        assertThat(PipelineRuleParser.unescape(ParserUtil.stringLiteral("a\\d\"b\\").substring(1).replaceAll("\"$", "")))
-                .isEqualTo("a\\d\"b\\");
+        assertThat(ParserUtil.stringLiteral("a\\d\"b\\")).isEqualTo("\"a\\\\d\\\"b\\\\\"");
     }
 
     @ParameterizedTest
