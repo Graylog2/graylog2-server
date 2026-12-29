@@ -36,6 +36,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -202,12 +204,23 @@ public class GrokResourceTest {
         assertThrows(ForbiddenException.class, () -> resource.testPattern(request));
     }
 
-    @Test
-    public void testPatternIsAllowedWithInputsCreateOnly() {
-        final GrokResource resource = new PermittedTestResource(grokPatternService, paginatedGrokPatternService, Set.of(RestPermissions.INPUTS_CREATE));
+    @ParameterizedTest
+    @ValueSource(strings = {RestPermissions.INPUTS_CREATE, RestPermissions.INPUTS_EDIT})
+    public void testPatternIsAllowedWithInputsCreateOrEdit(String permission) {
+        final GrokResource resource = new PermittedTestResource(grokPatternService, paginatedGrokPatternService, Set.of(permission));
         final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("DIGIT", "\\d"), "1");
 
         assertThat(resource.testPattern(request).getEntity()).isEqualTo(Map.of("DIGIT", "1"));
+    }
+
+    @Test
+    public void testPatternWithDuplicateTypedFieldIsBadRequest() throws Exception {
+        grokPatternService.save(GrokPattern.create("NUMBER", "[0-9]+"));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
+                GrokPattern.create("DUP", "%{NUMBER:a:int} %{NUMBER:a:long}"), "1 2");
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
+        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("Duplicate key a");
     }
 
     static class GrokPatternsChangedEventSubscriber {

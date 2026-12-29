@@ -27,6 +27,8 @@ import jakarta.ws.rs.ForbiddenException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Clock;
 import java.util.Collections;
@@ -147,9 +149,10 @@ public class GrokTesterResourceTest {
         assertThatThrownBy(() -> reader.grokTest("%{NUMBER}", "abc 1234", false)).isInstanceOf(ForbiddenException.class);
     }
 
-    @Test
-    public void testGrokIsAllowedWithInputsEditOnly() {
-        final GrokTesterResource editor = new PermittedTestResource(grokPatternService, Set.of(RestPermissions.INPUTS_EDIT));
+    @ParameterizedTest
+    @ValueSource(strings = {RestPermissions.INPUTS_CREATE, RestPermissions.INPUTS_EDIT})
+    public void testGrokIsAllowedWithInputsCreateOrEdit(String permission) {
+        final GrokTesterResource editor = new PermittedTestResource(grokPatternService, Set.of(permission));
         assertThat(editor.grokTest("%{NUMBER}", "abc 1234", false).matched()).isTrue();
     }
 
