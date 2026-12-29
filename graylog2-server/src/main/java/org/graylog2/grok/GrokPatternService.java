@@ -50,6 +50,7 @@ public interface GrokPatternService {
 
     List<GrokPattern> saveAll(Collection<GrokPattern> patterns, ImportStrategy importStrategy) throws ValidationException;
 
+    @Deprecated
     Map<String, Object> match(GrokPattern pattern, String sampleData) throws GrokException;
 
     boolean validate(GrokPattern pattern) throws GrokException;

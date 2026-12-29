@@ -25,6 +25,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -36,6 +37,7 @@ import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.rest.models.tools.requests.GrokTestRequest;
 import org.graylog2.rest.resources.tools.responses.GrokTesterResponse;
 import org.graylog2.shared.rest.resources.RestResource;
+import org.graylog2.shared.security.RestPermissions;
 
 import java.util.Collections;
 import java.util.List;
@@ -75,6 +77,10 @@ public class GrokTesterResource extends RestResource {
     }
 
     private GrokTesterResponse doTestGrok(String string, String pattern, boolean namedCapturesOnly) {
+        if (!isPermitted(RestPermissions.INPUTS_CREATE) && !isPermitted(RestPermissions.INPUTS_EDIT)) {
+            throw new ForbiddenException("Not authorized");
+        }
+
         final Map<String, Object> matches;
         try {
             matches = grokPatternTester.match(pattern, namedCapturesOnly, Map.of(), string);

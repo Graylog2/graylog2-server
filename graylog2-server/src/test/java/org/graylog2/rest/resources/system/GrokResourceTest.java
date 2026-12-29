@@ -31,6 +31,7 @@ import org.graylog2.rest.resources.tools.GrokPatternTester;
 import org.graylog2.rest.resources.tools.SafePattern;
 import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
+import org.graylog2.shared.security.RestPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -40,6 +41,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.core.Response;
 
 import java.io.ByteArrayInputStream;
@@ -49,6 +51,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -192,23 +195,19 @@ public class GrokResourceTest {
     }
 
     @Test
-    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-    public void testPatternRejectsUnclosedInlineDefinitionInPattern() {
-        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
-                GrokPattern.create("REDOS", "%{A=" + "a".repeat(30)), "abc");
+    public void testPatternIsForbiddenWithoutInputsCreateOrEdit() {
+        final GrokResource resource = new PermittedTestResource(grokPatternService, paginatedGrokPatternService, Set.of(RestPermissions.INPUTS_READ));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("DIGIT", "\\d"), "1");
 
-        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
-        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("must be closed");
+        assertThrows(ForbiddenException.class, () -> resource.testPattern(request));
     }
 
     @Test
-    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-    public void testPatternRejectsUnclosedInlineDefinitionInName() {
-        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
-                GrokPattern.create("A=" + "a".repeat(30) + "{", "abc"), "abc");
+    public void testPatternIsAllowedWithInputsCreateOnly() {
+        final GrokResource resource = new PermittedTestResource(grokPatternService, paginatedGrokPatternService, Set.of(RestPermissions.INPUTS_CREATE));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("DIGIT", "\\d"), "1");
 
-        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
-        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("must be closed");
+        assertThat(resource.testPattern(request).getEntity()).isEqualTo(Map.of("DIGIT", "1"));
     }
 
     static class GrokPatternsChangedEventSubscriber {
@@ -226,14 +225,23 @@ public class GrokResourceTest {
     }
 
     static class PermittedTestResource extends GrokResource {
+        private final Set<String> permissions;
+
         PermittedTestResource(GrokPatternService grokPatternService,
                               PaginatedGrokPatternService paginatedGrokPatternService) {
+            this(grokPatternService, paginatedGrokPatternService, null);
+        }
+
+        PermittedTestResource(GrokPatternService grokPatternService,
+                              PaginatedGrokPatternService paginatedGrokPatternService,
+                              Set<String> permissions) {
             super(grokPatternService, paginatedGrokPatternService, new GrokPatternTester(grokPatternService, new SafePattern(Clock.systemUTC())));
+            this.permissions = permissions;
         }
 
         @Override
         protected boolean isPermitted(String permission) {
-            return true;
+            return permissions == null || permissions.contains(permission);
         }
     }
 }

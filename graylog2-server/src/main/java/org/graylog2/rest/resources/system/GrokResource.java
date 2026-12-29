@@ -33,6 +33,7 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -165,6 +166,9 @@ public class GrokResource extends RestResource {
     @NoAuditEvent("Only used to test pattern.")
     @Operation(summary = "Test pattern with sample data")
     public Response testPattern(@Parameter(name = "pattern", required = true) GrokPatternTestRequest request) {
+        if (!isPermitted(RestPermissions.INPUTS_CREATE) && !isPermitted(RestPermissions.INPUTS_EDIT)) {
+            throw new ForbiddenException("Not authorized");
+        }
         Map<String, Object> result;
         try {
             final GrokPattern pattern = request.grokPattern();
