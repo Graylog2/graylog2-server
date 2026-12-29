@@ -221,6 +221,68 @@ class PipelineRuleOutputFilterStateUpdaterTest {
         });
     }
 
+    @Test
+    void skipsFiltersWhoseRuleSourceCannotBeGenerated() {
+        final var goodFilter = filter("54e3deadbeefdeadbeef0001", "Good", defaultStream.getId());
+        final var badFilter = filter("54e3deadbeefdeadbeef0002", "Bad", defaultStream.getId());
+        final var onlyBadFilter = filter("54e3deadbeefdeadbeef0003", "Only bad", testStream.getId());
+        final var goodRuleDao = RuleDao.builder()
+                .id(goodFilter.id())
+                .title("does-not-matter")
+                .source("""
+                        rule "%s"
+                        when has_field(field : "source")
+                        then
+                          __remove_from_stream_destination__(stream_id : "%s", destination_type : "indexer");
+                        end
+                        """.formatted(ruleTitle(goodFilter), defaultStream.getId()))
+                .build();
+
+        doAnswer((Answer<Void>) invocation -> {
+            final Consumer<StreamDestinationFilterService.GroupByStreamResult> consumer = invocation.getArgument(0);
+            consumer.accept(new StreamDestinationFilterService.GroupByStreamResult(defaultStream.getId(), Set.of(goodFilter, badFilter)));
+            consumer.accept(new StreamDestinationFilterService.GroupByStreamResult(testStream.getId(), Set.of(onlyBadFilter)));
+            return null;
+        }).when(filterService).forEachEnabledFilterGroupedByStream(any());
+        when(resolverFactory.create(any(), any())).thenReturn(createResolver(List.of(goodRuleDao)));
+        when(ruleBuilderService.generateRuleSource(eq(ruleTitle(goodFilter)), any(RuleBuilder.class), anyBoolean()))
+                .thenReturn(goodRuleDao.source());
+        when(ruleBuilderService.generateRuleSource(eq(ruleTitle(badFilter)), any(RuleBuilder.class), anyBoolean()))
+                .thenThrow(new IllegalArgumentException("bad"));
+        when(ruleBuilderService.generateRuleSource(eq(ruleTitle(onlyBadFilter)), any(RuleBuilder.class), anyBoolean()))
+                .thenThrow(new IllegalArgumentException("bad"));
+
+        final var stateUpdater = new PipelineRuleOutputFilterStateUpdater(
+                filterService,
+                (pipelines, destinations, activeStreams) -> new PipelineRuleOutputFilterState(
+                        pipelines, destinations, activeStreams, new MetricRegistry(), 1, true),
+                Map.of("indexer", mock(FilteredMessageOutput.class)),
+                ruleBuilderService,
+                resolverFactory,
+                ruleParser,
+                new MetricRegistry()
+        );
+
+        final var activeState = new AtomicReference<PipelineRuleOutputFilterState>();
+        stateUpdater.init(activeState);
+
+        assertThat(activeState.get()).isNotNull().satisfies(state -> {
+            assertThat(state.getActiveStreams()).containsExactly(defaultStream.getId());
+            assertThat(state.getCurrentPipelines().get(defaultStream.getId()).stages().first().ruleReferences())
+                    .containsExactly(ruleTitle(goodFilter));
+        });
+    }
+
+    private StreamDestinationFilterRuleDTO filter(String id, String title, String streamId) {
+        return StreamDestinationFilterRuleDTO.builder()
+                .id(id)
+                .title(title)
+                .streamId(streamId)
+                .destinationType("indexer")
+                .rule(RuleBuilder.builder().build())
+                .build();
+    }
+
     private PipelineResolver createResolver(List<RuleDao> rules) {
         final var ruleParser = new PipelineRuleParser(new FunctionRegistry(
                 Map.of(HasField.NAME, new HasField()),

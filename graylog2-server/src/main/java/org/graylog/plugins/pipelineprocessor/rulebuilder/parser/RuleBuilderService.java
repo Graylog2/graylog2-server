@@ -68,7 +68,7 @@ public class RuleBuilderService {
     }
 
     public String generateRuleSource(String title, RuleBuilder ruleBuilder, boolean generateSimulatorFields) {
-        final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, ParserUtil.stringLiteral(String.valueOf(title)),
+        final String rule = String.format(Locale.ROOT, RULE_TEMPLATE, ParserUtil.quotedRuleName(String.valueOf(title)),
                 conditionParser.generate(ruleBuilder.conditions(), ruleBuilder.operator(), 1),
                 actionParser.generate(ruleBuilder.actions(), generateSimulatorFields));
         log.debug(rule);

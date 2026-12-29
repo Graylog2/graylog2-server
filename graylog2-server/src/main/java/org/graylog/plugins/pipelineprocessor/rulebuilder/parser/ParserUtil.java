@@ -131,6 +131,15 @@ public class ParserUtil {
         throw new IllegalArgumentException(f("Unsupported parameter value type: %s", value.getClass().getSimpleName()));
     }
 
+    // The rule parser does not unescape rule names, so the title must already be a valid literal body.
+    static String quotedRuleName(String title) {
+        final String quoted = "\"" + title + "\"";
+        if (!quoted.equals(stringLiteral(title))) {
+            throw new IllegalArgumentException("Rule title must not contain unescaped double quotes or backslashes");
+        }
+        return quoted;
+    }
+
     // Keeps valid escape sequences as they are, so existing rule builder rules generate unchanged source.
     static String stringLiteral(String value) {
         final StringBuilder sb = new StringBuilder(value.length() + 2).append('"');
