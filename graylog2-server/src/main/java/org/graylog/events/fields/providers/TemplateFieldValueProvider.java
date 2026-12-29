@@ -33,6 +33,8 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.inject.Inject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
@@ -66,7 +68,7 @@ public class TemplateFieldValueProvider extends AbstractFieldValueProvider {
 
         final ImmutableMap<String, Object> dataModel = dataModelBuilder.build();
 
-        if (!isValidTemplate(config.template(), dataModel)) {
+        if (!isValidTemplate(fieldName, config.template(), dataModel)) {
             return FieldValue.error();
         }
 
@@ -85,7 +87,7 @@ public class TemplateFieldValueProvider extends AbstractFieldValueProvider {
         }
     }
 
-    private boolean isValidTemplate(String template, Map<String, Object> dataModel) {
+    private boolean isValidTemplate(String fieldName, String template, Map<String, Object> dataModel) {
         // Check if we have a syntax error in the template. (e.g. "hello ${source.foo" - missing "}")
         if (template.contains(templateEngine.getExprStartToken())) {
             final int startTokenCount = StringUtils.countMatches(template, templateEngine.getExprStartToken());
@@ -99,7 +101,7 @@ public class TemplateFieldValueProvider extends AbstractFieldValueProvider {
 
         // If the user wants all variables to have values, we need to check the template variables against the data model
         if (config.requireValues()) {
-            boolean error = false;
+            final List<String> missingVariables = new ArrayList<>();
 
             for (VariableDescription variable : templateEngine.getUsedVariableDescriptions(template)) {
                 final String tmpl = String.join("", templateEngine.getExprStartToken(), variable.name, templateEngine.getExprEndToken());
@@ -109,12 +111,12 @@ public class TemplateFieldValueProvider extends AbstractFieldValueProvider {
 
                 // If there are any variables used in the template, there should be a value for each of them
                 if (variable.context == VariableDescription.Context.TEXT && isNullOrEmpty(result)) {
-                    LOG.error("No value found for variable \"{}\" in template \"{}\"", variable.name, template);
-                    error = true;
+                    missingVariables.add(variable.name);
                 }
             }
 
-            if (error) {
+            if (!missingVariables.isEmpty()) {
+                LOG.warn("No value found for variable(s) {} in template \"{}\" of event field \"{}\"", missingVariables, template, fieldName);
                 return false;
             }
         }
