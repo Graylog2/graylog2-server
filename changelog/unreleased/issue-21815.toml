@@ -2,3 +2,4 @@ type = "c"
 message = "Log a missing value for an event field template with \"Require all template values to be set\" as a single warning per field instead of one error per variable."
 
 issues = ["21815"]
+pulls = ["28864"]
