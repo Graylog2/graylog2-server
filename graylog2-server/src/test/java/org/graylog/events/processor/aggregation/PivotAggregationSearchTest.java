@@ -34,6 +34,7 @@ import org.graylog.plugins.views.search.elasticsearch.QueryStringDecorators;
 import org.graylog.plugins.views.search.engine.PositionTrackingQuery;
 import org.graylog.plugins.views.search.engine.QueryEngine;
 import org.graylog.plugins.views.search.engine.normalization.SearchNormalization;
+import org.graylog.plugins.views.search.errors.QueryError;
 import org.graylog.plugins.views.search.rest.PermittedStreams;
 import org.graylog.plugins.views.search.searchfilters.model.InlineQueryStringSearchFilter;
 import org.graylog.plugins.views.search.searchfilters.model.UsedSearchFilter;
@@ -46,6 +47,7 @@ import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Values;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Average;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Cardinality;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Count;
+import org.graylog2.notifications.Notification;
 import org.graylog2.notifications.NotificationService;
 import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
 import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
@@ -69,13 +71,18 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog2.plugin.streams.Stream.NON_EDITABLE_STREAM_IDS;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
@@ -569,6 +576,37 @@ public class PivotAggregationSearchTest {
                 new AggregationSearch.User(TEST_USER, DateTimeZone.UTC), WINDOW_LENGTH, WINDOW_LENGTH);
         Mockito.verify(searchNormalization, times(1)).postValidation(isA(Query.class), any());
         Mockito.verify(queryEngine, times(1)).execute(isA(SearchJob.class), argThat(Set::isEmpty), eq(DateTimeZone.UTC));
+    }
+
+    @Test
+    public void searchErrorKeepsOriginalExceptionAsCause() throws EventProcessorException {
+        final AbsoluteRange timerange = AbsoluteRange.create(DateTime.now(DateTimeZone.UTC).minusSeconds(3600), DateTime.now(DateTimeZone.UTC));
+        final AggregationEventProcessorConfig config = AggregationEventProcessorConfig.builder()
+                .query(QUERY)
+                .queryParameters(ImmutableSet.of())
+                .streams(Collections.emptySet())
+                .groupBy(Collections.emptyList())
+                .series(ImmutableList.of(Count.builder().build()))
+                .conditions(null)
+                .searchWithinMs(WINDOW_LENGTH)
+                .executeEveryMs(WINDOW_LENGTH)
+                .build();
+        final AggregationEventProcessorParameters parameters = buildParameters(timerange);
+        final PivotAggregationSearch pivotAggregationSearch = spy(createPivotAggregationSearch(config, parameters));
+
+        final RuntimeException searchException = new RuntimeException();
+        final Query query = Query.emptyRoot().toBuilder().id("query-1").build();
+        final SearchJob job = new SearchJob("job", mock(Search.class), TEST_USER, "test-node-id");
+        job.addQueryResultFuture("query-1", CompletableFuture.completedFuture(QueryResult.failedQueryWithError(query, new QueryError(query, searchException))));
+        job.addQueryResultFuture("streams-query-1", CompletableFuture.completedFuture(QueryResult.emptyResult()));
+        doReturn(job).when(pivotAggregationSearch).getSearchJob(any(), any(), anyLong(), anyLong());
+        when(eventDefinition.id()).thenReturn("event-definition-1");
+        when(notificationService.buildNow()).thenReturn(mock(Notification.class, RETURNS_SELF));
+
+        assertThatThrownBy(pivotAggregationSearch::doSearch)
+                .isInstanceOf(EventProcessorException.class)
+                .hasMessage("java.lang.RuntimeException")
+                .hasCause(searchException);
     }
 
     private static AggregationEventProcessorParameters buildParameters(AbsoluteRange timerange) {

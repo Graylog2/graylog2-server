@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix failed event definition searches being logged and reported as \"null\" without the actual cause."
+
+issues = ["28861"]

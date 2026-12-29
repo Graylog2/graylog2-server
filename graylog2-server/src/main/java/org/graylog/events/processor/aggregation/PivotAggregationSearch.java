@@ -196,7 +196,9 @@ public class PivotAggregationSearch implements AggregationSearch {
             if (errors.size() > 1) {
                 throw new EventProcessorException("Pivot search failed with multiple errors.", false, eventDefinition);
             } else {
-                throw new EventProcessorException(errors.iterator().next().description(), false, eventDefinition);
+                final SearchError error = errors.iterator().next();
+                final Throwable cause = error instanceof QueryError queryError ? queryError.throwable() : null;
+                throw new EventProcessorException(error.description(), false, eventDefinition, cause);
             }
         }
 

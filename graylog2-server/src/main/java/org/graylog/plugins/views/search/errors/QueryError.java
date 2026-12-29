@@ -16,6 +16,7 @@
  */
 package org.graylog.plugins.views.search.errors;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.graylog.plugins.views.search.Query;
@@ -23,6 +24,8 @@ import org.graylog.plugins.views.search.Query;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import static org.apache.commons.lang3.StringUtils.isBlank;
+import static org.graylog2.shared.utilities.ExceptionUtils.getRootCause;
 import static org.graylog2.shared.utilities.ExceptionUtils.getRootCauseMessage;
 
 public class QueryError implements SearchError {
@@ -37,7 +40,7 @@ public class QueryError implements SearchError {
     private final boolean fatal;
 
     public QueryError(@Nonnull Query query, Throwable throwable) {
-        this(query, getRootCauseMessage(throwable));
+        this(query, throwable, describe(throwable), false);
     }
 
     public QueryError(@Nonnull Query query, String description) {
@@ -66,7 +69,14 @@ public class QueryError implements SearchError {
     }
 
     @Nullable
-    @JsonProperty("backtrace")
+    @JsonIgnore
+    public Throwable throwable() {
+        return throwable;
+    }
+
+    // Stack traces belong in the server log, not in the search API response.
+    @Nullable
+    @JsonIgnore
     public String backtrace() {
         if (throwable == null) {
             return null;
@@ -77,5 +87,13 @@ public class QueryError implements SearchError {
     @Override
     public boolean fatal() {
         return fatal;
+    }
+
+    private static String describe(Throwable throwable) {
+        final Throwable rootCause = getRootCause(throwable);
+        if (rootCause != null && isBlank(rootCause.getMessage())) {
+            return rootCause.getClass().getName();
+        }
+        return getRootCauseMessage(throwable);
     }
 }
