@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URL;
 import java.util.Collections;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -120,6 +121,23 @@ public class BooleanNumberConditionsVisitorTest {
 
         assertThat(loadCondition("condition-equal.json").accept(new BooleanNumberConditionsVisitor()))
                 .isTrue();
+    }
+
+    @Test
+    public void testEqualWithMissingValues() {
+        final BooleanNumberConditionsVisitor visitor = new BooleanNumberConditionsVisitor(Map.of("min", Double.NaN, "max", Double.NaN));
+        final Expr.NumberReference min = Expr.NumberReference.create("min");
+
+        assertThat(Expr.Equal.create(min, Expr.NumberReference.create("max")).accept(visitor)).isFalse();
+        assertThat(Expr.Equal.create(min, min).accept(visitor)).isFalse();
+        assertThat(Expr.Equal.create(min, Expr.NumberValue.create(0)).accept(visitor)).isFalse();
+    }
+
+    @Test
+    public void testNotWithMissingValue() {
+        final Expr.Greater comparison = Expr.Greater.create(Expr.NumberReference.create("avg"), Expr.NumberValue.create(100));
+
+        assertThat(Expr.Not.create(comparison).accept(new BooleanNumberConditionsVisitor(Map.of("avg", Double.NaN)))).isTrue();
     }
 
     @Test

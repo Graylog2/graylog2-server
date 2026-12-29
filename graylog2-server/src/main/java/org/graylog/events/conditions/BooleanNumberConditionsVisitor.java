@@ -56,7 +56,10 @@ public class BooleanNumberConditionsVisitor implements ExpressionVisitor {
 
     @Override
     public boolean visit(Expr.Equal equal) {
-        return accept(equal.left()).equals(accept(equal.right()));
+        // Double#equals treats NaN as equal to NaN, but missing values must not match.
+        final double left = accept(equal.left());
+        final double right = accept(equal.right());
+        return left == right;
     }
 
     @Override
