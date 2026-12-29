@@ -1,0 +1,5 @@
+type = "f"
+message = "Escape and validate rule builder values when generating rule source."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16473"]
+pulls = ["28856"]
