@@ -26,11 +26,17 @@ import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Time;
 import org.graylog.plugins.views.search.searchtypes.pivot.buckets.TimeUnitInterval;
 import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Values;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Average;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.Cardinality;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Count;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Latest;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Max;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Min;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Percentage;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.Percentile;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.StdDev;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.Sum;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.SumOfSquares;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.Variance;
 import org.graylog.testing.completebackend.apis.GraylogApis;
 import org.graylog.testing.completebackend.FullBackendTest;
 import org.graylog.testing.completebackend.GraylogBackendConfiguration;
@@ -39,9 +45,11 @@ import org.junit.jupiter.api.BeforeAll;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -326,6 +334,49 @@ public class SearchAggregationsIT {
                 .body(pathToMetricResult("DELETE", "avg(took_ms)"), equalTo(73.5576923076923f))
                 .body(pathToMetricResult(List.of("DELETE"), List.of("2022-09-26T14:12:10.000Z", "avg(took_ms)")), is(nullValue()))
                 .body(pathToMetricResult("GET", "avg(took_ms)"), equalTo(63.14883720930233f));
+    }
+
+    @FullBackendTest
+    void testMetricsOfTimeBucketsWithoutDocuments() {
+        final Pivot pivot = Pivot.builder()
+                .rollup(false)
+                .rowGroups(Values.builder().field("http_method").build())
+                .columnGroups(
+                        Time.builder()
+                                .field("timestamp")
+                                .interval(TimeUnitInterval.Builder.builder().timeunit("2s").build())
+                                .build()
+                )
+                .series(
+                        Count.builder().build(),
+                        Cardinality.builder().field("took_ms").build(),
+                        Sum.builder().field("took_ms").build(),
+                        SumOfSquares.builder().field("took_ms").build(),
+                        Percentage.builder().build(),
+                        Percentage.builder().field("unknown_field").build(),
+                        Average.builder().field("took_ms").build(),
+                        Min.builder().field("took_ms").build(),
+                        Max.builder().field("took_ms").build(),
+                        StdDev.builder().field("took_ms").build(),
+                        Variance.builder().field("took_ms").build(),
+                        Percentile.builder().field("took_ms").percentile(95.0).build(),
+                        Latest.builder().field("took_ms").build()
+                )
+                .build();
+
+        // There are no PUT requests between 14:12:24 and 14:12:26.
+        final List<Map<String, Object>> values = executePivot(pivot).extract()
+                .path(PIVOT_PATH + ".rows.find { it.key == ['PUT'] }.values.findAll { it.key[0] == '2022-09-26T14:12:24.000Z' && it.value != null }");
+
+        assertThat(values)
+                .extracting(value -> ((List<?>) value.get("key")).get(1), value -> value.get("value").toString().replace(".0", ""))
+                .containsExactlyInAnyOrder(
+                        tuple("count()", "0"),
+                        tuple("card(took_ms)", "0"),
+                        tuple("sum(took_ms)", "0"),
+                        tuple("sumofsquares(took_ms)", "0"),
+                        tuple("percentage(,COUNT)", "0")
+                );
     }
 
     @FullBackendTest

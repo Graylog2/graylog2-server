@@ -32,6 +32,7 @@ public class ESStdDevHandler extends ESBasicSeriesSpecHandler<StdDev, ExtendedSt
 
     @Override
     protected Object getValueFromAggregationResult(final ExtendedStats extendedStats, final StdDev seriesSpec) {
-        return extendedStats.getStdDeviation();
+        // The client returns 0 if there are no values.
+        return extendedStats.getCount() == 0 ? null : extendedStats.getStdDeviation();
     }
 }

@@ -128,6 +128,8 @@ public class OSPercentageHandler extends OSPivotSeriesSpecHandler<Percentage, Va
                     var totalResult = (Number) result.value();
                     return value / totalResult.doubleValue();
                 })
+                // There is no percentage of a total of 0.
+                .filter(Double::isFinite)
                 .map(bucketPercentage -> Value.create(percentage.id(), Percentage.NAME, bucketPercentage));
     }
 

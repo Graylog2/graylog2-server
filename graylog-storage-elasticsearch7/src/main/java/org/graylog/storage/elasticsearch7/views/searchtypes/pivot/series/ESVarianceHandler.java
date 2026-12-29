@@ -32,7 +32,8 @@ public class ESVarianceHandler extends ESBasicSeriesSpecHandler<Variance, Extend
 
     @Override
     protected Object getValueFromAggregationResult(final ExtendedStats extendedStats, final Variance varianceSpec) {
-        return extendedStats.getVariance();
+        // The client returns 0 if there are no values.
+        return extendedStats.getCount() == 0 ? null : extendedStats.getVariance();
     }
 }
 

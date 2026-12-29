@@ -18,8 +18,6 @@ package org.graylog.events.processor.aggregation;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import org.graylog.events.conditions.BooleanNumberConditionsVisitor;
 import org.graylog.events.event.Event;
 import org.graylog.events.event.EventFactory;
@@ -213,9 +211,10 @@ public class AggregationSearchUtils {
 
     private boolean satisfiesConditions(AggregationKeyResult keyResult) {
         // We create a map of series IDs to the series value. This will be referenced in the conditions.
-        final ImmutableMap<String, Double> numberReferences = keyResult.seriesValues().stream()
-                .map(seriesValue -> Maps.immutableEntry(seriesValue.series().id(), seriesValue.value()))
-                .collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, Map.Entry::getValue));
+        final Map<String, Double> numberReferences = new HashMap<>();
+        // Metrics like avg have no value without messages. NaN makes sure that comparisons with them don't match.
+        config.series().forEach(series -> numberReferences.put(series.id(), Double.NaN));
+        keyResult.seriesValues().forEach(seriesValue -> numberReferences.put(seriesValue.series().id(), seriesValue.value()));
 
         // Creates a new interpreter and runs the conditions against the referenced values
         if (config.conditions().isPresent()) {
