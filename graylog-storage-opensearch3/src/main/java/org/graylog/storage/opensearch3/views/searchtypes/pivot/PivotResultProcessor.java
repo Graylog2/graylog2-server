@@ -23,6 +23,7 @@ import org.graylog.plugins.views.search.searchtypes.pivot.BucketSpec;
 import org.graylog.plugins.views.search.searchtypes.pivot.Pivot;
 import org.graylog.plugins.views.search.searchtypes.pivot.PivotResult;
 import org.graylog.plugins.views.search.searchtypes.pivot.SeriesSpec;
+import org.graylog.plugins.views.search.searchtypes.pivot.SeriesSpecHandler;
 import org.graylog.storage.opensearch3.views.OSGeneratedQueryContext;
 import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
 import org.opensearch.client.json.JsonData;
@@ -92,7 +93,7 @@ class PivotResultProcessor {
                 .key(rowKeys)
                 .source("leaf");
         if (pivot.columnGroups().isEmpty() || pivot.rollup()) {
-            processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), rowBucket, true, "row-leaf");
+            processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), rowBucket, tuple.isEmptyBucket(), true, "row-leaf");
         }
         if (!pivot.columnGroups().isEmpty()) {
             final var contextWithRowBucket = queryContext.withRowBucket(rowBucket);
@@ -103,7 +104,7 @@ class PivotResultProcessor {
 
                         final MultiBucketBase columnBucket = columnBucketTuple.bucket();
 
-                        processSeries(rowBuilder, queryResult, contextWithRowBucket, pivot, new ArrayDeque<>(columnKeys), columnBucket, false, "col-leaf");
+                        processSeries(rowBuilder, queryResult, contextWithRowBucket, pivot, new ArrayDeque<>(columnKeys), columnBucket, columnBucketTuple.isEmptyBucket(), false, "col-leaf");
                     });
         }
         return rowBuilder.build();
@@ -114,7 +115,7 @@ class PivotResultProcessor {
                                            OSGeneratedQueryContext queryContext,
                                            InitialBucket initialBucket) {
         final PivotResult.Row.Builder rowBuilder = PivotResult.Row.builder().key(ImmutableList.of());
-        processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), initialBucket, true, "row-inner");
+        processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), initialBucket, false, true, "row-inner");
         return rowBuilder.source("non-leaf").build();
     }
 
@@ -137,15 +138,21 @@ class PivotResultProcessor {
                                Pivot pivot,
                                ArrayDeque<String> columnKeys,
                                MultiBucketBase aggregation,
+                               boolean isEmptyBucket,
                                boolean rollup,
                                String source) {
         pivot.series().forEach(seriesSpec -> {
             final OSPivotSeriesSpecHandler<? extends SeriesSpec> seriesHandler = seriesHandlers.get(seriesSpec.type());
             final Aggregate series = seriesHandler.extractAggregationFromResult(pivot, seriesSpec, aggregation, queryContext);
-            seriesHandler.handleResult(pivot, seriesSpec, searchResult, series, queryContext)
+            final List<SeriesSpecHandler.Value> values = seriesHandler.handleResult(pivot, seriesSpec, searchResult, series, queryContext).toList();
+            // Some metrics return no value for empty buckets, but consumers still need to know that the bucket exists.
+            final Stream<SeriesSpecHandler.Value> valuesOrPlaceholder = values.isEmpty() && isEmptyBucket
+                    ? Stream.of(SeriesSpecHandler.Value.create(seriesSpec.id(), seriesSpec.type(), null))
+                    : values.stream();
+            valuesOrPlaceholder
                     .map(value -> {
                         columnKeys.addLast(value.id());
-                        final PivotResult.Value v = PivotResult.Value.create(columnKeys, value.value(), rollup, source);
+                        final PivotResult.Value v = PivotResult.Value.create(columnKeys, value.value(), rollup, source, isEmptyBucket);
                         columnKeys.removeLast();
                         return v;
                     })

@@ -120,7 +120,7 @@ public class ESTimeHandler extends ESPivotBucketSpecHandler<Time> {
                             .add(bucket.getKeyAsString())
                             .build();
 
-                    return Stream.of(PivotBucket.create(keys, bucket, false));
+                    return Stream.of(PivotBucket.create(keys, bucket, bucket.getDocCount() == 0));
                 });
     }
 }

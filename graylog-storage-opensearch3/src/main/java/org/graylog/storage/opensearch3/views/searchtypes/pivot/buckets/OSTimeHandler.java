@@ -190,7 +190,7 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
                             .add(bucket.keyAsString())
                             .build();
 
-                    return Stream.of(PivotBucket.create(keys, bucket));
+                    return Stream.of(PivotBucket.create(keys, bucket, bucket.docCount() == 0));
                 });
     }
 }

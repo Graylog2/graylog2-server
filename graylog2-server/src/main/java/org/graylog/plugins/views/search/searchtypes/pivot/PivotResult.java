@@ -154,17 +154,27 @@ public abstract class PivotResult implements SearchType.Result {
         }
     }
 
+    /**
+     * @param empty true if the value belongs to a time bucket without any documents. This distinguishes
+     *              e.g. a sum of 0 from the absence of data.
+     */
     public record Value(@JsonProperty ImmutableList<String> key,
                         @JsonProperty @Nullable Object value,
                         @JsonProperty boolean rollup,
-                        @JsonProperty String source) {
+                        @JsonProperty String source,
+                        @JsonProperty @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean empty) {
 
         @JsonCreator
         public static Value create(@JsonProperty("key") Collection<String> key,
                                    @JsonProperty("value") @Nullable Object value,
                                    @JsonProperty("rollup") boolean rollup,
-                                   @JsonProperty("source") String source) {
-            return new Value(ImmutableList.copyOf(key), value, rollup, source);
+                                   @JsonProperty("source") String source,
+                                   @JsonProperty("empty") boolean empty) {
+            return new Value(ImmutableList.copyOf(key), value, rollup, source, empty);
+        }
+
+        public static Value create(Collection<String> key, @Nullable Object value, boolean rollup, String source) {
+            return create(key, value, rollup, source, false);
         }
     }
 }

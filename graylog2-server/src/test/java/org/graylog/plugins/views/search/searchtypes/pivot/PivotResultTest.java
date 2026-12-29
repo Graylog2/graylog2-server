@@ -23,6 +23,8 @@ import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class PivotResultTest {
@@ -44,5 +46,19 @@ class PivotResultTest {
         assertThat(json).contains("\"total\":0");
         assertThat(tree.has("total")).isTrue();
         assertThat(tree.get("total").asLong()).isZero();
+    }
+
+    @Test
+    void serializesEmptyFlagOnlyForValuesOfEmptyBuckets() throws Exception {
+        final PivotResult.Value value = PivotResult.Value.create(List.of("count()"), 0, false, "col-leaf");
+        final PivotResult.Value emptyValue = PivotResult.Value.create(List.of("count()"), 0, false, "col-leaf", true);
+
+        final String json = objectMapper.writeValueAsString(value);
+        final String emptyJson = objectMapper.writeValueAsString(emptyValue);
+
+        assertThat(objectMapper.readTree(json).has("empty")).isFalse();
+        assertThat(objectMapper.readTree(emptyJson).get("empty").asBoolean()).isTrue();
+        assertThat(objectMapper.readValue(json, PivotResult.Value.class)).isEqualTo(value);
+        assertThat(objectMapper.readValue(emptyJson, PivotResult.Value.class)).isEqualTo(emptyValue);
     }
 }

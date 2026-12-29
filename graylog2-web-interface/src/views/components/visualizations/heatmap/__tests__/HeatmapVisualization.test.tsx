@@ -215,4 +215,65 @@ describe('HeatmapVisualization', () => {
       [1, 5, 'None'],
     ]);
   });
+
+  describe('with empty time buckets', () => {
+    const renderHeatmap = (visualizationConfig = HeatmapVisualizationConfig.empty()) => {
+      const config = AggregationWidgetConfig.builder()
+        .rowPivots([Pivot.createValues(['category'])])
+        .columnPivots([Pivot.create(['timestamp'], 'time', { interval: { type: 'auto', scaling: 1 } })])
+        .series([new Series('sum(bytes)')])
+        .visualization('heatmap')
+        .visualizationConfig(visualizationConfig)
+        .build();
+
+      render(
+        <WrappedHeatMap
+          data={fixtures.dataWithEmptyBuckets}
+          config={config}
+          setLoadingState={() => {}}
+          effectiveTimerange={{ type: 'absolute', from: '2026-08-31T19:00:00.000Z', to: '2026-08-31T19:10:00.000Z' }}
+          fields={Immutable.List()}
+          height={1024}
+          onChange={() => {}}
+          toggleEdit={() => {}}
+          width={800}
+        />,
+      );
+
+      return asMock(GenericPlot).mock.calls.at(-1)[0].chartData[0];
+    };
+
+    it('leaves their cells empty, but keeps real zeros and all timestamps', () => {
+      const { x, z } = renderHeatmap();
+
+      expect(x.map((time: string) => new Date(time).toISOString())).toEqual([
+        '2026-08-31T19:01:00.000Z',
+        '2026-08-31T19:02:00.000Z',
+        '2026-08-31T19:03:00.000Z',
+        '2026-08-31T19:04:00.000Z',
+      ]);
+      expect(z).toEqual([
+        ['None', 0, 'None', 7],
+        [3, 5, 'None', 'None'],
+      ]);
+    });
+
+    it('fills their cells with the configured default value', () => {
+      const { z } = renderHeatmap(HeatmapVisualizationConfig.empty().toBuilder().defaultValue(42).build());
+
+      expect(z).toEqual([
+        [42, 0, 42, 7],
+        [3, 5, 42, 42],
+      ]);
+    });
+
+    it('fills their cells with the smallest value, even if the first cell is empty', () => {
+      const { z } = renderHeatmap(HeatmapVisualizationConfig.empty().toBuilder().useSmallestAsDefault(true).build());
+
+      expect(z).toEqual([
+        [0, 0, 0, 7],
+        [3, 5, 0, 0],
+      ]);
+    });
+  });
 });

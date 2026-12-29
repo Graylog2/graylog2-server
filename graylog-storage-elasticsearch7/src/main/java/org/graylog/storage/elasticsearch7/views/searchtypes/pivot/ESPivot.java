@@ -26,6 +26,7 @@ import org.graylog.plugins.views.search.searchtypes.pivot.BucketSpecHandler;
 import org.graylog.plugins.views.search.searchtypes.pivot.Pivot;
 import org.graylog.plugins.views.search.searchtypes.pivot.PivotResult;
 import org.graylog.plugins.views.search.searchtypes.pivot.SeriesSpec;
+import org.graylog.plugins.views.search.searchtypes.pivot.SeriesSpecHandler;
 import org.graylog.shaded.elasticsearch7.org.elasticsearch.action.search.SearchResponse;
 import org.graylog.shaded.elasticsearch7.org.elasticsearch.search.aggregations.Aggregation;
 import org.graylog.shaded.elasticsearch7.org.elasticsearch.search.aggregations.AggregationBuilder;
@@ -196,7 +197,7 @@ public class ESPivot implements ESSearchTypeHandler<Pivot> {
                             .key(rowKeys)
                             .source("leaf");
                     if (pivot.columnGroups().isEmpty() || pivot.rollup()) {
-                        processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), rowBucket, true, "row-leaf");
+                        processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), rowBucket, tuple.isEmptyBucket(), true, "row-leaf");
                     }
                     if (!pivot.columnGroups().isEmpty()) {
                         var contextWithRowBucket = queryContext.withRowBucket(rowBucket);
@@ -207,7 +208,7 @@ public class ESPivot implements ESSearchTypeHandler<Pivot> {
 
                                     final MultiBucketsAggregation.Bucket columnBucket = columnBucketTuple.bucket();
 
-                                    processSeries(rowBuilder, queryResult, contextWithRowBucket, pivot, new ArrayDeque<>(columnKeys), columnBucket, false, "col-leaf");
+                                    processSeries(rowBuilder, queryResult, contextWithRowBucket, pivot, new ArrayDeque<>(columnKeys), columnBucket, columnBucketTuple.isEmptyBucket(), false, "col-leaf");
                                 });
                     }
                     resultBuilder.addRow(rowBuilder.build());
@@ -215,7 +216,7 @@ public class ESPivot implements ESSearchTypeHandler<Pivot> {
 
         if (!pivot.rowGroups().isEmpty() && pivot.rollup()) {
             final PivotResult.Row.Builder rowBuilder = PivotResult.Row.builder().key(ImmutableList.of());
-            processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), initialBucket, true, "row-inner");
+            processSeries(rowBuilder, queryResult, queryContext, pivot, new ArrayDeque<>(), initialBucket, false, true, "row-inner");
             resultBuilder.addRow(rowBuilder.source("non-leaf").build());
         }
 
@@ -245,15 +246,21 @@ public class ESPivot implements ESSearchTypeHandler<Pivot> {
                                Pivot pivot,
                                ArrayDeque<String> columnKeys,
                                HasAggregations aggregation,
+                               boolean isEmptyBucket,
                                boolean rollup,
                                String source) {
         pivot.series().forEach(seriesSpec -> {
             final ESPivotSeriesSpecHandler<? extends SeriesSpec, ? extends Aggregation> seriesHandler = this.seriesHandlers.get(seriesSpec.type());
             final Aggregation series = seriesHandler.extractAggregationFromResult(pivot, seriesSpec, aggregation, queryContext);
-            seriesHandler.handleResult(pivot, seriesSpec, searchResult, series, queryContext)
+            final List<SeriesSpecHandler.Value> values = seriesHandler.handleResult(pivot, seriesSpec, searchResult, series, queryContext).toList();
+            // Some metrics return no value for empty buckets, but consumers still need to know that the bucket exists.
+            final Stream<SeriesSpecHandler.Value> valuesOrPlaceholder = values.isEmpty() && isEmptyBucket
+                    ? Stream.of(SeriesSpecHandler.Value.create(seriesSpec.id(), seriesSpec.type(), null))
+                    : values.stream();
+            valuesOrPlaceholder
                     .map(value -> {
                         columnKeys.addLast(value.id());
-                        final PivotResult.Value v = PivotResult.Value.create(columnKeys, value.value(), rollup, source);
+                        final PivotResult.Value v = PivotResult.Value.create(columnKeys, value.value(), rollup, source, isEmptyBucket);
                         columnKeys.removeLast();
                         return v;
                     })
