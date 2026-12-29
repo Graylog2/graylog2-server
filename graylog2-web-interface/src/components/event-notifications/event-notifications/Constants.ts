@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import type { Attribute, Sort } from 'stores/PaginationTypes';
+import { SHARED_WITH_OTHERS_ATTRIBUTE } from 'components/permissions/SharedWithOthers/Constants';
 
 const getEventNotificationTableElements = (pluggableAttributes?: {
   attributeNames?: Array<string>;
@@ -25,10 +26,17 @@ const getEventNotificationTableElements = (pluggableAttributes?: {
     defaultPageSize: 20,
     defaultSort: { attributeId: 'title', direction: 'asc' } as Sort,
     defaultDisplayedAttributes: ['title', 'description', 'type', 'created_at'],
-    defaultColumnOrder: ['title', 'description', 'type', 'created_at', ...(pluggableAttributes?.attributeNames || [])],
+    defaultColumnOrder: [
+      'title',
+      'description',
+      'type',
+      'created_at',
+      SHARED_WITH_OTHERS_ATTRIBUTE.id,
+      ...(pluggableAttributes?.attributeNames || []),
+    ],
   };
 
-  const additionalAttributes = [...(pluggableAttributes?.attributes || [])];
+  const additionalAttributes = [SHARED_WITH_OTHERS_ATTRIBUTE, ...(pluggableAttributes?.attributes || [])];
 
   return {
     defaultLayout: DEFAULT_LAYOUT,
