@@ -1,0 +1,5 @@
+type = "f"
+message = "Fix input types showing as Java class names on the inputs page for non-admin users."
+
+issues = ["Graylog2/graylog-plugin-enterprise#16632"]
+pulls = ["28858"]
