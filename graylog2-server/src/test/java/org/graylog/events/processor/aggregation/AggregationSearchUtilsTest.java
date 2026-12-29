@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import jakarta.annotation.Nonnull;
+import org.graylog.events.conditions.BooleanExpression;
 import org.graylog.events.conditions.Expr;
 import org.graylog.events.event.Event;
 import org.graylog.events.event.EventFactory;
@@ -37,6 +38,7 @@ import org.graylog.plugins.views.search.rest.PermittedStreams;
 import org.graylog.plugins.views.search.searchfilters.model.UsedSearchFilter;
 import org.graylog.plugins.views.search.searchtypes.pivot.PivotResult;
 import org.graylog.plugins.views.search.searchtypes.pivot.SeriesSpec;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.Average;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Cardinality;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Count;
 import org.graylog2.plugin.Message;
@@ -721,6 +723,65 @@ public class AggregationSearchUtilsTest {
     }
 
     // Helper method to build test EventDefinitionDto, since we only care about a few of the values
+    @Test
+    public void comparisonsWithSeriesWithoutValueDoNotMatch() throws EventProcessorException {
+        final Expr.NumberReference average = Expr.NumberReference.create("avg-id");
+
+        assertThat(eventsWithoutAverageValue(Expr.Lesser.create(average, Expr.NumberValue.create(5.0d)))).isEmpty();
+        assertThat(eventsWithoutAverageValue(Expr.Greater.create(average, Expr.NumberValue.create(5.0d)))).isEmpty();
+    }
+
+    @Test
+    public void seriesWithoutValueIsNotPartOfTheEvent() throws EventProcessorException {
+        when(eventFactory.createEvent(any(EventDefinition.class), any(DateTime.class), anyString()))
+                .thenReturn(new TestEvent(DateTime.now(DateTimeZone.UTC)));
+
+        final List<EventWithContext> events = eventsWithoutAverageValue(Expr.Or.create(
+                Expr.Lesser.create(Expr.NumberReference.create("avg-id"), Expr.NumberValue.create(5.0d)),
+                Expr.Lesser.create(Expr.NumberReference.create("count-id"), Expr.NumberValue.create(1.0d))));
+
+        assertThat(events).hasSize(1);
+        assertThat(events.getFirst().messageContext()).hasValueSatisfying(message -> {
+            assertThat(message.getField("aggregation_value_count")).isEqualTo(0.0d);
+            assertThat(message.hasField("aggregation_value_avg_took_ms")).isFalse();
+        });
+    }
+
+    private List<EventWithContext> eventsWithoutAverageValue(BooleanExpression expression) throws EventProcessorException {
+        final DateTime now = DateTime.now(DateTimeZone.UTC);
+        final AbsoluteRange timerange = AbsoluteRange.create(now.minusHours(1), now.minusHours(1).plusMillis(SEARCH_WINDOW_MS));
+        final SeriesSpec count = Count.builder().id("count-id").build();
+        final SeriesSpec average = Average.builder().id("avg-id").field("took_ms").build();
+        final EventDefinitionDto eventDefinition = buildEventDefinitionDto(ImmutableSet.of("stream-1"), ImmutableList.of(count, average),
+                AggregationConditions.builder().expression(expression).build(), emptyList());
+        final AggregationSearchUtils searchUtils = new AggregationSearchUtils(
+                eventDefinition,
+                (AggregationEventProcessorConfig) eventDefinition.config(),
+                Set.of(),
+                searchFactory,
+                eventStreamService,
+                messageFactory,
+                permittedStreams
+        );
+        final AggregationResult result = AggregationResult.builder()
+                .effectiveTimerange(timerange)
+                .totalAggregatedMessages(0)
+                .sourceStreams(ImmutableSet.of("stream-1"))
+                .keyResults(ImmutableList.of(AggregationKeyResult.builder()
+                        .key(ImmutableList.of("one", "two"))
+                        .timestamp(timerange.to())
+                        .seriesValues(ImmutableList.of(AggregationSeriesValue.builder()
+                                .key(ImmutableList.of())
+                                .value(0.0d)
+                                .series(count)
+                                .build()))
+                        .build()))
+                .build();
+
+        return searchUtils.eventsFromAggregationResult(eventFactory,
+                AggregationEventProcessorParameters.builder().timerange(timerange).build(), result, event -> {});
+    }
+
     private EventDefinitionDto buildEventDefinitionDto(
             Set<String> testStreams, List<SeriesSpec> testSeries, AggregationConditions testConditions, List<UsedSearchFilter> filters) {
         return EventDefinitionDto.builder()
