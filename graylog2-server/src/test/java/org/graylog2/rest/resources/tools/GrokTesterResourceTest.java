@@ -24,6 +24,7 @@ import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.util.Collections;
 import java.util.concurrent.Executors;
@@ -116,5 +117,13 @@ public class GrokTesterResourceTest {
         final GrokTesterResponse response = resource.grokTest("(?<msg>[\\s\\S]*)", longInput, false);
         assertThat(response.matched()).isTrue();
         assertThat(response.errorMessage()).isNullOrEmpty();
+    }
+
+    @Test
+    @Timeout(5)
+    public void testGrokAbortsCatastrophicBacktracking() {
+        final GrokTesterResponse response = resource.grokTest("(.*a){12}$", "a".repeat(30) + "!", false);
+        assertThat(response.matched()).isFalse();
+        assertThat(response.errorMessage()).contains("took too long");
     }
 }

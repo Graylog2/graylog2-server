@@ -31,11 +31,13 @@ import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.core.Response;
 
 import java.io.ByteArrayInputStream;
@@ -174,6 +176,16 @@ public class GrokResourceTest {
         final Response response = grokResource.testPattern(grokPatternTestRequest);
         assertThat(response.hasEntity()).isTrue();
         assertThat(response.getEntity()).isEqualTo(expectedReturn);
+    }
+
+    @Test
+    @Timeout(5)
+    public void testPatternAbortsCatastrophicBacktracking() {
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
+                GrokPattern.create("REDOS", "(.*a){12}$"), "a".repeat(30) + "!");
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
+        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("took too long");
     }
 
     static class GrokPatternsChangedEventSubscriber {

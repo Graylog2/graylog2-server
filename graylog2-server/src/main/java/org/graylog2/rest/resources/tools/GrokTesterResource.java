@@ -20,7 +20,6 @@ import com.codahale.metrics.annotation.Timed;
 import com.google.common.collect.Lists;
 import io.krakens.grok.api.Grok;
 import io.krakens.grok.api.GrokCompiler;
-import io.krakens.grok.api.Match;
 import io.krakens.grok.api.exception.GrokException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -96,14 +95,12 @@ public class GrokTesterResource extends RestResource {
             return GrokTesterResponse.createError(pattern, string, e.getMessage());
         }
 
-        final Match match;
+        final Map<String, Object> matches;
         try {
-            match = grok.match(string);
-        } catch (StackOverflowError e) {
-            return GrokTesterResponse.createError(pattern, string,
-                    "Pattern caused a stack overflow during matching. Simplify the pattern to avoid deeply nested or repeated groups.");
+            matches = GrokPatternService.matchWithTimeout(grok, string);
+        } catch (IllegalArgumentException e) {
+            return GrokTesterResponse.createError(pattern, string, e.getMessage());
         }
-        final Map<String, Object> matches = match.captureFlattened();
 
         final GrokTesterResponse response;
         if (matches.isEmpty()) {

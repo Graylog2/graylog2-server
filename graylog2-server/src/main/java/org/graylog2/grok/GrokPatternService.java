@@ -16,11 +16,14 @@
  */
 package org.graylog2.grok;
 
+import io.krakens.grok.api.Grok;
 import io.krakens.grok.api.GrokUtils;
 import io.krakens.grok.api.exception.GrokException;
 import org.graylog2.database.NotFoundException;
 import org.graylog2.plugin.database.ValidationException;
+import org.graylog2.rest.resources.tools.TimeLimitedCharSequence;
 
+import java.time.Clock;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -59,6 +62,17 @@ public interface GrokPatternService {
     int delete(String patternId);
 
     int deleteAll();
+
+    static Map<String, Object> matchWithTimeout(Grok grok, String input) {
+        try {
+            return grok.match(TimeLimitedCharSequence.withTimeout(input, TimeLimitedCharSequence.DEFAULT_TIMEOUT_MS, Clock.systemUTC()))
+                    .captureFlattened();
+        } catch (TimeLimitedCharSequence.TimeoutException e) {
+            throw new IllegalArgumentException("Pattern matching took too long. Simplify the pattern to avoid excessive backtracking.");
+        } catch (StackOverflowError e) {
+            throw new IllegalArgumentException("Pattern caused a stack overflow during matching. Simplify the pattern to avoid deeply nested or repeated groups.");
+        }
+    }
 
     static Set<String> extractPatternNames(String namedPattern) {
         final Set<String> result = new HashSet<>();
