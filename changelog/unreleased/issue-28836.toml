@@ -1,0 +1,12 @@
+type = "f"
+message = "Fix DNS lookup adapter returning an error for A+AAAA lookups of hosts without both record types, and logging errors for missing A/AAAA records."
+
+issues = ["28836"]
+pulls = ["28837"]
+
+details.user = """
+Missing A/AAAA records are now cached for 5 seconds, unless the lookup cache has a TTL for empty results configured.
+The Custom Error TTL of AAAA and A+AAAA adapters no longer applies to missing records, because they are not errors anymore.
+If missing records cause too many DNS queries, configure a longer TTL for empty results in the lookup cache.
+Lookup caches without that setting now respect the TTL that a data adapter sets on an empty result.
+"""

@@ -23,8 +23,8 @@ import io.netty.channel.socket.nio.NioDatagramChannel;
 import io.netty.resolver.dns.DnsNameResolver;
 import io.netty.resolver.dns.DnsNameResolverBuilder;
 import io.netty.resolver.dns.DnsServerAddressStreamProvider;
+import io.netty.resolver.dns.DnsServerAddressStreamProviders;
 import io.netty.resolver.dns.SequentialDnsServerAddressStreamProvider;
-import org.apache.commons.collections4.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,26 +48,23 @@ public class DnsNameResolverFactory {
     }
 
     public DnsNameResolver create() {
-        final List<InetSocketAddress> iNetDnsServerIps = parseServerIpAddresses(dnsServerIps);
-        final DnsNameResolverBuilder dnsNameResolverBuilder = new DnsNameResolverBuilder(eventLoopGroup.next());
-        dnsNameResolverBuilder.channelType(NioDatagramChannel.class).queryTimeoutMillis(queryTimeout);
-
-        // Specify custom DNS servers if provided. If not, use those specified in local network adapter settings.
-        if (CollectionUtils.isNotEmpty(iNetDnsServerIps)) {
-            LOG.debug("Attempting to start DNS client with server IPs [{}] on port [{}].",
-                    dnsServerIps, DEFAULT_DNS_PORT);
-
-            final DnsServerAddressStreamProvider dnsServer = new SequentialDnsServerAddressStreamProvider(iNetDnsServerIps);
-            dnsNameResolverBuilder.nameServerProvider(dnsServer);
-        } else {
-            LOG.debug("Attempting to start DNS client with custom server IPs [{}] on port [{}].",
-                    dnsServerIps, DEFAULT_DNS_PORT);
-        }
-
-        return dnsNameResolverBuilder.build();
+        LOG.debug("Attempting to start DNS client with server IPs [{}].", dnsServerIps);
+        return new DnsNameResolverBuilder(eventLoopGroup.next())
+                .channelType(NioDatagramChannel.class)
+                .queryTimeoutMillis(queryTimeout)
+                .nameServerProvider(nameServerProvider(dnsServerIps))
+                .build();
     }
 
-    private List<InetSocketAddress> parseServerIpAddresses(String dnsServerIps) {
+    static DnsServerAddressStreamProvider nameServerProvider(String dnsServerIps) {
+        final List<InetSocketAddress> serverAddresses = parseServerIpAddresses(dnsServerIps);
+        // Without custom DNS servers, use those specified in local network adapter settings.
+        return serverAddresses.isEmpty()
+                ? DnsServerAddressStreamProviders.platformDefault()
+                : new SequentialDnsServerAddressStreamProvider(serverAddresses);
+    }
+
+    private static List<InetSocketAddress> parseServerIpAddresses(String dnsServerIps) {
 
         // Parse and prepare DNS server IP addresses for Netty.
         return StreamSupport
