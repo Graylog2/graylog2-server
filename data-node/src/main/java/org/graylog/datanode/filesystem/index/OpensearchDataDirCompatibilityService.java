@@ -100,6 +100,10 @@ public class OpensearchDataDirCompatibilityService {
                 }
             }
             for (IndexInformation index : node.indices()) {
+                if (index.stateFile() == null) {
+                    // Opensearch recreates a missing state file on startup, see collectWarnings
+                    continue;
+                }
                 final String indexVersionCreated = index.indexVersionCreated();
                 if (indexVersionCreated == null) {
                     errors.add(f("Unknown index version for index %s", index.indexName()));
@@ -120,6 +124,10 @@ public class OpensearchDataDirCompatibilityService {
             return List.of(f("Your configured opensearch_data_location directory %s doesn't contain any indices! " +
                     "Do you want to continue without migrating existing data?", dataDir.toAbsolutePath()));
         }
-        return List.of();
+        return info.nodes().stream()
+                .flatMap(node -> node.indices().stream())
+                .filter(index -> index.stateFile() == null)
+                .map(index -> f("Index %s has no state file, its version can't be verified", index.indexName()))
+                .toList();
     }
 }

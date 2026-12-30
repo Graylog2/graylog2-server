@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed Data Node preflight check failing when an index directory has no `_state` directory."
+
+issues = ["28718"]
+pulls = ["28722"]
