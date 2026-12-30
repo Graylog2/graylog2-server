@@ -27,11 +27,18 @@ public class SearchTypeError extends QueryError {
 
     private final boolean fatal;
 
+    private final boolean clientError;
+
     public SearchTypeError(@Nonnull Query query, @Nonnull String searchTypeId, Throwable throwable) {
+        this(query, searchTypeId, throwable, false);
+    }
+
+    public SearchTypeError(@Nonnull Query query, @Nonnull String searchTypeId, Throwable throwable, boolean clientError) {
         super(query, throwable);
 
         this.searchTypeId = searchTypeId;
         this.fatal = false;
+        this.clientError = clientError;
     }
 
     public SearchTypeError(@Nonnull Query query, @Nonnull String searchTypeId, String description) {
@@ -43,6 +50,7 @@ public class SearchTypeError extends QueryError {
 
         this.searchTypeId = searchTypeId;
         this.fatal = fatal;
+        this.clientError = false;
     }
 
     @Nonnull
@@ -54,5 +62,10 @@ public class SearchTypeError extends QueryError {
     @Override
     public boolean fatal() {
         return fatal;
+    }
+
+    @Override
+    public boolean clientError() {
+        return clientError;
     }
 }
