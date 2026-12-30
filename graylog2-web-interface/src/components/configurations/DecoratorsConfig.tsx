@@ -116,14 +116,16 @@ const DecoratorsConfig = () => {
           Edit configuration
         </Button>
       </IfPermitted>
-      <DecoratorsConfigUpdate
-        show={showConfigModal}
-        streams={streams}
-        decorators={decorators}
-        onCancel={closeModal}
-        onSave={onSave}
-        types={types}
-      />
+      {showConfigModal && (
+        <DecoratorsConfigUpdate
+          show
+          streams={streams}
+          decorators={decorators}
+          onCancel={closeModal}
+          onSave={onSave}
+          types={types}
+        />
+      )}
     </div>
   );
 };
