@@ -28,11 +28,15 @@ import io.netty.handler.codec.dns.DefaultDnsPtrRecord;
 import io.netty.handler.codec.dns.DefaultDnsQuestion;
 import io.netty.handler.codec.dns.DefaultDnsRawRecord;
 import io.netty.handler.codec.dns.DefaultDnsRecordDecoder;
+import io.netty.handler.codec.dns.DnsQuestion;
 import io.netty.handler.codec.dns.DnsRecord;
 import io.netty.handler.codec.dns.DnsRecordType;
 import io.netty.handler.codec.dns.DnsResponse;
+import io.netty.handler.codec.dns.DnsResponseCode;
 import io.netty.handler.codec.dns.DnsSection;
+import io.netty.resolver.dns.DnsErrorCauseException;
 import io.netty.resolver.dns.DnsNameResolver;
+import io.netty.resolver.dns.DnsServerAddressStreamProvider;
 import org.apache.commons.lang3.StringUtils;
 import org.graylog2.lookup.adapters.dnslookup.DnsResolverPool.ResolverLease;
 import org.graylog2.shared.utilities.ExceptionUtils;
@@ -55,12 +59,14 @@ import java.util.stream.Collectors;
 
 import static org.graylog2.lookup.adapters.dnslookup.DnsLookupAdapterConfiguration.DEFAULT_POOL_SIZE;
 import static org.graylog2.lookup.adapters.dnslookup.DnsLookupAdapterConfiguration.DEFAULT_REFRESH_INTERVAL_SECONDS;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class DnsClient {
     private static final Logger LOG = LoggerFactory.getLogger(DnsClient.class);
 
     private static final int DEFAULT_DNS_PORT = 53;
     private static final int DEFAULT_REQUEST_TIMEOUT_INCREMENT = 100;
+    private static final long MAX_NOT_FOUND_CHECK_MILLIS = 1000;
     private static final Pattern VALID_HOSTNAME_PATTERN = Pattern.compile("^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\\-]*[a-zA-Z0-9])\\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\\-]*[A-Za-z0-9])$");
 
     // Use fully qualified reverse lookup domain names (with dot at end).
@@ -77,6 +83,7 @@ public class DnsClient {
     private final long resolverPoolSize;
     private final long resolverPoolRefreshSeconds;
     private DnsResolverPool resolverPool;
+    private DnsServerAddressStreamProvider nameServerProvider;
 
     /**
      * Creates a new DNS client with the given query timeout. The request timeout will be the query timeout plus
@@ -119,6 +126,7 @@ public class DnsClient {
     public void start(String dnsServerIps) {
         LOG.debug("Attempting to start DNS client");
         this.resolverPool = new DnsResolverPool(dnsServerIps, queryTimeout, resolverPoolSize, resolverPoolRefreshSeconds);
+        this.nameServerProvider = DnsNameResolverFactory.nameServerProvider(dnsServerIps);
         this.resolverPool.initialize();
     }
 
@@ -144,7 +152,7 @@ public class DnsClient {
     }
 
     private List<ADnsAnswer> resolveIpAddresses(String hostName, DnsRecordType dnsRecordType, boolean includeIpVersion)
-            throws InterruptedException, ExecutionException {
+            throws InterruptedException, ExecutionException, UnknownHostException {
 
         LOG.debug("Attempting to resolve [{}] records for [{}]", dnsRecordType, hostName);
 
@@ -164,12 +172,34 @@ public class DnsClient {
                            .map(dnsRecord -> decodeDnsRecord(dnsRecord, includeIpVersion))
                            .filter(Objects::nonNull) // Removes any entries which the IP address could not be extracted for.
                            .collect(Collectors.toList());
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof UnknownHostException unknownHostException
+                    && isRecordNotFound(unknownHostException, resolverLease.getResolver(), aRecordDnsQuestion)) {
+                throw unknownHostException;
+            }
+            throw e;
         } catch (TimeoutException e) {
+            // Netty asks the name servers one after the other, so a single dead one can use up the request timeout.
+            if (!resolverPool.isStopped() && isRecordNotFound(resolverLease.getResolver(), aRecordDnsQuestion)) {
+                throw new UnknownHostException(f("No [%s] record found for [%s]", dnsRecordType, hostName));
+            }
             throw new ExecutionException("Resolver future didn't return a result in " + requestTimeout + " ms", e);
         }
         finally {
             resolverPool.returnLease(resolverLease);
         }
+    }
+
+    // Netty fails every unresolved query with an UnknownHostException that only reflects the last name server's outcome,
+    // and doesn't tell NODATA apart from error codes such as REFUSED. So ask all name servers for their response code.
+    private boolean isRecordNotFound(UnknownHostException e, DnsNameResolver resolver, DnsQuestion question) throws InterruptedException {
+        return (e.getCause() instanceof DnsErrorCauseException dnsError && DnsResponseCode.NXDOMAIN.equals(dnsError.getCode()))
+                || isRecordNotFound(resolver, question);
+    }
+
+    private boolean isRecordNotFound(DnsNameResolver resolver, DnsQuestion question) throws InterruptedException {
+        return new MissingRecordCheck(resolver, nameServerProvider, question.type())
+                .isMissing(question.name(), Math.min(requestTimeout, MAX_NOT_FOUND_CHECK_MILLIS));
     }
 
     /**
