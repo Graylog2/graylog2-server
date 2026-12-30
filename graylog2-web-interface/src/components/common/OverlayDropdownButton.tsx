@@ -22,6 +22,7 @@ import Button from 'components/bootstrap/Button';
 import OverlayDropdown from 'components/common/OverlayDropdown';
 import type { BsSize } from 'components/bootstrap/types';
 import { Icon } from 'components/common/index';
+import sizeForMantine from 'theme/utils/sizeForMantine';
 
 type Props = {
   alwaysShowCaret?: boolean;
@@ -102,7 +103,7 @@ const OverlayDropdownButton = ({
             aria-label={buttonTitle}
             title={buttonTitle}
             disabled={disabled}>
-            {title} <Icon name="arrow_drop_down" />
+            {title} <Icon name="arrow_drop_down" size={sizeForMantine(bsSize)} />
           </Button>
         </div>
       }

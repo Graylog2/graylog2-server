@@ -116,7 +116,7 @@ const InputDiagnosisPage = () => {
     <>
       <Header>
         <Button onClick={() => push(Routes.SYSTEM.INPUTS)}>
-          <Icon name="arrow_left_alt" size="sm" /> Back
+          <Icon name="arrow_left_alt" /> Back
         </Button>
         <LeftCol>
           <h1>Input Diagnosis: {input?.name}</h1>

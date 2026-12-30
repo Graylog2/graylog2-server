@@ -30,12 +30,12 @@ import { dividerBorder } from './lumaTokens';
  * </SpecGrid>
  */
 
-const Grid = styled.div<{ $minColumnWidth: number }>(
-  ({ theme, $minColumnWidth }) => css`
+const Grid = styled.div<{ $minColumnWidth: number; $maxColumns: number }>(
+  ({ theme, $minColumnWidth, $maxColumns }) => css`
     display: grid;
 
-    /* At most 5 cards per row. Fewer cards than fit in a row stretch to fill the width. */
-    grid-template-columns: repeat(auto-fit, minmax(max(${$minColumnWidth}px, 20%), 1fr));
+    /* At most $maxColumns cards per row. Fewer cards than fit in a row stretch to fill the width. */
+    grid-template-columns: repeat(auto-fit, minmax(max(${$minColumnWidth}px, ${100 / $maxColumns}%), 1fr));
     margin: ${theme.spacings.md} 0 ${theme.spacings.xl};
     border: ${dividerBorder(theme)};
     border-radius: var(--mantine-radius-md);
@@ -151,10 +151,14 @@ export const SpecCard = ({
 type Props = React.PropsWithChildren<{
   /** The narrowest a card gets before the grid wraps to fewer columns. */
   minColumnWidth?: number;
+  /** The most cards in a row. */
+  maxColumns?: number;
 }>;
 
-const SpecGrid = ({ children = undefined, minColumnWidth = 180 }: Props) => (
-  <Grid $minColumnWidth={minColumnWidth}>{children}</Grid>
+const SpecGrid = ({ children = undefined, minColumnWidth = 180, maxColumns = 5 }: Props) => (
+  <Grid $minColumnWidth={minColumnWidth} $maxColumns={maxColumns}>
+    {children}
+  </Grid>
 );
 
 export default SpecGrid;

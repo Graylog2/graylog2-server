@@ -32,6 +32,7 @@ const ThemeModeToggleWrap = styled.div`
 type ModeIconProps = {
   $currentMode: boolean;
   name: React.ComponentProps<typeof Icon>['name'];
+  size?: React.ComponentProps<typeof Icon>['size'];
   spin: boolean;
 };
 

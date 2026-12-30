@@ -20,6 +20,7 @@ import { useCallback, useState } from 'react';
 import type { ActionHandlerArguments } from 'views/components/actions/ActionHandler';
 import OverlayDropdown from 'components/common/OverlayDropdown';
 import useOverflowingComponents from 'views/hooks/useOverflowingComponents';
+import Icon from 'components/common/Icon';
 
 import ActionDropdown from './ActionDropdown';
 
@@ -41,7 +42,7 @@ const Action = ({ type, handlerArgs, menuContainer, element: Element, children, 
   const element = (
     <>
       <Element active={open} />
-      <span className="caret" />
+      <Icon name="arrow_drop_down" className="caret" />
     </>
   );
 

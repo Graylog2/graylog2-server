@@ -58,11 +58,11 @@ const dotSize: Record<SupportedMantineSize, string> = {
   lg: '8px',
 };
 
-const iconSizeForBadge: Record<SupportedMantineSize, 'xs' | 'sm'> = {
+const iconSizeForBadge: Record<SupportedMantineSize, 'xs' | 'md'> = {
   xs: 'xs',
   sm: 'xs',
   md: 'xs',
-  lg: 'sm',
+  lg: 'md',
 };
 
 const StyledBadge = styled(MantineBadge)<{ $background: string; $color: string; size: SupportedMantineSize }>(

@@ -43,7 +43,7 @@ const HelpMenu = () => {
           <Text fw={500} size="sm" mr={3}>
             Get Help
           </Text>
-          <Icon name="keyboard_arrow_down" />
+          <Icon name="arrow_drop_down" />
         </StyledButton>
       </Menu.Target>
       <Menu.Dropdown>

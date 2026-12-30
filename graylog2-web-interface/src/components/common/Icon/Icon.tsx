@@ -19,18 +19,8 @@ import React, { forwardRef } from 'react';
 import styled, { css, keyframes } from 'styled-components';
 
 import type { SizeProp, RotateProp, IconName, FlipProp, IconType } from './types';
-
-const sizeMap = {
-  xs: '.938em',
-  sm: '1.094em',
-  lg: '1.438em',
-  xl: '1.725em',
-  '2x': '2.30em',
-  '3x': '3.45em',
-  '4x': '4.60em',
-  '5x': '5.75em',
-  'huge': '10.35em',
-};
+import ICONS from './icons';
+import ICON_SIZES, { DEFAULT_ICON_SIZE } from './sizes';
 
 const spinAnimation = keyframes`
   0% {
@@ -47,7 +37,7 @@ export const ICON_FONT_FAMILY = 'Material Symbols Rounded';
 type ColorVariants = 'success' | 'warning' | 'info';
 
 const StyledSpan = styled.span<{
-  $size: string;
+  $size: SizeProp | undefined;
   $spin: boolean;
   $rotation: RotateProp;
   $flip: FlipProp;
@@ -58,8 +48,10 @@ const StyledSpan = styled.span<{
     font-family: '${ICON_FONT_FAMILY}';
     font-variation-settings:
       'opsz' 48,
-      'wght' 700 ${$fill ? ", 'FILL' 1" : ''};
-    font-size: ${sizeMap[$size] ?? '1.15em'};
+      'wght' 500,
+      'GRAD' 0,
+      'FILL' ${$fill ? 1 : 0};
+    font-size: ${$size ? ICON_SIZES[$size] : DEFAULT_ICON_SIZE};
     transform: rotate(${$rotation}deg) scaleY(${$flip === 'horizontal' || $flip === 'both' ? -1 : 1})
       scaleX(${$flip === 'vertical' || $flip === 'both' ? -1 : 1});
     animation: ${
@@ -83,11 +75,7 @@ type Props = {
   rotation?: RotateProp;
   size?: SizeProp;
   spin?: boolean;
-  /**
-   * Name of icon type, the brand type is needed for all brand icons.
-   * The type regular is needed to outlined icon.
-   * Not all icons can be outlined.
-   * */
+  /** Overrides the default fill from the icon list: `solid` is filled, `regular` is outlined. */
   type?: IconType;
   style?: React.CSSProperties;
   onClick?: (event: React.MouseEvent) => void;
@@ -108,7 +96,7 @@ const Icon = (
   {
     bsStyle = undefined,
     name,
-    type = 'solid',
+    type = undefined,
     size = undefined,
     className = undefined,
     rotation = 0,
@@ -141,7 +129,7 @@ const Icon = (
     $rotation={rotation}
     $flip={flip}
     $size={size}
-    $fill={type === 'solid'}
+    $fill={type ? type === 'solid' : ICONS[name] === 'filled'}
     $spin={spin}>
     {name}
   </StyledSpan>

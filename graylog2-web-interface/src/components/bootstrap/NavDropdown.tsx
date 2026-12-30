@@ -24,6 +24,7 @@ import NavItemStateIndicator, {
   activeIndicatorStyles,
 } from 'components/common/NavItemStateIndicator';
 import zIndices from 'theme/z-indices';
+import Icon from 'components/common/Icon';
 
 const StyledMenuDropdown = styled(Menu.Dropdown)`
   z-index: ${zIndices.navigationDropdown} !important;
@@ -84,7 +85,7 @@ const NavDropdown = ({
             <NavItemStateIndicator>
               {Badge && typeof title === 'string' ? <Badge text={title} /> : title}
             </NavItemStateIndicator>{' '}
-            {noCaret ? null : <span className="caret" />}
+            {noCaret ? null : <Icon name="arrow_drop_down" />}
           </DropdownTrigger>
         </Menu.Target>
       </NavItem>

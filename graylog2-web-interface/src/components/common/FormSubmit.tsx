@@ -22,6 +22,7 @@ import Button from 'components/bootstrap/Button';
 import type { IconName } from 'components/common/Icon';
 import Icon from 'components/common/Icon';
 import Spinner from 'components/common/Spinner';
+import sizeForMantine from 'theme/utils/sizeForMantine';
 
 const StyledIcon = styled(Icon)`
   margin-right: 0.2em;
@@ -106,7 +107,7 @@ const FormSubmit = ({ ...props }: Props) => {
         aria-label={submitButtonText}
         type={submitButtonType}
         onClick={onSubmit}>
-        {submitIcon && !submittingAsync && <StyledIcon name={submitIcon} />}
+        {submitIcon && !submittingAsync && <StyledIcon name={submitIcon} size={sizeForMantine(bsSize)} />}
         {submittingAsync ? <Spinner text={props.submitLoadingText} delay={0} /> : submitButtonText}
       </Button>
     </ButtonToolbar>

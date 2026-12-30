@@ -502,7 +502,7 @@ class Wizard<StepKey extends BaseStepKey> extends React.Component<Props<StepKey>
                 bsSize="xsmall"
                 bsStyle="info"
                 disabled={this._disableButton('previous')}>
-                <Icon name="arrow_left" />
+                <Icon size="xs" name="arrow_left" />
               </Button>
               <Button
                 onClick={this._onNext}
@@ -510,7 +510,7 @@ class Wizard<StepKey extends BaseStepKey> extends React.Component<Props<StepKey>
                 bsSize="xsmall"
                 bsStyle="info"
                 disabled={this._disableButton('next')}>
-                <Icon name="arrow_right" />
+                <Icon size="xs" name="arrow_right" />
               </Button>
             </HorizontalButtonToolbar>
           </div>

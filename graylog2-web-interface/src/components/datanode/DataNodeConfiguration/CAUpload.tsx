@@ -147,13 +147,13 @@ const CAUpload = () => {
                   loading={isLoading}>
                   <DropzoneInner>
                     <Dropzone.Accept>
-                      <Icon name="draft" type="solid" size="2x" />
+                      <Icon name="draft" type="solid" size="xxl" />
                     </Dropzone.Accept>
                     <Dropzone.Reject>
-                      <Icon name="warning" size="2x" />
+                      <Icon name="warning" size="xxl" />
                     </Dropzone.Reject>
                     <Dropzone.Idle>
-                      <Icon name="draft" type="regular" size="2x" />
+                      <Icon name="draft" type="regular" size="xxl" />
                     </Dropzone.Idle>
                     <div>Drag CA here or click to select file</div>
                   </DropzoneInner>

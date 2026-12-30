@@ -244,7 +244,7 @@ const InteractableModal = ({
           </Title>
 
           <CloseButton bsStyle="link" onClick={onClose} bsSize="small" title="Close">
-            <Icon name="close" size="lg" />
+            <Icon name="close" size="xl" />
           </CloseButton>
         </Header>
 

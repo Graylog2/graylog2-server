@@ -82,10 +82,10 @@ const StreamRule = ({ matchData = undefined, stream, streamRule, onSubmit = () =
   const _formatActionItems = () => (
     <ActionButtonsWrap>
       <Button bsStyle="link" bsSize="xsmall" onClick={_onDelete} title="Delete stream rule">
-        <Icon name="delete" type="regular" />
+        <Icon size="xs" name="delete" type="regular" />
       </Button>
       <Button bsStyle="link" bsSize="xsmall" onClick={_onEdit} title="Edit stream rule">
-        <Icon name="edit_square" />
+        <Icon size="xs" name="edit_square" />
       </Button>
     </ActionButtonsWrap>
   );

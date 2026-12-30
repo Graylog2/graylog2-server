@@ -81,7 +81,7 @@ const InputStaticFields = ({ input }: InputStaticFieldsProps) => {
       bsSize="xsmall"
       style={{ verticalAlign: 'baseline' }}
       onClick={() => onDeleteStaticField(fieldName)}>
-      <Icon name="close" />
+      <Icon size="xs" name="close" />
     </Button>
   );
 

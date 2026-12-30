@@ -14,8 +14,8 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import '@material-symbols/font-700/rounded.css';
-import materialSymbolsFont from '@material-symbols/font-700/material-symbols-rounded.woff2';
+import '@material-symbols/font-500/rounded.css';
+import materialSymbolsFont from '@material-symbols/font-500/material-symbols-rounded.woff2';
 
 // The icon `@font-face` uses `font-display: block`, so the browser only fetches the font
 // lazily when the first icon paints. In slow/cold environments (e.g. headless e2e) that

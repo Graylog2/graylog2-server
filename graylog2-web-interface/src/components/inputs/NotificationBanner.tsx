@@ -92,7 +92,7 @@ const NotificationBanner = ({ title, items }: Props) => {
 
               return (
                 <li key={key}>
-                  <SeverityIcon name="error" />
+                  <SeverityIcon name={item.severity === 'warning' ? 'warning' : 'error'} />
                   <span>{item.message}</span>
                 </li>
               );

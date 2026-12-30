@@ -96,7 +96,7 @@ const Time = ({ index }: Props) => (
 
         {value.type === 'auto' && (
           <RangeSelect>
-            <Icon name="zoom_out" size="lg" style={{ paddingRight: '0.5rem' }} />
+            <Icon name="zoom_out" size="xl" style={{ paddingRight: '0.5rem' }} />
             <input
               type="range"
               aria-label="Interval scaling"
@@ -110,7 +110,7 @@ const Time = ({ index }: Props) => (
                 })
               }
             />
-            <Icon name="zoom_in" size="lg" style={{ paddingLeft: '0.5rem' }} />
+            <Icon name="zoom_in" size="xl" style={{ paddingLeft: '0.5rem' }} />
             <CurrentScale>{value.scaling ? 1 / value.scaling : 1.0}x</CurrentScale>
           </RangeSelect>
         )}

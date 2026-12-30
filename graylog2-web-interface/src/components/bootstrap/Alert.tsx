@@ -64,6 +64,7 @@ const StyledAlert = styled(MantineAlert)<{ $bsStyle: ColorVariant; $compact: boo
 const iconNameForType = (bsStyle: ColorVariant) => {
   switch (bsStyle) {
     case 'warning':
+      return 'warning';
     case 'danger':
       return 'error';
     case 'success':

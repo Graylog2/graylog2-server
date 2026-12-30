@@ -25,6 +25,7 @@ import type { IconName } from 'components/common/Icon';
 import Icon from 'components/common/Icon';
 import Spinner from 'components/common/Spinner';
 import ModalButtonToolbar from 'components/common/ModalButtonToolbar';
+import sizeForMantine from 'theme/utils/sizeForMantine';
 
 const Container = styled.div<{ $hasLeftCol: boolean }>(
   ({ $hasLeftCol }) =>
@@ -150,7 +151,7 @@ const ModalSubmit = ({ ...props }: Props) => {
           onClick={onSubmit}>
           {submitIcon && !submittingAsync && (
             <>
-              <Icon name={submitIcon} />{' '}
+              <Icon name={submitIcon} size={sizeForMantine(bsSize)} />{' '}
             </>
           )}
           {submittingAsync ? <Spinner text={props.submitLoadingText} delay={0} /> : submitButtonText}

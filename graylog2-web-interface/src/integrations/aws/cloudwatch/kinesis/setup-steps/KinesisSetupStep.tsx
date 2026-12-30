@@ -61,10 +61,10 @@ const KinesisSetupStep = ({ label, progress }: KinesisSetupStepProps) => {
   return (
     <StepItem>
       <IconWrap>
-        {!data && !loading && !error && <Icon name="hourglass_bottom" size="2x" style={{ color: '#dce1e5' }} />}
-        {loading && <Spinner size="2x" style={{ color: '#0063be' }} />}
-        {data && <Icon name="check" size="2x" style={{ color: '#00ae42' }} />}
-        {error && <Icon name="close" size="2x" style={{ color: '#ad0707' }} />}
+        {!data && !loading && !error && <Icon name="hourglass_bottom" size="xxl" style={{ color: '#dce1e5' }} />}
+        {loading && <Spinner size="xxl" style={{ color: '#0063be' }} />}
+        {data && <Icon name="check" size="xxl" style={{ color: '#00ae42' }} />}
+        {error && <Icon name="close" size="xxl" style={{ color: '#ad0707' }} />}
       </IconWrap>
 
       <Content>

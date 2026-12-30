@@ -226,7 +226,7 @@ const SourceCodeEditor = ({
           <ButtonToolbar>
             <ButtonGroup>
               <ClipboardButton
-                title={<Icon name="content_copy" />}
+                title={<Icon size="sm" name="content_copy" />}
                 bsStyle="link"
                 bsSize="sm"
                 onSuccess={focusEditor}
@@ -236,7 +236,7 @@ const SourceCodeEditor = ({
               />
               <OverlayTrigger placement="top" trigger="click" overlay={overlay} rootClose width={250}>
                 <Button bsStyle="link" bsSize="sm" title="Paste (Ctrl+V / &#8984;V)" disabled={readOnly}>
-                  <Icon name="content_copy" />
+                  <Icon size="sm" name="content_copy" />
                 </Button>
               </OverlayTrigger>
             </ButtonGroup>
@@ -247,7 +247,7 @@ const SourceCodeEditor = ({
                 onClick={handleUndo}
                 title="Undo (Ctrl+Z / &#8984;Z)"
                 disabled={readOnly || !undoState.hasUndo}>
-                <Icon name="undo" />
+                <Icon size="sm" name="undo" />
               </Button>
               <Button
                 bsStyle="link"
@@ -255,7 +255,7 @@ const SourceCodeEditor = ({
                 onClick={handleRedo}
                 title="Redo (Ctrl+Shift+Z / &#8984;&#8679;Z)"
                 disabled={readOnly || !undoState.hasRedo}>
-                <Icon name="redo" />
+                <Icon size="sm" name="redo" />
               </Button>
             </ButtonGroup>
           </ButtonToolbar>

@@ -76,7 +76,7 @@ const CreateFilterDropdown = ({ filterableAttributes, filterValueRenderers, onCr
   return (
     <Container>
       <OverlayDropdownButton
-        title={<Icon name="add" />}
+        title={<Icon size="sm" name="add" />}
         bsSize="small"
         buttonTitle="Create Filter"
         onToggle={onToggleDropdown}

@@ -57,7 +57,7 @@ const FilterDeleteButton = ({ streamId, filterOutputRule }: Props) => {
   return (
     <>
       <Button bsStyle="danger" bsSize="xsmall" onClick={onDelete} title="View">
-        <Icon name="delete" type="regular" />
+        <Icon size="xs" name="delete" type="regular" />
       </Button>
       {showDialog && (
         <ConfirmDialog title="Delete Rule" show onConfirm={onConfirmDelete} onCancel={() => setShowDialog(false)}>

@@ -58,7 +58,7 @@ const CollapsedMainNavbar = ({ navigationItems }: Props) => {
     <Menu>
       <Menu.Target>
         <BurgerToggle type="button" aria-label="Toggle navigation">
-          <Icon name="menu" size="lg" />
+          <Icon name="menu" size="xl" />
         </BurgerToggle>
       </Menu.Target>
       <Menu.Dropdown>
