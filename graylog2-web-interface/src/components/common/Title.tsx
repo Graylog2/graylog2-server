@@ -45,7 +45,7 @@ const StyledTitle = styled(MantineTitle)<{ order: Order }>(
   `,
 );
 
-const Title = ({ order = 1, ...props }: React.ComponentProps<typeof MantineTitle>) => (
+const Title = ({ order = 1, ...props }: React.ComponentPropsWithoutRef<typeof MantineTitle>) => (
   <StyledTitle order={order as Order} {...props} />
 );
 

@@ -37,7 +37,9 @@ const Label = styled.span(
   `,
 );
 
-const NarrowSegmentedControl = styled(SegmentedControl)`
+type VariantValue = (typeof INDEX_SET_VIEW_VARIANTS)[keyof typeof INDEX_SET_VIEW_VARIANTS];
+
+const NarrowSegmentedControl = styled(SegmentedControl<VariantValue>)`
   width: fit-content;
 `;
 
@@ -46,8 +48,6 @@ const SEGMENTS = [
   { label: 'Configuration', value: INDEX_SET_VIEW_VARIANTS.configuration },
   { label: 'Routing', value: INDEX_SET_VIEW_VARIANTS.routing },
 ];
-
-type VariantValue = (typeof INDEX_SET_VIEW_VARIANTS)[keyof typeof INDEX_SET_VIEW_VARIANTS];
 
 const IndexSetViewButtons = () => {
   const { activeLayoutVariant, selectLayoutVariant } = useLayoutVariant();
@@ -63,11 +63,7 @@ const IndexSetViewButtons = () => {
   return (
     <Container>
       <Label>View:</Label>
-      <NarrowSegmentedControl<VariantValue>
-        data={SEGMENTS}
-        value={activeLayoutVariant as VariantValue}
-        onChange={onChange}
-      />
+      <NarrowSegmentedControl data={SEGMENTS} value={activeLayoutVariant as VariantValue} onChange={onChange} />
     </Container>
   );
 };

@@ -35,7 +35,7 @@ const StyledButton = styled(Button)`
  * All props besides `iconName` and `children` are passed down to the react-bootstrap `<Button />` component.
  */
 
-type Props = React.ComponentProps<typeof Button> & {
+type Props = React.ComponentPropsWithoutRef<typeof Button> & {
   iconName?: React.ComponentProps<typeof ExternalLink>['iconName'];
 };
 const ExternalLinkButton = ({

@@ -123,7 +123,7 @@ const StyledSectionGrid = styled.div(
     gap: ${theme.spacings.md};
   `,
 );
-const StyledSegmentedControl = styled(SegmentedControl)(
+const StyledSegmentedControl = styled(SegmentedControl<DetailsSegment>)(
   ({ theme }) => css`
     background-color: ${theme.colors.section.filled.background};
     border: 1px solid ${theme.colors.section.filled.border};
@@ -220,7 +220,7 @@ const StreamDetails = ({ stream }: Props) => {
             <StyledSectionGrid>
               <h3>Data Routing</h3>
               <MainDetailsRow>
-                <StyledSegmentedControl<DetailsSegment>
+                <StyledSegmentedControl
                   data={SEGMENTS_DETAILS}
                   radius="sm"
                   value={currentSegment}

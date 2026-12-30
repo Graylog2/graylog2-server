@@ -41,7 +41,7 @@ const TargetContainer = styled.div`
   margin-right: 10px;
 `;
 
-const StyledTable = styled(Table)<{ $stickyHeader: boolean }>(
+const StyledTable = styled(Table)(
   ({ theme }) => css`
     margin-bottom: 0;
     background-color: transparent;
