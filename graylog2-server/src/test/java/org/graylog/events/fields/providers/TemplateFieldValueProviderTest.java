@@ -20,19 +20,52 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.jsontype.NamedType;
 import com.floreysoft.jmte.Engine;
 import com.google.common.collect.ImmutableMap;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.Logger;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Configurator;
+import org.apache.logging.log4j.core.config.Property;
 import org.graylog.events.event.EventWithContext;
 import org.graylog.events.event.TestEvent;
 import org.graylog.events.fields.FieldValue;
 import org.graylog.events.fields.FieldValueType;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.joda.time.DateTime;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class TemplateFieldValueProviderTest extends FieldValueProviderTest {
     private final ObjectMapper objectMapper = createObjectMapper();
+
+    private Logger logger;
+    private Level originalLevel;
+    private CapturingAppender appender;
+
+    @BeforeEach
+    void captureLogOutput() {
+        appender = new CapturingAppender();
+        appender.start();
+        logger = (Logger) LogManager.getLogger(TemplateFieldValueProvider.class);
+        originalLevel = logger.getLevel();
+        logger.addAppender(appender);
+        Configurator.setLevel(TemplateFieldValueProvider.class.getName(), Level.TRACE);
+    }
+
+    @AfterEach
+    void releaseLogOutput() {
+        logger.removeAppender(appender);
+        appender.stop();
+        Configurator.setLevel(TemplateFieldValueProvider.class.getName(), originalLevel);
+    }
 
     private static ObjectMapper createObjectMapper() {
         final ObjectMapper mapper = new ObjectMapperProvider().get();
@@ -270,5 +303,73 @@ public class TemplateFieldValueProviderTest extends FieldValueProviderTest {
 
         assertThat(fieldValue.dataType()).isEqualTo(FieldValueType.ERROR);
         assertThat(fieldValue.isAbsent()).isFalse();
+    }
+
+    @Test
+    public void missingRequiredValueReturnsErrorAndLogsOneWarning() {
+        final TestEvent event = new TestEvent();
+        final EventWithContext eventWithContext = EventWithContext.create(event, newMessage(ImmutableMap.of("hello", "world")));
+
+        final FieldValue fieldValue = newTemplate("${source.user_name}", true).doGet("user", eventWithContext);
+
+        assertThat(fieldValue.dataType()).isEqualTo(FieldValueType.ERROR);
+        assertThat(appender.events).hasSize(1);
+        final LogEvent logEvent = appender.events.get(0);
+        assertThat(logEvent.getLevel()).isEqualTo(Level.WARN);
+        assertThat(logEvent.getMessage().getFormattedMessage())
+                .isEqualTo("No value found for variable(s) [source.user_name] in template \"${source.user_name}\" of event field \"user\"");
+    }
+
+    @Test
+    public void severalMissingRequiredValuesReturnErrorAndLogOneWarning() {
+        final TestEvent event = new TestEvent();
+        final EventWithContext eventWithContext = EventWithContext.create(event, newMessage(ImmutableMap.of("hello", "world")));
+
+        final FieldValue fieldValue = newTemplate("${source.a} - ${source.hello} - ${source.b}", true).doGet("combined", eventWithContext);
+
+        assertThat(fieldValue.dataType()).isEqualTo(FieldValueType.ERROR);
+        assertThat(appender.events).hasSize(1);
+        final LogEvent logEvent = appender.events.get(0);
+        assertThat(logEvent.getLevel()).isEqualTo(Level.WARN);
+        assertThat(logEvent.getMessage().getFormattedMessage())
+                .isEqualTo("No value found for variable(s) [source.a, source.b] in template \"${source.a} - ${source.hello} - ${source.b}\" of event field \"combined\"");
+    }
+
+    @Test
+    public void missingRequiredValueUsedTwiceIsListedOnce() {
+        final TestEvent event = new TestEvent();
+        final EventWithContext eventWithContext = EventWithContext.create(event, newMessage(ImmutableMap.of("hello", "world")));
+
+        final FieldValue fieldValue = newTemplate("${source.a} - ${source.b} - ${source.a}", true).doGet("repeated", eventWithContext);
+
+        assertThat(fieldValue.dataType()).isEqualTo(FieldValueType.ERROR);
+        assertThat(appender.events).hasSize(1);
+        assertThat(appender.events.get(0).getMessage().getFormattedMessage())
+                .isEqualTo("No value found for variable(s) [source.a, source.b] in template \"${source.a} - ${source.b} - ${source.a}\" of event field \"repeated\"");
+    }
+
+    @Test
+    public void invalidTemplateReturnsErrorAndLogsAnError() {
+        final TestEvent event = new TestEvent();
+        final EventWithContext eventWithContext = EventWithContext.create(event, newMessage(ImmutableMap.of("hello", "world")));
+
+        final FieldValue fieldValue = newTemplate("hello: ${source.hello", true).doGet("test", eventWithContext);
+
+        assertThat(fieldValue.dataType()).isEqualTo(FieldValueType.ERROR);
+        assertThat(appender.events).hasSize(1);
+        assertThat(appender.events.get(0).getLevel()).isEqualTo(Level.ERROR);
+    }
+
+    private static final class CapturingAppender extends AbstractAppender {
+        private final List<LogEvent> events = new ArrayList<>();
+
+        private CapturingAppender() {
+            super("capturing", null, null, true, Property.EMPTY_ARRAY);
+        }
+
+        @Override
+        public void append(LogEvent event) {
+            events.add(event.toImmutable());
+        }
     }
 }
