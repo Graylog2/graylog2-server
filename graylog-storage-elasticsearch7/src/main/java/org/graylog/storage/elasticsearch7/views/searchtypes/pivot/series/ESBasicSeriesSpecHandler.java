@@ -51,11 +51,17 @@ public abstract class ESBasicSeriesSpecHandler<SPEC_TYPE extends SeriesSpec, AGG
                                         ESGeneratedQueryContext queryContext) {
 
         return Optional.ofNullable(getValueFromAggregationResult(aggregationResult, seriesSpec))
+                .filter(ESBasicSeriesSpecHandler::hasValue)
                 .map(res -> Value.create(
                         seriesSpec.id(),
                         seriesSpec.type(),
                         res))
                 .stream();
+    }
+
+    // The client returns infinity or NaN for metrics like avg, min and max if there are no values.
+    private static boolean hasValue(Object result) {
+        return !(result instanceof Double value) || Double.isFinite(value);
     }
 
     protected abstract Object getValueFromAggregationResult(final AGGREGATION_RESULT aggregationResult, final SPEC_TYPE seriesSpec);

@@ -34,18 +34,11 @@ public class OSAverageHandler extends OSBasicSeriesSpecHandler<Average> {
 
     @Override
     protected Object getValueFromAggregationResult(final Aggregate agg, final Average avgSpec) {
-        double value = Optional.ofNullable(agg)
+        return Optional.ofNullable(agg)
                 .filter(Aggregate::isAvg)
                 .map(Aggregate::avg)
                 .map(AvgAggregate::value)
-                .orElse(0.0);
-        if (avgSpec.wholeNumber()) {
-            if (Double.isNaN(value) || Double.isInfinite(value)) {
-                value = 0;
-            } else {
-                value = Math.round(value);
-            }
-        }
-        return value;
+                .map(value -> avgSpec.wholeNumber() ? (double) Math.round(value) : value)
+                .orElse(null);
     }
 }
