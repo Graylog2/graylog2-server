@@ -35,6 +35,7 @@ import org.graylog2.audit.jersey.NoAuditEvent;
 import org.graylog2.notifications.Notification;
 import org.graylog2.rest.URIHelper;
 import org.graylog2.shared.rest.resources.RestResource;
+import org.graylog2.shared.security.RestPermissions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -116,6 +117,8 @@ public class SystemNotificationRenderResource extends RestResource {
             SystemNotificationRenderService.Format format,
             TemplateRenderRequest request,
             URIHelper uriHelper) {
+        checkPermission(RestPermissions.NOTIFICATIONS_READ, type.toString());
+
         Map<String, Object> values = (request != null) ? request.values() : new HashMap<>();
         SystemNotificationRenderService.RenderResponse renderResponse =
                 systemNotificationRenderService.render(type, key, format, values, uriHelper);
