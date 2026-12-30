@@ -17,6 +17,7 @@
 package org.graylog2.lookup.adapters.dnslookup;
 
 import io.netty.bootstrap.Bootstrap;
+import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -46,7 +47,9 @@ import java.util.concurrent.TimeUnit;
  * {@code dual} has an A record and no AAAA record, {@code both} has an A and an AAAA record,
  * {@code txt} has a TXT record, {@code missing} is NXDOMAIN,
  * {@code broken} is SERVFAIL, {@code refused} is REFUSED and {@code silent} never answers.
- * {@code truncated} is an empty truncated answer.
+ * {@code truncated} is an empty truncated answer and {@code slow} is an empty answer after 200 ms.
+ * {@code alias} and {@code refusedalias} are answered with only a CNAME to {@code dual} and {@code refused}.
+ * {@code referral} is answered with only the name server of a delegated zone.
  * {@code flaky} answers REFUSED once and then never answers, {@code recovering} answers REFUSED once and then has an
  * A record.
  */
@@ -111,8 +114,22 @@ public class FakeDnsServer implements AutoCloseable {
                 final byte[] text = "graylog".getBytes(StandardCharsets.US_ASCII);
                 response.addRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(question.name(), DnsRecordType.TXT, 300,
                         Unpooled.buffer().writeByte(text.length).writeBytes(text)));
+            } else if (host.equals("alias") || host.equals("refusedalias")) {
+                response.addRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(question.name(), DnsRecordType.CNAME, 60,
+                        encodeName(host.equals("alias") ? "dual.graylog.test" : "refused.graylog.test")));
+            } else if (host.equals("referral")) {
+                response.addRecord(DnsSection.AUTHORITY, new DefaultDnsRawRecord(question.name(), DnsRecordType.NS, 60,
+                        encodeName("refused.graylog.test")));
             }
-            ctx.writeAndFlush(response);
+            ctx.executor().schedule(() -> ctx.writeAndFlush(response), host.equals("slow") ? 200 : 0, TimeUnit.MILLISECONDS);
+        }
+
+        private static ByteBuf encodeName(String name) {
+            final ByteBuf buffer = Unpooled.buffer();
+            for (final String label : name.split("\\.")) {
+                buffer.writeByte(label.length()).writeBytes(label.getBytes(StandardCharsets.US_ASCII));
+            }
+            return buffer.writeByte(0);
         }
     }
 }

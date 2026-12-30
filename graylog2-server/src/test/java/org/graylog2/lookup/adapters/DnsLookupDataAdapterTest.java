@@ -64,7 +64,7 @@ class DnsLookupDataAdapterTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"A, missing.graylog.test", "AAAA, missing.graylog.test", "A_AAAA, missing.graylog.test", "AAAA, dual.graylog.test"})
+    @CsvSource({"A, missing.graylog.test", "AAAA, missing.graylog.test", "A_AAAA, missing.graylog.test", "AAAA, dual.graylog.test", "AAAA, alias.graylog.test"})
     void missingRecordIsAnEmptyResultWithoutError(DnsLookupType lookupType, String host) {
         final LookupResult result = lookup(lookupType, host);
 
@@ -75,7 +75,7 @@ class DnsLookupDataAdapterTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"AAAA, broken.graylog.test", "AAAA, refused.graylog.test", "A_AAAA, refused.graylog.test", "AAAA, truncated.graylog.test", "AAAA, flaky.graylog.test", "A_AAAA, recovering.graylog.test"})
+    @CsvSource({"AAAA, broken.graylog.test", "AAAA, refused.graylog.test", "A_AAAA, refused.graylog.test", "AAAA, truncated.graylog.test", "AAAA, flaky.graylog.test", "A_AAAA, recovering.graylog.test", "AAAA, refusedalias.graylog.test", "A_AAAA, refusedalias.graylog.test", "AAAA, referral.graylog.test"})
     void serverErrorIsAnError(DnsLookupType lookupType, String host) {
         final LookupResult result = lookup(lookupType, host);
 

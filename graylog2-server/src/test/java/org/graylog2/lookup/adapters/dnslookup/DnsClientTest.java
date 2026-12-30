@@ -60,6 +60,22 @@ public class DnsClientTest {
     }
 
     @Test
+    void missingRecordIsConfirmedWhenTheRequestTimesOut() throws Exception {
+        try (FakeDnsServer dnsServer = new FakeDnsServer();
+             DatagramSocket silentServer = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
+            // The request timeout is only 100 ms above the query timeout, so a slow and a silent server exceed it.
+            final DnsClient dnsClient = new DnsClient(500);
+            dnsClient.start(dnsServer.address() + ",127.0.0.1:" + silentServer.getLocalPort());
+            try {
+                assertThatThrownBy(() -> dnsClient.resolveIPv6AddressForHostname("slow.graylog.test", false))
+                        .isInstanceOf(UnknownHostException.class);
+            } finally {
+                dnsClient.stop();
+            }
+        }
+    }
+
+    @Test
     void queryTimeoutIsNotTreatedAsMissingRecord() throws Exception {
         try (FakeDnsServer dnsServer = new FakeDnsServer()) {
             // The request timeout is far above the query timeout, so the resolver's own timeout always fires first.
