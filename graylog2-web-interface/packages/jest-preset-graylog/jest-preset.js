@@ -57,13 +57,12 @@ module.exports = {
     // Mirror the previous babel-preset-graylog behaviour:
     // - target es5 downlevels `let`/`const` to `var`, which is required because several test
     //   files reference variables from hoisted `jest.mock` factories (TDZ-safe only with `var`).
-    // - the classic React runtime extracts `key` from spread props like `React.createElement` did.
     // - `useDefineForClassFields: true` keeps babel's define semantics for class fields.
     '^.+\\.m?[tj]sx?$': ['@swc/jest', {
       jsc: {
         parser: { syntax: 'typescript', tsx: true, decorators: true },
         transform: {
-          react: { runtime: 'classic' },
+          react: { runtime: 'automatic' },
           useDefineForClassFields: true,
         },
         target: 'es5',

@@ -68,10 +68,14 @@ const sortChunks = (c1, c2) => {
   return 0;
 };
 
+const { compilerOptions } = require('../tsconfig.json');
+
+// TypeScript keeps the classic runtime, so files importing React only for JSX still typecheck.
 const esbuildLoader = (supportedBrowsers) => ({
   loader: 'esbuild-loader',
   options: {
     target: supportedBrowsers,
+    tsconfigRaw: { compilerOptions: { ...compilerOptions, jsx: 'react-jsx' } },
   },
 });
 

@@ -154,6 +154,7 @@ const EventDefinitionFormContainer = ({
     validation,
     currentUser,
   };
+  const { key: stepKey, ...stepProps } = commonStepProps;
 
   const canEdit = scopePermissions.is_mutable;
   const canEditCondition = canEdit || eventDefinition._scope.toUpperCase() === 'ILLUMINATE';
@@ -164,7 +165,8 @@ const EventDefinitionFormContainer = ({
       title: 'Event Details',
       component: (
         <EventDetailsForm
-          {...commonStepProps}
+          key={stepKey}
+          {...stepProps}
           eventDefinitionEventProcedure={eventDefinition?.event_procedure}
           canEdit={scopePermissions.is_mutable}
         />
@@ -173,7 +175,7 @@ const EventDefinitionFormContainer = ({
     {
       key: STEP_KEYS.CONDITION,
       title: eventDefinitionType?.displayName ?? 'Condition',
-      component: <EventConditionForm {...commonStepProps} canEdit={canEditCondition} />,
+      component: <EventConditionForm key={stepKey} {...stepProps} canEdit={canEditCondition} />,
     },
   ];
 

@@ -119,9 +119,10 @@ function useEventDefinitionSteps({
   const conditionPlugin = getConditionPlugin(commonStepProps?.eventDefinition?.config?.type);
   const shouldHideFieldsStep = hideFieldsStep || (conditionPlugin?.hideFieldsStep ?? false);
 
-  const resolvedCommonStepProps = {
-    ...commonStepProps,
-    validation: commonStepProps.validation ?? { errors: {} },
+  const { key: stepKey, ...stepProps } = commonStepProps;
+  const resolvedStepProps = {
+    ...stepProps,
+    validation: stepProps.validation ?? { errors: {} },
   };
 
   return [
@@ -129,20 +130,25 @@ function useEventDefinitionSteps({
     {
       key: COMMON_STEP_KEYS.ADDITIONAL_DETAILS,
       title: 'Additional Details',
-      component: <FieldsForm {...resolvedCommonStepProps} canEdit={canEdit} />,
+      component: <FieldsForm key={stepKey} {...resolvedStepProps} canEdit={canEdit} />,
       hidden: shouldHideFieldsStep,
     },
     {
       key: COMMON_STEP_KEYS.NOTIFICATIONS,
       title: 'Notifications',
       component: (
-        <NotificationsForm {...resolvedCommonStepProps} notifications={notifications} defaults={notificationDefaults} />
+        <NotificationsForm
+          key={stepKey}
+          {...resolvedStepProps}
+          notifications={notifications}
+          defaults={notificationDefaults}
+        />
       ),
     },
     {
       key: COMMON_STEP_KEYS.SHARE,
       title: 'Share',
-      component: <ShareForm {...resolvedCommonStepProps} />,
+      component: <ShareForm key={stepKey} {...resolvedStepProps} />,
       hidden: !isNew,
     },
     {
