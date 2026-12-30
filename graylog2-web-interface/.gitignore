@@ -22,3 +22,8 @@ test/bin
 /web-modules.json
 
 .cache
+
+.yarn/*
+docs/.yarn/
+!.yarn/patches
+!.yarn/releases

@@ -1,6 +1,6 @@
-diff --git a/node_modules/openapi-explorer/dist/lib/utils/schema-utils.js b/node_modules/openapi-explorer/dist/lib/utils/schema-utils.js
---- a/node_modules/openapi-explorer/dist/lib/utils/schema-utils.js
-+++ b/node_modules/openapi-explorer/dist/lib/utils/schema-utils.js
+diff --git a/dist/lib/utils/schema-utils.js b/dist/lib/utils/schema-utils.js
+--- a/dist/lib/utils/schema-utils.js
++++ b/dist/lib/utils/schema-utils.js
 @@ -514,11 +514,14 @@
                '🆁': schema.readOnly && '🆁',
                '🆆': schema.writeOnly && '🆆'
@@ -18,9 +18,9 @@ diff --git a/node_modules/openapi-explorer/dist/lib/utils/schema-utils.js b/node
                description: schema.description || (arrayItemsSchema === null || arrayItemsSchema === void 0 ? void 0 : arrayItemsSchema.description)
              }), options, level + 1),
              '::deprecated': schema.deprecated || false,
-diff --git a/node_modules/openapi-explorer/dist/es/utils/schema-utils.js b/node_modules/openapi-explorer/dist/es/utils/schema-utils.js
---- a/node_modules/openapi-explorer/dist/es/utils/schema-utils.js
-+++ b/node_modules/openapi-explorer/dist/es/utils/schema-utils.js
+diff --git a/dist/es/utils/schema-utils.js b/dist/es/utils/schema-utils.js
+--- a/dist/es/utils/schema-utils.js
++++ b/dist/es/utils/schema-utils.js
 @@ -505,11 +505,14 @@
                '🆁': schema.readOnly && '🆁',
                '🆆': schema.writeOnly && '🆆'
