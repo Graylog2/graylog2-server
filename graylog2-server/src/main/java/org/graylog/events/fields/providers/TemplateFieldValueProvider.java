@@ -33,9 +33,9 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.inject.Inject;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 import static com.google.common.base.Strings.isNullOrEmpty;
 
@@ -101,7 +101,7 @@ public class TemplateFieldValueProvider extends AbstractFieldValueProvider {
 
         // If the user wants all variables to have values, we need to check the template variables against the data model
         if (config.requireValues()) {
-            final List<String> missingVariables = new ArrayList<>();
+            final Set<String> missingVariables = new LinkedHashSet<>();
 
             for (VariableDescription variable : templateEngine.getUsedVariableDescriptions(template)) {
                 final String tmpl = String.join("", templateEngine.getExprStartToken(), variable.name, templateEngine.getExprEndToken());

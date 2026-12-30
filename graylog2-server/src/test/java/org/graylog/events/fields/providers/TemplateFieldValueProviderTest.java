@@ -336,6 +336,19 @@ public class TemplateFieldValueProviderTest extends FieldValueProviderTest {
     }
 
     @Test
+    public void missingRequiredValueUsedTwiceIsListedOnce() {
+        final TestEvent event = new TestEvent();
+        final EventWithContext eventWithContext = EventWithContext.create(event, newMessage(ImmutableMap.of("hello", "world")));
+
+        final FieldValue fieldValue = newTemplate("${source.a} - ${source.b} - ${source.a}", true).doGet("repeated", eventWithContext);
+
+        assertThat(fieldValue.dataType()).isEqualTo(FieldValueType.ERROR);
+        assertThat(appender.events).hasSize(1);
+        assertThat(appender.events.get(0).getMessage().getFormattedMessage())
+                .isEqualTo("No value found for variable(s) [source.a, source.b] in template \"${source.a} - ${source.b} - ${source.a}\" of event field \"repeated\"");
+    }
+
+    @Test
     public void invalidTemplateReturnsErrorAndLogsAnError() {
         final TestEvent event = new TestEvent();
         final EventWithContext eventWithContext = EventWithContext.create(event, newMessage(ImmutableMap.of("hello", "world")));
