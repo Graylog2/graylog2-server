@@ -74,6 +74,8 @@ public class DnsLookupDataAdapter extends LookupDataAdapter {
     private static final Duration REFRESH_INTERVAL_DURATION = Duration.ZERO;
     private static final String A_RECORD_LABEL = "A";
     private static final String AAAA_RECORD_LABEL = "AAAA";
+    // Short, so that newly created records are picked up even if the cache has no TTL for empty results.
+    private static final LookupResult NOT_FOUND_RESULT = LookupResult.withoutTTL().cacheTTL(Duration.standardSeconds(5).getMillis()).build();
     private static final String ERROR_COUNTER = "errors";
     private static final String RESULTS_FIELD = "results";
     private static final String RAW_RESULTS_FIELD = "raw_results";
@@ -195,7 +197,7 @@ public class DnsLookupDataAdapter extends LookupDataAdapter {
         try {
             aDnsAnswers = dnsClient.resolveIPv4AddressForHostname(key.toString(), false);
         } catch (UnknownHostException e) {
-            return LookupResult.empty(); // UnknownHostException is a valid case when the DNS record does not exist. Do not log an error.
+            return NOT_FOUND_RESULT; // UnknownHostException is a valid case when the DNS record does not exist. Do not log an error.
         } catch (Exception e) {
             LOG.error("Could not resolve [{}] records for hostname [{}]. Cause [{}]", A_RECORD_LABEL, key, ExceptionUtils.getRootCauseOrMessage(e));
             errorCounter.inc();
@@ -221,7 +223,7 @@ public class DnsLookupDataAdapter extends LookupDataAdapter {
         try {
             aDnsAnswers = dnsClient.resolveIPv6AddressForHostname(key.toString(), false);
         } catch (UnknownHostException e) {
-            return getEmptyResult(); // UnknownHostException is a valid case when the DNS record does not exist. Do not log an error.
+            return NOT_FOUND_RESULT; // UnknownHostException is a valid case when the DNS record does not exist. Do not log an error.
         } catch (Exception e) {
             LOG.error("Could not resolve [{}] records for hostname [{}]. Cause [{}]", AAAA_RECORD_LABEL, key, ExceptionUtils.getRootCauseOrMessage(e));
             errorCounter.inc();
@@ -283,7 +285,7 @@ public class DnsLookupDataAdapter extends LookupDataAdapter {
                 singleValue = ip6Answers.get(0).ipAddress();
             } else {
                 LOG.debug("Could not resolve [A/AAAA] records hostname [{}].", key);
-                return getEmptyResult();
+                return NOT_FOUND_RESULT;
             }
 
             final LookupResult.Builder builder = LookupResult.builder();
