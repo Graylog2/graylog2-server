@@ -23,18 +23,22 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
 import com.google.common.graph.MutableGraph;
 import org.graylog.plugins.views.search.Filter;
+import org.graylog.plugins.views.search.Query;
 import org.graylog.plugins.views.search.SearchType;
 import org.graylog.plugins.views.search.SearchTypeBuilder;
 import org.graylog.plugins.views.search.engine.BackendQuery;
 import org.graylog.plugins.views.search.rest.SearchTypeExecutionState;
 import org.graylog.plugins.views.search.searchfilters.model.UsedSearchFilter;
 import org.graylog.plugins.views.search.searchtypes.SearchEngineSearchType;
+import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Time;
 import org.graylog.plugins.views.search.timeranges.DerivedTimeRange;
 import org.graylog2.contentpacks.EntityDescriptorIds;
 import org.graylog2.contentpacks.model.entities.EntityDescriptor;
 import org.graylog2.contentpacks.model.entities.PivotEntity;
 import org.graylog2.contentpacks.model.entities.SearchTypeEntity;
+import org.graylog2.plugin.indexer.searches.timeranges.RelativeRange;
 import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
+import org.joda.time.DateTimeZone;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -87,6 +91,16 @@ public abstract class Pivot implements SearchEngineSearchType {
     public abstract List<UsedSearchFilter> filters();
 
     public abstract Builder toBuilder();
+
+    public Optional<PivotResult.RowTimeInterval> rowTimeInterval(Query query, DateTimeZone timezone) {
+        if (rowGroups().isEmpty() || !(rowGroups().getFirst() instanceof Time time) || time.fields().size() != 1
+                || time.usesAutoDateHistogram(query)) {
+            return Optional.empty();
+        }
+        final boolean allMessages = query.effectiveTimeRange(this) instanceof RelativeRange range && range.isAllMessages();
+        return Optional.ofNullable(time.dateInterval(query, this))
+                .map(interval -> PivotResult.RowTimeInterval.of(interval, timezone, allMessages));
+    }
 
     @Override
     public SearchType applyExecutionContext(SearchTypeExecutionState state) {

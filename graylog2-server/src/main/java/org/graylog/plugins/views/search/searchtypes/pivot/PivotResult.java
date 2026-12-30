@@ -24,7 +24,9 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
 import com.google.common.collect.ImmutableList;
 import org.graylog.plugins.views.search.SearchType;
+import org.graylog.plugins.views.search.searchtypes.pivot.buckets.DateInterval;
 import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
+import org.joda.time.DateTimeZone;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -36,6 +38,7 @@ import java.util.List;
 @JsonDeserialize(builder = PivotResult.Builder.class)
 public abstract class PivotResult implements SearchType.Result {
     private static final String FIELD_EFFECTIVE_TIMERANGE = "effective_timerange";
+    private static final String FIELD_ROW_TIME_INTERVAL = "row_time_interval";
 
     @Override
     @JsonProperty
@@ -56,6 +59,10 @@ public abstract class PivotResult implements SearchType.Result {
 
     @JsonProperty(FIELD_EFFECTIVE_TIMERANGE)
     public abstract AbsoluteRange effectiveTimerange();
+
+    @JsonProperty(FIELD_ROW_TIME_INTERVAL)
+    @Nullable
+    public abstract RowTimeInterval rowTimeInterval();
 
     public static Builder builder() {
         return new AutoValue_PivotResult.Builder().type(Pivot.NAME);
@@ -100,6 +107,10 @@ public abstract class PivotResult implements SearchType.Result {
 
         @JsonProperty
         public abstract Builder effectiveTimerange(AbsoluteRange effectiveTimerange);
+
+        @JsonProperty(FIELD_ROW_TIME_INTERVAL)
+        @Nullable
+        public abstract Builder rowTimeInterval(RowTimeInterval rowTimeInterval);
 
         public abstract PivotResult build();
     }
@@ -151,6 +162,15 @@ public abstract class PivotResult implements SearchType.Result {
             }
 
             public abstract Row build();
+        }
+    }
+
+    public record RowTimeInterval(@JsonProperty("quantity") Number quantity,
+                                  @JsonProperty("unit") String unit,
+                                  @JsonProperty("timezone") String timezone,
+                                  @JsonProperty("all_messages") boolean allMessages) {
+        public static RowTimeInterval of(DateInterval interval, DateTimeZone timezone, boolean allMessages) {
+            return new RowTimeInterval(interval.getQuantity(), interval.getUnit(), timezone.getID(), allMessages);
         }
     }
 

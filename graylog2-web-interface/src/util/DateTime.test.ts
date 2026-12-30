@@ -20,6 +20,7 @@ import moment from 'moment-timezone';
 
 import {
   DATE_TIME_FORMATS,
+  addOnWallClock,
   adjustFormat,
   formatAsBrowserTime,
   getBrowserTimezone,
@@ -28,6 +29,7 @@ import {
   relativeDifferenceDays,
   toDateObject,
   toUTCFromTz,
+  wallClockMillis,
   readableDifference,
   readableDuration,
 } from 'util/DateTime';
@@ -221,6 +223,26 @@ describe('DateTime utils', () => {
       expect(toUTCFromTz('2020-01-01T12:00:00.000+05:00', 'Europe/Berlin').toISOString()).toBe(
         '2020-01-01T07:00:00.000Z',
       );
+    });
+  });
+
+  describe('addOnWallClock', () => {
+    it('keeps the wall-clock length across a DST change in a named time zone', () => {
+      const end = addOnWallClock(moment.tz('2026-03-29T00:00:00', 'Europe/Berlin'), 12, 'h');
+
+      expect(end.format()).toBe('2026-03-29T12:00:00+02:00');
+    });
+
+    it('keeps the offset of a date time without a named time zone', () => {
+      const end = addOnWallClock(moment.parseZone('2026-03-01T10:00:00+02:00'), 1, 'h');
+
+      expect(end.format()).toBe('2026-03-01T11:00:00+02:00');
+    });
+  });
+
+  describe('wallClockMillis', () => {
+    it('returns the local wall-clock time as if it were UTC', () => {
+      expect(wallClockMillis(moment.parseZone('2026-03-01T10:00:00+02:00'))).toBe(Date.UTC(2026, 2, 1, 10));
     });
   });
 });

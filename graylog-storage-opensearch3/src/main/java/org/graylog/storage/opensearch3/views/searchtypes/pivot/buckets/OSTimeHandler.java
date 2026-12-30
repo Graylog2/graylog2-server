@@ -27,8 +27,6 @@ import org.graylog.storage.opensearch3.views.OSGeneratedQueryContext;
 import org.graylog.storage.opensearch3.views.searchtypes.pivot.MutableNamedAggregationBuilder;
 import org.graylog.storage.opensearch3.views.searchtypes.pivot.OSPivotBucketSpecHandler;
 import org.graylog.storage.opensearch3.views.searchtypes.pivot.PivotBucket;
-import org.graylog2.plugin.indexer.searches.timeranges.RelativeRange;
-import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
 import org.opensearch.client.opensearch._types.SortOptions;
 import org.opensearch.client.opensearch._types.SortOrder;
 import org.opensearch.client.opensearch._types.aggregations.Aggregate;
@@ -64,9 +62,7 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
         final var timeZone = queryContext.timezone().toTimeZone().getID();
 
         final Interval interval = timeSpec.interval();
-        final TimeRange timerange = query.timerange();
-        if (interval instanceof AutoInterval autoInterval
-                && isAllMessages(timerange)) {
+        if (timeSpec.usesAutoDateHistogram(query) && interval instanceof AutoInterval autoInterval) {
             for (String timeField : timeSpec.fields()) {
                 AutoDateHistogramAggregation.Builder aggBuilder = AutoDateHistogramAggregation.builder()
                         .field(timeField)
@@ -90,7 +86,7 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
             }
         } else {
             for (String timeField : timeSpec.fields()) {
-                String dateHistogramInterval = interval.toDateInterval(query.effectiveTimeRange(pivot)).toString();
+                String dateHistogramInterval = timeSpec.dateInterval(query, pivot).toString();
                 final var ordering = orderListForPivot(pivot, queryContext, defaultOrder, query);
 
                 DateHistogramAggregation.Builder aggBuilder = DateHistogramAggregation.builder()
@@ -158,9 +154,6 @@ public class OSTimeHandler extends OSPivotBucketSpecHandler<Time> {
                 .collect(Collectors.toList());
     }
 
-    private boolean isAllMessages(final TimeRange timerange) {
-        return timerange instanceof RelativeRange && timerange.isAllMessages();
-    }
 
     private void setInterval(DateHistogramAggregation.Builder builder, String interval) {
         Arrays.stream(CalendarInterval.values())

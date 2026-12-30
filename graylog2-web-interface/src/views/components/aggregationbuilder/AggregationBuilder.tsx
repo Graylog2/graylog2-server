@@ -21,7 +21,7 @@ import { PluginStore } from 'graylog-web-plugin/plugin';
 import type { WidgetComponentProps } from 'views/types';
 import type AggregationWidgetConfig from 'views/logic/aggregationbuilder/AggregationWidgetConfig';
 import type { FieldTypeMappingsList } from 'views/logic/fieldtypes/types';
-import type { Rows } from 'views/logic/searchtypes/pivot/PivotHandler';
+import type { Rows , RowTimeInterval } from 'views/logic/searchtypes/pivot/PivotHandler';
 import type { Events } from 'views/logic/searchtypes/events/EventHandler';
 import type { AbsoluteTimeRange } from 'views/logic/queries/Query';
 import type { OnVisualizationConfigChange } from 'views/components/aggregationwizard/OnVisualizationConfigChangeContext';
@@ -37,6 +37,7 @@ type RowResult = {
   total: number;
   rows: Rows;
   effective_timerange: AbsoluteTimeRange;
+  row_time_interval?: RowTimeInterval;
 };
 
 type EventResult = {
@@ -52,6 +53,7 @@ export type VisualizationComponentProps = {
   data: VisualizationResult;
   editing?: boolean;
   effectiveTimerange: AbsoluteTimeRange;
+  rowTimeInterval?: RowTimeInterval;
   fields: FieldTypeMappingsList;
   height: number;
   onChange: OnVisualizationConfigChange;
@@ -109,7 +111,9 @@ const AggregationBuilder = ({
   }
 
   const VisComponent = _visualizationForType(config.visualization || defaultVisualizationType);
-  const { effective_timerange: effectiveTimerange } = data.chart || Object.values(data)[0] || {};
+  const { effective_timerange: effectiveTimerange, row_time_interval: rowTimeInterval } = (data.chart ||
+    Object.values(data)[0] ||
+    {}) as Partial<RowResult>;
 
   const rows = Object.fromEntries(
     Object.entries(data)
@@ -126,6 +130,7 @@ const AggregationBuilder = ({
         data={rows}
         setLoadingState={setLoadingState}
         effectiveTimerange={effectiveTimerange}
+        rowTimeInterval={rowTimeInterval}
         editing={editing}
         fields={fields}
         height={height}

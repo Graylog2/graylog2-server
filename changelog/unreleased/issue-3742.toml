@@ -1,0 +1,5 @@
+type = "f"
+message = "Show the first and last buckets of time-based bar charts completely and fade them when they only partly overlap the time range."
+
+issues = ["3742"]
+pulls = ["28831"]
