@@ -83,10 +83,12 @@ public class FailureSubmissionService {
      * @return true if the message is not filtered out
      */
     public boolean submitUnknownProcessingError(Message message, String details) {
-        return submitProcessingErrorsInternal(message, ImmutableList.of(new Message.ProcessingError(
+        final Message.ProcessingError processingError = new Message.ProcessingError(
                 ProcessingFailureCause.UNKNOWN,
                 "Encountered an unrecognizable processing error",
-                details)));
+                details);
+        message.addProcessingError(processingError);
+        return submitProcessingErrorsInternal(message, ImmutableList.of(processingError));
     }
 
     /**
