@@ -123,6 +123,7 @@ public class OpenSearchBackendErrorHandlingTest extends OfficialOpensearchMocked
         assertThat(errors.stream().map(SearchError::description).collect(Collectors.toList()))
                 .containsExactly("Unable to perform search query: " +
                         "\n\nOpenSearch exception [type=query_shard_exception, reason=Failed to parse query [[]].");
+        assertThat(errors).allMatch(SearchError::clientError);
     }
 
     @Test

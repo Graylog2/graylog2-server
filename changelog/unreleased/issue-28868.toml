@@ -1,0 +1,5 @@
+type = "f"
+message = "Return 400 instead of 500 from the legacy search API when the query is invalid, for example when it cannot be parsed or the result window is too large."
+
+issues = ["28868"]
+pulls = []

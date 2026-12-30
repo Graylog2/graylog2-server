@@ -206,6 +206,9 @@ public abstract class SearchResource extends RestResource {
 
         if (!CollectionUtils.isEmpty(queryResult.errors())) {
             final var errorText = String.join(", ", queryResult.errors().stream().map(SearchError::description).toList());
+            if (queryResult.errors().stream().allMatch(SearchError::clientError)) {
+                throw new BadRequestException("Failed to obtain results: " + errorText);
+            }
             throw new RuntimeException("Failed to obtain results: " + errorText);
         }
 

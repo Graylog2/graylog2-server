@@ -39,4 +39,9 @@ public class ResultWindowLimitError extends SearchTypeError {
     public Integer getResultWindowLimit() {
         return resultWindowLimit;
     }
+
+    @Override
+    public boolean clientError() {
+        return true;
+    }
 }
