@@ -58,7 +58,7 @@ const PipelineDetailsPage = () => {
   );
 
   const _onConnectionsChange = (
-    updatedConnections: { pipeline: string; streams: Array<string> },
+    updatedConnections: { pipeline: string; connectStreams: Array<string>; disconnectStreams: Array<string> },
     callback: () => void,
   ) => {
     connectToPipeline(updatedConnections).then(() => callback());

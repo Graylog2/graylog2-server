@@ -67,7 +67,7 @@ const deletePipeline = async (pipelineId: string) => PipelinesPipelines.remove(p
 
 const deleteRoutingRule = async (ruleId: string) => PipelinesRules.remove(ruleId);
 const connectPipeline = async ({ pipelineId, streamId }: { pipelineId: string; streamId: string }) =>
-  PipelinesConnections.connectStreams({ stream_ids: [streamId], pipeline_id: pipelineId });
+  PipelinesConnections.connectStreamsToPipeline({ stream_ids: [streamId], pipeline_id: pipelineId });
 
 const useSetupInputMutations = () => {
   const createStreamMutation = useMutation({
