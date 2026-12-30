@@ -63,7 +63,9 @@ const ControlsRow = styled.div`
   align-items: center;
 `;
 
-const StyledSegmentedControl = styled(SegmentedControl)(
+type DiagnosisTab = 'overview' | 'rules';
+
+const StyledSegmentedControl = styled(SegmentedControl<DiagnosisTab>)(
   ({ theme }) => css`
     background-color: ${theme.colors.section.filled.background};
     border: 1px solid ${theme.colors.section.filled.border};
@@ -78,8 +80,6 @@ const StyledSegmentedControl = styled(SegmentedControl)(
     }
   `,
 );
-
-type DiagnosisTab = 'overview' | 'rules';
 
 const TABS = [
   { value: 'overview' as const, label: 'Overview' },
@@ -125,7 +125,7 @@ const InputDiagnosisPage = () => {
         </LeftCol>
       </Header>
       <ControlsRow>
-        <StyledSegmentedControl<DiagnosisTab> data={TABS} radius="sm" value={currentTab} onChange={setCurrentTab} />
+        <StyledSegmentedControl data={TABS} radius="sm" value={currentTab} onChange={setCurrentTab} />
         {input && (
           <Actions>
             <EditInputButton input={input} />

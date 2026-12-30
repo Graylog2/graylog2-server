@@ -38,7 +38,9 @@ const Label = styled.span(
   `,
 );
 
-const NarrowSegmentedControl = styled(SegmentedControl)`
+type VariantValue = (typeof STREAM_VIEW_VARIANTS)[keyof typeof STREAM_VIEW_VARIANTS];
+
+const NarrowSegmentedControl = styled(SegmentedControl<VariantValue>)`
   width: fit-content;
 `;
 
@@ -47,8 +49,6 @@ const SEGMENTS = [
   { label: 'Routing', value: STREAM_VIEW_VARIANTS.routing },
   { label: 'Performance', value: STREAM_VIEW_VARIANTS.performance },
 ];
-
-type VariantValue = (typeof STREAM_VIEW_VARIANTS)[keyof typeof STREAM_VIEW_VARIANTS];
 
 const StreamViewButtons = () => {
   const { activeLayoutVariant, selectLayoutVariant } = useLayoutVariant();
@@ -67,11 +67,7 @@ const StreamViewButtons = () => {
   return (
     <Container>
       <Label>View:</Label>
-      <NarrowSegmentedControl<VariantValue>
-        data={SEGMENTS}
-        value={activeLayoutVariant as VariantValue}
-        onChange={onChange}
-      />
+      <NarrowSegmentedControl data={SEGMENTS} value={activeLayoutVariant as VariantValue} onChange={onChange} />
     </Container>
   );
 };
