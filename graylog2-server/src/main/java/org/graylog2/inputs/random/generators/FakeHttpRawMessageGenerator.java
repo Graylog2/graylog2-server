@@ -64,6 +64,13 @@ public class FakeHttpRawMessageGenerator {
     }
 
     public static int rateDeviation(int val, int maxDeviation, Random rand) {
+        if (maxDeviation <= 0) {
+            // A deviation of 0 is accepted by the input configuration and means
+            // "no deviation": sleep exactly val. Random.nextInt(0) would throw
+            // and silently kill the generator thread (see #28719).
+            return val > 0 ? val : 1;
+        }
+
         final int deviationPercent = rand.nextInt(maxDeviation);
         final double x = val / 100.0 * deviationPercent;
 
