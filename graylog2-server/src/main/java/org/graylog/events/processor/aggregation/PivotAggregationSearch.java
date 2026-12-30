@@ -375,8 +375,13 @@ public class PivotAggregationSearch implements AggregationSearch {
 
                             values.add(seriesValue);
                         } else {
-                            // Should not happen
-                            throw new IllegalStateException("Got unexpected non-number value for " + series + " " + row + " " + value);
+                            // A series like latest() on a text field returns the field value itself, which
+                            // cannot be compared with a number in a condition. This will not fix itself on
+                            // retry, so fail permanently instead of retrying the same time range forever.
+                            throw new EventProcessorException(
+                                    f("Aggregation function %s returned a non-number value (%s), but event definition conditions can only compare numbers. "
+                                            + "Use a numeric field for this function.", series.literal(), maybeNumberValue),
+                                    true, eventDefinition);
                         }
                     }
                 }

@@ -1,0 +1,4 @@
+type = "fixed"
+message = "Fail event definitions using `latest()` on a text field with a clear permanent error instead of retrying them indefinitely."
+
+issues = ["28879"]
