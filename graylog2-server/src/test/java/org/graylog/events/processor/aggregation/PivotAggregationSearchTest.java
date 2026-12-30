@@ -46,6 +46,7 @@ import org.graylog.plugins.views.search.searchtypes.pivot.buckets.Values;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Average;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Cardinality;
 import org.graylog.plugins.views.search.searchtypes.pivot.series.Count;
+import org.graylog.plugins.views.search.searchtypes.pivot.series.Latest;
 import org.graylog2.notifications.NotificationService;
 import org.graylog2.plugin.indexer.searches.timeranges.AbsoluteRange;
 import org.graylog2.plugin.indexer.searches.timeranges.TimeRange;
@@ -344,6 +345,39 @@ public class PivotAggregationSearchTest {
                                 .build()
                 ))
                 .build());
+    }
+
+    @Test
+    public void testExtractValuesWithLatestOnTextFieldFailsPermanently() {
+        final AbsoluteRange timerange = AbsoluteRange.create(DateTime.now(DateTimeZone.UTC).minusSeconds(3600), DateTime.now(DateTimeZone.UTC));
+        final SeriesSpec seriesLatest = Latest.builder().id("abc123").field("message").build();
+        final AggregationEventProcessorConfig config = AggregationEventProcessorConfig.builder()
+                .query("")
+                .streams(Collections.emptySet())
+                .groupBy(Collections.emptyList())
+                .series(ImmutableList.of(seriesLatest))
+                .conditions(null)
+                .searchWithinMs(WINDOW_LENGTH)
+                .executeEveryMs(WINDOW_LENGTH)
+                .build();
+        final PivotAggregationSearch pivotAggregationSearch = createPivotAggregationSearch(config, buildParameters(timerange));
+        when(eventDefinition.id()).thenReturn("event-definition-id");
+
+        final PivotResult pivotResult = PivotResult.builder()
+                .id(TEST_USER)
+                .effectiveTimerange(timerange)
+                .total(1)
+                .addRow(PivotResult.Row.builder()
+                        .key(ImmutableList.of(timerange.getTo().toString()))
+                        .addValue(PivotResult.Value.create(ImmutableList.of("metric/latest(message)"), "some text", true, "row-leaf"))
+                        .source("leaf")
+                        .build())
+                .build();
+
+        Assertions.assertThatThrownBy(() -> pivotAggregationSearch.extractValues(pivotResult))
+                .isInstanceOf(EventProcessorException.class)
+                .hasMessageContaining("latest(message)")
+                .satisfies(e -> assertThat(((EventProcessorException) e).isPermanent()).isTrue());
     }
 
     @Test
