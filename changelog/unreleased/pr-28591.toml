@@ -1,0 +1,5 @@
+type = "f"
+message = "Stop every request through the Data Node OpenSearch proxy taking about 5 seconds by reusing one OpenSearch client per Data Node instead of building and closing one per request."
+
+issues = ["Graylog2/graylog2-server#28585"]
+pulls = ["28591"]
