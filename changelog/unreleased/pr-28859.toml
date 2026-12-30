@@ -1,0 +1,5 @@
+type = "s"
+message = "Limit matching time in the grok pattern test endpoints. Testing grok patterns now requires the permission to create or edit inputs. [GHSA-x5mc-9x2r-vqvh](https://github.com/Graylog2/graylog2-server/security/advisories/GHSA-x5mc-9x2r-vqvh)"
+
+issues = ["Graylog2/graylog-plugin-enterprise#16811"]
+pulls = ["28859"]

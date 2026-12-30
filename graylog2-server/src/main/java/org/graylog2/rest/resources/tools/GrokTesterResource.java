@@ -18,10 +18,6 @@ package org.graylog2.rest.resources.tools;
 
 import com.codahale.metrics.annotation.Timed;
 import com.google.common.collect.Lists;
-import io.krakens.grok.api.Grok;
-import io.krakens.grok.api.GrokCompiler;
-import io.krakens.grok.api.Match;
-import io.krakens.grok.api.exception.GrokException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
@@ -29,6 +25,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -37,16 +34,14 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.graylog2.audit.jersey.NoAuditEvent;
-import org.graylog2.grok.GrokPattern;
-import org.graylog2.grok.GrokPatternService;
 import org.graylog2.rest.models.tools.requests.GrokTestRequest;
 import org.graylog2.rest.resources.tools.responses.GrokTesterResponse;
 import org.graylog2.shared.rest.resources.RestResource;
+import org.graylog2.shared.security.RestPermissions;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @RequiresAuthentication
 @Tag(name = "Tools/GrokTester", description = "Test Grok patterns")
@@ -54,11 +49,11 @@ import java.util.Set;
 @Produces(MediaType.APPLICATION_JSON)
 public class GrokTesterResource extends RestResource {
 
-    private final GrokPatternService grokPatternService;
+    private final GrokPatternTester grokPatternTester;
 
     @Inject
-    public GrokTesterResource(GrokPatternService grokPatternService) {
-        this.grokPatternService = grokPatternService;
+    public GrokTesterResource(GrokPatternTester grokPatternTester) {
+        this.grokPatternTester = grokPatternTester;
     }
 
     @GET
@@ -66,7 +61,7 @@ public class GrokTesterResource extends RestResource {
     @Timed
     public GrokTesterResponse grokTest(@QueryParam("pattern") @NotEmpty String pattern,
                                        @QueryParam("string") @NotNull String string,
-                                       @QueryParam("named_captures_only") @NotNull boolean namedCapturesOnly) throws GrokException {
+                                       @QueryParam("named_captures_only") @NotNull boolean namedCapturesOnly) {
 
         return doTestGrok(string, pattern, namedCapturesOnly);
     }
@@ -77,33 +72,21 @@ public class GrokTesterResource extends RestResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @NoAuditEvent("only used to test Grok patterns")
-    public GrokTesterResponse testGrok(@Valid @NotNull GrokTestRequest grokTestRequest) throws GrokException {
+    public GrokTesterResponse testGrok(@Valid @NotNull GrokTestRequest grokTestRequest) {
         return doTestGrok(grokTestRequest.string(), grokTestRequest.pattern(), grokTestRequest.namedCapturesOnly());
     }
 
-    private GrokTesterResponse doTestGrok(String string, String pattern, boolean namedCapturesOnly) throws GrokException {
-        final Set<GrokPattern> grokPatterns = grokPatternService.loadAll();
-
-        final GrokCompiler grokCompiler = GrokCompiler.newInstance();
-        for (GrokPattern grokPattern : grokPatterns) {
-            grokCompiler.register(grokPattern.name(), grokPattern.pattern());
+    private GrokTesterResponse doTestGrok(String string, String pattern, boolean namedCapturesOnly) {
+        if (!isAnyPermitted(RestPermissions.INPUTS_CREATE, RestPermissions.INPUTS_EDIT)) {
+            throw new ForbiddenException("Not authorized");
         }
 
-        final Grok grok;
+        final Map<String, Object> matches;
         try {
-            grok = grokCompiler.compile(pattern, namedCapturesOnly);
-        } catch (Exception e) {
+            matches = grokPatternTester.match(pattern, namedCapturesOnly, Map.of(), string);
+        } catch (IllegalArgumentException e) {
             return GrokTesterResponse.createError(pattern, string, e.getMessage());
         }
-
-        final Match match;
-        try {
-            match = grok.match(string);
-        } catch (StackOverflowError e) {
-            return GrokTesterResponse.createError(pattern, string,
-                    "Pattern caused a stack overflow during matching. Simplify the pattern to avoid deeply nested or repeated groups.");
-        }
-        final Map<String, Object> matches = match.captureFlattened();
 
         final GrokTesterResponse response;
         if (matches.isEmpty()) {

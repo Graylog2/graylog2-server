@@ -50,6 +50,10 @@ public interface GrokPatternService {
 
     List<GrokPattern> saveAll(Collection<GrokPattern> patterns, ImportStrategy importStrategy) throws ValidationException;
 
+    /**
+     * @deprecated Use {@link org.graylog2.rest.resources.tools.GrokPatternTester#match(String, boolean, Map, String)}, which limits matching time
+     */
+    @Deprecated(forRemoval = true)
     Map<String, Object> match(GrokPattern pattern, String sampleData) throws GrokException;
 
     boolean validate(GrokPattern pattern) throws GrokException;

@@ -27,23 +27,33 @@ import org.graylog2.grok.InMemoryGrokPatternService;
 import org.graylog2.grok.PaginatedGrokPatternService;
 import org.graylog2.plugin.database.ValidationException;
 import org.graylog2.rest.models.system.grokpattern.requests.GrokPatternTestRequest;
+import org.graylog2.rest.resources.tools.GrokPatternTester;
+import org.graylog2.rest.resources.tools.SafePattern;
 import org.graylog2.shared.SuppressForbidden;
 import org.graylog2.shared.bindings.GuiceInjectorHolder;
+import org.graylog2.shared.security.RestPermissions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.core.Response;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -176,6 +186,51 @@ public class GrokResourceTest {
         assertThat(response.getEntity()).isEqualTo(expectedReturn);
     }
 
+    @Test
+    public void testPatternOverridesStoredPatternWithSameName() throws Exception {
+        grokPatternService.save(GrokPattern.create("VALUE", "[a-z]+"));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("VALUE", "[0-9]+"), "abc 123");
+
+        assertThat(grokResource.testPattern(request).getEntity()).isEqualTo(Map.of("VALUE", "123"));
+    }
+
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    public void testPatternAbortsCatastrophicBacktracking() {
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
+                GrokPattern.create("REDOS", "(.*a){12}$"), "a".repeat(30) + "!");
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
+        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("took too long");
+    }
+
+    @Test
+    public void testPatternIsForbiddenWithoutInputsCreateOrEdit() {
+        final GrokResource resource = new PermittedTestResource(grokPatternService, paginatedGrokPatternService, Set.of(RestPermissions.INPUTS_READ));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("DIGIT", "\\d"), "1");
+
+        assertThrows(ForbiddenException.class, () -> resource.testPattern(request));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {RestPermissions.INPUTS_CREATE, RestPermissions.INPUTS_EDIT})
+    public void testPatternIsAllowedWithInputsCreateOrEdit(String permission) {
+        final GrokResource resource = new PermittedTestResource(grokPatternService, paginatedGrokPatternService, Set.of(permission));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("DIGIT", "\\d"), "1");
+
+        assertThat(resource.testPattern(request).getEntity()).isEqualTo(Map.of("DIGIT", "1"));
+    }
+
+    @Test
+    public void testPatternWithDuplicateTypedFieldIsBadRequest() throws Exception {
+        grokPatternService.save(GrokPattern.create("NUMBER", "[0-9]+"));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(
+                GrokPattern.create("DUP", "%{NUMBER:a:int} %{NUMBER:a:long}"), "1 2");
+
+        final BadRequestException e = assertThrows(BadRequestException.class, () -> grokResource.testPattern(request));
+        assertThat(((Map<?, ?>) e.getResponse().getEntity()).get("message")).asString().contains("Duplicate key a");
+    }
+
     static class GrokPatternsChangedEventSubscriber {
         final List<Object> events = new CopyOnWriteArrayList<>();
 
@@ -191,14 +246,28 @@ public class GrokResourceTest {
     }
 
     static class PermittedTestResource extends GrokResource {
+        private final Set<String> permissions;
+
         PermittedTestResource(GrokPatternService grokPatternService,
                               PaginatedGrokPatternService paginatedGrokPatternService) {
-            super(grokPatternService, paginatedGrokPatternService);
+            this(grokPatternService, paginatedGrokPatternService, null);
+        }
+
+        PermittedTestResource(GrokPatternService grokPatternService,
+                              PaginatedGrokPatternService paginatedGrokPatternService,
+                              Set<String> permissions) {
+            super(grokPatternService, paginatedGrokPatternService, new GrokPatternTester(grokPatternService, new SafePattern(Clock.systemUTC())));
+            this.permissions = permissions;
         }
 
         @Override
         protected boolean isPermitted(String permission) {
-            return true;
+            return permissions == null || permissions.contains(permission);
+        }
+
+        @Override
+        protected boolean isAnyPermitted(String... permissions) {
+            return Arrays.stream(permissions).anyMatch(this::isPermitted);
         }
     }
 }
