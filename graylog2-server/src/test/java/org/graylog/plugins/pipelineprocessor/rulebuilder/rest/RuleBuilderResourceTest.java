@@ -16,6 +16,7 @@
  */
 package org.graylog.plugins.pipelineprocessor.rulebuilder.rest;
 
+import jakarta.ws.rs.BadRequestException;
 import org.graylog.plugins.pipelineprocessor.rest.PipelineRuleService;
 import org.graylog.plugins.pipelineprocessor.rest.RuleResource;
 import org.graylog.plugins.pipelineprocessor.rest.RuleSource;
@@ -35,6 +36,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -99,5 +101,19 @@ public class RuleBuilderResourceTest {
         verify(ruleResource).update(eq(updatedId), any());
     }
 
+    @Test
+    public void updateReturnsBadRequestWhenSourceCannotBeGenerated() {
+        when(ruleBuilderService.generateRuleSource(any(), any(RuleBuilder.class), anyBoolean()))
+                .thenThrow(new IllegalArgumentException("bad value"));
+        final RuleBuilder ruleBuilder = RuleBuilder.builder().build();
+        when(ruleBuilderService.generateTitles(any())).thenReturn(ruleBuilder);
+        final RuleBuilderDto toSave = RuleBuilderDto.builder()
+                .title("title")
+                .ruleBuilder(ruleBuilder)
+                .build();
+        assertThatThrownBy(() -> ruleBuilderResource.updateFromBuilder("id", toSave))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("bad value");
+    }
 
 }

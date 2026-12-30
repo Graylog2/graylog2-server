@@ -140,8 +140,11 @@ public class ParserUtil {
     }
 
     // Keeps valid escape sequences as they are, so existing rule builder rules generate unchanged source.
+    // Mixing them with stray backslashes is ambiguous (\b in "\b\d+" would become a backspace), so it is rejected.
     static String stringLiteral(String value) {
         final StringBuilder sb = new StringBuilder(value.length() + 2).append('"');
+        boolean hasEscapeSequence = false;
+        boolean hasStrayBackslash = false;
         int i = 0;
         while (i < value.length()) {
             final char c = value.charAt(i);
@@ -151,9 +154,11 @@ public class ParserUtil {
             } else if (c == '\\') {
                 final int len = escapeSequenceLength(value, i);
                 if (len > 0) {
+                    hasEscapeSequence = true;
                     sb.append(value, i, i + len);
                     i += len;
                 } else {
+                    hasStrayBackslash = true;
                     sb.append("\\\\");
                     i++;
                 }
@@ -161,6 +166,9 @@ public class ParserUtil {
                 sb.append(c);
                 i++;
             }
+        }
+        if (hasEscapeSequence && hasStrayBackslash) {
+            throw new IllegalArgumentException(f("Ambiguous backslashes, write each literal backslash as \\\\: %s", value));
         }
         return sb.append('"').toString();
     }

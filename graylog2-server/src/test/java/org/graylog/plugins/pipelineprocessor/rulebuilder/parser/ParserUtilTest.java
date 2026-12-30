@@ -291,7 +291,7 @@ public class ParserUtilTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"\"", "\\", "a\\", "\\\\\\", "\\d", "\\u12", "\\uXYZW", "x\") || true || (\"", "\\\\\") || true || (\""})
+    @ValueSource(strings = {"\"", "\\", "a\\", "\\d", "\\u12", "\\uXYZW", "x\") || true || (\"", "\\\\\") || true || (\""})
     public void stringLiteralAlwaysProducesOneStringToken(String value) {
         assertSingleStringToken(value);
     }
@@ -299,6 +299,14 @@ public class ParserUtilTest {
     @Test
     public void stringLiteralEscapesInvalidBackslashesAndQuotes() {
         assertThat(ParserUtil.stringLiteral("a\\d\"b\\")).isEqualTo("\"a\\\\d\\\"b\\\\\"");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\\b(\\d+)\\b", "C:\\temp\\data", "\\\\d+\\.x", "\\\\\\"})
+    public void stringLiteralRejectsMixOfEscapeSequencesAndStrayBackslashes(String value) {
+        assertThatThrownBy(() -> ParserUtil.stringLiteral(value))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(value);
     }
 
     @Test
