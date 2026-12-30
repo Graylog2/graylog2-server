@@ -1,0 +1,4 @@
+type = "a"
+message = "Add Bitdefender threat intelligence: Intelligence API and IP Blocklist lookup data adapters, pipeline functions, and a content pack."
+
+pulls = []

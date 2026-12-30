@@ -1,0 +1,9 @@
+{
+  "mysample.com/0.8844859802393459": {
+    "ioc_type": "web",
+    "status_code": 1,
+    "status_message": ["phishing", "malware"],
+    "domain_grey": true,
+    "categories": ["onlinephotos"]
+  }
+}

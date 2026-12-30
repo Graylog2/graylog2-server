@@ -1,0 +1,16 @@
+{
+  "cve": "CVE-2017-11882",
+  "publish_datetime": "2017-11-15 03:29:01",
+  "product_name": ["Office"],
+  "product_category": "Application",
+  "vendor_name": ["Microsoft"],
+  "description": "Microsoft Office Memory Corruption Vulnerability",
+  "cisa_known_exploited": true,
+  "security_risks": [],
+  "CVSS_score": {"v2": 9.3, "v3": 7.8},
+  "EPSS_score": 94.3,
+  "CPE_list": ["cpe:2.3:a:microsoft:office:2016:*:*:*:*:*:*:*"],
+  "vulnerable_file_hashes": [],
+  "exploit_file_hashes": [],
+  "exploiting_ips": []
+}

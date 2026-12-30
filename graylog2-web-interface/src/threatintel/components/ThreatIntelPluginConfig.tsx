@@ -27,12 +27,14 @@ import useSendTelemetry from 'logic/telemetry/useSendTelemetry';
 type Config = {
   tor_enabled: boolean;
   spamhaus_enabled: boolean;
+  bitdefender_blocklist_enabled?: boolean;
 };
 type Props = SystemConfigurationComponentProps<Config>;
 
 const defaultConfig = {
   tor_enabled: false,
   spamhaus_enabled: false,
+  bitdefender_blocklist_enabled: false,
 };
 
 const ThreatIntelPluginConfig = ({ config: initialConfig = defaultConfig, updateConfig }: Props) => {
@@ -88,6 +90,9 @@ const ThreatIntelPluginConfig = ({ config: initialConfig = defaultConfig, update
 
         <dt>Spamhaus:</dt>
         <dd>{config.spamhaus_enabled === true ? 'Enabled' : 'Disabled'}</dd>
+
+        <dt>Bitdefender IP Blocklist:</dt>
+        <dd>{config.bitdefender_blocklist_enabled === true ? 'Enabled' : 'Disabled'}</dd>
       </dl>
 
       <IfPermitted permissions="clusterconfigentry:edit">
@@ -120,6 +125,16 @@ const ThreatIntelPluginConfig = ({ config: initialConfig = defaultConfig, update
             help="Enable to include Spamhaus lookup in global pipeline function, disabling also stops refreshing the data."
             name="spamhaus_enabled"
             checked={config.spamhaus_enabled}
+            onChange={_onCheckboxClick}
+          />
+
+          <Input
+            type="checkbox"
+            id="bitdefender-blocklist-checkbox"
+            label="Include Bitdefender IP Blocklist in global lookups?"
+            help="Enable to include the Bitdefender IP Blocklist in the global pipeline function. Requires the Bitdefender content pack and an API token."
+            name="bitdefender_blocklist_enabled"
+            checked={config.bitdefender_blocklist_enabled ?? false}
             onChange={_onCheckboxClick}
           />
         </fieldset>

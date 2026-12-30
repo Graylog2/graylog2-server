@@ -22,6 +22,8 @@ import com.google.inject.TypeLiteral;
 import com.google.inject.multibindings.MapBinder;
 import org.graylog.plugins.pipelineprocessor.ast.functions.Function;
 import org.graylog.plugins.threatintel.adapters.abusech.AbuseChRansomAdapter;
+import org.graylog.plugins.threatintel.adapters.bitdefender.BitdefenderIntelDataAdapter;
+import org.graylog.plugins.threatintel.adapters.bitdefender.BitdefenderIpBlocklistDataAdapter;
 import org.graylog.plugins.threatintel.adapters.otx.OTXDataAdapter;
 import org.graylog.plugins.threatintel.adapters.spamhaus.SpamhausEDROPDataAdapter;
 import org.graylog.plugins.threatintel.adapters.tor.TorExitNodeDataAdapter;
@@ -30,6 +32,12 @@ import org.graylog.plugins.threatintel.functions.GenericLookupResult;
 import org.graylog.plugins.threatintel.functions.IPFunctions;
 import org.graylog.plugins.threatintel.functions.abusech.AbuseChRansomDomainLookupFunction;
 import org.graylog.plugins.threatintel.functions.abusech.AbuseChRansomIpLookupFunction;
+import org.graylog.plugins.threatintel.functions.bitdefender.BitdefenderBlocklistIpLookupFunction;
+import org.graylog.plugins.threatintel.functions.bitdefender.BitdefenderCveLookupFunction;
+import org.graylog.plugins.threatintel.functions.bitdefender.BitdefenderDomainLookupFunction;
+import org.graylog.plugins.threatintel.functions.bitdefender.BitdefenderFileHashLookupFunction;
+import org.graylog.plugins.threatintel.functions.bitdefender.BitdefenderIpLookupFunction;
+import org.graylog.plugins.threatintel.functions.bitdefender.BitdefenderUrlLookupFunction;
 import org.graylog.plugins.threatintel.functions.global.GlobalDomainLookupFunction;
 import org.graylog.plugins.threatintel.functions.global.GlobalIpLookupFunction;
 import org.graylog.plugins.threatintel.functions.misc.LookupTableFunction;
@@ -41,6 +49,7 @@ import org.graylog.plugins.threatintel.functions.tor.TorExitNodeLookupFunction;
 import org.graylog.plugins.threatintel.migrations.V20170821100300_MigrateOTXAPIToken;
 import org.graylog.plugins.threatintel.migrations.V20180906112716_RecreateThreatintelLookupTables;
 import org.graylog.plugins.threatintel.migrations.V20240531101100_RemoveAbusechContentPack;
+import org.graylog.plugins.threatintel.migrations.V20261217120000_AddBitdefenderContentPack;
 import org.graylog.plugins.threatintel.whois.ip.WhoisDataAdapter;
 import org.graylog.plugins.threatintel.whois.ip.WhoisLookupIpFunction;
 import org.graylog2.plugin.PluginConfigBean;
@@ -75,6 +84,14 @@ public class ThreatIntelPluginModule extends PluginModule {
         addMessageProcessorFunction(AbuseChRansomDomainLookupFunction.NAME, AbuseChRansomDomainLookupFunction.class);
         addMessageProcessorFunction(AbuseChRansomIpLookupFunction.NAME, AbuseChRansomIpLookupFunction.class);
 
+        // Bitdefender Intelligence API and IP Blocklist lookups.
+        addMessageProcessorFunction(BitdefenderIpLookupFunction.NAME, BitdefenderIpLookupFunction.class);
+        addMessageProcessorFunction(BitdefenderDomainLookupFunction.NAME, BitdefenderDomainLookupFunction.class);
+        addMessageProcessorFunction(BitdefenderUrlLookupFunction.NAME, BitdefenderUrlLookupFunction.class);
+        addMessageProcessorFunction(BitdefenderFileHashLookupFunction.NAME, BitdefenderFileHashLookupFunction.class);
+        addMessageProcessorFunction(BitdefenderCveLookupFunction.NAME, BitdefenderCveLookupFunction.class);
+        addMessageProcessorFunction(BitdefenderBlocklistIpLookupFunction.NAME, BitdefenderBlocklistIpLookupFunction.class);
+
         // Global/combined lookup
         addMessageProcessorFunction(GlobalIpLookupFunction.NAME, GlobalIpLookupFunction.class);
         addMessageProcessorFunction(GlobalDomainLookupFunction.NAME, GlobalDomainLookupFunction.class);
@@ -90,15 +107,19 @@ public class ThreatIntelPluginModule extends PluginModule {
         installLookupDataAdapter(TorExitNodeDataAdapter.NAME, TorExitNodeDataAdapter.class, TorExitNodeDataAdapter.Factory.class, TorExitNodeDataAdapter.Config.class);
         installLookupDataAdapter(WhoisDataAdapter.NAME, WhoisDataAdapter.class, WhoisDataAdapter.Factory.class, WhoisDataAdapter.Config.class);
         installLookupDataAdapter(OTXDataAdapter.NAME, OTXDataAdapter.class, OTXDataAdapter.Factory.class, OTXDataAdapter.Config.class);
+        installLookupDataAdapter(BitdefenderIntelDataAdapter.NAME, BitdefenderIntelDataAdapter.class, BitdefenderIntelDataAdapter.Factory.class, BitdefenderIntelDataAdapter.Config.class);
+        installLookupDataAdapter(BitdefenderIpBlocklistDataAdapter.NAME, BitdefenderIpBlocklistDataAdapter.class, BitdefenderIpBlocklistDataAdapter.Factory.class, BitdefenderIpBlocklistDataAdapter.Config.class);
 
         addMigration(V20180906112716_RecreateThreatintelLookupTables.class);
         addMigration(V20170821100300_MigrateOTXAPIToken.class);
         addMigration(V20240531101100_RemoveAbusechContentPack.class);
+        addMigration(V20261217120000_AddBitdefenderContentPack.class);
 
         addDomainFunction("abusech_ransomware", AbuseChRansomDomainLookupFunction.class);
         addIPFunction("abusech_ransomware", AbuseChRansomIpLookupFunction.class);
         addIPFunction("spamhaus", SpamhausIpLookupFunction.class);
         addIPFunction("tor", TorExitNodeLookupFunction.class);
+        addIPFunction("bitdefender_blocklist", BitdefenderBlocklistIpLookupFunction.class);
     }
 
     private void addMessageProcessorFunction(String name, Class<? extends Function<?>> functionClass) {

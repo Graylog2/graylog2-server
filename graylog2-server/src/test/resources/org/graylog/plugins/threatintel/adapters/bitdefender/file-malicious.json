@@ -1,0 +1,22 @@
+{
+  "65105e19fed1126655b6c51fc6dbd4939c7fc397ce966c4792a0fb283b2d8280": {
+    "status": "malicious",
+    "sha256": "65105e19fed1126655b6c51fc6dbd4939c7fc397ce966c4792a0fb283b2d8280",
+    "md5": "39ab0a1f36b6303eb199b4cae4f5a02a",
+    "sha1": "672ea70bd2e0b53dac1185ac9d299d5d6ccd4632",
+    "type": "file",
+    "severity": 56,
+    "confidence": 70,
+    "popularity": 3,
+    "first_seen": 1741075395,
+    "timestamp": 1771228835,
+    "tags": ["virus"],
+    "threat_label": "Gen:Variant.Doina.108878",
+    "threat_type": "virus",
+    "threat_family": "expiro",
+    "mitre_attack": ["T1112", "T1055.011"],
+    "file_format": "Windows executable",
+    "file_size": 2358232,
+    "file_names": ["file.exe"]
+  }
+}

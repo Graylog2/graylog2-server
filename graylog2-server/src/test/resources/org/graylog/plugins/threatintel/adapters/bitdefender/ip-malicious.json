@@ -1,0 +1,30 @@
+{
+  "185.220.101.42": {
+    "ioc_type": "ip",
+    "status_code": 1,
+    "ip": "185.220.101.42",
+    "type": "IP",
+    "format": "IPv4",
+    "severity": 50,
+    "confidence": 70,
+    "popularity": 5,
+    "first_seen": 1771000449,
+    "timestamp": 1771225546,
+    "TTL": 604800,
+    "tags": ["Phishing", "TOR"],
+    "affected_countries": [{"country": "MA", "percentage": 16.67}, {"country": "Others", "percentage": 83.33}],
+    "flags": ["indirect_verdict"],
+    "exploited_vulnerabilities": [{"cve_id": "CVE-2017-0143"}],
+    "asn": 64500,
+    "as_owner": "Owner Example",
+    "ip_country": "MY",
+    "cidr": "185.220.101.0/24",
+    "geo_region": "Selangor",
+    "geo_city": "Shah Alam",
+    "geo_latitude": "3.084974",
+    "geo_longitude": "101.532795",
+    "related_indicators": [
+      {"type": "domain", "relationship": "ip_is_resolved_from_domain", "domain": "test-subtitles-sample.com", "tags": ["phishing"], "last_seen": 1771225526}
+    ]
+  }
+}

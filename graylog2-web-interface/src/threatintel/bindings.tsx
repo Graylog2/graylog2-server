@@ -39,6 +39,15 @@ import {
   AbuseChRansomAdapterSummary,
 } from './components/adapters/abusech/index';
 import { OTXAdapterDocumentation, OTXAdapterFieldSet, OTXAdapterSummary } from './components/adapters/otx';
+import {
+  BitdefenderIntelAdapterDocumentation,
+  BitdefenderIntelAdapterFieldSet,
+  BitdefenderIntelAdapterSummary,
+  BitdefenderIpBlocklistAdapterDocumentation,
+  BitdefenderIpBlocklistAdapterFieldSet,
+  BitdefenderIpBlocklistAdapterSummary,
+  prepareBitdefenderConfig,
+} from './components/adapters/bitdefender';
 
 const bindings: PluginExports = {
   systemConfigurations: [
@@ -83,6 +92,22 @@ const bindings: PluginExports = {
       formComponent: OTXAdapterFieldSet,
       summaryComponent: OTXAdapterSummary,
       documentationComponent: OTXAdapterDocumentation,
+    },
+    {
+      type: 'bitdefender-intel',
+      displayName: 'Bitdefender Intelligence API',
+      formComponent: BitdefenderIntelAdapterFieldSet,
+      summaryComponent: BitdefenderIntelAdapterSummary,
+      documentationComponent: BitdefenderIntelAdapterDocumentation,
+      prepareConfig: prepareBitdefenderConfig,
+    },
+    {
+      type: 'bitdefender-ip-blocklist',
+      displayName: 'Bitdefender IP Blocklist',
+      formComponent: BitdefenderIpBlocklistAdapterFieldSet,
+      summaryComponent: BitdefenderIpBlocklistAdapterSummary,
+      documentationComponent: BitdefenderIpBlocklistAdapterDocumentation,
+      prepareConfig: prepareBitdefenderConfig,
     },
   ],
 };

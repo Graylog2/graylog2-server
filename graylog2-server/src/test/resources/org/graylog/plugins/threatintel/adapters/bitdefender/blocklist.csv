@@ -1,0 +1,3 @@
+ip,tags,confidence,severity,ip_reputation_score
+203.0.113.98,"['CommandInjection', 'Scanner', 'InvalidFileAccess']",99,99,89
+198.51.100.41,"['AccessAttempt', 'CommandInjection']",99,99,89
