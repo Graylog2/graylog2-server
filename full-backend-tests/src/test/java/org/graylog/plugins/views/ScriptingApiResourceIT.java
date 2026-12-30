@@ -708,6 +708,34 @@ public class ScriptingApiResourceIT {
     }
 
     @FullBackendTest
+    void testMessagesWithoutBody() {
+        given()
+                .spec(api.requestSpecification())
+                .contentType(MediaType.APPLICATION_JSON)
+                .when()
+                .post("/search/messages")
+                .then()
+                .log().ifValidationFails()
+                .statusCode(400)
+                .assertThat()
+                .body("message[0]", Matchers.equalTo("Request body with a messages request specification is mandatory"));
+    }
+
+    @FullBackendTest
+    void testAggregationWithoutBody() {
+        given()
+                .spec(api.requestSpecification())
+                .contentType(MediaType.APPLICATION_JSON)
+                .when()
+                .post("/search/aggregate")
+                .then()
+                .log().ifValidationFails()
+                .statusCode(400)
+                .assertThat()
+                .body("message[0]", Matchers.equalTo("Request body with an aggregation request specification is mandatory"));
+    }
+
+    @FullBackendTest
     void testMessages() {
         final ValidatableResponse validatableResponse = given()
                 .spec(api.requestSpecification())
