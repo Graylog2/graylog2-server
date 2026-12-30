@@ -79,7 +79,7 @@ const InputsOverview = ({
     inputTypes,
     inputTypeDescriptions,
   });
-  const columnRenderers = customColumnRenderers({ inputTypes, inputStates, nodes, isNodesError });
+  const columnRenderers = customColumnRenderers({ inputStates, nodes, isNodesError });
   const fetchEntities = (options: SearchParams) => {
     const optionsCopy = { ...options };
 
