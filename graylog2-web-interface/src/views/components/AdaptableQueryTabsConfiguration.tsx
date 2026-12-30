@@ -174,6 +174,7 @@ const AdaptableQueryTabsConfiguration = ({ show, setShow, queriesList, activeQue
 
   return (
     <BootstrapModalConfirm
+      isForm
       showModal={show}
       title="Update Dashboard Pages Configuration"
       onConfirm={onConfirmPagesConfiguration}

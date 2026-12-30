@@ -241,7 +241,7 @@ const RuleBuilderBlock = ({
             type={type}
           />
           {Boolean(insertMode) && (
-            <Modal show bsSize="lg" onHide={resetInsertBlock}>
+            <Modal isForm show bsSize="lg" onHide={resetInsertBlock}>
               <Modal.Header>
                 <Modal.Title>
                   Insert new action {insertMode} action N°{order + 1}

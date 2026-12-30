@@ -69,7 +69,7 @@ const AssignIndexSetModal = ({ toggleShowModal, indexSets, refetchStreams, descr
   };
 
   return (
-    <Modal onHide={toggleShowModal} show>
+    <Modal isForm onHide={toggleShowModal} show>
       <Formik initialValues={{ index_set_id: undefined }} onSubmit={onSubmit} validate={validate}>
         {({ isSubmitting, isValidating }) => (
           <Form>

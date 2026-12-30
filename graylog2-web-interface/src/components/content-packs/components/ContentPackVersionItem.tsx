@@ -80,7 +80,13 @@ const ContentPackVersionItem = ({
     <tr key={pack.id + pack.rev}>
       {}
       <td>
-        <input type="radio" value={pack.rev} onChange={onChange} checked={selectedVersion === pack.rev} />
+        <input
+          type="radio"
+          aria-label={`Select revision ${pack.rev}`}
+          value={pack.rev}
+          onChange={onChange}
+          checked={selectedVersion === pack.rev}
+        />
       </td>
       <td>{pack.rev}</td>
       <td className="text-right">
@@ -105,7 +111,7 @@ const ContentPackVersionItem = ({
         </ButtonToolbar>
       </td>
       {showInstallModal && (
-        <BootstrapModalWrapper showModal={showInstallModal} onHide={onCloseInstallModal} bsSize="large">
+        <BootstrapModalWrapper isForm showModal={showInstallModal} onHide={onCloseInstallModal} bsSize="large">
           <Modal.Header>
             <Modal.Title>Install Content Pack</Modal.Title>
           </Modal.Header>

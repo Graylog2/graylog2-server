@@ -131,7 +131,7 @@ const CreateEventDefinitionModal = ({
   }, [sessionId, localStorageConfig, onClose]);
 
   return (
-    <Modal onHide={onClose} show={show}>
+    <Modal isForm onHide={onClose} show={show}>
       <Modal.Header>
         <Modal.Title>Configure new event definition</Modal.Title>
       </Modal.Header>

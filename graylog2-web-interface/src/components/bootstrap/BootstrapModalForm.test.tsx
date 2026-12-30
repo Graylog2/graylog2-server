@@ -15,6 +15,7 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor } from 'wrappedTestingLibrary';
 
 import BootstrapModalForm from './BootstrapModalForm';
@@ -44,6 +45,23 @@ describe('BootstrapModalForm', () => {
 
     await screen.findByRole('heading', { name: /Sample Form/i });
     await screen.findByText('42');
+  });
+
+  it('ignores backdrop clicks but still cancels on Escape', async () => {
+    const onCancel = jest.fn();
+
+    render(renderModalForm(true, undefined, onCancel));
+    await screen.findByRole('dialog');
+
+    // eslint-disable-next-line testing-library/no-node-access -- the backdrop has no role or text to query
+    const overlay = document.querySelector('.mantine-Modal-overlay');
+
+    expect(overlay).not.toBeNull();
+    await userEvent.click(overlay);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
   });
 
   it('calls onSubmit when form is submitted', async () => {

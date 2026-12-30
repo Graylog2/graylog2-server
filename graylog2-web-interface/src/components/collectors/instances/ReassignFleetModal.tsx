@@ -112,7 +112,7 @@ const ReassignFleetModal = ({
   const descriptor = instanceCount === 1 ? 'instance' : 'instances';
 
   return (
-    <Modal onHide={onClose} show>
+    <Modal isForm onHide={onClose} show>
       <Formik<FormValues> initialValues={{ fleetId: '' }} onSubmit={handleSubmit} validate={validate}>
         {({ isSubmitting, isValidating, values, setFieldValue }) => (
           <Form>

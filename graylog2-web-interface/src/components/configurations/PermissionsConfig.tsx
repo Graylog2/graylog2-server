@@ -109,7 +109,7 @@ const PermissionsConfig = () => {
             </p>
           </IfPermitted>
 
-          <Modal show={showModal} onHide={resetConfig}>
+          <Modal isForm show={showModal} onHide={resetConfig}>
             <Formik onSubmit={saveConfig} initialValues={config}>
               {({ isSubmitting }) => (
                 <Form>

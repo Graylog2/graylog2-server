@@ -62,7 +62,7 @@ function EditorModal({
   };
 
   return (
-    <Modal show={show} onHide={onClose} bsSize="xlarge">
+    <Modal isForm={!readOnly} show={show} onHide={onClose} bsSize="xlarge">
       <Modal.Header>
         <Modal.Title>Markdown Editor</Modal.Title>
       </Modal.Header>

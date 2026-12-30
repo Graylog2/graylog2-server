@@ -80,7 +80,7 @@ const MessageFieldsEditModal = ({ toggleEditMode }) => {
   }, [sendFavoriteFieldTelemetry, toggleEditMode]);
 
   return (
-    <Modal onHide={_toggleEditMode} show>
+    <Modal isForm onHide={_toggleEditMode} show>
       <Modal.Header>
         <Modal.Title>Favorite fields configuration</Modal.Title>
       </Modal.Header>

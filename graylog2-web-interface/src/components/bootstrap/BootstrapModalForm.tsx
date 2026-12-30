@@ -74,7 +74,7 @@ const BootstrapModalForm = ({
   const body = <div className="container-fluid">{children}</div>;
 
   return (
-    <BootstrapModalWrapper bsSize={bsSize} showModal={show} backdrop={backdrop} onHide={onCancel} {...restProps}>
+    <BootstrapModalWrapper isForm bsSize={bsSize} showModal={show} backdrop={backdrop} onHide={onCancel} {...restProps}>
       <Modal.Header>
         <Modal.Title>{title}</Modal.Title>
       </Modal.Header>

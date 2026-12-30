@@ -206,7 +206,7 @@ const CertificateRenewalPolicyConfig = ({ className = undefined }: Props) => {
         </>
       )}
 
-      <Modal show={showModal} onHide={resetConfig}>
+      <Modal isForm show={showModal} onHide={resetConfig}>
         <Formik<FormConfig> onSubmit={saveConfig} initialValues={formConfig}>
           {({ values, setFieldValue, isSubmitting, isValid, isValidating }) => (
             <Form>

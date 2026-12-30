@@ -142,7 +142,7 @@ const GeoIpResolverConfig = ({ config = defaultConfig, updateConfig }: Props) =>
           Edit configuration
         </Button>
       </IfPermitted>
-      <Modal show={showModal} onHide={resetConfig}>
+      <Modal isForm show={showModal} onHide={resetConfig}>
         <Formik onSubmit={handleSubmit} initialValues={config}>
           {({ values, setFieldValue, isSubmitting }) => (
             <Form>

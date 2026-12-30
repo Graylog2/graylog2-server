@@ -126,6 +126,7 @@ class ContentPackEntitiesList extends React.Component<
 
     const applyModal = (
       <BootstrapModalWrapper
+        isForm
         showModal={entity.id === this.state.showApplyConfigModalId}
         onHide={closeModal}
         bsSize="large">

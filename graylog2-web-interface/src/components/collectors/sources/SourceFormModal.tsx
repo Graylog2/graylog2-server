@@ -461,7 +461,7 @@ const SourceFormModal = ({ fleetId, source = undefined, onClose, onSave }: Props
   );
 
   return (
-    <Modal show onHide={handleClose} bsSize="lg">
+    <Modal isForm show onHide={handleClose} bsSize="lg">
       <Formik<FormValues> initialValues={initialValues} onSubmit={handleSubmit} validate={validate}>
         {({ isSubmitting, isValidating, isValid, values, setFieldValue, dirty, touched, errors }) => {
           formStateRef.current = { dirty, touched, values };
