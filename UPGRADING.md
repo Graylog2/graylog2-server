@@ -48,6 +48,10 @@ following conditions could match without any value before, and no longer do:
 Review event definitions which should also trigger if a field is missing. Add an explicit condition on the number of
 values to them, for example `avg(x) < 5 OR count(x) < 1`. This works the same on all search backends.
 
+A negated comparison does match if the value is missing, for example `NOT (avg(x) > 100)`. Use `avg(x) <= 100` instead if
+it should not match in this case. This only affects event definitions which were not created in the web interface, because
+it does not offer negated conditions.
+
 See [#28843](https://github.com/Graylog2/graylog2-server/issues/28843) for details.
 
 ## Configuration File Changes
