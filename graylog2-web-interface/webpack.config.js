@@ -18,12 +18,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { merge } = require('webpack-merge');
 
 const supportedBrowsers = require('./supportedBrowsers');
 const core = require('./webpack/core');
+const { devServer } = require('./webpack/devServer');
 const { bootstrapCssRule } = require('./webpack/bootstrap-css');
 
 const ROOT_PATH = path.resolve(__dirname);
@@ -36,6 +37,8 @@ const coreConfig = core.config(TARGET, APP_PATH, ROOT_PATH, ROOT_PATH, supported
 
 const webpackConfig = merge(coreConfig, {
   name: 'app',
+  // Rspack only emits errors and warnings by default, the bundle analyzer needs assets and modules.
+  ...(TARGET === 'build:stats' ? { stats: 'normal' } : {}),
   dependencies: ['vendor'],
   entry: {
     app: APP_PATH,
@@ -54,6 +57,7 @@ const webpackConfig = merge(coreConfig, {
       chunksSortMode: core.sortChunks,
     }),
     new HtmlWebpackPlugin({
+      // eslint-disable-next-line graylog/no-literal-product-name -- default page title
       title: 'Graylog',
       favicon: path.resolve(ROOT_PATH, 'public/images/favicon.png'),
       filename: 'index.html',
@@ -70,11 +74,16 @@ const webpackConfig = merge(coreConfig, {
 
 if (TARGET === 'start') {
   // eslint-disable-next-line no-console
-  console.error('Running in development (no HMR) mode');
+  console.error('Running in development mode');
 
   module.exports = merge(webpackConfig, {
+    devServer,
+    // Entries on the same page need to share a runtime for HMR.
+    optimization: {
+      runtimeChunk: 'single',
+    },
     plugins: [
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         IS_CLOUD: process.env.IS_CLOUD,
       }),
     ],

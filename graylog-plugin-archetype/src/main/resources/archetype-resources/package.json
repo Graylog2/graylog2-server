@@ -7,7 +7,7 @@
     "url": "${githubRepo}"
   },
   "scripts": {
-    "build": "webpack",
+    "build": "rspack build -c webpack.config.js",
     "lint": "eslint src",
     "lint:path": "eslint",
     "test": "jest"

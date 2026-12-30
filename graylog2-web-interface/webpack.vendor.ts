@@ -16,14 +16,15 @@
  */
 import path from 'path';
 
-import webpack from 'webpack';
+import { rspack } from '@rspack/core';
 import AssetsPlugin from 'assets-webpack-plugin';
 import { merge } from 'webpack-merge';
 import { EsbuildPlugin } from 'esbuild-loader';
-import { CycloneDxWebpackPlugin } from '@cyclonedx/webpack-plugin';
 
 import vendorModules from './vendor.modules';
 import supportedBrowsers from './supportedBrowsers';
+import ExcludeDevClientPlugin from './webpack/ExcludeDevClientPlugin';
+import RspackCycloneDxPlugin from './webpack/RspackCycloneDxPlugin';
 
 const ROOT_PATH = path.resolve(__dirname);
 const BUILD_PATH = path.resolve(ROOT_PATH, 'target/web/build');
@@ -32,9 +33,6 @@ const MANIFESTS_PATH = path.resolve(ROOT_PATH, 'manifests');
 const TARGET = process.env.npm_lifecycle_event || 'build';
 process.env.BABEL_ENV = TARGET;
 
-export const DEFAULT_API_URL = 'http://localhost:9000';
-const apiUrl = process.env.GRAYLOG_API_URL ?? DEFAULT_API_URL;
-
 // eslint-disable-next-line no-console
 console.error('Building vendor bundle.');
 
@@ -42,7 +40,8 @@ const webpackConfig = {
   mode: 'development',
   name: 'vendor',
   entry: {
-    vendor: vendorModules,
+    // The config loader wraps this array in a proxy, which Rspack does not accept.
+    vendor: [...vendorModules],
   },
   output: {
     publicPath: '',
@@ -54,8 +53,16 @@ const webpackConfig = {
       keep: /vendor-module\.json/,
     },
   },
+  optimization: {
+    moduleIds: false,
+  },
   plugins: [
-    new webpack.DllPlugin({
+    // Keeps module ids identical across development and production builds, plugins refer to them.
+    new rspack.ids.HashedModuleIdsPlugin({
+      hashFunction: 'sha256',
+      hashDigestLength: 8,
+    }),
+    new rspack.DllPlugin({
       path: path.resolve(MANIFESTS_PATH, '[name]-manifest.json'),
       name: '__[name]',
     }),
@@ -93,43 +100,19 @@ const webpackConfig = {
       },
     }),
   ],
-  recordsPath: path.resolve(ROOT_PATH, 'webpack/vendor-module-ids.json'),
 };
 
 let defaultExport = webpackConfig;
 
-// eslint-disable-next-line graylog/no-literal-product-name -- HTTP header name
-const urlHeader = 'X-Graylog-Server-URL';
-
 if (TARGET === 'start') {
   defaultExport = merge(webpackConfig, {
-    devServer: {
-      hot: false,
-      liveReload: true,
-      compress: true,
-      historyApiFallback: {
-        disableDotRule: true,
-      },
-      proxy: [
-        {
-          context: ['/api', '/config.js', '/sso', '/.well-known', '/v1/opamp'],
-          target: apiUrl,
-          ws: true,
-          // Skip proxying for /api-browser - it's a frontend route, not an API endpoint
-          bypass: (req) => (req.path.startsWith('/api-browser') ? req.path : null),
-          onProxyReq: (proxyReq, req) => {
-            if (!proxyReq.getHeader(urlHeader)?.trim()) {
-              proxyReq.setHeader(urlHeader, `${req.protocol}://${req.get('host')}`);
-            }
-          },
-          onProxyReqWs: (proxyReq, req) => {
-            if (!proxyReq.getHeader(urlHeader)?.trim()) {
-              proxyReq.setHeader(urlHeader, req.headers.origin || `http://${req.headers.host}`);
-            }
-          },
-        },
-      ],
+    entry: {
+      vendor: ['react-refresh/runtime'],
     },
+    output: {
+      uniqueName: 'vendor',
+    },
+    plugins: [new ExcludeDevClientPlugin(path.resolve(MANIFESTS_PATH, 'vendor-manifest.json'))],
   });
 }
 
@@ -147,14 +130,14 @@ if (TARGET.startsWith('build')) {
       ],
     },
     plugins: [
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         'process.env.NODE_ENV': JSON.stringify('production'),
       }),
-      new webpack.LoaderOptionsPlugin({
+      new rspack.LoaderOptionsPlugin({
         minimize: true,
       }),
       // Create SBOM files for graylog-server frontend dependencies.
-      new CycloneDxWebpackPlugin({
+      new RspackCycloneDxPlugin({
         specVersion: '1.5',
         rootComponentAutodetect: false,
         rootComponentType: 'application',

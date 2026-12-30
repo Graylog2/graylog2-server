@@ -34,7 +34,7 @@ const pluginMenuItemExists = (navigationItems: Array<PluginNavigation>, descript
   return !!navigationItems.find((value) => value.description?.toLowerCase() === description.toLowerCase());
 };
 
-const pluginLicenseValid = (navigationItems: Array<PluginNavigation>, description: string) => {
+const usePluginLicenseValid = (navigationItems: Array<PluginNavigation>, description: string) => {
   if (!navigationItems?.length) return false;
   const menuItem = navigationItems.find((value) => value.description?.toLowerCase() === description.toLowerCase());
 
@@ -46,32 +46,34 @@ const useNavigationItems = () => {
   const allNavigationItems = usePluginEntities('navigation');
   const navigationItems = useMemo(() => mergeAndSortNavigationItems(allNavigationItems), [allNavigationItems]);
 
-  const securityLicenseInvalid = !pluginLicenseValid(navigationItems, DEFAULT_SECURITY_NAV_ITEM.description);
+  const securityLicenseInvalid = !usePluginLicenseValid(navigationItems, DEFAULT_SECURITY_NAV_ITEM.description);
 
   return useMemo(() => {
+    // Copying the items, because `usePluginLicenseValid` needs to find the original ones on every render.
+    const result = [...navigationItems];
     const enterpriseMenuIsMissing = !pluginMenuItemExists(navigationItems, DEFAULT_ENTERPRISE_NAV_ITEM.description);
     const securityMenuIsMissing = !pluginMenuItemExists(navigationItems, DEFAULT_SECURITY_NAV_ITEM.description);
     const isPermittedToEnterpriseOrSecurity = isPermitted(['licenseinfos:read']);
 
     if (enterpriseMenuIsMissing && isPermittedToEnterpriseOrSecurity) {
       // no enterprise plugin menu, so we will add one
-      navigationItems.push(DEFAULT_ENTERPRISE_NAV_ITEM);
+      result.push(DEFAULT_ENTERPRISE_NAV_ITEM);
     }
 
     if ((securityMenuIsMissing && isPermittedToEnterpriseOrSecurity) || securityLicenseInvalid) {
       // no security plugin menu, so we will add one
       if (!securityMenuIsMissing) {
         // remove the existing security menu item
-        navigationItems.splice(
-          navigationItems.findIndex((item) => item.description === DEFAULT_SECURITY_NAV_ITEM.description),
+        result.splice(
+          result.findIndex((item) => item.description === DEFAULT_SECURITY_NAV_ITEM.description),
           1,
         );
       }
 
-      navigationItems.push(DEFAULT_SECURITY_NAV_ITEM);
+      result.push(DEFAULT_SECURITY_NAV_ITEM);
     }
 
-    return sortNavigationItems<PluginNavigation>(navigationItems);
+    return sortNavigationItems<PluginNavigation>(result);
   }, [navigationItems, isPermitted, securityLicenseInvalid]);
 };
 

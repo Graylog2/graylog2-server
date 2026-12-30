@@ -27,6 +27,8 @@
   "main": "index.js",
   "dependencies": {
     "@reduxjs/toolkit": "^2.5.1",
+    "@rspack/cli": "2.4.0",
+    "@rspack/core": "2.4.0",
     "@tanstack/react-query": "5.108.9",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.7",
@@ -45,7 +47,6 @@
     "typescript": "6.0.3",
     "use-query-params": "^2.2.0",
     "webpack": "5.114.2",
-    "webpack-cli": "7.3.3",
     "webpack-merge": "^6.0.1"
   },
   "eslintConfig": {

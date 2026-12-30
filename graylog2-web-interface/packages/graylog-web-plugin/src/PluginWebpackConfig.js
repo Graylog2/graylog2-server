@@ -14,9 +14,9 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+/* eslint-disable @typescript-eslint/no-require-imports,no-undef */
 const path = require('path');
 
-const webpack = require('webpack');
 const { merge } = require('webpack-merge');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
@@ -35,14 +35,17 @@ function PluginWebpackConfig(defaultRootPath, fqcn, _options, additionalConfig) 
   };
 
   const options = merge(defaultOptions, _options);
-  /* eslint-disable global-require,import/no-dynamic-require */
-  const VENDOR_MANIFEST = require(path.resolve(options.web_src_path, 'manifests', 'vendor-manifest.json'));
+  /* eslint-disable global-require */
+  const { rspack } = require(require.resolve('@rspack/core', { paths: [options.web_src_path] }));
   const core = require(path.resolve(options.web_src_path, 'webpack/core'));
   const supportedBrowsers = require(path.resolve(options.web_src_path, 'supportedBrowsers'));
-  /* eslint-enable global-require,import/no-dynamic-require */
+  /* eslint-enable global-require */
+
+  // Passing the path instead of the content defers reading it until the vendor bundle is built.
+  const VENDOR_MANIFEST = path.resolve(options.web_src_path, 'manifests', 'vendor-manifest.json');
 
   const plugins = [
-    new webpack.DllReferencePlugin({ manifest: VENDOR_MANIFEST, context: options.root_path }),
+    new rspack.DllReferencePlugin({ manifest: VENDOR_MANIFEST, context: options.root_path }),
     new HtmlWebpackPlugin({
       filename: `${getPluginFullName(fqcn)}.module.json`,
       inject: false,
@@ -60,6 +63,8 @@ function PluginWebpackConfig(defaultRootPath, fqcn, _options, additionalConfig) 
       },
       output: {
         path: options.build_path,
+        // Defaults to the package in the working directory, which is the web interface for the dev server.
+        uniqueName: fullPluginName,
       },
       plugins: plugins,
       resolve: {
