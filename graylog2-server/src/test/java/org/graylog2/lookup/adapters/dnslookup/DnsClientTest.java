@@ -19,12 +19,16 @@ package org.graylog2.lookup.adapters.dnslookup;
 
 import com.google.common.net.InternetDomainName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.time.Duration;
 import java.util.concurrent.ExecutionException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,15 +37,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class DnsClientTest {
 
-    @Test
-    void missingRecordIsConfirmedByAnotherNameServerWhenTheFirstDoesNotAnswer() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void missingRecordIsConfirmedWhenAnotherNameServerDoesNotAnswer(boolean silentServerFirst) throws Exception {
         try (FakeDnsServer dnsServer = new FakeDnsServer();
              DatagramSocket silentServer = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
-            final DnsClient dnsClient = new DnsClient(200, 5000);
-            dnsClient.start("127.0.0.1:" + silentServer.getLocalPort() + "," + dnsServer.address());
+            final String silentAddress = "127.0.0.1:" + silentServer.getLocalPort();
+            final DnsClient dnsClient = new DnsClient(500, 5000);
+            dnsClient.start(silentServerFirst
+                    ? silentAddress + "," + dnsServer.address()
+                    : dnsServer.address() + "," + silentAddress);
             try {
+                final long start = System.nanoTime();
                 assertThatThrownBy(() -> dnsClient.resolveIPv6AddressForHostname("dual.graylog.test", false))
                         .isInstanceOf(UnknownHostException.class);
+                // The silent server may cost one query timeout, but not a second one for the confirmation.
+                assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofMillis(950));
             } finally {
                 dnsClient.stop();
             }

@@ -24,6 +24,7 @@ import com.google.common.net.HostAndPort;
 import com.google.common.net.InetAddresses;
 import com.google.common.net.InternetDomainName;
 import io.netty.buffer.ByteBuf;
+import io.netty.channel.AddressedEnvelope;
 import io.netty.handler.codec.dns.DefaultDnsPtrRecord;
 import io.netty.handler.codec.dns.DefaultDnsQuestion;
 import io.netty.handler.codec.dns.DefaultDnsRawRecord;
@@ -38,6 +39,7 @@ import io.netty.resolver.dns.DnsErrorCauseException;
 import io.netty.resolver.dns.DnsNameResolver;
 import io.netty.resolver.dns.DnsServerAddressStream;
 import io.netty.resolver.dns.DnsServerAddressStreamProvider;
+import io.netty.util.concurrent.FutureListener;
 import org.apache.commons.lang3.StringUtils;
 import org.graylog2.lookup.adapters.dnslookup.DnsResolverPool.ResolverLease;
 import org.graylog2.shared.utilities.ExceptionUtils;
@@ -54,9 +56,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -68,6 +72,7 @@ public class DnsClient {
 
     private static final int DEFAULT_DNS_PORT = 53;
     private static final int DEFAULT_REQUEST_TIMEOUT_INCREMENT = 100;
+    private static final long MAX_NOT_FOUND_CHECK_MILLIS = 1000;
     private static final Pattern VALID_HOSTNAME_PATTERN = Pattern.compile("^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\\-]*[a-zA-Z0-9])\\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\\-]*[A-Za-z0-9])$");
 
     // Use fully qualified reverse lookup domain names (with dot at end).
@@ -187,42 +192,48 @@ public class DnsClient {
         }
     }
 
-    // Netty fails every unresolved query with an UnknownHostException. NODATA and error codes such as REFUSED both come
-    // without a cause, so those are told apart by asking each name server for the response code.
+    // Netty fails every unresolved query with an UnknownHostException that only reflects the last name server's outcome,
+    // and doesn't tell NODATA apart from error codes such as REFUSED. So ask all name servers for their response code.
     private boolean isRecordNotFound(UnknownHostException e, DnsNameResolver resolver, DnsQuestion question) throws InterruptedException {
-        if (e.getCause() != null) {
-            return e.getCause() instanceof DnsErrorCauseException dnsError && DnsResponseCode.NXDOMAIN.equals(dnsError.getCode());
+        if (e.getCause() instanceof DnsErrorCauseException dnsError && DnsResponseCode.NXDOMAIN.equals(dnsError.getCode())) {
+            return true;
         }
+        final CompletableFuture<Boolean> notFound = new CompletableFuture<>();
         final DnsServerAddressStream nameServers = nameServerProvider.nameServerAddressStream(question.name());
+        final AtomicInteger pendingQueries = new AtomicInteger(nameServers.size());
         for (int i = 0; i < nameServers.size(); i++) {
-            final Optional<Boolean> notFound = queryRecordNotFound(resolver, nameServers.next(), question);
-            if (notFound.isPresent()) {
-                return notFound.get();
-            }
+            resolver.query(nameServers.next(), question).addListener((FutureListener<AddressedEnvelope<DnsResponse, InetSocketAddress>>) query -> {
+                if (query.isSuccess()) {
+                    try {
+                        isRecordNotFound(query.getNow().content(), question.type()).ifPresent(notFound::complete);
+                    } finally {
+                        query.getNow().release();
+                    }
+                }
+                if (pendingQueries.decrementAndGet() == 0) {
+                    notFound.complete(false);
+                }
+            });
         }
-        return false;
+        try {
+            return notFound.get(Math.min(requestTimeout, MAX_NOT_FOUND_CHECK_MILLIS), TimeUnit.MILLISECONDS);
+        } catch (ExecutionException | TimeoutException queryException) {
+            return false;
+        }
     }
 
-    // Empty if the name server gave no usable answer, so the next one should be asked.
-    private Optional<Boolean> queryRecordNotFound(DnsNameResolver resolver, InetSocketAddress nameServer, DnsQuestion question)
-            throws InterruptedException {
-        DnsResponse response = null;
-        try {
-            response = resolver.query(nameServer, question).get(requestTimeout, TimeUnit.MILLISECONDS).content();
-            if (DnsResponseCode.NXDOMAIN.equals(response.code())) {
-                return Optional.of(true);
-            }
-            if (DnsResponseCode.NOERROR.equals(response.code())) {
-                return Optional.of(!hasAnswerOfType(response, question.type()));
-            }
-            return Optional.empty();
-        } catch (ExecutionException | TimeoutException queryException) {
-            return Optional.empty();
-        } finally {
-            if (response != null) {
-                response.release();
-            }
+    // Empty if the response doesn't say whether the record exists.
+    private static Optional<Boolean> isRecordNotFound(DnsResponse response, DnsRecordType type) {
+        if (DnsResponseCode.NXDOMAIN.equals(response.code())) {
+            return Optional.of(true);
         }
+        if (!DnsResponseCode.NOERROR.equals(response.code())) {
+            return Optional.empty();
+        }
+        if (hasAnswerOfType(response, type)) {
+            return Optional.of(false);
+        }
+        return response.isTruncated() ? Optional.empty() : Optional.of(true);
     }
 
     private static boolean hasAnswerOfType(DnsResponse response, DnsRecordType type) {

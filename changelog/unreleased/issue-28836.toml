@@ -3,3 +3,8 @@ message = "Fix DNS lookup adapter returning an error for A+AAAA lookups of hosts
 
 issues = ["28836"]
 pulls = ["28837"]
+
+details.user = """
+Missing A/AAAA records are now cached for 5 seconds, unless the lookup cache has a TTL for empty results configured.
+Lookup caches without that setting now respect the TTL that a data adapter sets on an empty result.
+"""
