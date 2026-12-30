@@ -22,7 +22,7 @@ import IfPermitted from 'components/common/IfPermitted';
 
 import useDebugMetricsConfig, { type UseDebugMetricsConfig } from './useDebugMetricsConfig';
 
-const EDIT_PERMISSION = 'pipeline:edit';
+const EDIT_PERMISSION = 'pipeline_rule:edit';
 
 const BannerActions = styled.div(
   ({ theme }) => css`
