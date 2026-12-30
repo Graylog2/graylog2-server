@@ -112,6 +112,8 @@ const urlHeader = 'X-Graylog-Server-URL';
 if (TARGET === 'start') {
   defaultExport = merge(webpackConfig, {
     devServer: {
+      // Rspack's CLI hides warnings, such as missing exports, from the overlay by default.
+      client: { overlay: true },
       hot: false,
       liveReload: true,
       compress: true,

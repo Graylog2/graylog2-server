@@ -73,6 +73,8 @@ let webpackConfig;
 if (mode === 'development') {
   webpackConfig = merge(baseConfig, {
     devServer: {
+      // Rspack's CLI hides warnings, such as missing exports, from the overlay by default.
+      client: { overlay: true },
       hot: false,
       liveReload: true,
       compress: true,
