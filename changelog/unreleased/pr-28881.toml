@@ -1,0 +1,4 @@
+type = "f"
+message = "Fixed the search API endpoints `POST /api/search/messages` and `POST /api/search/aggregate` returning a server error (500) instead of a Bad Request (400) when the request has no body."
+
+pulls = ["28881"]
