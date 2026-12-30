@@ -17,6 +17,7 @@
 package org.graylog2.rest.resources.system;
 
 import com.codahale.metrics.annotation.Timed;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.module.jsonSchema.jakarta.JsonSchema;
@@ -63,6 +64,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import static java.util.Objects.requireNonNull;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 @Tag(name = "System/ClusterConfig", description = "Graylog Cluster Configuration")
 @RequiresAuthentication
@@ -163,16 +165,16 @@ public class ClusterConfigResource extends RestResource {
         }
     }
 
-    private Object parseConfigObject(String configClass, InputStream body, Class<?> cls) {
-        final Object object;
+    private Object parseConfigObject(String configClass, InputStream body, Class<?> cls) throws IOException {
         try {
-            object = objectMapper.readValue(body, cls);
-        } catch (Exception e) {
-            final String msg = "Couldn't parse cluster configuration \"" + configClass + "\". The problem was : " + e.getMessage();
-            LOG.error(msg, e);
+            return objectMapper.readValue(body, cls);
+        } catch (JsonProcessingException e) {
+            // Invalid payloads are client errors: the 400 response has the details, without the stream location.
+            e.clearLocation();
+            final String msg = f("Couldn't parse cluster configuration \"%s\". The problem was: %s", configClass, e.getMessage());
+            LOG.debug(msg, e);
             throw new BadRequestException(msg);
         }
-        return object;
     }
 
     @DELETE

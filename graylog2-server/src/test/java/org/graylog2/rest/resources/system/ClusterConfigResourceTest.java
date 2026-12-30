@@ -16,8 +16,11 @@
  */
 package org.graylog2.rest.resources.system;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.core.Response;
 import org.glassfish.jersey.message.internal.FileProvider;
+import org.graylog.mcp.config.McpConfiguration;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.plugin.validate.ClusterConfigValidatorService;
 import org.graylog2.security.RestrictedChainingClassLoader;
@@ -34,6 +37,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +46,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog2.shared.utilities.StringUtils.f;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class ClusterConfigResourceTest {
@@ -90,5 +97,64 @@ class ClusterConfigResourceTest {
         final String content = out.toString(StandardCharsets.UTF_8);
 
         assertThat(content).isEqualTo("secret content");
+    }
+
+    @Test
+    void putValidPayloadWritesConfig() throws IOException {
+        final Response response = resource().update(McpConfiguration.class.getCanonicalName(),
+                body("{\"enable_remote_access\":true,\"enable_output_schema\":false,\"enable_input_validation\":false}"));
+
+        assertThat(response.getStatus()).isEqualTo(Response.Status.ACCEPTED.getStatusCode());
+        verify(clusterConfigService).write(McpConfiguration.create(true, false, false));
+    }
+
+    @Test
+    void putPayloadWithUnknownFieldIsRejected() {
+        assertThatThrownBy(() -> resource().update(McpConfiguration.class.getCanonicalName(),
+                body("{\"type\":\"object\",\"enable_remote_access\":true}")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Couldn't parse cluster configuration \"org.graylog.mcp.config.McpConfiguration\"")
+                .hasMessageContaining("Unrecognized field \"type\"")
+                .hasMessageContaining("3 known properties")
+                .hasMessageContaining("\"enable_remote_access\"")
+                .hasMessageNotContaining("[Source:");
+        verify(clusterConfigService, never()).write(any());
+    }
+
+    @Test
+    void putMalformedJsonIsRejected() {
+        assertThatThrownBy(() -> resource().update(McpConfiguration.class.getCanonicalName(),
+                body("{\"enable_remote_access\":")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Couldn't parse cluster configuration");
+        verify(clusterConfigService, never()).write(any());
+    }
+
+    @Test
+    void putBodyReadFailureIsNotReportedAsClientError() {
+        final InputStream failingBody = new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("Connection reset");
+            }
+        };
+
+        assertThatThrownBy(() -> resource().update(McpConfiguration.class.getCanonicalName(), failingBody))
+                .isInstanceOf(IOException.class)
+                .isNotInstanceOf(JsonProcessingException.class)
+                .hasMessage("Connection reset");
+        verify(clusterConfigService, never()).write(any());
+    }
+
+    private ClusterConfigResource resource() {
+        return new ClusterConfigResource(clusterConfigService,
+                new RestrictedChainingClassLoader(new ChainingClassLoader(this.getClass().getClassLoader()),
+                        SafeClasses.allGraylogInternal()),
+                new ObjectMapperProvider().get(),
+                clusterConfigValidatorService);
+    }
+
+    private static InputStream body(String json) {
+        return new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
     }
 }
