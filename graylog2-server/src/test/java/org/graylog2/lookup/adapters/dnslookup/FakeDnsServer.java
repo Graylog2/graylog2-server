@@ -43,7 +43,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Local UDP DNS server whose answer depends on the first label of the queried name:
- * {@code dual} has an A record and no AAAA record, {@code txt} has a TXT record, {@code missing} is NXDOMAIN,
+ * {@code dual} has an A record and no AAAA record, {@code both} has an A and an AAAA record,
+ * {@code txt} has a TXT record, {@code missing} is NXDOMAIN,
  * {@code broken} is SERVFAIL, {@code refused} is REFUSED and {@code silent} never answers.
  * {@code truncated} is an empty truncated answer.
  * {@code flaky} answers REFUSED once and then never answers, {@code recovering} answers REFUSED once and then has an
@@ -100,9 +101,12 @@ public class FakeDnsServer implements AutoCloseable {
             response.setTruncated(host.equals("truncated"));
             response.addRecord(DnsSection.QUESTION, question);
 
-            if ((host.equals("dual") || (host.equals("recovering") && !firstQuery)) && question.type() == DnsRecordType.A) {
+            if ((host.equals("dual") || host.equals("both") || (host.equals("recovering") && !firstQuery)) && question.type() == DnsRecordType.A) {
                 response.addRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(question.name(), DnsRecordType.A, 60,
                         Unpooled.wrappedBuffer(new byte[]{10, 0, 0, 1})));
+            } else if (host.equals("both") && question.type() == DnsRecordType.AAAA) {
+                response.addRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(question.name(), DnsRecordType.AAAA, 120,
+                        Unpooled.wrappedBuffer(new byte[]{0x20, 0x01, 0x0d, (byte) 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1})));
             } else if (host.equals("txt") && question.type() == DnsRecordType.TXT) {
                 final byte[] text = "graylog".getBytes(StandardCharsets.US_ASCII);
                 response.addRecord(DnsSection.ANSWER, new DefaultDnsRawRecord(question.name(), DnsRecordType.TXT, 300,
