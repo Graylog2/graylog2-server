@@ -26,6 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.ValidationException;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -78,7 +79,7 @@ public class ScriptingApiResource extends RestResource implements PluginRestReso
     })
     @Path("messages")
     @NoAuditEvent("Creating audit event manually in method body.")
-    public TabularResponse executeQuery(@Parameter(name = "queryRequestSpec") @Valid MessagesRequestSpec messagesRequestSpec,
+    public TabularResponse executeQuery(@Parameter(name = "queryRequestSpec") @Valid @NotNull(message = "Request body with a messages request specification is mandatory") MessagesRequestSpec messagesRequestSpec,
                                         @Context SearchUser searchUser) {
         try {
             return service.executeQuery(messagesRequestSpec, searchUser);
@@ -135,7 +136,7 @@ public class ScriptingApiResource extends RestResource implements PluginRestReso
     })
     @Path("aggregate")
     @NoAuditEvent("Creating audit event manually in method body.")
-    public TabularResponse executeQuery(@Parameter(name = "searchRequestSpec") @Valid AggregationRequestSpec aggregationRequestSpec,
+    public TabularResponse executeQuery(@Parameter(name = "searchRequestSpec") @Valid @NotNull(message = "Request body with an aggregation request specification is mandatory") AggregationRequestSpec aggregationRequestSpec,
                                         @Context SearchUser searchUser) {
         try {
             return service.executeAggregation(aggregationRequestSpec, searchUser);
