@@ -74,7 +74,7 @@ const MessageLoader = ({
 
   const [messageId, setMessageId] = useState<string>(defaultMessageId);
   const onChangeMessageId = useCallback((e: React.ChangeEvent<HTMLInputElement>) => setMessageId(e.target.value), []);
-  const messageIdRef = useRef<HTMLInputElement>();
+  const messageIdRef = useRef<HTMLInputElement>(null);
 
   const [index, setIndex] = useState<string>(defaultIndex);
   const onChangeIndex = useCallback((e: React.ChangeEvent<HTMLInputElement>) => setIndex(e.target.value), []);

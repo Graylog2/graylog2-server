@@ -268,7 +268,7 @@ const EntityDataTable = <Entity extends EntityBase, Meta = unknown>({
   const columnRenderersByAttribute = useColumnRenderers<Entity, Meta>(authorizedColumnSchemas, customColumnRenderers);
   const { headerMinWidths, handleHeaderSectionResize } = useHeaderMinWidths();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const scrolledToRightIndicator = useRef<HTMLDivElement>();
+  const scrolledToRightIndicator = useRef<HTMLDivElement>(null);
   const scrolledToRight = useIntersectionObserver(scrolledToRightIndicator, {
     root: scrollContainerRef,
     threshold: 0.9,

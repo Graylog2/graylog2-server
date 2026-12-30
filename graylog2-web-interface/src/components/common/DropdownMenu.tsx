@@ -64,7 +64,9 @@ const StyledDropdownMenu = styled.ul.attrs(() => ({
   `,
 );
 
-function closeOnChildSelect(child: React.ReactElement, updateDepth: number, onMenuItemSelect) {
+type MenuChild = React.ReactElement<{ onSelect?: () => void; children?: React.ReactNode }>;
+
+function closeOnChildSelect(child: MenuChild, updateDepth: number, onMenuItemSelect) {
   if (child.props?.onSelect) {
     return {
       onSelect: (_eventKey: string | null | undefined, event: SyntheticEvent<HTMLButtonElement>) => {
@@ -91,7 +93,7 @@ function closeOnChildrenSelect(children: React.ReactNode, updateDepth: number, o
     return children;
   }
 
-  return React.Children.map(children, (child: React.ReactElement) =>
+  return React.Children.map(children, (child: MenuChild) =>
     child?.props
       ? React.cloneElement(child, {
           ...child.props,

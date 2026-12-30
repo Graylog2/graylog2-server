@@ -19,10 +19,12 @@ import * as React from 'react';
 import MetricsExtractor from 'logic/metrics/MetricsExtractor';
 import { useMetric } from 'hooks/useMetrics';
 
+type MetricProps = { metric?: { full_name: string; count: number } };
+
 type Props = {
   name: string;
   zeroOnMissing?: boolean;
-  children: React.ReactElement[] | React.ReactElement;
+  children: Array<React.ReactElement<MetricProps>> | React.ReactElement<MetricProps>;
 };
 
 const MetricContainer = ({ name, zeroOnMissing = true, children }: Props) => {

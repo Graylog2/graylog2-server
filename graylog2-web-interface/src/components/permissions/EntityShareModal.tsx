@@ -58,7 +58,7 @@ const EntityShareModal = ({
   const setEntityShareState = useSetEntityShareState();
   const queryClient = useQueryClient();
   const [disableSubmit, setDisableSubmit] = useState(entityShareState?.validationResults?.failed);
-  const granteesSelectFormRef = useRef<FormikProps<GranteesSelectFormValues>>();
+  const granteesSelectFormRef = useRef<FormikProps<GranteesSelectFormValues>>(null);
   const sendTelemetry = useSendTelemetry();
 
   useEffect(() => {

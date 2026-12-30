@@ -24,7 +24,7 @@ type Props = {
   id: string;
   placement?: 'top' | 'right' | 'bottom' | 'left';
   title?: string;
-  triggerNode: React.ReactElement;
+  triggerNode: React.ReactElement<{ onClick?: () => void; ref?: React.Ref<HTMLElement> }>;
   color: string;
   colors?: Array<Array<string>>;
   onChange: (color: string, event: React.MouseEvent<HTMLButtonElement>, handleToggle: () => void) => void;
@@ -48,7 +48,7 @@ const ColorPickerPopover = ({
   ...rest
 }: Props) => {
   const [show, setShow] = useState(false);
-  const toggleTarget = useRef();
+  const toggleTarget = useRef<HTMLElement>(null);
 
   const handleToggle = useCallback(() => {
     setShow(!show);

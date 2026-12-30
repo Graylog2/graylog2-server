@@ -63,7 +63,7 @@ const OverlayDropdown = ({
   show,
   toggleChild = 'Toggle',
 }: Props) => {
-  const toggleTarget = useRef<HTMLButtonElement>();
+  const toggleTarget = useRef<HTMLButtonElement>(null);
 
   return (
     <Menu
