@@ -2,7 +2,7 @@
 
 ## Requirements
 - [Node.js](https://nodejs.org/)
-- [Yarn](https://yarnpkg.com/)
+- [Yarn](https://yarnpkg.com/). The version used by the project is checked in, any installed `yarn` command (1.22 or newer) will pick it up.
 
 **Note:** Use Yarn (v1), not npm.
 
@@ -41,14 +41,14 @@ We mainly develop using IntelliJ or WebStorm. If you also decide to use them to 
 
 1. Update a single dependency
 
-    * Run `yarn upgrade <package>@<version>`
+    * Run `yarn up <package>@<version>`
     * Commit any changes in both `package.json` and `yarn.lock` files
     * Do any changes required to adapt the code to the upgraded modules
 
 1. Update many dependencies
 
     * It may be dangerous updating many dependencies at the same time, so be sure you checked the upgrade notes of all modules before getting started. Once you are ready to upgrade the modules, Yarn provides a few options to do it:
-        * You can pass all packages you want to upgrade to Yarn: `yarn upgrade <package1> <package2>...`
-        * Yarn also supports upgrading packages matching a pattern, so you can execute `yarn upgrade --pattern <pattern>`
-        * You could execute `yarn upgrade` if you really want to upgrade all packages
+        * You can pass all packages you want to upgrade to Yarn: `yarn up <package1> <package2>...`
+        * Yarn also supports upgrading packages matching a pattern, so you can execute `yarn up '<pattern>'`, e.g. `yarn up '@mantine/*'`
+        * You could execute `yarn up '*'` if you really want to upgrade all packages
     * After doing the upgrade, remember to commit both the `package.json` and `yarn.lock` files

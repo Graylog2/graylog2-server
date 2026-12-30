@@ -25,8 +25,7 @@
     "lint:changes": "./dev/lintChanges.sh",
     "test": "jest --maxWorkers=50%",
     "check-production-build": "jiti checkProductionBuild.js",
-    "format": "oxfmt src test docs",
-    "postinstall": "patch-package"
+    "format": "oxfmt src test docs"
   },
   "eslintConfig": {
     "extends": "graylog"
@@ -65,6 +64,7 @@
     "classnames": "^2.2.0",
     "core-js": "3.49.0",
     "cronstrue": "^3.14.0",
+    "d3-force": "^1.2.1",
     "dompurify": "^3.0.0",
     "embla-carousel-react": "^8.6.0",
     "fast-xml-parser": "^5.2.5",
@@ -83,10 +83,8 @@
     "numeral": "^2.0.6",
     "openapi-explorer": "^2.4.799",
     "p-debounce": "^4.0.0",
-    "patch-package": "^8.0.1",
     "plotly.js": "4.3.1",
     "posthog-js": "^1.400.1",
-    "postinstall-postinstall": "^2.1.0",
     "qs": "^6.15.1",
     "react-ace": "14.0.1",
     "react-day-picker": "^9.14.0",
@@ -140,6 +138,7 @@
     "glob": "^15.0.0",
     "globals": "^17.0.0",
     "html-webpack-plugin": "^5.6.4",
+    "jest": "30.5.2",
     "jiti": "^2.6.0",
     "node-fetch": "^2.6.1",
     "oxfmt": "^0.80.0",
@@ -147,8 +146,10 @@
     "react-compiler-runtime": "^1.0.0",
     "react-compiler-webpack": "^1.0.0",
     "style-loader": "3.3.4",
+    "stylelint": "16.26.1",
     "stylelint-config-graylog": "file:packages/stylelint-config-graylog",
     "utility-types": "^3.10.0",
+    "webpack": "5.114.2",
     "webpack-bundle-analyzer": "^5.2.0",
     "webpack-cli": "6.0.1",
     "webpack-dev-server": "^6.0.0",
@@ -160,6 +161,8 @@
     "maplibre-gl": "^6.4.1",
     "gopd": "^1.2.0",
     "es-define-property": "^1.0.1",
-    "react-ace/ace-builds": "1.43.6"
-  }
+    "react-ace/ace-builds": "1.43.6",
+    "openapi-explorer@npm:^2.4.799": "patch:openapi-explorer@npm%3A2.4.799#~/.yarn/patches/openapi-explorer-npm-2.4.799.patch"
+  },
+  "packageManager": "yarn@4.19.0"
 }
