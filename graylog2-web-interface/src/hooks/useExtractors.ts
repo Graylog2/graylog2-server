@@ -254,4 +254,5 @@ export const useExtractor = (inputId: string, extractorId: string) =>
     queryKey: [...EXTRACTORS_QUERY_KEY, 'detail', inputId, extractorId],
     queryFn: () => fetchExtractor(inputId, extractorId),
     enabled: !!(inputId && extractorId),
+    gcTime: 0,
   });
