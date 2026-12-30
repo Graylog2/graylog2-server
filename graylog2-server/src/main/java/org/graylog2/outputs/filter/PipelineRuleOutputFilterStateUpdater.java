@@ -43,6 +43,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -119,7 +120,11 @@ public class PipelineRuleOutputFilterStateUpdater {
             final var ruleList = streamGroup.filters()
                     .stream()
                     .map(this::streamDestinationFilterToRuleDao)
+                    .flatMap(Optional::stream)
                     .toList();
+            if (ruleList.isEmpty()) {
+                return;
+            }
 
             final var filterPipeline = Pipeline.builder()
                     // We use the stream ID as pipeline ID, so we can easily select the pipelines we need to
@@ -167,7 +172,7 @@ public class PipelineRuleOutputFilterStateUpdater {
         });
     }
 
-    private RuleDao streamDestinationFilterToRuleDao(StreamDestinationFilterRuleDTO dto) {
+    private Optional<RuleDao> streamDestinationFilterToRuleDao(StreamDestinationFilterRuleDTO dto) {
         // The filter rules are exclude rules. For each matching rule we remove the filter rule's stream from the
         // destination.
         final var removalAction = RuleBuilderStep.builder()
@@ -185,11 +190,18 @@ public class PipelineRuleOutputFilterStateUpdater {
 
         // The uniqueness of the dto.title() is no guaranteed.
         final var title = f("[%s] %s", dto.id(), dto.title());
-        return RuleDao.builder()
+        final String source;
+        try {
+            source = ruleBuilderService.generateRuleSource(title, ruleWithRemovalAction, false);
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Ignoring stream destination filter <{}/{}>: {}", dto.title(), dto.id(), e.getMessage());
+            return Optional.empty();
+        }
+        return Optional.of(RuleDao.builder()
                 .id(dto.id())
                 .title(title)
-                .source(ruleBuilderService.generateRuleSource(title, ruleWithRemovalAction, false))
-                .build();
+                .source(source)
+                .build());
     }
 
     private Set<String> getPreviouslyActiveStreams(AtomicReference<PipelineRuleOutputFilterState> activeState) {

@@ -1,0 +1,9 @@
+type = "f"
+message = "Escape and validate rule builder values when generating rule source."
+
+details.user = """
+Stream destination filters created through the API with expressions or lists as parameter values are now ignored, and a warning is logged.
+"""
+
+issues = ["Graylog2/graylog-plugin-enterprise#16473"]
+pulls = ["28856"]

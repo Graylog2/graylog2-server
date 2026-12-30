@@ -57,6 +57,7 @@ public class ActionParser {
         }
 
         FunctionDescriptor<?> function = ruleFragment.descriptor();
+        ParserUtil.validateOutputVariable(step.outputvariable());
 
         String syntax = "  ";
         if (Objects.nonNull(step.outputvariable()) && ruleFragment.isFunction()) { // only set output variables to result of functions

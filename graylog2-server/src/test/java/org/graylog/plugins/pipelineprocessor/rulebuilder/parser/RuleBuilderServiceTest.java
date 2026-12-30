@@ -25,6 +25,8 @@ import org.graylog2.bindings.providers.SecureFreemarkerConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -35,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.integer;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.string;
 import static org.mockito.ArgumentMatchers.any;
@@ -108,4 +111,18 @@ public class RuleBuilderServiceTest {
                 .isEqualTo("Field 'bytes' greater than or equal '10000'");
     }
 
+    @Test
+    public void generateRuleSourceKeepsTitleVerbatim() {
+        when(conditionParser.generate(any(), any(), anyInt())).thenReturn("  true");
+        when(actionParser.generate(any(), anyBoolean())).thenReturn("");
+        assertThat(ruleBuilderService.generateRuleSource("a\\\"b \\n C:\\\\x", RuleBuilder.builder().build(), false))
+                .startsWith("rule \"a\\\"b \\n C:\\\\x\"" + System.lineSeparator());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a\" when true then end rule \"b", "a\\", "C:\\x"})
+    public void generateRuleSourceRejectsTitlesThatAreNotOneLiteral(String title) {
+        assertThatThrownBy(() -> ruleBuilderService.generateRuleSource(title, RuleBuilder.builder().build(), false))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

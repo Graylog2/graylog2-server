@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.integer;
 import static org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor.string;
 import static org.mockito.Mockito.mock;
@@ -158,5 +159,18 @@ public class ConditionParserTest {
                 """.stripTrailing());
     }
 
+    @Test
+    public void generateConditionVariables_KeepsValidOutputVariable() {
+        List<RuleBuilderStep> steps = List.of(RuleBuilderStep.builder().function(FUNCTION2_NAME).outputvariable("output_1").build());
+        assertThat(conditionParser.generateConditionVariables(steps))
+                .isEqualTo("set_field(\"gl2_simulator_condition_output_1\", function2());");
+    }
 
+    @Test
+    public void generateConditionVariables_RejectsInvalidOutputVariable() {
+        List<RuleBuilderStep> steps = List.of(RuleBuilderStep.builder().function(FUNCTION2_NAME)
+                .outputvariable("x\", urlencode(\"a\")); set_field(\"y").build());
+        assertThatThrownBy(() -> conditionParser.generateConditionVariables(steps))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

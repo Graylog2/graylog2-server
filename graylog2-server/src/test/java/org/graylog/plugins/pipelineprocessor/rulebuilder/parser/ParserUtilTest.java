@@ -19,14 +19,20 @@ package org.graylog.plugins.pipelineprocessor.rulebuilder.parser;
 import com.google.common.collect.ImmutableList;
 import freemarker.cache.StringTemplateLoader;
 import freemarker.template.Configuration;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.Token;
 import org.graylog.plugins.pipelineprocessor.ast.functions.FunctionDescriptor;
 import org.graylog.plugins.pipelineprocessor.ast.functions.ParameterDescriptor;
+import org.graylog.plugins.pipelineprocessor.parser.RuleLangLexer;
 import org.graylog.plugins.pipelineprocessor.rulebuilder.RuleBuilderStep;
 import org.graylog2.bindings.providers.SecureFreemarkerConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -224,4 +230,94 @@ public class ParserUtilTest {
                 .isEqualTo("( has_field(\"bytes\") && to_long($message.\"bytes\") <= 10000 )");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"$", "$1a", "$a b", "$`a`", "$x) && urlencode(\"a\""})
+    public void addFunctionParameterRejectsInvalidVariableReference(String value) {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function("f").parameters(Map.of("foo", value)).build();
+        assertThatThrownBy(() -> ParserUtil.addFunctionParameter(string("foo").build(), step))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    public void addFunctionParameterRejectsNonScalarValues() {
+        final RuleBuilderStep list = RuleBuilderStep.builder().function("f").parameters(Map.of("foo", List.of("a"))).build();
+        assertThatThrownBy(() -> ParserUtil.addFunctionParameter(string("foo").build(), list))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    public void addFunctionParameterKeepsBooleanValues() {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function("f").parameters(Map.of("foo", true)).build();
+        assertThat(ParserUtil.addFunctionParameter(string("foo").build(), step)).isEqualTo("    foo : true");
+    }
+
+    @Test
+    public void generateForFragmentKeepsVariableReference() {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function("test_fragment1").parameters(Map.of("field", "$output_1")).build();
+        assertThat(ParserUtil.generateForFragment(step, configuration))
+                .isEqualTo("let gl2_fragmentvar_v1 = $message.output_1;");
+    }
+
+    @Test
+    public void generateForFragmentRejectsInvalidVariableReference() {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function("test_fragment1").parameters(Map.of("field", "$x; urlencode(\"a\")")).build();
+        assertThatThrownBy(() -> ParserUtil.generateForFragment(step, configuration))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Invalid variable reference");
+    }
+
+    @Test
+    public void generateForFragmentRejectsNonScalarValues() {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function("test_numeric_fragment")
+                .parameters(Map.of("field", "bytes", "fieldValue", List.of(1))).build();
+        assertThatThrownBy(() -> ParserUtil.generateForFragment(step, configuration))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    public void generateForFragmentEscapesQuotesInStrings() {
+        final RuleBuilderStep step = RuleBuilderStep.builder().function("test_fragment1")
+                .parameters(Map.of("field", "x\") || urlencode(\"a")).build();
+        assertThat(ParserUtil.generateForFragment(step, configuration))
+                .isEqualTo("let gl2_fragmentvar_v1 = $message.\"x\\\") || urlencode(\\\"a\";");
+    }
+
+    // Values that parse today must generate the same source as before.
+    @ParameterizedTest
+    @ValueSource(strings = {"plain", "\\\\d+", "a\\nb", "a\\\"b", "\\u00e9", "\\101", "\\'"})
+    public void stringLiteralKeepsValidEscapeSequences(String value) {
+        assertThat(ParserUtil.stringLiteral(value)).isEqualTo("\"" + value + "\"");
+        assertSingleStringToken(value);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"", "\\", "a\\", "\\d", "\\u12", "\\uXYZW", "x\") || true || (\"", "\\\\\") || true || (\""})
+    public void stringLiteralAlwaysProducesOneStringToken(String value) {
+        assertSingleStringToken(value);
+    }
+
+    @Test
+    public void stringLiteralEscapesInvalidBackslashesAndQuotes() {
+        assertThat(ParserUtil.stringLiteral("a\\d\"b\\")).isEqualTo("\"a\\\\d\\\"b\\\\\"");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\\b(\\d+)\\b", "C:\\temp\\data", "\\\\d+\\.x", "\\\\\\"})
+    public void stringLiteralRejectsMixOfEscapeSequencesAndStrayBackslashes(String value) {
+        assertThatThrownBy(() -> ParserUtil.stringLiteral(value))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(value);
+    }
+
+    @Test
+    public void validateOutputVariableRejectsEmptyName() {
+        assertThatThrownBy(() -> ParserUtil.validateOutputVariable(""))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static void assertSingleStringToken(String value) {
+        final List<? extends Token> tokens = new RuleLangLexer(CharStreams.fromString(ParserUtil.stringLiteral(value))).getAllTokens();
+        assertThat(tokens).hasSize(1);
+        assertThat(tokens.get(0).getType()).isEqualTo(RuleLangLexer.String);
+    }
 }
