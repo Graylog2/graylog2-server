@@ -59,6 +59,7 @@ import java.util.stream.Collectors;
 
 import static org.graylog2.lookup.adapters.dnslookup.DnsLookupAdapterConfiguration.DEFAULT_POOL_SIZE;
 import static org.graylog2.lookup.adapters.dnslookup.DnsLookupAdapterConfiguration.DEFAULT_REFRESH_INTERVAL_SECONDS;
+import static org.graylog2.shared.utilities.StringUtils.f;
 
 public class DnsClient {
     private static final Logger LOG = LoggerFactory.getLogger(DnsClient.class);
@@ -180,7 +181,7 @@ public class DnsClient {
         } catch (TimeoutException e) {
             // Netty asks the name servers one after the other, so a single dead one can use up the request timeout.
             if (!resolverPool.isStopped() && isRecordNotFound(resolverLease.getResolver(), aRecordDnsQuestion)) {
-                throw new UnknownHostException("No [" + dnsRecordType + "] record found for [" + hostName + "]");
+                throw new UnknownHostException(f("No [%s] record found for [%s]", dnsRecordType, hostName));
             }
             throw new ExecutionException("Resolver future didn't return a result in " + requestTimeout + " ms", e);
         }
