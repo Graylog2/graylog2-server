@@ -168,9 +168,10 @@ public class CaffeineLookupCache extends LookupCache {
                                 .cacheTTL(0L)
                                 .build();
                     } else {
-                        LOG.trace("Empty lookup for key {} with TTL {}", key, ttlEmptyMillis());
+                        final long ttlMillis = ttlEmptyMillis(result);
+                        LOG.trace("Empty lookup for key {} with TTL {}", key, ttlMillis);
                         return LookupResult.builder()
-                                .cacheTTL(ttlEmptyMillis())
+                                .cacheTTL(ttlMillis)
                                 .build();
                     }
                 }
@@ -192,11 +193,11 @@ public class CaffeineLookupCache extends LookupCache {
                 (result.singleValue() == null && result.multiValue() == null && result.stringListValue() == null));
     }
 
-    private long ttlEmptyMillis() {
+    private long ttlEmptyMillis(@Nullable LookupResult result) {
         if (config.ttlEmpty() != null && config.ttlEmptyUnit() != null) {
             return config.ttlEmptyUnit().toMillis(config.ttlEmpty());
         }
-        return Long.MAX_VALUE;
+        return result == null ? Long.MAX_VALUE : result.cacheTTL();
     }
 
     @Override
