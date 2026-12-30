@@ -21,7 +21,7 @@ import { Alert, Input } from 'components/bootstrap';
 import { ConfirmDialog, ExternalLink, FormikInput, Switch } from 'components/common';
 import DocsHelper from 'util/DocsHelper';
 import AppConfig from 'util/AppConfig';
-import useProfile from 'components/indices/IndexSetFieldTypeProfiles/hooks/useProfile';
+import ProfileSizeWarning from 'components/indices/ProfileSizeWarning';
 import { DEFAULT_FIELD_LIMIT, MAX_FIELD_LIMIT, type FieldLimitErrors } from 'components/indices/helpers/fieldLimit';
 
 type Props = {
@@ -39,22 +39,6 @@ export const FieldLimitWarning = ({ showRotateHint = true }: { showRotateHint?: 
     <ExternalLink href={DocsHelper.toString(DocsHelper.PAGES.INDEX_MODEL)}>Read the documentation</ExternalLink>
   </Alert>
 );
-
-const ProfileSizeWarning = ({ profileId, fieldLimit }: { profileId: string; fieldLimit: number }) => {
-  const { data: profile } = useProfile(profileId);
-  const mappingCount = profile.customFieldMappings?.length ?? 0;
-
-  if (mappingCount < fieldLimit) {
-    return null;
-  }
-
-  return (
-    <Alert bsStyle="warning">
-      The assigned field type profile has {mappingCount} mappings, as many as or more than the limit of {fieldLimit}{' '}
-      fields. Indices created with it may reach the limit right away. You can still save.
-    </Alert>
-  );
-};
 
 const KeptFieldsInfo = ({ keptFieldsCount = undefined }: { keptFieldsCount?: number | null }) =>
   (keptFieldsCount ?? 0) > 0 ? (

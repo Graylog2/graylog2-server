@@ -27,6 +27,7 @@ import org.graylog2.indexer.indexset.IndexSetService;
 import org.graylog2.indexer.indexset.MongoIndexSet;
 import org.graylog2.indexer.indexset.profile.IndexFieldTypeProfile;
 import org.graylog2.indexer.indexset.profile.IndexFieldTypeProfileService;
+import org.graylog2.indexer.indexset.validation.IndexSetFieldLimitValidator;
 import org.graylog2.rest.bulk.model.BulkOperationFailure;
 import org.graylog2.rest.bulk.model.BulkOperationResponse;
 import org.slf4j.Logger;
@@ -54,6 +55,7 @@ public class FieldTypeMappingsService {
     private final IndexSetService indexSetService;
     private final MongoIndexSet.Factory mongoIndexSetFactory;
     private final CustomMappingValidation customMappingValidation;
+    private final IndexSetFieldLimitValidator fieldLimitValidator;
 
     private final IndexFieldTypeProfileService profileService;
 
@@ -61,11 +63,13 @@ public class FieldTypeMappingsService {
     public FieldTypeMappingsService(final IndexSetService indexSetService,
                                     final MongoIndexSet.Factory mongoIndexSetFactory,
                                     final IndexFieldTypeProfileService profileService,
-                                    final CustomMappingValidation customMappingValidation) {
+                                    final CustomMappingValidation customMappingValidation,
+                                    final IndexSetFieldLimitValidator fieldLimitValidator) {
         this.indexSetService = indexSetService;
         this.mongoIndexSetFactory = mongoIndexSetFactory;
         this.profileService = profileService;
         this.customMappingValidation = customMappingValidation;
+        this.fieldLimitValidator = fieldLimitValidator;
     }
 
     public void changeFieldType(final CustomFieldMapping customMapping,
@@ -261,11 +265,11 @@ public class FieldTypeMappingsService {
         if (previousCustomFieldMappings.contains(customMapping)) {
             return Optional.empty();
         }
-        return Optional.of(indexSetService.save(
-                indexSetConfig.toBuilder()
-                        .customFieldMappings(previousCustomFieldMappings.mergeWith(customMapping))
-                        .build()
-        ));
+        final IndexSetConfig updatedConfig = indexSetConfig.toBuilder()
+                .customFieldMappings(previousCustomFieldMappings.mergeWith(customMapping))
+                .build();
+        checkFieldLimit(updatedConfig);
+        return Optional.of(indexSetService.save(updatedConfig));
     }
 
     private Optional<IndexSetConfig> setProfileForIndexSet(final String profileId,
@@ -273,11 +277,17 @@ public class FieldTypeMappingsService {
         if (Objects.equals(indexSetConfig.fieldTypeProfile(), profileId)) {
             return Optional.empty();
         }
-        return Optional.of(indexSetService.save(
-                indexSetConfig.toBuilder()
-                        .fieldTypeProfile(profileId)
-                        .build()
-        ));
+        final IndexSetConfig updatedConfig = indexSetConfig.toBuilder()
+                .fieldTypeProfile(profileId)
+                .build();
+        checkFieldLimit(updatedConfig);
+        return Optional.of(indexSetService.save(updatedConfig));
+    }
+
+    private void checkFieldLimit(final IndexSetConfig indexSetConfig) {
+        fieldLimitValidator.validate(indexSetConfig).ifPresent(message -> {
+            throw new BadRequestException(message);
+        });
     }
 
     private Optional<IndexSetConfig> removeProfileFromIndexSet(final IndexSetConfig indexSetConfig) {

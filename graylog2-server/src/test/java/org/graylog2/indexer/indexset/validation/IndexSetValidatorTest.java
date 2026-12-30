@@ -47,6 +47,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.graylog2.indexer.indexset.IndexSetConfig.DEFAULT_INDEX_TEMPLATE_TYPE;
@@ -77,7 +78,7 @@ class IndexSetValidatorTest {
 
     @BeforeEach
     void setUp() {
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
     }
 
     @Test
@@ -227,7 +228,7 @@ class IndexSetValidatorTest {
         when(indexSet.getIndexPrefix()).thenReturn("foo");
         when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
 
         IndexSetConfig config = testIndexSetConfig().toBuilder().dataTieringConfig(mock(DataTieringConfig.class)).build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
@@ -241,7 +242,7 @@ class IndexSetValidatorTest {
     void testWarmTierKeywordReserved() {
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexPrefix("warm_").build();
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
 
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
                 assertThat(v.message()).contains("contains reserved keyword 'warm_'!"));
@@ -253,7 +254,7 @@ class IndexSetValidatorTest {
         when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
         when(indexSet.getIndexPrefix()).thenReturn("foo");
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).fieldTypeProfile("smth").build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
                 assertThat(v.message()).isEqualTo("Profiles cannot be set for index sets of type events"));
@@ -285,7 +286,7 @@ class IndexSetValidatorTest {
         when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
         when(indexSet.getIndexPrefix()).thenReturn("foo");
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE)
                 .customFieldMappings(new CustomFieldMappings(List.of(new CustomFieldMapping("john", "long"))))
                 .build();
@@ -325,7 +326,7 @@ class IndexSetValidatorTest {
         when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
         when(indexSet.getIndexPrefix()).thenReturn("foo");
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).fieldLimit(1500).build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
                 assertThat(v.message()).contains("A field limit can only be set for message index sets"));
@@ -349,12 +350,52 @@ class IndexSetValidatorTest {
     }
 
     @Test
+    void testValidationOfProfileSizeAgainstFieldLimit() {
+        final IndexSet indexSet = mock(IndexSet.class);
+        when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
+        when(indexSet.getIndexPrefix()).thenReturn("foo");
+
+        final String profileId = "profile-id";
+        when(profileService.get(profileId)).thenReturn(Optional.of(profileWithMappings(profileId, 8)));
+
+        final IndexSetConfig config = testIndexSetConfig().toBuilder()
+                .fieldLimit(20)
+                .fieldTypeProfile(profileId)
+                .build();
+
+        assertThat(validator.validate(config)).hasValueSatisfying(v ->
+                assertThat(v.message()).contains("8 mappings", "field limit of 20"));
+    }
+
+    @Test
+    void testValidationOfMergedProfileAndCustomMappingsAgainstFieldLimit() {
+        final IndexSet indexSet = mock(IndexSet.class);
+        when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
+        when(indexSet.getIndexPrefix()).thenReturn("foo");
+
+        final String profileId = "profile-id";
+        when(profileService.get(profileId)).thenReturn(Optional.of(profileWithMappings(profileId, 7)));
+
+        final IndexSetConfig fittingConfig = testIndexSetConfig().toBuilder()
+                .fieldLimit(20)
+                .fieldTypeProfile(profileId)
+                .build();
+        assertThat(validator.validate(fittingConfig)).isEmpty();
+
+        final IndexSetConfig overflowingConfig = fittingConfig.toBuilder()
+                .customFieldMappings(new CustomFieldMappings(List.of(new CustomFieldMapping("custom_field", "long"))))
+                .build();
+        assertThat(validator.validate(overflowingConfig)).hasValueSatisfying(v ->
+                assertThat(v.message()).contains("7 mappings", "field limit of 20"));
+    }
+
+    @Test
     void testValidationOfDynamicMappingDisabledInIndexSetConfig() {
         final IndexSet indexSet = mock(IndexSet.class);
         when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
         when(indexSet.getIndexPrefix()).thenReturn("foo");
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).dynamicMappingDisabled(true).build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
                 assertThat(v.message()).contains("Dynamic mapping can only be disabled for message index sets"));
@@ -362,7 +403,7 @@ class IndexSetValidatorTest {
         config = testIndexSetConfig().toBuilder().indexTemplateType(EVENT_TEMPLATE_TYPE).dynamicMappingDisabled(false).build();
         assertThat(validator.validate(config)).isEmpty();
 
-        when(profileService.get("smth")).thenReturn(Optional.of(mock(IndexFieldTypeProfile.class)));
+        when(profileService.get("smth")).thenReturn(Optional.of(new IndexFieldTypeProfile(null, "profile", null, new CustomFieldMappings())));
         config = testIndexSetConfig().toBuilder().indexTemplateType(DEFAULT_INDEX_TEMPLATE_TYPE).dynamicMappingDisabled(true).fieldTypeProfile("smth").build();
         assertThat(validator.validate(config)).isEmpty();
     }
@@ -373,7 +414,7 @@ class IndexSetValidatorTest {
         when(indexSetRegistry.getAllIndexSets()).thenReturn(Collections.singleton(indexSet));
         when(indexSet.getIndexPrefix()).thenReturn("foo");
 
-        this.validator = new IndexSetValidator(indexSetRegistry, elasticsearchConfiguration, dataTieringOrchestrator, dataTieringChecker, Set.of(), profileService);
+        this.validator = createValidator();
         IndexSetConfig config = testIndexSetConfig().toBuilder().indexTemplateType(DEFAULT_INDEX_TEMPLATE_TYPE).dynamicMappingDisabled(true).fieldTypeProfile(null).build();
         assertThat(validator.validate(config)).hasValueSatisfying(v ->
                 assertThat(v.message()).contains("Dynamic mapping can only be disabled for index sets with a field type profile"));
@@ -392,6 +433,26 @@ class IndexSetValidatorTest {
 
         config = testIndexSetConfig().toBuilder().indexTemplateType(DEFAULT_INDEX_TEMPLATE_TYPE).dynamicMappingDisabled(false).fieldTypeProfile(null).build();
         assertThat(validator.validate(config)).isEmpty();
+    }
+
+    private IndexSetValidator createValidator() {
+        return new IndexSetValidator(indexSetRegistry,
+                elasticsearchConfiguration,
+                dataTieringOrchestrator,
+                dataTieringChecker,
+                Set.of(),
+                profileService,
+                new IndexSetFieldLimitValidator(profileService));
+    }
+
+    private static IndexFieldTypeProfile profileWithMappings(String profileId, int mappingCount) {
+        return new IndexFieldTypeProfile(
+                profileId,
+                "profile",
+                "profile",
+                new CustomFieldMappings(IntStream.range(0, mappingCount)
+                        .mapToObj(i -> new CustomFieldMapping("profile_field_" + i, "long"))
+                        .toList()));
     }
 
     private IndexSetConfig testIndexSetConfig() {

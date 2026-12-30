@@ -1,0 +1,5 @@
+type = "f"
+message = "Reject field type profiles whose mappings exceed an index set's field limit instead of breaking index rotation."
+
+issues = ["28609"]
+pulls = ["28713"]

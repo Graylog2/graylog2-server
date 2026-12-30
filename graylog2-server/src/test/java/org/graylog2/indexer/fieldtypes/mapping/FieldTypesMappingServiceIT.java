@@ -31,6 +31,7 @@ import org.graylog2.indexer.indexset.IndexSetConfig;
 import org.graylog2.indexer.indexset.MongoIndexSet;
 import org.graylog2.indexer.indexset.MongoIndexSetService;
 import org.graylog2.indexer.indexset.profile.IndexFieldTypeProfileService;
+import org.graylog2.indexer.indexset.validation.IndexSetFieldLimitValidator;
 import org.graylog2.indexer.retention.strategies.NoopRetentionStrategy;
 import org.graylog2.indexer.retention.strategies.NoopRetentionStrategyConfig;
 import org.graylog2.indexer.rotation.strategies.MessageCountRotationStrategy;
@@ -108,7 +109,11 @@ public class FieldTypesMappingServiceIT {
                 clusterEventBus);
         final EntityScopeService entityScopeService = new EntityScopeService(Set.of(new DefaultEntityScope(), new NonDeletableSystemScope()));
         this.indexSetService = new MongoIndexSetService(mongoCollections, streamService, clusterConfigService, clusterEventBus, entityScopeService);
-        this.fieldTypeMappingsService = new FieldTypeMappingsService(indexSetService, mongoIndexSetFactory, indexFieldTypeProfileService, new CustomMappingValidation());
+        this.fieldTypeMappingsService = new FieldTypeMappingsService(indexSetService,
+                mongoIndexSetFactory,
+                indexFieldTypeProfileService,
+                new CustomMappingValidation(),
+                new IndexSetFieldLimitValidator(indexFieldTypeProfileService));
         this.indexSetService.save(indexSetConfig);
     }
 

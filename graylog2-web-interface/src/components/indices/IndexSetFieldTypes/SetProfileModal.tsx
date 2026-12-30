@@ -24,6 +24,8 @@ import { ModalSubmit, Select } from 'components/common';
 import { Button, Input, Modal } from 'components/bootstrap';
 import useSetIndexSetProfileMutation from 'components/indices/IndexSetFieldTypes/hooks/useSetIndexSetProfileMutation';
 import useProfileOptions from 'components/indices/IndexSetFieldTypeProfiles/hooks/useProfileOptions';
+import ProfileSizeWarning from 'components/indices/ProfileSizeWarning';
+import { DEFAULT_FIELD_LIMIT } from 'components/indices/helpers/fieldLimit';
 import useRemoveProfileFromIndexMutation from 'components/indices/IndexSetFieldTypes/hooks/useRemoveProfileFromIndexMutation';
 import type { ProfileChangeResponse } from 'components/indices/IndexSetFieldTypes/types';
 import { resultsWithProblems } from 'components/indices/IndexSetFieldTypes/profileChangeResult';
@@ -73,6 +75,10 @@ const SetProfileModal = ({
   const sendTelemetry = useSendTelemetry();
 
   const { affected, skipped } = splitProfileTargets(indexSets, action);
+  const lowestAffectedFieldLimit = affected.reduce(
+    (lowest, indexSet) => Math.min(lowest, indexSet.field_limit ?? DEFAULT_FIELD_LIMIT),
+    Number.POSITIVE_INFINITY,
+  );
   const removalTargets = splitProfileTargets(indexSets, 'remove').affected;
   const isSubmitting = isLoading || isProfileRemoving;
   const problems = lastResult ? resultsWithProblems(lastResult.response) : [];
@@ -160,6 +166,9 @@ const SetProfileModal = ({
                     required
                   />
                 </Input>
+                {profile && affected.length > 0 && (
+                  <ProfileSizeWarning profileId={profile} fieldLimit={lowestAffectedFieldLimit} />
+                )}
                 {profile && <ProfileDetails profileId={profile} />}
               </>
             )}
