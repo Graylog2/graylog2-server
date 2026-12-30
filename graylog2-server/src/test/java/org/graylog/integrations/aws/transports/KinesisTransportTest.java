@@ -16,14 +16,28 @@
  */
 package org.graylog.integrations.aws.transports;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.eventbus.EventBus;
+import org.graylog.integrations.aws.AWSClientBuilderUtil;
+import org.graylog.integrations.aws.AWSMessageType;
+import org.graylog.integrations.aws.codecs.AWSCodec;
+import org.graylog.integrations.aws.inputs.AWSInput;
+import org.graylog2.plugin.InputFailureRecorder;
+import org.graylog2.plugin.LocalMetricRegistry;
+import org.graylog2.plugin.configuration.Configuration;
 import org.graylog2.plugin.configuration.ConfigurationRequest;
 import org.graylog2.plugin.configuration.fields.BooleanField;
 import org.graylog2.plugin.configuration.fields.ConfigurationField;
+import org.graylog2.plugin.inputs.MessageInput;
 import org.graylog2.plugin.inputs.MisfireException;
+import org.graylog2.plugin.system.NodeId;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 public class KinesisTransportTest {
 
@@ -47,6 +61,22 @@ public class KinesisTransportTest {
                 .isExactlyInstanceOf(MisfireException.class)
                 .hasMessageContaining("Override Endpoint")
                 .hasMessageContaining("is invalid");
+    }
+
+    @Test
+    public void testLaunchRejectsInvalidKinesisEndpoint() {
+        final Configuration configuration = new Configuration(Map.of(
+                AWSInput.CK_AWS_REGION, "us-east-1",
+                AWSInput.CK_IAM_ENDPOINT, "https://iam.amazonaws.com",
+                AWSInput.CK_KINESIS_ENDPOINT, "not a url",
+                AWSCodec.CK_AWS_MESSAGE_TYPE, AWSMessageType.KINESIS_RAW.name()
+        ));
+        final KinesisTransport transport = new KinesisTransport(configuration, new EventBus(), mock(NodeId.class),
+                mock(LocalMetricRegistry.class), new ObjectMapper(), mock(AWSClientBuilderUtil.class));
+
+        assertThatThrownBy(() -> transport.launch(mock(MessageInput.class), mock(InputFailureRecorder.class)))
+                .isExactlyInstanceOf(MisfireException.class)
+                .hasMessage("The specified [Kinesis] Override Endpoint [not a url] is invalid.");
     }
 
     @Test
