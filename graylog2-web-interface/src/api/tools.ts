@@ -53,11 +53,14 @@ export const testNaturalDate = (keyword: string, userTimezone: string): Promise<
 };
 
 export const testGrok = (pattern: string, namedCapturesOnly: boolean, string: string) => {
-  const promise = ToolsGrokTester.testGrok({
-    pattern: pattern,
-    string: string,
-    named_captures_only: namedCapturesOnly,
-  });
+  const promise = ToolsGrokTester.testGrok(
+    {
+      pattern: pattern,
+      string: string,
+      named_captures_only: namedCapturesOnly,
+    },
+    { ignoreUnauthorized: true },
+  );
 
   promise.catch((errorThrown) => {
     UserNotification.error(

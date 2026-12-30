@@ -77,7 +77,7 @@ public class GrokTesterResource extends RestResource {
     }
 
     private GrokTesterResponse doTestGrok(String string, String pattern, boolean namedCapturesOnly) {
-        if (!isPermitted(RestPermissions.INPUTS_CREATE) && !isPermitted(RestPermissions.INPUTS_EDIT)) {
+        if (!isAnyPermitted(RestPermissions.INPUTS_CREATE, RestPermissions.INPUTS_EDIT)) {
             throw new ForbiddenException("Not authorized");
         }
 

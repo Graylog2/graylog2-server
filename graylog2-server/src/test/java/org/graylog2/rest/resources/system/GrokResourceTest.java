@@ -187,6 +187,14 @@ public class GrokResourceTest {
     }
 
     @Test
+    public void testPatternOverridesStoredPatternWithSameName() throws Exception {
+        grokPatternService.save(GrokPattern.create("VALUE", "[a-z]+"));
+        final GrokPatternTestRequest request = GrokPatternTestRequest.create(GrokPattern.create("VALUE", "[0-9]+"), "abc 123");
+
+        assertThat(grokResource.testPattern(request).getEntity()).isEqualTo(Map.of("VALUE", "123"));
+    }
+
+    @Test
     @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     public void testPatternAbortsCatastrophicBacktracking() {
         final GrokPatternTestRequest request = GrokPatternTestRequest.create(
@@ -255,6 +263,11 @@ public class GrokResourceTest {
         @Override
         protected boolean isPermitted(String permission) {
             return permissions == null || permissions.contains(permission);
+        }
+
+        @Override
+        protected boolean isAnyPermitted(String... permissions) {
+            return Arrays.stream(permissions).anyMatch(this::isPermitted);
         }
     }
 }

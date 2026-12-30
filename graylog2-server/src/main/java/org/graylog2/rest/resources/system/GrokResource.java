@@ -166,7 +166,7 @@ public class GrokResource extends RestResource {
     @NoAuditEvent("Only used to test pattern.")
     @Operation(summary = "Test pattern with sample data")
     public Response testPattern(@Parameter(name = "pattern", required = true) GrokPatternTestRequest request) {
-        if (!isPermitted(RestPermissions.INPUTS_CREATE) && !isPermitted(RestPermissions.INPUTS_EDIT)) {
+        if (!isAnyPermitted(RestPermissions.INPUTS_CREATE, RestPermissions.INPUTS_EDIT)) {
             throw new ForbiddenException("Not authorized");
         }
         Map<String, Object> result;
