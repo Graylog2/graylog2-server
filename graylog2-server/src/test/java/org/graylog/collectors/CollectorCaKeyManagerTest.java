@@ -18,7 +18,7 @@ package org.graylog.collectors;
 
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.PemUtils;
@@ -46,7 +46,7 @@ class CollectorCaKeyManagerTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        final var caCertEntry = certBuilder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(365));
+        final var caCertEntry = certBuilder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(365));
         final var signingCertEntry = certBuilder.createIntermediateCa("Test Signing", caCertEntry, Duration.ofDays(365));
         final var serverCertEntry = certBuilder.createEndEntityCert(
                 "Test Server", signingCertEntry, KeyUsage.digitalSignature | KeyUsage.keyEncipherment,

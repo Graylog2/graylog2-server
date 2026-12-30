@@ -61,7 +61,7 @@ class PemUtilsTest {
 
     @Test
     void toPemCertificateProducesValidPem() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(365));
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
 
         final String pem = PemUtils.toPem(cert);
@@ -74,7 +74,7 @@ class PemUtilsTest {
 
     @Test
     void toPemPrivateKeyProducesValidPem() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         final String pem = PemUtils.toPem(keyPair.getPrivate());
 
@@ -86,7 +86,7 @@ class PemUtilsTest {
 
     @Test
     void toPemPublicKeyProducesValidPem() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         final String pem = PemUtils.toPem(keyPair.getPublic());
 
@@ -98,7 +98,7 @@ class PemUtilsTest {
 
     @Test
     void parseCertificateRoundTrips() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Round Trip Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Round Trip Test", Algorithms.ED25519, Duration.ofDays(365));
         final X509Certificate originalCert = PemUtils.parseCertificate(entry.certificate());
 
         final String pem = PemUtils.toPem(originalCert);
@@ -124,12 +124,12 @@ class PemUtilsTest {
         final VerifiedCsr csr = PemUtils.parseCsr(new String(csrPem, StandardCharsets.UTF_8));
 
         assertThat(csr).isNotNull();
-        assertThat(csr.csr().getSubject().toString()).contains("CN=test-agent");
+        assertThat(csr.subject().commonName()).contains("test-agent");
     }
 
     @Test
     void parseCsrRejectsCertPem() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(365));
 
         assertThatThrownBy(() -> PemUtils.parseCsr(entry.certificate()))
                 .isInstanceOf(CertificateException.class)
@@ -184,7 +184,7 @@ class PemUtilsTest {
 
     @Test
     void parsePrivateKeyRoundTrips() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         final String pem = PemUtils.toPem(keyPair.getPrivate());
         final PrivateKey parsedKey = PemUtils.parsePrivateKey(pem);
@@ -207,7 +207,7 @@ class PemUtilsTest {
 
     @Test
     void parsePrivateKeyWorksWithRsa() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.RSA_4096);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.RSA_4096);
 
         final String pem = PemUtils.toPem(keyPair.getPrivate());
         final PrivateKey parsedKey = PemUtils.parsePrivateKey(pem);
@@ -225,7 +225,7 @@ class PemUtilsTest {
 
     @Test
     void parsePublicKeyRoundTrips() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         final String pem = PemUtils.toPem(keyPair.getPublic());
         final PublicKey parsedKey = PemUtils.parsePublicKey(pem);
@@ -248,7 +248,7 @@ class PemUtilsTest {
 
     @Test
     void parsePublicKeyWorksWithRsa() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.RSA_4096);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.RSA_4096);
 
         final String pem = PemUtils.toPem(keyPair.getPublic());
         final PublicKey parsedKey = PemUtils.parsePublicKey(pem);
@@ -266,7 +266,7 @@ class PemUtilsTest {
 
     @Test
     void computeFingerprintReturnsCorrectFormat() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Fingerprint Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Fingerprint Test", Algorithms.ED25519, Duration.ofDays(365));
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
 
         final String fingerprint = PemUtils.computeFingerprint(cert);
@@ -278,7 +278,7 @@ class PemUtilsTest {
 
     @Test
     void computeFingerprintIsDeterministic() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Deterministic Test", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Deterministic Test", Algorithms.ED25519, Duration.ofDays(365));
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
 
         final String fingerprint1 = PemUtils.computeFingerprint(cert);
@@ -289,8 +289,8 @@ class PemUtilsTest {
 
     @Test
     void computeFingerprintDiffersForDifferentCertificates() throws Exception {
-        final CertificateEntry entry1 = builder.createRootCa("Test CA 1", Algorithm.ED25519, Duration.ofDays(365));
-        final CertificateEntry entry2 = builder.createRootCa("Test CA 2", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry1 = builder.createRootCa("Test CA 1", Algorithms.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry2 = builder.createRootCa("Test CA 2", Algorithms.ED25519, Duration.ofDays(365));
 
         final X509Certificate cert1 = PemUtils.parseCertificate(entry1.certificate());
         final X509Certificate cert2 = PemUtils.parseCertificate(entry2.certificate());
@@ -306,7 +306,7 @@ class PemUtilsTest {
     @Test
     void extractSubjectKeyIdentifierReturnsHexString() throws Exception {
         final var cert = PemUtils.parseCertificate(
-                builder.createRootCa("Test", Algorithm.ED25519, Duration.ofDays(365)).certificate());
+                builder.createRootCa("Test", Algorithms.ED25519, Duration.ofDays(365)).certificate());
 
         final var ski = PemUtils.extractSubjectKeyIdentifier(cert);
 
@@ -317,9 +317,9 @@ class PemUtilsTest {
     @Test
     void extractSubjectKeyIdentifierDiffersForDifferentKeys() throws Exception {
         final var cert1 = PemUtils.parseCertificate(
-                builder.createRootCa("CA 1", Algorithm.ED25519, Duration.ofDays(365)).certificate());
+                builder.createRootCa("CA 1", Algorithms.ED25519, Duration.ofDays(365)).certificate());
         final var cert2 = PemUtils.parseCertificate(
-                builder.createRootCa("CA 2", Algorithm.ED25519, Duration.ofDays(365)).certificate());
+                builder.createRootCa("CA 2", Algorithms.ED25519, Duration.ofDays(365)).certificate());
 
         assertThat(PemUtils.extractSubjectKeyIdentifier(cert1))
                 .isNotEqualTo(PemUtils.extractSubjectKeyIdentifier(cert2));
@@ -331,14 +331,14 @@ class PemUtilsTest {
     void extractAuthorityKeyIdentifierReturnsEmptyWhenAbsent() throws Exception {
         // Root CA has no AKI
         final var cert = PemUtils.parseCertificate(
-                builder.createRootCa("Root CA", Algorithm.ED25519, Duration.ofDays(365)).certificate());
+                builder.createRootCa("Root CA", Algorithms.ED25519, Duration.ofDays(365)).certificate());
 
         assertThat(PemUtils.extractAuthorityKeyIdentifier(cert)).isEmpty();
     }
 
     @Test
     void extractAuthorityKeyIdentifierMatchesIssuerSki() throws Exception {
-        final var issuer = builder.createRootCa("Issuer", Algorithm.ED25519, Duration.ofDays(365));
+        final var issuer = builder.createRootCa("Issuer", Algorithms.ED25519, Duration.ofDays(365));
         final var child = builder.createIntermediateCa("Child", issuer, Duration.ofDays(365));
 
         final var issuerSki = PemUtils.extractSubjectKeyIdentifier(PemUtils.parseCertificate(issuer.certificate()));
@@ -352,22 +352,22 @@ class PemUtilsTest {
 
     @Test
     void detectAlgorithmReturnsEd25519ForEd25519Certificate() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("Ed25519 CA", Algorithm.ED25519, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("Ed25519 CA", Algorithms.ED25519, Duration.ofDays(365));
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
 
         final Algorithm algorithm = PemUtils.detectAlgorithm(cert);
 
-        assertThat(algorithm).isEqualTo(Algorithm.ED25519);
+        assertThat(algorithm).isEqualTo(Algorithms.ED25519);
     }
 
     @Test
     void detectAlgorithmReturnsRsa4096ForRsaCertificate() throws Exception {
-        final CertificateEntry entry = builder.createRootCa("RSA CA", Algorithm.RSA_4096, Duration.ofDays(365));
+        final CertificateEntry entry = builder.createRootCa("RSA CA", Algorithms.RSA_4096, Duration.ofDays(365));
         final X509Certificate cert = PemUtils.parseCertificate(entry.certificate());
 
         final Algorithm algorithm = PemUtils.detectAlgorithm(cert);
 
-        assertThat(algorithm).isEqualTo(Algorithm.RSA_4096);
+        assertThat(algorithm).isEqualTo(Algorithms.RSA_4096);
     }
 
     // fingerprintToX5t tests
@@ -392,7 +392,7 @@ class PemUtilsTest {
     @Test
     void fingerprintToX5tRoundTrip() throws Exception {
         // Create a certificate and verify round-trip
-        final CertificateEntry cert = builder.createRootCa("Test", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry cert = builder.createRootCa("Test", Algorithms.ED25519, Duration.ofDays(1));
 
         final String fingerprint = cert.fingerprint();
         final String x5t = PemUtils.fingerprintToX5t(fingerprint);
@@ -412,7 +412,7 @@ class PemUtilsTest {
 
     @Test
     void extractCnReturnsCommonName() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Root", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Root", Algorithms.ED25519, Duration.ofDays(1));
         final CertificateEntry agentCert = builder.createEndEntityCert(
                 "my-agent-uid", rootCa,
                 KeyUsage.digitalSignature,
@@ -426,7 +426,7 @@ class PemUtilsTest {
 
     @Test
     void extractCnWorksForRootCa() throws Exception {
-        final CertificateEntry rootCa = builder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(1));
+        final CertificateEntry rootCa = builder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(1));
         final X509Certificate x509 = PemUtils.parseCertificate(rootCa.certificate());
 
         final String cn = PemUtils.extractCn(x509);

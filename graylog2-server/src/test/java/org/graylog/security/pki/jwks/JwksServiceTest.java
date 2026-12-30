@@ -19,7 +19,7 @@ package org.graylog.security.pki.jwks;
 import org.graylog.collectors.CollectorsConfig;
 import org.graylog.collectors.CollectorsConfigService;
 import org.graylog.collectors.TokenSigningKey;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.KeyUtils;
 import org.graylog.security.pki.PemUtils;
 import org.graylog.testing.TestClocks;
@@ -57,7 +57,7 @@ class JwksServiceTest {
         final var collectorsConfig = mock(CollectorsConfig.class);
         when(collectorsConfigService.get()).thenReturn(Optional.of(collectorsConfig));
 
-        final var keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final var keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
         lenient().when(collectorsConfig.tokenSigningKey()).thenReturn(new TokenSigningKey(
                 encryptedValueService.encrypt(PemUtils.toPem(keyPair.getPrivate())),
                 PemUtils.toPem(keyPair.getPublic()),

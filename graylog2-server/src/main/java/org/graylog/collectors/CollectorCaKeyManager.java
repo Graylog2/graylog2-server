@@ -18,10 +18,10 @@ package org.graylog.collectors;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import org.graylog.security.pki.Algorithms;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Set;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.X509ExtendedKeyManager;
@@ -42,7 +42,6 @@ import java.security.cert.X509Certificate;
 public class CollectorCaKeyManager extends X509ExtendedKeyManager {
     private static final Logger LOG = LoggerFactory.getLogger(CollectorCaKeyManager.class);
     private static final String ALIAS = "server";
-    private static final Set<String> ED25519_KEY_TYPES = Set.of("EdDSA", "Ed25519");
 
     private final CollectorCaCache caCache;
 
@@ -53,7 +52,7 @@ public class CollectorCaKeyManager extends X509ExtendedKeyManager {
 
     @Override
     public String chooseServerAlias(String keyType, Principal[] issuers, Socket socket) {
-        if (ED25519_KEY_TYPES.contains(keyType)) {
+        if (Algorithms.ED25519.isKeyType(keyType)) {
             LOG.debug("Returning <{}> as the server alias for key type <{}>", ALIAS, keyType);
             return ALIAS;
         }

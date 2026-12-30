@@ -40,7 +40,7 @@ import org.graylog.collectors.db.EnrollmentTokenCreator;
 import org.graylog.collectors.db.EnrollmentTokenDTO;
 import org.graylog.collectors.opamp.rest.CreateEnrollmentTokenRequest;
 import org.graylog.collectors.opamp.rest.EnrollmentTokenResponse;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.KeyUtils;
 import org.graylog.security.pki.PemUtils;
 import org.graylog2.database.MongoCollections;
@@ -116,7 +116,7 @@ public class EnrollmentTokenService {
      * @return the new token signing key
      */
     public TokenSigningKey createTokenSigningKey() throws NoSuchAlgorithmException, NoSuchProviderException, IOException {
-        final var keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final var keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
         final var privateKeyPem = PemUtils.toPem(keyPair.getPrivate());
         final var publicKeyPem = PemUtils.toPem(keyPair.getPublic());
 

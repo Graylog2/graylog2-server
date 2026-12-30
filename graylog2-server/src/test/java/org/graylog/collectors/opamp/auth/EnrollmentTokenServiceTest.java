@@ -28,7 +28,7 @@ import org.graylog.collectors.db.EnrollmentTokenDTO;
 import org.graylog.collectors.opamp.rest.CreateEnrollmentTokenRequest;
 import org.graylog.collectors.opamp.rest.EnrollmentTokenResponse;
 import org.graylog.grn.GRNRegistry;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.KeyUtils;
 import org.graylog.security.pki.PemUtils;
 import org.graylog.testing.TestClocks;
@@ -98,7 +98,7 @@ class EnrollmentTokenServiceTest {
 
         when(collectorsConfigService.get()).thenReturn(Optional.of(collectorsConfig));
 
-        final var keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final var keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
         when(collectorsConfig.tokenSigningKey()).thenReturn(new TokenSigningKey(
                 encryptedValueService.encrypt(PemUtils.toPem(keyPair.getPrivate())),
                 PemUtils.toPem(keyPair.getPublic()),

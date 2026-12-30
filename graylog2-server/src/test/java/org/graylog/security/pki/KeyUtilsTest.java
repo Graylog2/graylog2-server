@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class KeyUtilsTest {
     @Test
     void generateKeyPairEd25519() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         assertThat(keyPair).isNotNull();
         assertThat(keyPair.getPublic().getAlgorithm()).isEqualTo("Ed25519");
@@ -34,7 +34,7 @@ class KeyUtilsTest {
 
     @Test
     void generateKeyPairRsa4096() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.RSA_4096);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.RSA_4096);
 
         assertThat(keyPair).isNotNull();
         assertThat(keyPair.getPublic().getAlgorithm()).isEqualTo("RSA");
@@ -43,15 +43,15 @@ class KeyUtilsTest {
 
     @Test
     void generateKeyPairProducesUniqueKeys() throws Exception {
-        final KeyPair keyPair1 = KeyUtils.generateKeyPair(Algorithm.ED25519);
-        final KeyPair keyPair2 = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair1 = KeyUtils.generateKeyPair(Algorithms.ED25519);
+        final KeyPair keyPair2 = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         assertThat(keyPair1.getPublic().getEncoded()).isNotEqualTo(keyPair2.getPublic().getEncoded());
     }
 
     @Test
     void sha256FingerprintHasExpectedFormat() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
         final String fingerprint = KeyUtils.sha256Fingerprint(keyPair);
 
         // SHA-256 base64 without padding: "SHA256:" + 43 base64 chars
@@ -61,22 +61,22 @@ class KeyUtilsTest {
 
     @Test
     void sha256FingerprintIsDeterministicForSameKey() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         assertThat(KeyUtils.sha256Fingerprint(keyPair)).isEqualTo(KeyUtils.sha256Fingerprint(keyPair));
     }
 
     @Test
     void sha256FingerprintDiffersForDifferentKeys() throws Exception {
-        final KeyPair keyPair1 = KeyUtils.generateKeyPair(Algorithm.ED25519);
-        final KeyPair keyPair2 = KeyUtils.generateKeyPair(Algorithm.ED25519);
+        final KeyPair keyPair1 = KeyUtils.generateKeyPair(Algorithms.ED25519);
+        final KeyPair keyPair2 = KeyUtils.generateKeyPair(Algorithms.ED25519);
 
         assertThat(KeyUtils.sha256Fingerprint(keyPair1)).isNotEqualTo(KeyUtils.sha256Fingerprint(keyPair2));
     }
 
     @Test
     void sha256FingerprintWorksWithRsa() throws Exception {
-        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithm.RSA_4096);
+        final KeyPair keyPair = KeyUtils.generateKeyPair(Algorithms.RSA_4096);
         final String fingerprint = KeyUtils.sha256Fingerprint(keyPair);
 
         assertThat(fingerprint).matches("SHA256:[A-Za-z0-9+/]{43}");

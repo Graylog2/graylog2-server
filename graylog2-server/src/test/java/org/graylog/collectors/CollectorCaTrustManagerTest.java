@@ -18,7 +18,7 @@ package org.graylog.collectors;
 
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
-import org.graylog.security.pki.Algorithm;
+import org.graylog.security.pki.Algorithms;
 import org.graylog.security.pki.CertificateBuilder;
 import org.graylog.security.pki.CertificateEntry;
 import org.graylog.security.pki.PemUtils;
@@ -53,7 +53,7 @@ class CollectorCaTrustManagerTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        final var caCertEntry = certBuilder.createRootCa("Test CA", Algorithm.ED25519, Duration.ofDays(365));
+        final var caCertEntry = certBuilder.createRootCa("Test CA", Algorithms.ED25519, Duration.ofDays(365));
 
         signingCertEntry = certBuilder.createIntermediateCa("Test Signing", caCertEntry, Duration.ofDays(365));
 
@@ -111,7 +111,7 @@ class CollectorCaTrustManagerTest {
 
     @Test
     void checkClientTrusted_rejectsCertSignedByUnknownCa() throws Exception {
-        final var otherCa = certBuilder.createRootCa("Other CA", Algorithm.ED25519, Duration.ofDays(365));
+        final var otherCa = certBuilder.createRootCa("Other CA", Algorithms.ED25519, Duration.ofDays(365));
         final var otherSigning = certBuilder.createIntermediateCa("Other Signing", otherCa, Duration.ofDays(365));
         final var untrustedCertEntry = certBuilder.createEndEntityCert(
                 "rogue-agent", otherSigning, KeyUsage.digitalSignature,
@@ -127,7 +127,7 @@ class CollectorCaTrustManagerTest {
     @Test
     void checkClientTrusted_rejectsCertWithKnownIssuerButBadSignature() throws Exception {
         // Create a cert signed by a different CA but forge the AKI to match our signing cert
-        final var otherCa = certBuilder.createRootCa("Other CA", Algorithm.ED25519, Duration.ofDays(365));
+        final var otherCa = certBuilder.createRootCa("Other CA", Algorithms.ED25519, Duration.ofDays(365));
         final var otherSigning = certBuilder.createIntermediateCa("Other Signing", otherCa, Duration.ofDays(365));
         final var forgedCertEntry = certBuilder.createEndEntityCert(
                 "forged-agent", otherSigning, KeyUsage.digitalSignature,
@@ -237,7 +237,7 @@ class CollectorCaTrustManagerTest {
     @Test
     void checkClientTrusted_rejectsIssuerNotSignedByRootCa() throws Exception {
         // Create a separate CA hierarchy not rooted in our trust anchor
-        final var rogueRoot = certBuilder.createRootCa("Rogue Root", Algorithm.ED25519, Duration.ofDays(365));
+        final var rogueRoot = certBuilder.createRootCa("Rogue Root", Algorithms.ED25519, Duration.ofDays(365));
         final var rogueSigning = certBuilder.createIntermediateCa("Rogue Signing", rogueRoot, Duration.ofDays(365));
         final var clientCertEntry = certBuilder.createEndEntityCert(
                 "rogue-agent", rogueSigning, KeyUsage.digitalSignature,
@@ -278,7 +278,7 @@ class CollectorCaTrustManagerTest {
     @Test
     void checkClientTrusted_rejectsSelfSignedCert() throws Exception {
         // A self-signed root CA cert has no AKI, so it should be rejected
-        final var selfSignedCa = certBuilder.createRootCa("Self Signed", Algorithm.ED25519, Duration.ofDays(365));
+        final var selfSignedCa = certBuilder.createRootCa("Self Signed", Algorithms.ED25519, Duration.ofDays(365));
         final var selfSignedCert = PemUtils.parseCertificate(selfSignedCa.certificate());
 
         assertThatThrownBy(() -> trustManager.checkClientTrusted(new X509Certificate[]{selfSignedCert}, "Ed25519"))
