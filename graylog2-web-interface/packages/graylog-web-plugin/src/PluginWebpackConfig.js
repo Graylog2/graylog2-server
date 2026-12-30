@@ -14,6 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+/* eslint-disable @typescript-eslint/no-require-imports,no-undef */
 const path = require('path');
 
 const { merge } = require('webpack-merge');
@@ -34,11 +35,11 @@ function PluginWebpackConfig(defaultRootPath, fqcn, _options, additionalConfig) 
   };
 
   const options = merge(defaultOptions, _options);
-  /* eslint-disable global-require,import/no-dynamic-require */
+  /* eslint-disable global-require */
   const { rspack } = require(require.resolve('@rspack/core', { paths: [options.web_src_path] }));
   const core = require(path.resolve(options.web_src_path, 'webpack/core'));
   const supportedBrowsers = require(path.resolve(options.web_src_path, 'supportedBrowsers'));
-  /* eslint-enable global-require,import/no-dynamic-require */
+  /* eslint-enable global-require */
 
   // Passing the path instead of the content defers reading it until the vendor bundle is built.
   const VENDOR_MANIFEST = path.resolve(options.web_src_path, 'manifests', 'vendor-manifest.json');

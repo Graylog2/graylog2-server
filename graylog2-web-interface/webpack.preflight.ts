@@ -14,6 +14,7 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+/* eslint-disable @typescript-eslint/no-require-imports */
 const path = require('path');
 
 const { rspack } = require('@rspack/core');
@@ -59,6 +60,7 @@ const baseConfig = {
   devtool: 'source-map',
   plugins: [
     new HtmlWebpackPlugin({
+      // eslint-disable-next-line graylog/no-literal-product-name -- default page title
       title: 'Graylog Initial Setup',
       favicon: path.resolve(ROOT_PATH, 'public/images/favicon.png'),
       filename: 'index.html',

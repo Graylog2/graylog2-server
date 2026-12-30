@@ -56,6 +56,7 @@ const webpackConfig = merge(coreConfig, {
       chunksSortMode: core.sortChunks,
     }),
     new HtmlWebpackPlugin({
+      // eslint-disable-next-line graylog/no-literal-product-name -- default page title
       title: 'Graylog',
       favicon: path.resolve(ROOT_PATH, 'public/images/favicon.png'),
       filename: 'index.html',
