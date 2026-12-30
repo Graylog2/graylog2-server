@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit;
  * Local UDP DNS server whose answer depends on the first label of the queried name:
  * {@code dual} has an A record and no AAAA record, {@code txt} has a TXT record, {@code missing} is NXDOMAIN,
  * {@code broken} is SERVFAIL, {@code refused} is REFUSED and {@code silent} never answers.
+ * {@code truncated} is an empty truncated answer.
  * {@code flaky} answers REFUSED once and then never answers, {@code recovering} answers REFUSED once and then has an
  * A record.
  */
@@ -96,6 +97,7 @@ public class FakeDnsServer implements AutoCloseable {
             };
             final DatagramDnsResponse response = new DatagramDnsResponse(query.recipient(), query.sender(), query.id(), DnsOpCode.QUERY, code);
             response.setAuthoritativeAnswer(true);
+            response.setTruncated(host.equals("truncated"));
             response.addRecord(DnsSection.QUESTION, question);
 
             if ((host.equals("dual") || (host.equals("recovering") && !firstQuery)) && question.type() == DnsRecordType.A) {
