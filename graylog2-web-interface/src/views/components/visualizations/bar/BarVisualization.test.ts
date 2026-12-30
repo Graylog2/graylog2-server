@@ -127,15 +127,15 @@ describe('alignBarsToTimeBuckets', () => {
     const { chartData } = align([bar('a', keys), bar('b', keys)], 'group');
 
     expect(chartData[0].width).toEqual([TEN_MINUTES / 2, TEN_MINUTES / 2, TEN_MINUTES / 2]);
-    expect(chartData[0].offset).toEqual([0, 0, 0]);
-    expect(chartData[1].offset).toEqual([TEN_MINUTES / 2, TEN_MINUTES / 2, TEN_MINUTES / 2]);
+    expect(chartData[0].offset).toEqual([-TEN_MINUTES / 2, -TEN_MINUTES / 2, -TEN_MINUTES / 2]);
+    expect(chartData[1].offset).toEqual([0, 0, 0]);
   });
 
   it('keeps stacked traces on the full bucket', () => {
     const { chartData } = align([bar('a', keys), bar('b', keys)], 'stack');
 
     expect(chartData[1].width).toEqual([TEN_MINUTES, TEN_MINUTES, TEN_MINUTES]);
-    expect(chartData[1].offset).toEqual([0, 0, 0]);
+    expect(chartData[1].offset).toEqual([-TEN_MINUTES / 2, -TEN_MINUTES / 2, -TEN_MINUTES / 2]);
   });
 
   it('adds the partial bucket line to custom hover templates', () => {
@@ -158,7 +158,7 @@ describe('alignBarsToTimeBuckets', () => {
     );
 
     expect(chartData.map((trace) => trace.width[0])).toEqual([TEN_MINUTES / 2, TEN_MINUTES / 2, TEN_MINUTES / 2]);
-    expect(chartData.map((trace) => trace.offset[0])).toEqual([0, 0, TEN_MINUTES / 2]);
+    expect(chartData.map((trace) => trace.offset[0])).toEqual([-TEN_MINUTES / 2, -TEN_MINUTES / 2, 0]);
   });
 
   it('does not fade buckets for all messages', () => {
@@ -173,6 +173,33 @@ describe('alignBarsToTimeBuckets', () => {
     expect(chartData[0].marker.opacity).toEqual([1, 1, 1]);
     expect(chartData[0].hovertext).toEqual(['', '', '']);
     expect(timerange).toEqual({ from: '2026-12-09T20:20:00.000+00:00', to: '2026-12-09T20:50:00.000+00:00' });
+  });
+
+  it('uses the same hover period for traces with different first buckets', () => {
+    const { chartData } = align([bar('a', keys.slice(1)), bar('b', keys)], 'stack');
+
+    expect(chartData.map(({ xperiod, xperiod0, xperiodalignment }) => [xperiod, xperiod0, xperiodalignment])).toEqual([
+      [TEN_MINUTES, keys[0], 'middle'],
+      [TEN_MINUTES, keys[0], 'middle'],
+    ]);
+  });
+
+  it('widens a single narrow bucket around its middle', () => {
+    const { chartData } = alignBarsToTimeBuckets([bar('a', [keys[1]]), bar('b', [keys[1]])], {
+      interval,
+      timezone: 'UTC',
+      from: '2026-12-05T00:00:00.000Z',
+      to: '2026-12-15T00:00:00.000Z',
+      barmode: 'group',
+    });
+    const width = 10 * 24 * 6 * TEN_MINUTES * 0.03;
+
+    expect(chartData[0]).toMatchObject({ xperiod: width, width: [width / 2], offset: [-width / 2] });
+    expect(chartData[1]).toMatchObject({ xperiod: width, width: [width / 2], offset: [0] });
+  });
+
+  it('handles bar traces without buckets', () => {
+    expect(align([bar('a', [])]).timerange).toEqual({ from, to });
   });
 
   it('leaves the event overlay alone', () => {

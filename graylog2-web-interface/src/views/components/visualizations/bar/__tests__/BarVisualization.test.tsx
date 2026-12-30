@@ -27,7 +27,7 @@ import TestStoreProvider from 'views/test/TestStoreProvider';
 import useViewsPlugin from 'views/test/testViewsPlugin';
 import TestFieldTypesContextProvider from 'views/components/contexts/TestFieldTypesContextProvider';
 import GenericPlot from 'views/components/visualizations/GenericPlot';
-import type { Rows , RowTimeInterval } from 'views/logic/searchtypes/pivot/PivotHandler';
+import type { Rows, RowTimeInterval } from 'views/logic/searchtypes/pivot/PivotHandler';
 
 import OriginalBarVisualization from '../BarVisualization';
 
@@ -50,7 +50,11 @@ const row = (key: string, value: number) => ({
 const data = {
   chart: [row('2026-03-01T00:00:00.000Z', 10), row('2026-04-01T00:00:00.000Z', 20)] as unknown as Rows,
 };
-const effectiveTimerange = { type: 'absolute', from: '2026-03-10T00:00:00.000Z', to: '2026-04-20T00:00:00.000Z' } as const;
+const effectiveTimerange = {
+  type: 'absolute',
+  from: '2026-03-10T00:00:00.000Z',
+  to: '2026-04-20T00:00:00.000Z',
+} as const;
 const monthly: RowTimeInterval = { quantity: 1, unit: 'M', timezone: 'UTC', all_messages: false };
 
 const configFor = (field: string) =>
@@ -91,8 +95,8 @@ describe('BarVisualization', () => {
     const { layout, chartData } = plotProps();
 
     expect(layout.xaxis.range).toEqual(['2026-03-01T01:00:00.000+01:00', '2026-05-01T02:00:00.000+02:00']);
-    expect(chartData[0].offset).toEqual([0, 0]);
-    expect(chartData[0].marker.opacity[0]).toBeCloseTo(22 / 31);
+    expect(chartData[0]).toMatchObject({ xperiod: 'M1', xperiodalignment: 'middle' });
+    expect(chartData[0].marker.opacity[0]).toBeCloseTo(22 / 31, 4);
     expect(chartData[0].marker.opacity[1]).toBeCloseTo(19 / 30);
   });
 

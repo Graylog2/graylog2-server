@@ -25,6 +25,12 @@ export type Bucket = {
   coverage: number;
 };
 
+export type HoverPeriod = {
+  xperiod: number | string;
+  xperiod0: string;
+  middle: (start: number) => number;
+};
+
 const FIXED_UNIT_MS: Record<string, number> = {
   ms: 1,
   s: 1_000,
@@ -34,6 +40,7 @@ const FIXED_UNIT_MS: Record<string, number> = {
   w: 604_800_000,
 };
 
+const HOUR_MS = FIXED_UNIT_MS.h;
 const DAY_MS = FIXED_UNIT_MS.d;
 
 const UNIT_LABELS: Record<string, string> = {
@@ -79,7 +86,57 @@ export const toBucket = (
   };
 };
 
-export const wallClockWidth = ({ start, end }: Bucket) => wallClockMillis(end) - wallClockMillis(start);
+export const wallClockWidth = ({ start, end }: Bucket) => {
+  const width = wallClockMillis(end) - wallClockMillis(start);
+
+  // Not positive when the display time zone falls back within a bucket of another time zone.
+  return width > 0 ? width : end.valueOf() - start.valueOf();
+};
+
+// Same month arithmetic as Plotly, to get the same periods for starts at the end of a month.
+const addMonths = (time: number, months: number) => {
+  const date = new Date(time + 3 * DAY_MS);
+
+  return date.setUTCMonth(date.getUTCMonth() + months) - 3 * DAY_MS;
+};
+
+/**
+ * Plotly period covering each bucket, so that hovering selects the bucket under the cursor. All times are wall-clock times.
+ */
+export const hoverPeriod = (
+  firstStart: number,
+  { quantity, unit, timezone }: RowTimeInterval,
+  displayTimezone: string,
+): HoverPeriod => {
+  const length = FIXED_UNIT_MS[unit] === undefined ? undefined : quantity * FIXED_UNIT_MS[unit];
+  // With different time zones, a clock change can move later starts back by an hour.
+  const mayShift = (timezone ?? displayTimezone) !== displayTimezone && (length === undefined || length > HOUR_MS);
+  const anchor = mayShift ? firstStart - HOUR_MS : firstStart;
+  const boundary = (idx: number) => (length ? anchor + idx * length : addMonths(anchor, idx * quantity));
+
+  return {
+    xperiod: length ?? `M${quantity}`,
+    xperiod0: new Date(anchor).toISOString(),
+    middle: (start: number) => {
+      let idx = length ? Math.floor((start - anchor) / length) : 0;
+
+      while (boundary(idx + 1) <= start) {
+        idx += 1;
+      }
+
+      return (boundary(idx) + boundary(idx + 1)) / 2;
+    },
+  };
+};
+
+/**
+ * Plotly period of the given width, centered on a single bucket.
+ */
+export const centeredPeriod = (bucket: Bucket, width: number): HoverPeriod => {
+  const middle = wallClockMillis(bucket.start) + wallClockWidth(bucket) / 2;
+
+  return { xperiod: width, xperiod0: new Date(middle - width / 2).toISOString(), middle: () => middle };
+};
 
 export const formatBucketTime = (time: Moment) => time.format(DATE_TIME_FORMATS.internal);
 
@@ -91,5 +148,11 @@ export const partialBucketLabel = ({ start, end, coverage: share }: Bucket, inte
     ? [interval.quantity, unitLabel]
     : [Math.round((end.valueOf() - start.valueOf()) / DAY_MS), 'd'];
 
-  return `Partial bucket: ${formatAmount(share * total)} of ${total} ${label} in range`;
+  const amount = formatAmount(share * total);
+
+  if (amount === formatAmount(total)) {
+    return '';
+  }
+
+  return `Partial bucket: ${amount} of ${total} ${label} in range`;
 };
