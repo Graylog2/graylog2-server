@@ -102,7 +102,7 @@ public class CaffeineLookupCacheTest {
     @Test
     public void ttlEmpty() throws Exception {
         FakeTicker ticker = new FakeTicker(Duration.ZERO);
-        LookupCache cache = buildCache(ticker, 60, 600, 10);
+        LookupCache cache = buildCache(ticker, 60, 600, 10L);
         LookupResult lr1 = LookupResult.empty();
         LookupResult lr2 = LookupResult.single("x");
         when(loader.call()).thenReturn(lr1).thenReturn(lr2);
@@ -117,6 +117,42 @@ public class CaffeineLookupCacheTest {
         ticker.advance(Duration.ofSeconds(10));
         LookupResult value3 = cache.get(LookupCacheKey.createFromJSON("x", "y"), loader);
         Assertions.assertThat(value3.singleValue()).isEqualTo("x");
+    }
+
+    @Test
+    public void emptyResultTtlAppliesWithoutTtlEmpty() throws Exception {
+        FakeTicker ticker = new FakeTicker(Duration.ZERO);
+        LookupCache cache = buildCache(ticker, 60, 0, null);
+        LookupResult lr1 = LookupResult.withoutTTL().cacheTTL(TimeUnit.SECONDS.toMillis(5)).build();
+        LookupResult lr2 = LookupResult.single("x");
+        when(loader.call()).thenReturn(lr1).thenReturn(lr2);
+        final LookupCacheKey key = LookupCacheKey.createFromJSON("x", "y");
+
+        Assertions.assertThat(cache.get(key, loader).isEmpty()).isTrue();
+
+        ticker.advance(Duration.ofSeconds(4));
+        Assertions.assertThat(cache.get(key, loader).isEmpty()).isTrue();
+
+        ticker.advance(Duration.ofSeconds(2));
+        Assertions.assertThat(cache.get(key, loader).singleValue()).isEqualTo("x");
+    }
+
+    @Test
+    public void ttlEmptyOverridesEmptyResultTtl() throws Exception {
+        FakeTicker ticker = new FakeTicker(Duration.ZERO);
+        LookupCache cache = buildCache(ticker, 60, 0, 30L);
+        LookupResult lr1 = LookupResult.withoutTTL().cacheTTL(TimeUnit.SECONDS.toMillis(5)).build();
+        LookupResult lr2 = LookupResult.single("x");
+        when(loader.call()).thenReturn(lr1).thenReturn(lr2);
+        final LookupCacheKey key = LookupCacheKey.createFromJSON("x", "y");
+
+        Assertions.assertThat(cache.get(key, loader).isEmpty()).isTrue();
+
+        ticker.advance(Duration.ofSeconds(29));
+        Assertions.assertThat(cache.get(key, loader).isEmpty()).isTrue();
+
+        ticker.advance(Duration.ofSeconds(2));
+        Assertions.assertThat(cache.get(key, loader).singleValue()).isEqualTo("x");
     }
 
     @Test
@@ -155,7 +191,7 @@ public class CaffeineLookupCacheTest {
         return new CaffeineLookupCache("id", "name", config, registry);
     }
 
-    private LookupCache buildCache(Ticker ticker, long expireAfterAccess, long expireAfterWrite, long ttlEmpty) {
+    private LookupCache buildCache(Ticker ticker, long expireAfterAccess, long expireAfterWrite, Long ttlEmpty) {
         when(registry.timer(anyString())).thenReturn(lookupTimer);
         when(registry.meter(anyString())).thenReturn(meter);
 
