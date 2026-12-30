@@ -1,0 +1,5 @@
+type = "fixed"
+message = "Fixed extractor edit form showing and saving the previously edited extractor instead of the selected one."
+
+issues = ["26237"]
+pulls = ["28880"]

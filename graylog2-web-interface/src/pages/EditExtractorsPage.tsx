@@ -21,7 +21,8 @@ import { DocumentTitle, PageHeader, Spinner } from 'components/common';
 import EditExtractor from 'components/extractors/EditExtractor';
 import DocsHelper from 'util/DocsHelper';
 import Routes from 'routing/Routes';
-import { ExtractorsActions, ExtractorsStore } from 'stores/extractors/ExtractorsStore';
+import type { ExtractorType } from 'stores/extractors/ExtractorsStore';
+import { ExtractorsActions } from 'stores/extractors/ExtractorsStore';
 import { InputsActions, InputsStore } from 'stores/inputs/InputsStore';
 import universalSearch from 'stores/search/UniversalSearch';
 import { useStore } from 'stores/connect';
@@ -30,14 +31,14 @@ import useHistory from 'routing/useHistory';
 
 const EditExtractorsPage = () => {
   const history = useHistory();
-  const { extractor } = useStore(ExtractorsStore);
   const { input } = useStore(InputsStore);
   const { inputId, extractorId, nodeId } = useParams<{ inputId: string; extractorId: string; nodeId: string }>();
+  const [extractor, setExtractor] = useState<ExtractorType>();
   const [exampleMessage, setExampleMessage] = useState<{ fields?: { [key: string]: any } }>({});
 
   useEffect(() => {
     InputsActions.get(inputId);
-    ExtractorsActions.get(inputId, extractorId);
+    ExtractorsActions.get(inputId, extractorId).then(setExtractor);
 
     universalSearch(
       'relative',
