@@ -22,12 +22,17 @@ import org.graylog2.gelfclient.transport.GelfTransport;
 import org.graylog2.plugin.Message;
 import org.graylog2.plugin.MessageFactory;
 import org.graylog2.plugin.TestMessageFactory;
+import org.graylog2.plugin.configuration.Configuration;
 import org.graylog2.plugin.configuration.ConfigurationRequest;
+import org.graylog2.plugin.outputs.MessageOutputConfigurationException;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.eq;
@@ -61,6 +66,15 @@ public class GelfOutputTest {
 
         assertNotNull(request);
         assertNotNull(request.asList());
+    }
+
+    @Test
+    public void testMissingPortIsReportedAsConfigurationError() {
+        final Configuration configuration = new Configuration(Map.of("protocol", "TCP", "hostname", "localhost"));
+
+        assertThatThrownBy(() -> new GelfOutput(configuration))
+                .isInstanceOf(MessageOutputConfigurationException.class)
+                .hasMessage("Port missing!");
     }
 
     @Test

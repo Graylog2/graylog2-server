@@ -104,7 +104,6 @@ public class GelfOutput implements MessageOutput {
     protected static GelfTransport buildTransport(final Configuration configuration) throws MessageOutputConfigurationException {
         final String protocol = configuration.getString(CK_PROTOCOL);
         final String hostname = configuration.getString(CK_HOSTNAME);
-        final int port = configuration.getInt(CK_PORT);
         final int connectTimeout = configuration.getInt(CK_CONNECT_TIMEOUT, 1000);
         final int reconnectDelay = configuration.getInt(CK_RECONNECT_DELAY, 500);
         final boolean tcpKeepAlive = configuration.getBoolean(CK_TCP_KEEP_ALIVE, false);
@@ -114,9 +113,13 @@ public class GelfOutput implements MessageOutput {
         final int queueSize = configuration.getInt(CK_QUEUE_SIZE, 512);
         final int maxInflightSends = configuration.getInt(CK_MAX_INFLIGHT_SENDS, 512);
 
-        if (isNullOrEmpty(protocol) || isNullOrEmpty(hostname) || !configuration.intIsSet(CK_PORT)) {
+        if (isNullOrEmpty(protocol) || isNullOrEmpty(hostname)) {
             throw new MessageOutputConfigurationException("Protocol and/or hostname missing!");
         }
+        if (!configuration.intIsSet(CK_PORT)) {
+            throw new MessageOutputConfigurationException("Port missing!");
+        }
+        final int port = configuration.getInt(CK_PORT);
 
         final GelfTransports transport;
         final boolean tlsEnabled;
