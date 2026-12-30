@@ -73,7 +73,7 @@ const DataNodeActions = ({ dataNode, refetch = undefined, displayAs = 'dropdown'
   const [dialogType, setDialogType] = useState(null);
   const context = useTableFetchContext(!!refetch);
   const _refetch = refetch || context?.refetch || (() => {});
-  const statusTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const statusTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const sleepAndClearTimer = async () => {
     if (statusTimeout.current) {

@@ -108,8 +108,8 @@ const StatusMessage = styled.span<{ $visible: boolean }>(
 );
 
 const Scratchpad = () => {
-  const textareaRef = useRef<HTMLTextAreaElement>();
-  const statusTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const statusTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { setScratchpadVisibility, localStorageItem } = useContext(ScratchpadContext);
   const scratchpadStore = Store.get<ScratchpadData>(localStorageItem) || {};
   const [isSecurityWarningConfirmed, setSecurityWarningConfirmed] = useState<boolean>(
@@ -146,6 +146,10 @@ const Scratchpad = () => {
 
   // eslint-disable-next-line react-hooks/refs
   const handleChange = debounce(() => {
+    if (!textareaRef.current) {
+      return;
+    }
+
     const { value } = textareaRef.current;
 
     setScratchData(value);

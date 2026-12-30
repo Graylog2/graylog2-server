@@ -66,7 +66,7 @@ const URLAllowListInput = ({
 
   const [suggestedUrl, setSuggestedUrl] = useState(url);
   const isAllowlistError = () => currentValidationState === 'error' && isValidURL(url);
-  const urlInputRef = useRef<Input>();
+  const urlInputRef = useRef<Input>(null);
 
   const checkIsAllowlisted = useCallback(() => {
     if (url) {

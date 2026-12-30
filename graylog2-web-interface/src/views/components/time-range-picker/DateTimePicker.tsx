@@ -42,7 +42,7 @@ const TimeInputRow = styled.div`
 const Disabled = ({ disabled, children = undefined }: React.PropsWithChildren<{ disabled: boolean }>) =>
   disabled ? (
     <Overlay>
-      <div inert="">{children}</div>
+      <div inert="on">{children}</div>
     </Overlay>
   ) : (
     children

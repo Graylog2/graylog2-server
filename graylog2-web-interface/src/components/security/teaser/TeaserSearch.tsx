@@ -61,7 +61,7 @@ const TeaserSearch = ({ searchJson, viewJson, searchJobResult, hotspots }: Props
         </Hotspot>
       ))}
     </DashboardOverlay>
-    <ReadOnlyContainer inert="">
+    <ReadOnlyContainer inert="on">
       <StaticSearch searchJson={searchJson} viewJson={viewJson} searchJobResult={searchJobResult} />
     </ReadOnlyContainer>
   </NoSidebarSearchLayout>

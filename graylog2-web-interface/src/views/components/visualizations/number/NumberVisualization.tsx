@@ -113,7 +113,7 @@ const _extractFirstSeriesName = (config) => {
 const DEFAULT_ALIGNMENT: NumberAlignment = 'bottom-right';
 
 const NumberVisualization = ({ config, fields, data, height: heightProp }: VisualizationComponentProps) => {
-  const targetRef = useRef();
+  const targetRef = useRef<HTMLDivElement>(null);
   const unitFeatureEnabled = useFeature(UNIT_FEATURE_FLAG);
   const widgetUnits = useWidgetUnits(config);
   useReportRenderComplete();

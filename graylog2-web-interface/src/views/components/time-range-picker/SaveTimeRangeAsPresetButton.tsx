@@ -143,7 +143,7 @@ const SaveTimeRangeAsPresetButton = () => {
     values: { timeRangeTabs, activeTab },
     errors,
   } = useFormikContext<TimeRangePickerFormValues>();
-  const formTarget = useRef();
+  const formTarget = useRef<HTMLButtonElement>(null);
   const activeTabTimeRange = timeRangeTabs[activeTab];
 
   const { config } = useSearchConfiguration();

@@ -72,8 +72,8 @@ type Props = {
 };
 
 const StickyBottomActions = ({ actions, children, className = undefined, alignActionsAtBottom = false }: Props) => {
-  const scrollContainerRef = useRef<HTMLDivElement>();
-  const scrolledToBottomIndicatorRef = useRef<HTMLDivElement>();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrolledToBottomIndicatorRef = useRef<HTMLDivElement>(null);
   const scrolledToBottom = useIntersectionObserver(scrolledToBottomIndicatorRef, {
     root: scrollContainerRef,
     threshold: 0.9,

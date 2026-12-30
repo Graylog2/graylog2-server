@@ -40,7 +40,7 @@ const CopyToDashboardForm = ({
 }: Props) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedDashboard, setSelectedDashboard] = useState<string | null>(null);
-  const isMounted = useRef<boolean>();
+  const isMounted = useRef<boolean>(undefined);
   const [createNewDashboard, setCreateNewDashboard] = useState(false);
 
   useEffect(() => {

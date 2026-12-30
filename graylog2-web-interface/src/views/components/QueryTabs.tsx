@@ -37,7 +37,7 @@ export interface QueryTabsProps {
 }
 
 const QueryTabs = ({ onRemove, onSelect, onTitleChange, queries, titles, dashboardId }: QueryTabsProps) => {
-  const queryTitleEditModal = useRef<QueryTitleEditModal | undefined | null>();
+  const queryTitleEditModal = useRef<QueryTitleEditModal | undefined | null>(null);
   const activeQueryId = useCurrentQueryId();
 
   return (

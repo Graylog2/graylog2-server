@@ -36,7 +36,7 @@ type CreateOutputDropdownProps = {
 const PLACEHOLDER = 'placeholder';
 
 const CreateOutputDropdown = ({ types, getTypeDefinition, onSubmit }: CreateOutputDropdownProps) => {
-  const configurationForm = useRef<RefType<{}>>();
+  const configurationForm = useRef<RefType<{}>>(null);
   const [typeDefinition, setTypeDefinition] = useState<{
     [key: string]: ConfigurationField;
   }>({});

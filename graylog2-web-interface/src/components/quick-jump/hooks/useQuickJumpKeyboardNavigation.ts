@@ -58,7 +58,7 @@ const useQuickJumpKeyboardNavigation = ({ items, onToggle, searchQuery }: Option
   const itemRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const isClosingRef = useRef(false);
   const skipInitialHoverRef = useRef(false);
-  const previousQueryRef = useRef<string>();
+  const previousQueryRef = useRef<string>(undefined);
 
   const focusSearchInput = useCallback(() => {
     const node = searchInputRef.current?.getInputDOMNode?.();

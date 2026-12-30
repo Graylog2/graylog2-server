@@ -27,7 +27,7 @@ type Triggers = 'click' | 'focus' | 'hover';
 type Props = {
   disabled?: boolean;
   testId?: string;
-  children: React.ReactElement;
+  children: React.ReactElement<{ className?: string }>;
   overlay: React.ReactNode;
   placement: 'top' | 'right' | 'bottom' | 'left';
   trigger?: Triggers | Array<Triggers>;
@@ -80,7 +80,7 @@ const OverlayTrigger = (
   // eslint-disable-next-line react-hooks/immutability
   OverlayTrigger.hide = close;
 
-  const containerRef = useRef();
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const [dropdown, setDropdown] = useState<HTMLDivElement | null>(null);
   const [control, setControl] = useState<HTMLSpanElement | null>(null);

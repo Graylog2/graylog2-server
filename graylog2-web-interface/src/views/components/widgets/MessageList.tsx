@@ -107,7 +107,7 @@ const useResetPaginationOnSearchExecution = (setCurrentPage: (pageNr: number) =>
 };
 
 const useResetScrollPositionOnPageChange = (currentPage: number) => {
-  const scrollContainerRef = useRef<HTMLDivElement>();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollContainerRef.current) {

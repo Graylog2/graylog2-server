@@ -82,8 +82,8 @@ type TooltipProps = React.PropsWithChildren<{
 
 const Hotspot = ({ children = undefined, positionX, positionY, index }: TooltipProps) => {
   const [show, setShow] = useState(false);
-  const target = useRef();
-  const container = useRef();
+  const target = useRef<HTMLButtonElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const showPopover = () => setShow(true);
   const hidePopover = () => setShow(false);
 
