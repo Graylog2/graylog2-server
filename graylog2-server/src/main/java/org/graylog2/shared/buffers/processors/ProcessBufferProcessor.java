@@ -158,9 +158,12 @@ public class ProcessBufferProcessor implements WorkHandler<MessageEvent> {
                 LOG.warn("Unable to process message <{}>: {}", msg.getId(), e);
             }
 
-            failureSubmissionService.submitUnknownProcessingError(msg, String.format(Locale.ENGLISH,
+            if (failureSubmissionService.submitUnknownProcessingError(msg, String.format(Locale.ENGLISH,
                     "Unable to process message <%s>: %s",
-                    msg.getId(), e));
+                    msg.getId(), e))) {
+                prepareMessage(msg);
+                outputBuffer.insertBlocking(msg);
+            }
 
         } finally {
             currentMessage = null;
@@ -177,26 +180,29 @@ public class ProcessBufferProcessor implements WorkHandler<MessageEvent> {
         }
 
         for (Message message : messages) {
-
-            message.getStreams().forEach(s -> streamMetrics.markIncomingMeter(s.getId()));
-            message.ensureValidTimestamp();
-            message.normalizeTimestamp(getTimeStampGracePeriod());
-
-            // If a message is received via the Cluster-to-Cluster Forwarder, it already has this field set
-            if (!message.hasField(Message.FIELD_GL2_MESSAGE_ID) || isNullOrEmpty(message.getFieldAs(String.class, Message.FIELD_GL2_MESSAGE_ID))) {
-                // Set the message ID once all message processors have finished
-                // See documentation of Message.FIELD_GL2_MESSAGE_ID for details
-                message.addField(Message.FIELD_GL2_MESSAGE_ID, messageULIDGenerator.createULID(message));
-            }
-
-            // The processing time should only be set once all message processors have finished
-            message.setProcessingTime(Tools.nowUTC());
-            processingStatusRecorder.updatePostProcessingReceiveTime(message.getReceiveTime());
+            prepareMessage(message);
 
             if (failureSubmissionService.submitProcessingErrors(message)) {
                 outputBuffer.insertBlocking(message);
             }
         }
+    }
+
+    private void prepareMessage(@Nonnull Message message) {
+        message.getStreams().forEach(s -> streamMetrics.markIncomingMeter(s.getId()));
+        message.ensureValidTimestamp();
+        message.normalizeTimestamp(getTimeStampGracePeriod());
+
+        // If a message is received via the Cluster-to-Cluster Forwarder, it already has this field set
+        if (!message.hasField(Message.FIELD_GL2_MESSAGE_ID) || isNullOrEmpty(message.getFieldAs(String.class, Message.FIELD_GL2_MESSAGE_ID))) {
+            // Set the message ID once all message processors have finished
+            // See documentation of Message.FIELD_GL2_MESSAGE_ID for details
+            message.addField(Message.FIELD_GL2_MESSAGE_ID, messageULIDGenerator.createULID(message));
+        }
+
+        // The processing time should only be set once all message processors have finished
+        message.setProcessingTime(Tools.nowUTC());
+        processingStatusRecorder.updatePostProcessingReceiveTime(message.getReceiveTime());
     }
 
     public Duration getTimeStampGracePeriod() {
