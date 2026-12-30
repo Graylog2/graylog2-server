@@ -21,6 +21,7 @@ import com.codahale.metrics.MetricRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Throwables;
 import jakarta.inject.Inject;
+import org.graylog2.configuration.ElasticsearchClientConfiguration;
 import org.graylog2.indexer.IncompleteBulkResponseException;
 import org.graylog2.indexer.messages.ChunkedBulkIndexer;
 import org.graylog2.indexer.messages.DocumentNotFoundException;
@@ -81,15 +82,18 @@ public class MessagesAdapterOS implements MessagesAdapter {
     private final Meter invalidTimestampMeter;
     private final ChunkedBulkIndexer chunkedBulkIndexer;
     private final ObjectMapper objectMapper;
+    private final ElasticsearchClientConfiguration clientConfiguration;
 
     @Inject
     public MessagesAdapterOS(ResultMessageFactory resultMessageFactory, OfficialOpensearchClient openSearchClient,
-                             MetricRegistry metricRegistry, ChunkedBulkIndexer chunkedBulkIndexer, ObjectMapper objectMapper) {
+                             MetricRegistry metricRegistry, ChunkedBulkIndexer chunkedBulkIndexer, ObjectMapper objectMapper,
+                             ElasticsearchClientConfiguration clientConfiguration) {
         this.resultMessageFactory = resultMessageFactory;
         this.client = openSearchClient;
         this.invalidTimestampMeter = metricRegistry.meter(name(Messages.class, "invalid-timestamps"));
         this.chunkedBulkIndexer = chunkedBulkIndexer;
         this.objectMapper = objectMapper;
+        this.clientConfiguration = clientConfiguration;
     }
 
     @Override
@@ -132,7 +136,13 @@ public class MessagesAdapterOS implements MessagesAdapter {
 
         final BulkResponse result;
         try {
-            result = this.client.syncWithoutErrorMapping().bulk(bulkRequest);
+            // Bound the wait by the configured socket timeout: a bulk response that never arrives
+            // must fail (and be retried by the caller) instead of blocking an output buffer
+            // processor forever. Failures are not error-mapped, so the status handling below
+            // still sees the original ResponseException.
+            result = this.client.executeWithTimeoutWithoutErrorMapping(
+                    asyncClient -> asyncClient.bulk(bulkRequest),
+                    clientConfiguration.elasticsearchSocketTimeout());
         } catch (ResponseException e) {
             if (e.status() == 413) { // REQUEST_ENTITY_TOO_LARGE
                 throw new ChunkedBulkIndexer.EntityTooLargeException(indexedSuccessfully, previousResults);

@@ -24,7 +24,9 @@ import org.graylog.storage.opensearch3.testing.client.mock.ServerlessOpenSearchC
 import org.junit.jupiter.api.Test;
 import org.opensearch.client.transport.httpclient5.ApacheHttpClient5Options;
 
+import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,6 +84,31 @@ class OfficialOpensearchClientTest {
             // Never leak interrupt state onto the shared test thread.
             Thread.interrupted();
         }
+    }
+
+    @Test
+    void timeoutWithoutErrorMappingFailsWithIOExceptionWhenResponseNeverArrives() {
+        final OfficialOpensearchClient client = ServerlessOpenSearchClient.builder().build();
+
+        // A bulk response that never arrives must fail after the timeout instead of
+        // blocking the calling (output buffer processor) thread forever.
+        assertThatThrownBy(() ->
+                client.executeWithTimeoutWithoutErrorMapping(c -> new CompletableFuture<String>(), Duration.milliseconds(50)))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("did not complete within");
+    }
+
+    @Test
+    void timeoutWithoutErrorMappingRethrowsOriginalFailureUnwrapped() {
+        final OfficialOpensearchClient client = ServerlessOpenSearchClient.builder().build();
+        final IllegalStateException failure = new IllegalStateException("status-carrying failure");
+
+        // Callers handling specific HTTP statuses themselves must see the original
+        // exception, not an error-mapped or CompletionException-wrapped one.
+        assertThatThrownBy(() ->
+                client.executeWithTimeoutWithoutErrorMapping(
+                        c -> CompletableFuture.failedFuture(new CompletionException(failure)), Duration.seconds(5)))
+                .isSameAs(failure);
     }
 
     private CompletableFuture<String> asyncCall(long timeout) {
