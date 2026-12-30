@@ -14,29 +14,16 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
+import * as React from 'react';
 import type * as Immutable from 'immutable';
-import { useFormikContext } from 'formik';
-import { useEffect, useRef } from 'react';
 
 import type Parameter from 'views/logic/parameters/Parameter';
+import ValidateOnChange from 'views/components/searchbar/ValidateOnChange';
 
 type Props = {
   parameters: Immutable.Set<Parameter> | undefined;
 };
 
-const ValidateFormOnParameterChange = ({ parameters }: Props) => {
-  const { validateForm } = useFormikContext();
-  const mounted = useRef(false);
-
-  useEffect(() => {
-    if (mounted.current) {
-      validateForm();
-    } else {
-      mounted.current = true;
-    }
-  }, [validateForm, parameters]);
-
-  return null;
-};
+const ValidateFormOnParameterChange = ({ parameters }: Props) => <ValidateOnChange value={parameters} />;
 
 export default ValidateFormOnParameterChange;
