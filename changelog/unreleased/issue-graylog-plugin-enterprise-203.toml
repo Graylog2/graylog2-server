@@ -1,0 +1,5 @@
+type = "f"
+message = "Return 400 instead of 500 when a search fails because of an error in the request, such as an undeclared parameter."
+
+issues = ["Graylog2/graylog-plugin-enterprise#203"]
+pulls = ["28860"]
