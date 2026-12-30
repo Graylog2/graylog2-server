@@ -1,0 +1,5 @@
+type = "fixed"
+message = "Fixed extractor edit form showing unsaved changes or outdated values when reopening an extractor."
+
+issues = ["26237"]
+pulls = ["28877"]
