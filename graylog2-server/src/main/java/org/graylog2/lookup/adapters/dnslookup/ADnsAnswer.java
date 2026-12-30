@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
 
 import javax.annotation.Nullable;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,6 +105,7 @@ public abstract class ADnsAnswer implements DnsAnswer {
             map.put(FIELD_IP_VERSION, ipVersion());
         }
         map.put(FIELD_DNS_TTL, dnsTTL());
-        return map;
+        // Entries are shared through the lookup cache, so pipeline rules must not be able to modify them.
+        return Collections.unmodifiableMap(map);
     }
 }

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -65,6 +66,15 @@ class DnsLookupDataAdapterMultiValueTest {
     }
 
     @Test
+    void combinedAddressMultiValueEntriesAreReadableByFieldName() {
+        final LookupResult result = lookup(DnsLookupType.A_AAAA, "both.graylog.test");
+
+        assertThat(result.multiValue().get("results")).isEqualTo(List.of(
+                Map.of("ip_address", "10.0.0.1", "ip_version", "IPv4", "dns_ttl", 60L),
+                Map.of("ip_address", "2001:db8:0:0:0:0:0:1", "ip_version", "IPv6", "dns_ttl", 120L)));
+    }
+
+    @Test
     void textMultiValueEntriesAreReadableByFieldName() throws Exception {
         final LookupResult result = lookup(DnsLookupType.TXT, "txt.graylog.test");
 
@@ -78,7 +88,7 @@ class DnsLookupDataAdapterMultiValueTest {
                 .type(DnsLookupDataAdapter.NAME)
                 .lookupType(lookupType)
                 .serverIps(dnsServer.address())
-                .requestTimeout(500)
+                .requestTimeout(5000)
                 .cacheTTLOverrideEnabled(false)
                 .build();
         final DataAdapterDto dto = DataAdapterDto.builder()

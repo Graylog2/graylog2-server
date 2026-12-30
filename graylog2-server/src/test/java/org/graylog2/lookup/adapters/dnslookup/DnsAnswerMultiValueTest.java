@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DnsAnswerMultiValueTest {
     private final ObjectMapper objectMapper = new ObjectMapperProvider().get();
@@ -38,6 +39,17 @@ class DnsAnswerMultiValueTest {
         assertThat(PropertyUtils.getProperty(multiValue.getFirst(), "value")).isEqualTo("15169 | US | GOOGLE.");
         assertThat(PropertyUtils.getProperty(multiValue.getFirst(), "dns_ttl")).isEqualTo(300L);
         assertThat(objectMapper.writeValueAsString(multiValue)).isEqualTo(objectMapper.writeValueAsString(answers));
+    }
+
+    @Test
+    void entriesAreReadOnly() {
+        final Map<String, Object> txtEntry = TxtDnsAnswer.convertToMultiValue(
+                List.of(TxtDnsAnswer.builder().value("text").dnsTTL(300).build())).getFirst();
+        final Map<String, Object> addressEntry = ADnsAnswer.convertToMultiValue(
+                List.of(ADnsAnswer.builder().ipAddress("10.0.0.1").dnsTTL(60).build())).getFirst();
+
+        assertThatThrownBy(() -> txtEntry.put("key", "value")).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> addressEntry.put("key", "value")).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test

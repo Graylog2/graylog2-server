@@ -23,6 +23,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +86,7 @@ public abstract class TxtDnsAnswer implements DnsAnswer {
         final Map<String, Object> map = new LinkedHashMap<>();
         map.put(FIELD_VALUE, value());
         map.put(FIELD_DNS_TTL, dnsTTL());
-        return map;
+        // Entries are shared through the lookup cache, so pipeline rules must not be able to modify them.
+        return Collections.unmodifiableMap(map);
     }
 }
