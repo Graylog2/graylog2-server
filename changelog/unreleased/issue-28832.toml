@@ -1,0 +1,9 @@
+type = "f"
+message = "Fix pipeline rules not being able to read fields of DNS lookup adapter multi-value results."
+
+details.user = """
+Entries in the multi-value results of A, AAAA, A+AAAA and TXT lookups are now maps keyed by `ip_address`, `ip_version`, `dns_ttl` and `value`. Rules that parse the output of `to_string()` on an entry, for example with a regex on `dnsTTL=` or `ipAddress=`, must be updated to the new format, or use field access such as `entry.dns_ttl` instead.
+"""
+
+issues = ["28832"]
+pulls = ["28833"]

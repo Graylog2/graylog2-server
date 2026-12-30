@@ -25,7 +25,10 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.google.auto.value.AutoValue;
 
 import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -89,5 +92,20 @@ public abstract class ADnsAnswer implements DnsAnswer {
 
     public static List<String> convertToStringListValue(List<ADnsAnswer> aDnsAnswers) {
         return aDnsAnswers.stream().map(ADnsAnswer::ipAddress).collect(Collectors.toList());
+    }
+
+    public static List<Map<String, Object>> convertToMultiValue(List<ADnsAnswer> aDnsAnswers) {
+        return aDnsAnswers.stream().map(ADnsAnswer::toMap).toList();
+    }
+
+    private Map<String, Object> toMap() {
+        final Map<String, Object> map = new LinkedHashMap<>();
+        map.put(FIELD_IP_ADDRESS, ipAddress());
+        if (ipVersion() != null) {
+            map.put(FIELD_IP_VERSION, ipVersion());
+        }
+        map.put(FIELD_DNS_TTL, dnsTTL());
+        // Entries are shared through the lookup cache, so pipeline rules must not be able to modify them.
+        return Collections.unmodifiableMap(map);
     }
 }
