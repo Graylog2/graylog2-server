@@ -1,0 +1,4 @@
+type = "f"
+message = "Fix false type validation warning for quoted timestamp values containing spaces."
+
+issues = ["27703"]

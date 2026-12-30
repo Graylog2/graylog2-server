@@ -250,4 +250,32 @@ class LuceneQueryParserTest {
                 .contains("now", "now+60d");
 
     }
+
+    @Test
+    void testQuotedPhraseValuePreservedAsSingleTerm() throws ParseException {
+        final ParsedQuery query = parser.parse("timestamp:\"2026-10-06 07:36:15.116\"");
+
+        assertThat(query.terms())
+                .hasOnlyOneElementSatisfying(term -> {
+                    assertThat(term.field()).isEqualTo("timestamp");
+                    assertThat(term.value()).isEqualTo("2026-10-06 07:36:15.116");
+                });
+
+        final FieldTypeValidation validation = new FieldTypeValidationImpl();
+        assertThat(validation.validateFieldValueType(query.terms().get(0), "date")).isNotPresent();
+    }
+
+    @Test
+    void testInvalidQuotedDateProducesWarning() throws ParseException {
+        final ParsedQuery query = parser.parse("timestamp:\"not a date\"");
+
+        assertThat(query.terms())
+                .hasOnlyOneElementSatisfying(term -> {
+                    assertThat(term.field()).isEqualTo("timestamp");
+                    assertThat(term.value()).isEqualTo("not a date");
+                });
+
+        final FieldTypeValidation validation = new FieldTypeValidationImpl();
+        assertThat(validation.validateFieldValueType(query.terms().get(0), "date")).isPresent();
+    }
 }
