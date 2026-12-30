@@ -116,7 +116,8 @@ public class CaffeineLookupCache extends LookupCache {
 
             @Override
             public long expireAfterRead(@Nonnull LookupCacheKey lookupCacheKey, @Nonnull LookupResult lookupResult, long currentTime, long currentDuration) {
-                if (config.ttlEmpty() != null
+                final boolean emptyWithTtl = lookupResult.hasTTL() && !lookupResult.hasError();
+                if ((config.ttlEmpty() != null || emptyWithTtl)
                         && !Boolean.TRUE.equals(config.ignoreNull())
                         && lookupResult.isEmpty()) {
                     LOG.trace("afterRead: empty: {}", currentDuration);
