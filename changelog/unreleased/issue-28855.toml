@@ -1,0 +1,4 @@
+type = "f"
+message = "Keep messages whose processing threw an exception when failure handling is configured to keep failed messages, instead of losing them."
+
+issues = ["28855"]
