@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { merge } = require('webpack-merge');
 
@@ -36,6 +36,8 @@ const coreConfig = core.config(TARGET, APP_PATH, ROOT_PATH, ROOT_PATH, supported
 
 const webpackConfig = merge(coreConfig, {
   name: 'app',
+  // Rspack only emits errors and warnings by default, the bundle analyzer needs assets and modules.
+  ...(TARGET === 'build:stats' ? { stats: 'normal' } : {}),
   dependencies: ['vendor'],
   entry: {
     app: APP_PATH,
@@ -74,7 +76,7 @@ if (TARGET === 'start') {
 
   module.exports = merge(webpackConfig, {
     plugins: [
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         IS_CLOUD: process.env.IS_CLOUD,
       }),
     ],

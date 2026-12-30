@@ -16,7 +16,7 @@
  */
 const path = require('path');
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { merge } = require('webpack-merge');
 const { EsbuildPlugin } = require('esbuild-loader');
@@ -89,7 +89,7 @@ if (mode === 'development') {
       publicPath: '/',
     },
     plugins: [
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         DEVELOPMENT: true,
       }),
       ...(disableTsc ? [] : [new ForkTsCheckerWebpackPlugin()]),
@@ -108,7 +108,7 @@ if (mode === 'production') {
       ],
     },
     plugins: [
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         'process.env.NODE_ENV': JSON.stringify('production'),
       }),
     ],

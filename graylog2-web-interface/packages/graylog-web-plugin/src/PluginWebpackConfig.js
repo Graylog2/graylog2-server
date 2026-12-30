@@ -16,7 +16,6 @@
  */
 const path = require('path');
 
-const webpack = require('webpack');
 const { merge } = require('webpack-merge');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
@@ -36,13 +35,16 @@ function PluginWebpackConfig(defaultRootPath, fqcn, _options, additionalConfig) 
 
   const options = merge(defaultOptions, _options);
   /* eslint-disable global-require,import/no-dynamic-require */
-  const VENDOR_MANIFEST = require(path.resolve(options.web_src_path, 'manifests', 'vendor-manifest.json'));
+  const { rspack } = require(require.resolve('@rspack/core', { paths: [options.web_src_path] }));
   const core = require(path.resolve(options.web_src_path, 'webpack/core'));
   const supportedBrowsers = require(path.resolve(options.web_src_path, 'supportedBrowsers'));
   /* eslint-enable global-require,import/no-dynamic-require */
 
+  // Passing the path instead of the content defers reading it until the vendor bundle is built.
+  const VENDOR_MANIFEST = path.resolve(options.web_src_path, 'manifests', 'vendor-manifest.json');
+
   const plugins = [
-    new webpack.DllReferencePlugin({ manifest: VENDOR_MANIFEST, context: options.root_path }),
+    new rspack.DllReferencePlugin({ manifest: VENDOR_MANIFEST, context: options.root_path }),
     new HtmlWebpackPlugin({
       filename: `${getPluginFullName(fqcn)}.module.json`,
       inject: false,

@@ -13,7 +13,7 @@
 * Run `yarn start` to build the project for development and start the development server. You can exclude any Graylog frontend plugins from the build by running `disable_plugins=true yarn start` instead
 * Open http://localhost:8080 in your browser to access the Graylog web interface
 
-The `yarn start` (or `disable_plugins=true yarn start`) command runs the webpack dev server (`webpack serve`), which rebuilds when you save a file.
+The `yarn start` (or `disable_plugins=true yarn start`) command runs the Rspack dev server (`rspack serve`), which rebuilds when you save a file.
 
 ### Run development server in a different host and port
 

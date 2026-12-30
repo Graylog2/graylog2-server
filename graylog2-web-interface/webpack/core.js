@@ -15,19 +15,20 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 /* eslint-disable @typescript-eslint/no-require-imports,no-undef */
+const crypto = require('crypto');
 const path = require('path');
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const { merge } = require('webpack-merge');
 const { EsbuildPlugin } = require('esbuild-loader');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
-const { CycloneDxWebpackPlugin } = require('@cyclonedx/webpack-plugin');
 const { defineReactCompilerLoaderOption, reactCompilerLoader } = require('react-compiler-webpack');
 
-const UniqueChunkIdPlugin = require('./UniqueChunkIdPlugin');
+const RspackCycloneDxPlugin = require('./RspackCycloneDxPlugin');
 const { BOOTSTRAP_CSS } = require('./bootstrap-css');
 
 const disableTsc = process.env.disable_tsc === 'true';
+const parallel = process.env.disable_parallel_loaders !== 'true';
 
 const getCssLoaderOptions = (target) => {
   // Development
@@ -69,13 +70,16 @@ const sortChunks = (c1, c2) => {
 };
 
 const esbuildLoader = (supportedBrowsers) => ({
+  parallel,
   loader: 'esbuild-loader',
   options: {
-    target: supportedBrowsers,
+    // Configs loaded as TypeScript pass a proxy, which can not be sent to the parallel loader's worker.
+    target: [...supportedBrowsers],
   },
 });
 
 const reactCompiler = {
+  parallel,
   loader: reactCompilerLoader,
   options: defineReactCompilerLoaderOption({
     target: '18',
@@ -138,10 +142,14 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
   const VENDOR_MANIFEST_PATH = path.resolve(MANIFESTS_PATH, 'vendor-manifest.json');
   const BUILD_PATH = path.resolve(rootPath, 'target/web/build');
 
+  // Avoids collisions between chunks of the web interface and of plugins.
+  const chunkPrefix = crypto.randomBytes(4).toString('hex');
+
   const baseConfig = {
     output: {
       path: BUILD_PATH,
       filename: '[name].[chunkhash].js',
+      chunkFilename: `${chunkPrefix}-[id].[chunkhash].js`,
     },
     resolve: {
       // you can now require('file') instead of require('file.coffee')
@@ -152,21 +160,21 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
       },
     },
     module: {
+      parser: { javascript: { exportsPresence: 'warn' } },
       rules: [...rules(target, supportedBrowsers), nestedDependencies(rootPath, webInterfaceRoot)],
     },
     resolveLoader: { modules: [path.join(webInterfaceRoot, 'node_modules')] },
     devtool: 'source-map',
     plugins: [
-      new webpack.ProvidePlugin({
+      new rspack.ProvidePlugin({
         Buffer: ['buffer', 'Buffer'],
       }),
-      new UniqueChunkIdPlugin(),
-      new webpack.ids.HashedModuleIdsPlugin({
+      new rspack.ids.HashedModuleIdsPlugin({
         hashFunction: 'sha256',
         hashDigestLength: 8,
       }),
-      new webpack.DllReferencePlugin({ manifest: VENDOR_MANIFEST_PATH, context: webInterfaceRoot }),
-      new webpack.DefinePlugin({
+      new rspack.DllReferencePlugin({ manifest: VENDOR_MANIFEST_PATH, context: webInterfaceRoot }),
+      new rspack.DefinePlugin({
         FEATURES: JSON.stringify(process.env.FEATURES),
       }),
     ],
@@ -178,10 +186,11 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
       devtool: 'cheap-module-source-map',
       output: {
         filename: '[name].js',
+        chunkFilename: `${chunkPrefix}-[id].js`,
         publicPath: '/',
       },
       plugins: [
-        new webpack.DefinePlugin({
+        new rspack.DefinePlugin({
           DEVELOPMENT: true,
         }),
         ...(disableTsc
@@ -231,11 +240,11 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
         ],
       },
       plugins: [
-        new webpack.DefinePlugin({
+        new rspack.DefinePlugin({
           'process.env.NODE_ENV': JSON.stringify('production'),
         }),
         // Create SBOM files for graylog-server frontend dependencies.
-        new CycloneDxWebpackPlugin({
+        new RspackCycloneDxPlugin({
           specVersion: '1.5',
           rootComponentAutodetect: false,
           rootComponentType: 'application',

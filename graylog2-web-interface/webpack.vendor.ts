@@ -16,14 +16,14 @@
  */
 import path from 'path';
 
-import webpack from 'webpack';
+import { rspack } from '@rspack/core';
 import AssetsPlugin from 'assets-webpack-plugin';
 import { merge } from 'webpack-merge';
 import { EsbuildPlugin } from 'esbuild-loader';
-import { CycloneDxWebpackPlugin } from '@cyclonedx/webpack-plugin';
 
 import vendorModules from './vendor.modules';
 import supportedBrowsers from './supportedBrowsers';
+import RspackCycloneDxPlugin from './webpack/RspackCycloneDxPlugin';
 
 const ROOT_PATH = path.resolve(__dirname);
 const BUILD_PATH = path.resolve(ROOT_PATH, 'target/web/build');
@@ -42,7 +42,8 @@ const webpackConfig = {
   mode: 'development',
   name: 'vendor',
   entry: {
-    vendor: vendorModules,
+    // The config loader wraps this array in a proxy, which Rspack does not accept.
+    vendor: [...vendorModules],
   },
   output: {
     publicPath: '',
@@ -54,8 +55,16 @@ const webpackConfig = {
       keep: /vendor-module\.json/,
     },
   },
+  optimization: {
+    moduleIds: false,
+  },
   plugins: [
-    new webpack.DllPlugin({
+    // Keeps module ids identical across development and production builds, plugins refer to them.
+    new rspack.ids.HashedModuleIdsPlugin({
+      hashFunction: 'sha256',
+      hashDigestLength: 8,
+    }),
+    new rspack.DllPlugin({
       path: path.resolve(MANIFESTS_PATH, '[name]-manifest.json'),
       name: '__[name]',
     }),
@@ -93,7 +102,6 @@ const webpackConfig = {
       },
     }),
   ],
-  recordsPath: path.resolve(ROOT_PATH, 'webpack/vendor-module-ids.json'),
 };
 
 let defaultExport = webpackConfig;
@@ -147,14 +155,14 @@ if (TARGET.startsWith('build')) {
       ],
     },
     plugins: [
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         'process.env.NODE_ENV': JSON.stringify('production'),
       }),
-      new webpack.LoaderOptionsPlugin({
+      new rspack.LoaderOptionsPlugin({
         minimize: true,
       }),
       // Create SBOM files for graylog-server frontend dependencies.
-      new CycloneDxWebpackPlugin({
+      new RspackCycloneDxPlugin({
         specVersion: '1.5',
         rootComponentAutodetect: false,
         rootComponentType: 'application',
