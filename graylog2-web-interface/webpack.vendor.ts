@@ -23,6 +23,7 @@ import { EsbuildPlugin } from 'esbuild-loader';
 
 import vendorModules from './vendor.modules';
 import supportedBrowsers from './supportedBrowsers';
+import ExcludeDevClientPlugin from './webpack/ExcludeDevClientPlugin';
 import RspackCycloneDxPlugin from './webpack/RspackCycloneDxPlugin';
 
 const ROOT_PATH = path.resolve(__dirname);
@@ -31,9 +32,6 @@ const MANIFESTS_PATH = path.resolve(ROOT_PATH, 'manifests');
 
 const TARGET = process.env.npm_lifecycle_event || 'build';
 process.env.BABEL_ENV = TARGET;
-
-export const DEFAULT_API_URL = 'http://localhost:9000';
-const apiUrl = process.env.GRAYLOG_API_URL ?? DEFAULT_API_URL;
 
 // eslint-disable-next-line no-console
 console.error('Building vendor bundle.');
@@ -106,40 +104,15 @@ const webpackConfig = {
 
 let defaultExport = webpackConfig;
 
-// eslint-disable-next-line graylog/no-literal-product-name -- HTTP header name
-const urlHeader = 'X-Graylog-Server-URL';
-
 if (TARGET === 'start') {
   defaultExport = merge(webpackConfig, {
-    devServer: {
-      // Rspack's CLI hides warnings, such as missing exports, from the overlay by default.
-      client: { overlay: true },
-      hot: false,
-      liveReload: true,
-      compress: true,
-      historyApiFallback: {
-        disableDotRule: true,
-      },
-      proxy: [
-        {
-          context: ['/api', '/config.js', '/sso', '/.well-known', '/v1/opamp'],
-          target: apiUrl,
-          ws: true,
-          // Skip proxying for /api-browser - it's a frontend route, not an API endpoint
-          bypass: (req) => (req.path.startsWith('/api-browser') ? req.path : null),
-          onProxyReq: (proxyReq, req) => {
-            if (!proxyReq.getHeader(urlHeader)?.trim()) {
-              proxyReq.setHeader(urlHeader, `${req.protocol}://${req.get('host')}`);
-            }
-          },
-          onProxyReqWs: (proxyReq, req) => {
-            if (!proxyReq.getHeader(urlHeader)?.trim()) {
-              proxyReq.setHeader(urlHeader, req.headers.origin || `http://${req.headers.host}`);
-            }
-          },
-        },
-      ],
+    entry: {
+      vendor: ['react-refresh/runtime'],
     },
+    output: {
+      uniqueName: 'vendor',
+    },
+    plugins: [new ExcludeDevClientPlugin(path.resolve(MANIFESTS_PATH, 'vendor-manifest.json'))],
   });
 }
 

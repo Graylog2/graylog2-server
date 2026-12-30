@@ -24,6 +24,7 @@ const { merge } = require('webpack-merge');
 
 const supportedBrowsers = require('./supportedBrowsers');
 const core = require('./webpack/core');
+const { devServer } = require('./webpack/devServer');
 const { bootstrapCssRule } = require('./webpack/bootstrap-css');
 
 const ROOT_PATH = path.resolve(__dirname);
@@ -73,9 +74,14 @@ const webpackConfig = merge(coreConfig, {
 
 if (TARGET === 'start') {
   // eslint-disable-next-line no-console
-  console.error('Running in development (no HMR) mode');
+  console.error('Running in development mode');
 
   module.exports = merge(webpackConfig, {
+    devServer,
+    // Entries on the same page need to share a runtime for HMR.
+    optimization: {
+      runtimeChunk: 'single',
+    },
     plugins: [
       new rspack.DefinePlugin({
         IS_CLOUD: process.env.IS_CLOUD,

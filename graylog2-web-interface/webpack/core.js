@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const path = require('path');
 
 const { rspack } = require('@rspack/core');
+const { ReactRefreshRspackPlugin } = require('@rspack/plugin-react-refresh');
 const { merge } = require('webpack-merge');
 const { EsbuildPlugin } = require('esbuild-loader');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
@@ -78,18 +79,22 @@ const esbuildLoader = (supportedBrowsers) => ({
   },
 });
 
-const reactCompiler = {
+// `BABEL_ENV` contains the name of the yarn script, so the environment check would fail.
+const reactRefresh = [require.resolve('react-refresh/babel'), { skipEnvCheck: true }];
+
+const reactCompiler = (target) => ({
   parallel,
   loader: reactCompilerLoader,
   options: defineReactCompilerLoaderOption({
     target: '18',
+    ...(target.startsWith('start') ? { babelTransFormOpt: { plugins: [reactRefresh] } } : {}),
   }),
-};
+});
 
 const rules = (target, supportedBrowsers) => [
   {
     test: /\.[jt]s(x)?$/,
-    use: [reactCompiler, esbuildLoader(supportedBrowsers)],
+    use: [reactCompiler(target), esbuildLoader(supportedBrowsers)],
     exclude: /node_modules\/(?!(@react-hook|uuid|@?react-leaflet|graylog-web-plugin))|\.node_cache/,
   },
   {
@@ -170,6 +175,8 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
         Buffer: ['buffer', 'Buffer'],
       }),
       new rspack.ids.HashedModuleIdsPlugin({
+        // React Refresh needs different ids for web interface modules which are also part of a plugin.
+        context: rootPath,
         hashFunction: 'sha256',
         hashDigestLength: 8,
       }),
@@ -193,6 +200,8 @@ const config = (target, appPath, rootPath, webInterfaceRoot, supportedBrowsers) 
         new rspack.DefinePlugin({
           DEVELOPMENT: true,
         }),
+        // All bundles share the runtime from the vendor bundle, so it needs to be set up only once.
+        new ReactRefreshRspackPlugin({ library: 'graylog' }),
         ...(disableTsc
           ? []
           : [

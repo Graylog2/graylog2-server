@@ -2340,6 +2340,11 @@
   dependencies:
     "@rspack/dev-middleware" "^2.0.7"
 
+"@rspack/plugin-react-refresh@^2.0.0":
+  version "2.0.4"
+  resolved "https://registry.npmjs.org/@rspack/plugin-react-refresh/-/plugin-react-refresh-2.0.4.tgz#66f0c1ab7ba1e195d4c49f22791867140353b94e"
+  integrity sha512-YBr4Wdy0CKNVkvCXGd64QP5upiTU3TM5uSQIIGk4E+YHwmSE2IJnKdMG4/l1XTBU+YtXVGU9SO21f/ZP0mN5pQ==
+
 "@rtsao/scc@^1.1.0":
   version "1.1.0"
   resolved "https://registry.yarnpkg.com/@rtsao/scc/-/scc-1.1.0.tgz#927dd2fae9bc3361403ac2c7a00c32ddce9ad7e8"
@@ -6867,7 +6872,7 @@ escodegen@^1.11.1:
     eslint "9.39.2"
     eslint-import-resolver-webpack "0.13.11"
     eslint-plugin-compat "7.0.2"
-    eslint-plugin-graylog "file:../../../../../../../../home/code/.cache/yarn/v6/npm-eslint-config-graylog-1.3.0-b62929f9-62d2-4f96-9ea8-6c289dd2caa9-1798627570444/node_modules/eslint-plugin-graylog"
+    eslint-plugin-graylog "file:../../../../../../../../home/code/.cache/yarn/v6/npm-eslint-config-graylog-1.3.0-2d9a6c35-806b-4541-8651-d1ae58979351-1798630201340/node_modules/eslint-plugin-graylog"
     eslint-plugin-import "2.32.0"
     eslint-plugin-jest "29.18.3"
     eslint-plugin-jest-dom "5.12.4"
@@ -8204,10 +8209,10 @@ graphemer@^1.4.0:
     "@tanstack/react-query" "5.108.9"
     "@types/react" "18.3.12"
     "@types/react-dom" "18.3.7"
-    eslint-config-graylog "file:../../../../../../../../home/code/.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-24076a9b-d3a9-4a57-a681-7a165a3e4f39-1798627570406/node_modules/eslint-config-graylog"
+    eslint-config-graylog "file:../../../../../../../../home/code/.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-7dee68df-59a9-445a-8a79-fd5ae3e1f63c-1798630201314/node_modules/eslint-config-graylog"
     formik "2.4.9"
     html-webpack-plugin "^5.5.0"
-    jest-preset-graylog "file:../../../../../../../../home/code/.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-24076a9b-d3a9-4a57-a681-7a165a3e4f39-1798627570406/node_modules/jest-preset-graylog"
+    jest-preset-graylog "file:../../../../../../../../home/code/.cache/yarn/v6/npm-graylog-web-plugin-7.3.0-SNAPSHOT-7dee68df-59a9-445a-8a79-fd5ae3e1f63c-1798630201314/node_modules/jest-preset-graylog"
     moment "2.31.0"
     moment-timezone "0.6.6"
     react "18.3.1"
@@ -11975,6 +11980,11 @@ react-redux@^9.2.0:
   dependencies:
     "@types/use-sync-external-store" "^0.0.6"
     use-sync-external-store "^1.4.0"
+
+react-refresh@^0.18.0:
+  version "0.18.0"
+  resolved "https://registry.npmjs.org/react-refresh/-/react-refresh-0.18.0.tgz#2dce97f4fe932a4d8142fa1630e475c1729c8062"
+  integrity sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw==
 
 react-remove-scroll-bar@^2.3.7:
   version "2.3.8"

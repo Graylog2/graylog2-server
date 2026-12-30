@@ -63,6 +63,8 @@ function PluginWebpackConfig(defaultRootPath, fqcn, _options, additionalConfig) 
       },
       output: {
         path: options.build_path,
+        // Defaults to the package in the working directory, which is the web interface for the dev server.
+        uniqueName: fullPluginName,
       },
       plugins: plugins,
       resolve: {

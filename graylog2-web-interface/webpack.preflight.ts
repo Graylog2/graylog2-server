@@ -18,14 +18,15 @@
 const path = require('path');
 
 const { rspack } = require('@rspack/core');
+const { ReactRefreshRspackPlugin } = require('@rspack/plugin-react-refresh');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { merge } = require('webpack-merge');
 const { EsbuildPlugin } = require('esbuild-loader');
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
 
-const { DEFAULT_API_URL } = require('./webpack.vendor');
 const supportedBrowsers = require('./supportedBrowsers');
 const core = require('./webpack/core');
+const { DEFAULT_API_URL } = require('./webpack/devServer');
 
 const ROOT_PATH = path.resolve(__dirname);
 const APP_PATH = path.resolve(ROOT_PATH, 'src');
@@ -77,7 +78,7 @@ if (mode === 'development') {
     devServer: {
       // Rspack's CLI hides warnings, such as missing exports, from the overlay by default.
       client: { overlay: true },
-      hot: false,
+      hot: true,
       liveReload: true,
       compress: true,
       proxy: [
@@ -86,6 +87,10 @@ if (mode === 'development') {
           target: apiUrl,
         },
       ],
+    },
+    // Entries on the same page need to share a runtime for HMR.
+    optimization: {
+      runtimeChunk: 'single',
     },
     devtool: 'cheap-module-source-map',
     output: {
@@ -96,6 +101,7 @@ if (mode === 'development') {
       new rspack.DefinePlugin({
         DEVELOPMENT: true,
       }),
+      new ReactRefreshRspackPlugin(),
       ...(disableTsc ? [] : [new ForkTsCheckerWebpackPlugin()]),
     ],
   });
