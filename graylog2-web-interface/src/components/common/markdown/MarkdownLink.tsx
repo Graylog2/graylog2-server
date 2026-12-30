@@ -15,70 +15,70 @@
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
 import * as React from 'react';
+import { useContext } from 'react';
 import styled from 'styled-components';
+import type { EntityLinkOnClickContext, EntityLinkTitleProps } from 'graylog-web-plugin/plugin';
 import URI from 'urijs';
 
 import { Link } from 'components/common';
 import usePluginEntities from 'hooks/usePluginEntities';
 import { useGetEntityRoute } from 'routing/hooks/useShowRouteForEntity';
 import ExternalLink from 'components/common/ExternalLink';
-import useRightSidebar from 'hooks/useRightSidebar';
+import RightSidebarContext from 'contexts/RightSidebarContext';
 
-import resolveGraylogUri from './resolveGraylogUri';
-import type { EntityLinkResolution } from './resolveGraylogUri';
-
-const GRAYLOG_URI_PREFIX = 'graylog:///';
+import resolveEntityUri, { isEntityUri } from './resolveEntityUri';
+import type { EntityLinkResolution } from './resolveEntityUri';
 
 type Props = {
   href: string;
   children?: React.ReactNode;
 };
 
-type OnClickHandler = Extract<EntityLinkResolution, { onClick: unknown }>['onClick'];
-type TitleComponent = Extract<EntityLinkResolution, { grnType: string }>['Title'];
-type LinkComponent = Extract<EntityLinkResolution, { Link: unknown }>['Link'];
+type OnClickHandler = (context: EntityLinkOnClickContext) => void;
 type ResolvedLink =
-  | { to: string; id: string; Title?: TitleComponent }
-  | { onClick: OnClickHandler }
-  | { id: string; Link: LinkComponent };
+  | { to: string; id: string; Title?: React.ComponentType<EntityLinkTitleProps> }
+  | Exclude<EntityLinkResolution, { grnType: string }>;
 
 const isRelativeUrl = (href: string) => new URI(href).is('relative');
 
-const useResolvedGraylogLink = (href: string): ResolvedLink | null => {
+const useResolvedEntityLink = (href: string): ResolvedLink | null => {
   const resolvers = usePluginEntities('markdown.entityLinkResolvers');
   const getEntityRoute = useGetEntityRoute();
 
-  if (!href.startsWith(GRAYLOG_URI_PREFIX)) {
+  if (!isEntityUri(href)) {
     return null;
   }
 
-  const resolved = resolveGraylogUri(href, resolvers);
+  const resolved = resolveEntityUri(href, resolvers);
 
   if (!resolved) {
     return null;
   }
 
-  if ('onClick' in resolved) {
-    return { onClick: resolved.onClick };
-  }
-
-  if ('Link' in resolved) {
+  if (!('grnType' in resolved)) {
     return resolved;
   }
 
   return { to: getEntityRoute(resolved.id, resolved.grnType), id: resolved.id, Title: resolved.Title };
 };
 
-// No `href`: the target is a `graylog:///` URI the browser cannot resolve, so exposing it would
+// No `href`: the target is an entity URI the browser cannot resolve, so exposing it would
 // offer a broken "open in new tab" and show the internal URI on hover. `role`, `tabIndex` and the
 // key handler keep the link reachable without one, and `cursor` restores what `a[href]` supplied.
 const SidebarLink = styled.a`
   cursor: pointer;
 `;
 
-const OnClickLink = ({ handler, children }: { handler: OnClickHandler; children: React.ReactNode }) => {
-  const { openSidebar } = useRightSidebar();
-  const openInSidebar = () => handler({ openSidebar });
+// Also for resolvers whose links open the sidebar only sometimes, e.g. depending on a permission. Shows the text
+// where there is no sidebar, e.g. on pages rendered for a PDF or dashboards in full screen.
+export const OnClickLink = ({ handler, children = null }: React.PropsWithChildren<{ handler: OnClickHandler }>) => {
+  const sidebar = useContext(RightSidebarContext);
+
+  if (!sidebar) {
+    return <>{children}</>;
+  }
+
+  const openInSidebar = () => handler({ openSidebar: sidebar.openSidebar });
 
   return (
     <SidebarLink
@@ -96,7 +96,7 @@ const OnClickLink = ({ handler, children }: { handler: OnClickHandler; children:
 };
 
 const MarkdownLink = ({ href, children = null }: Props) => {
-  const resolved = useResolvedGraylogLink(href);
+  const resolved = useResolvedEntityLink(href);
 
   if (resolved && 'to' in resolved) {
     const { to, id, Title } = resolved;
@@ -112,6 +112,11 @@ const MarkdownLink = ({ href, children = null }: Props) => {
     const { id, Link: ResolvedLinkComponent } = resolved;
 
     return <ResolvedLinkComponent id={id}>{children}</ResolvedLinkComponent>;
+  }
+
+  // The browser cannot open an entity URI, e.g. one with a shortened id or of an entity type no plugin links.
+  if (isEntityUri(href)) {
+    return <>{children}</>;
   }
 
   if (isRelativeUrl(href)) {

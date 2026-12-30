@@ -14,17 +14,13 @@
  * along with this program. If not, see
  * <http://www.mongodb.com/licensing/server-side-public-license>.
  */
-import type { PluginExports } from 'graylog-web-plugin/plugin';
+import usePermissions from 'hooks/usePermissions';
 
-import StreamTitle from 'components/common/markdown/StreamTitle';
+// Uses the permissions loaded with the current user, which miss grants made since then.
+const useCanReadEventDefinition = (id: string | undefined) => {
+  const { isPermitted } = usePermissions();
 
-const entityLinkResolvers: PluginExports['markdown.entityLinkResolvers'] = [
-  {
-    uriSegment: 'streams',
-    resolve: ([id]) => (id ? { grnType: 'stream', id, Title: StreamTitle } : null),
-  },
-  { uriSegment: 'dashboards', resolve: ([id]) => (id ? { grnType: 'dashboard', id } : null) },
-  { uriSegment: 'searches', resolve: ([id]) => (id ? { grnType: 'search', id } : null) },
-];
+  return !!id && isPermitted(`eventdefinitions:read:${id}`);
+};
 
-export default entityLinkResolvers;
+export default useCanReadEventDefinition;
