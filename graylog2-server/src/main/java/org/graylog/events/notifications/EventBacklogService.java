@@ -24,6 +24,7 @@ import org.graylog.events.processor.EventDefinition;
 import org.graylog.events.processor.EventProcessor;
 import org.graylog.events.processor.EventProcessorException;
 import org.graylog2.database.NotFoundException;
+import org.graylog2.indexer.ElasticsearchException;
 import org.graylog2.plugin.MessageSummary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,7 +62,7 @@ public class EventBacklogService {
         final ImmutableList.Builder<MessageSummary> backlogBuilder = ImmutableList.builder();
         try {
             eventProcessor.sourceMessagesForEvent(Event.fromDto(eventDto), backlogBuilder::addAll, backlogSize);
-        } catch (EventProcessorException e) {
+        } catch (EventProcessorException | ElasticsearchException e) {
             // TODO return this error, so it can be included in the notification message?
             LOG.error("Failed to query backlog messages for Event {}", eventDto.id(), e);
         }
