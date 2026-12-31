@@ -105,7 +105,7 @@
         <opensearch.client.version>3.9.0</opensearch.client.version>
         <airline.version>3.3.0</airline.version>
         <amqp-client.version>5.38.0</amqp-client.version>
-        <animal-sniffer-annotations.version>1.29.2</animal-sniffer-annotations.version>
+        <animal-sniffer-annotations.version>1.30.0</animal-sniffer-annotations.version>
         <antlr.version>4.13.2</antlr.version>
         <apache-directory-version>2.1.9</apache-directory-version>
         <apache-httpclient.version>4.5.14</apache-httpclient.version>
