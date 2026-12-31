@@ -1,0 +1,5 @@
+type = "f"
+message = "Fixed event notifications not being sent when the index of the source message no longer exists. The notification is now sent without the message backlog."
+
+issues = ["28889"]
+pulls = ["28890"]
