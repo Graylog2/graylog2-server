@@ -19,6 +19,7 @@ package org.graylog2.periodical;
 import org.graylog2.cluster.NodeNotFoundException;
 import org.graylog2.notifications.Notification;
 import org.graylog2.notifications.NotificationService;
+import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.periodical.Periodical;
 import org.graylog2.plugin.system.NodeId;
 import org.graylog2.shared.inputs.InputRegistry;
@@ -36,16 +37,19 @@ public class ClusterHealthCheckThread extends Periodical {
     private NotificationService notificationService;
     private final InputRegistry inputRegistry;
     private final NodeId nodeId;
+    private final ServerStatus serverStatus;
     private boolean isCloud;
 
     @Inject
     public ClusterHealthCheckThread(NotificationService notificationService,
                                     InputRegistry inputRegistry,
                                     NodeId nodeId,
+                                    ServerStatus serverStatus,
                                     @Named("is_cloud") boolean isCloud) {
         this.notificationService = notificationService;
         this.inputRegistry = inputRegistry;
         this.nodeId = nodeId;
+        this.serverStatus = serverStatus;
         this.isCloud = isCloud;
     }
 
@@ -53,6 +57,11 @@ public class ClusterHealthCheckThread extends Periodical {
     public void doRun() {
         if (isCloud) {
             LOG.debug("Skipping run of ClusterHealthCheckThread, since contained checks are not applicable for Cloud.");
+            return;
+        }
+        if (serverStatus.isDraining()) {
+            // The inputs of a draining node are stopped on purpose.
+            LOG.debug("Skipping run of ClusterHealthCheckThread, since this node is draining.");
             return;
         }
         try {

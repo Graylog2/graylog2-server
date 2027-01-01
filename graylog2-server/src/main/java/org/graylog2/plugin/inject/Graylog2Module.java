@@ -63,6 +63,8 @@ import org.graylog2.plugin.security.PluginPermissions;
 import org.graylog2.plugin.validate.ClusterConfigValidator;
 import org.graylog2.shared.rest.resources.csp.CSPResources;
 import org.graylog2.streams.StreamDeletionGuard;
+import org.graylog2.system.drain.DrainProgressProvider;
+import org.graylog2.system.drain.DrainableInput;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -365,6 +367,20 @@ public abstract class Graylog2Module extends AbstractModule {
 
     protected Multibinder<Service> serviceBinder() {
         return Multibinder.newSetBinder(binder(), Service.class);
+    }
+
+    /**
+     * Binder for the providers that report what a draining node still has to finish, see {@link DrainProgressProvider}.
+     */
+    protected Multibinder<DrainProgressProvider> drainProgressProviderBinder() {
+        return Multibinder.newSetBinder(binder(), DrainProgressProvider.class);
+    }
+
+    /**
+     * Binder for the inputs outside the input registry that a draining node stops as well, see {@link DrainableInput}.
+     */
+    protected Multibinder<DrainableInput> drainableInputBinder() {
+        return Multibinder.newSetBinder(binder(), DrainableInput.class);
     }
 
     protected MapBinder<String, PasswordAlgorithm> passwordAlgorithmBinder() {

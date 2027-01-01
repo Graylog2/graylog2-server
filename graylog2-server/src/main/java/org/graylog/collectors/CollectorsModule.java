@@ -107,7 +107,10 @@ public class CollectorsModule extends PluginModule {
         addMigration(V20260902150000_RotateCollectorLogsIndexSet.class);
 
         if (isCloud) {
-            serviceBinder().addBinding().to(CloudCollectorIngestService.class).in(Scopes.SINGLETON);
+            // One instance runs the input and stops it when the node drains.
+            bind(CloudCollectorIngestService.class).in(Scopes.SINGLETON);
+            serviceBinder().addBinding().to(CloudCollectorIngestService.class);
+            drainableInputBinder().addBinding().to(CloudCollectorIngestService.class);
         }
 
         final var logRecordProcessorBinder = MapBinder.newMapBinder(binder(), String.class, LogRecordProcessor.class);

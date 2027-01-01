@@ -51,7 +51,7 @@ const GraylogNodesExpandable = ({
   const [totalGraylogNodes, setTotalGraylogNodes] = useState<number | undefined>(undefined);
 
   const columnSchemas = useMemo<Array<ColumnSchema>>(() => createColumnDefinitions(), []);
-  const columnRenderers = useMemo(() => createColumnRenderers(), []);
+  const columnRenderers = useMemo(() => createColumnRenderers(refetchInterval), [refetchInterval]);
 
   const renderActions = useCallback((entity: ClusterGraylogNode) => <GraylogNodeActions node={entity} />, []);
   const tableLayout = useMemo(

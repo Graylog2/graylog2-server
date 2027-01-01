@@ -87,7 +87,7 @@ public class SystemResource extends RestResource {
                 serverStatus.isProcessing(),
                 Tools.getLocalCanonicalHostname(),
                 serverStatus.getLifecycle().getDescription().toLowerCase(Locale.ENGLISH),
-                serverStatus.getLifecycle().getLoadbalancerStatus().toString().toLowerCase(Locale.ENGLISH),
+                serverStatus.getLoadBalancerStatus().toString().toLowerCase(Locale.ENGLISH),
                 serverStatus.getTimezone().getID(),
                 System.getProperty("os.name", "unknown") + " " + System.getProperty("os.version", "unknown"),
                 leaderElectionService.isLeader());

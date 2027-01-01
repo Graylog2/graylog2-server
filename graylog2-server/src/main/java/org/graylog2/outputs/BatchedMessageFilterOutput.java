@@ -183,6 +183,18 @@ public class BatchedMessageFilterOutput implements MessageOutput, GracefulShutdo
         return true;
     }
 
+    /**
+     * Returns the number of messages that wait in the current batch or are being written to the outputs. With the
+     * message journal enabled, they are uncommitted journal entries as well, because they are acknowledged after the
+     * write. A draining node counts them as part of its message processing, see
+     * {@link org.graylog2.system.drain.MessageProcessingDrainProgressProvider}.
+     * <p>
+     * This method is thread-safe.
+     */
+    public long pendingMessages() {
+        return buffer.pendingMessages();
+    }
+
     @Override
     public void write(List<Message> messages) throws Exception {
         if (LOG.isTraceEnabled()) {

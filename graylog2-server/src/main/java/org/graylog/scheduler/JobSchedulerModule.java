@@ -55,6 +55,7 @@ public class JobSchedulerModule extends PluginModule {
         addInitializer(SystemJobSchedulerService.class);
         addInitializer(UserJobSchedulerService.class);
         addAuditEventTypes(JobSchedulerAuditEventTypes.class);
+        drainProgressProviderBinder().addBinding().to(JobSchedulerDrainProgressProvider.class);
 
         // Ensure that system job factories are bound
         systemJobBinder();

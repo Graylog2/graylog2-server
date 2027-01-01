@@ -30,6 +30,7 @@ import org.graylog2.plugin.ServerStatus;
 import org.graylog2.plugin.cluster.ClusterConfigService;
 import org.graylog2.plugin.database.users.User;
 import org.graylog2.plugin.lifecycles.Lifecycle;
+import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
 import org.graylog2.plugin.system.SimpleNodeId;
 import org.graylog2.shared.bindings.providers.ObjectMapperProvider;
 import org.graylog2.shared.system.stats.StatsService;
@@ -159,6 +160,7 @@ public class TelemetryServiceWithDbTest {
         mockTrafficData(trafficCounterService);
         when(serverStatus.getNodeId()).thenReturn(new SimpleNodeId("1"));
         when(serverStatus.getLifecycle()).thenReturn(Lifecycle.RUNNING);
+        when(serverStatus.getLoadBalancerStatus()).thenReturn(LoadBalancerStatus.ALIVE);
         when(serverStatus.getTimezone()).thenReturn(DateTimeZone.UTC);
         when(statsService.systemStats().osStats().memory().total()).thenReturn(-1L);
         when(statsService.systemStats().osStats().processor().totalCores()).thenReturn(-1);

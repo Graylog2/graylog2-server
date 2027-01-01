@@ -65,6 +65,7 @@ public class NodePingThread extends Periodical {
                 .setTransportAddress(httpConfiguration.getHttpPublishUri().resolve(HttpConfiguration.PATH_API).toString())
                 .setHostname(Tools.getLocalCanonicalHostname())
                 .setProcessing(isProcessing)
+                .setDraining(serverStatus.isDraining())
                 .setLifecycle(lifecycle)
                 .setVersion(ServerVersion.VERSION.toString())
                 .build();

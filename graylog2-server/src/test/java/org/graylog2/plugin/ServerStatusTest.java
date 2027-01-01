@@ -20,8 +20,10 @@ import com.google.common.eventbus.EventBus;
 import org.graylog2.GraylogNodeConfiguration;
 import org.graylog2.audit.NullAuditEventSender;
 import org.graylog2.plugin.lifecycles.Lifecycle;
+import org.graylog2.plugin.lifecycles.LoadBalancerStatus;
 import org.graylog2.plugin.system.FilePersistedNodeIdProvider;
 import org.graylog2.shared.SuppressForbidden;
+import org.graylog2.system.drain.NodeDrainStartedEvent;
 import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,8 +47,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -243,5 +247,102 @@ public class ServerStatusTest {
 
         status.setLocalMode(true);
         assertTrue(status.hasCapability(ServerStatus.Capability.LOCALMODE));
+    }
+
+    @Test
+    public void testStartDraining() {
+        status.start();
+        assertFalse(status.isDraining());
+        assertEquals(LoadBalancerStatus.ALIVE, status.getLoadBalancerStatus());
+
+        assertTrue(status.startDraining());
+
+        assertTrue(status.isDraining());
+        assertTrue(status.getDrainingSince().isPresent());
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
+        assertEquals(LoadBalancerStatus.DEAD, status.getLoadBalancerStatus());
+        assertTrue(status.isProcessing());
+        verify(eventBus).post(Lifecycle.DRAINING);
+        verify(eventBus).post(new NodeDrainStartedEvent(status.getDrainingSince().orElseThrow()));
+    }
+
+    @Test
+    public void testStartDrainingTwiceDoesNothing() {
+        status.start();
+        assertTrue(status.startDraining());
+        final var drainingSince = status.getDrainingSince();
+
+        assertFalse(status.startDraining());
+
+        assertEquals(drainingSince, status.getDrainingSince());
+        verify(eventBus, times(1)).post(Lifecycle.DRAINING);
+        verify(eventBus, times(1)).post(isA(NodeDrainStartedEvent.class));
+    }
+
+    @Test
+    public void testStartDrainingIsRejectedWhileStartingOrHalting() {
+        status.initialize();
+        assertThrows(IllegalStateException.class, () -> status.startDraining());
+
+        status.start();
+        status.shutdown();
+        assertThrows(IllegalStateException.class, () -> status.startDraining());
+        assertFalse(status.isDraining());
+    }
+
+    @Test
+    public void testDrainingNodeStaysDeadOnLifecycleChanges() {
+        status.start();
+        status.startDraining();
+
+        // Journal throttling, load balancer overrides and resuming processing must not make the node ALIVE again.
+        status.throttle();
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
+        status.running();
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
+        status.overrideLoadBalancerAlive();
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
+        status.overrideLoadBalancerThrottled();
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
+        assertEquals(LoadBalancerStatus.DEAD, status.getLoadBalancerStatus());
+        verify(eventBus, never()).post(Lifecycle.THROTTLED);
+        verify(eventBus, never()).post(Lifecycle.OVERRIDE_LB_ALIVE);
+
+        // Shutting down still works.
+        status.shutdown();
+        assertEquals(Lifecycle.HALTING, status.getLifecycle());
+    }
+
+    @Test
+    public void testPausingAndResumingProcessingWhileDraining() throws Exception {
+        status.start();
+        status.startDraining();
+
+        status.pauseMessageProcessing(false);
+        assertEquals(Lifecycle.PAUSED, status.getLifecycle());
+        assertFalse(status.isProcessing());
+        assertEquals(LoadBalancerStatus.DEAD, status.getLoadBalancerStatus());
+
+        status.resumeMessageProcessing();
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
+        assertTrue(status.isProcessing());
+    }
+
+    @Test
+    public void testStartDrainingWhilePausedKeepsProcessingPaused() throws Exception {
+        status.start();
+        status.pauseMessageProcessing(false);
+
+        assertTrue(status.startDraining());
+
+        assertEquals(Lifecycle.PAUSED, status.getLifecycle());
+        assertFalse(status.isProcessing());
+        assertEquals(LoadBalancerStatus.DEAD, status.getLoadBalancerStatus());
+        verify(eventBus, never()).post(Lifecycle.DRAINING);
+        // Subscribers learn about the drain although the lifecycle stays PAUSED.
+        verify(eventBus).post(isA(NodeDrainStartedEvent.class));
+
+        status.resumeMessageProcessing();
+        assertEquals(Lifecycle.DRAINING, status.getLifecycle());
     }
 }

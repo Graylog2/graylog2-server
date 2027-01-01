@@ -29,6 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -108,6 +109,26 @@ class IndexSetAwareMessageOutputBufferTest {
         buffer.flush(flusher);
 
         verify(flusher, times(2)).accept(List.of());
+    }
+
+    @Test
+    void pendingMessagesIncludeTheBatchThatIsBeingFlushed() {
+        final var messages = createNMessages(7);
+        final List<Long> pendingWhileFlushing = new ArrayList<>();
+        final Consumer<List<FilteredMessage>> recordingFlusher = batch -> pendingWhileFlushing.add(buffer.pendingMessages());
+
+        messages.subList(0, 4).forEach(message -> buffer.appendAndFlush(message, recordingFlusher));
+        assertThat(buffer.pendingMessages()).isEqualTo(4);
+
+        // The 5th message fills the batch, which the appending thread flushes.
+        buffer.appendAndFlush(messages.get(4), recordingFlusher);
+        assertThat(pendingWhileFlushing).containsExactly(5L);
+        assertThat(buffer.pendingMessages()).isZero();
+
+        messages.subList(5, 7).forEach(message -> buffer.appendAndFlush(message, recordingFlusher));
+        buffer.flush(recordingFlusher);
+        assertThat(pendingWhileFlushing).containsExactly(5L, 2L);
+        assertThat(buffer.pendingMessages()).isZero();
     }
 
     private List<FilteredMessage> createNMessages(int num) {
