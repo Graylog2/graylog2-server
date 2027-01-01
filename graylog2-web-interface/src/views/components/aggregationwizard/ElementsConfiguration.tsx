@@ -36,18 +36,12 @@ const _sortConfiguredElements = (
   values: WidgetConfigFormValues,
   aggregationElementsByKey: { [k: string]: AggregationElement<keyof WidgetConfigFormValues> },
 ) =>
-  Object.keys(aggregationElementsByKey)
-    .map(
-      (elementKey: keyof WidgetConfigFormValues) =>
-        [elementKey, values[aggregationElementsByKey[elementKey].key]] as [
-          keyof WidgetConfigFormValues,
-          WidgetConfigFormValues[keyof WidgetConfigFormValues],
-        ],
-    )
-    .sort(
-      ([elementKey1], [elementKey2]) =>
-        aggregationElementsByKey[elementKey1].order - aggregationElementsByKey[elementKey2].order,
-    );
+  Object.entries(aggregationElementsByKey)
+    .sort(([, element1], [, element2]) => element1.order - element2.order)
+    .map(([elementKey, element]): [string, WidgetConfigFormValues[keyof WidgetConfigFormValues]] => [
+      elementKey,
+      values[element.key],
+    ]);
 
 type Props = {
   aggregationElementsByKey: { [k: string]: AggregationElement<keyof WidgetConfigFormValues> };

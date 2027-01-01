@@ -20,6 +20,7 @@ import * as Immutable from 'immutable';
 
 import useClusterNodes, { type NodeInfo, NODES_REFETCH_INTERVAL } from 'hooks/useClusterNodes';
 import { KEY_PREFIX, fetchInputs } from 'hooks/usePaginatedInputs';
+import type { InputSummary } from 'hooks/usePaginatedInputs';
 import PaginatedEntityTable from 'components/common/PaginatedEntityTable';
 import QueryHelper from 'components/common/QueryHelper';
 import CreateInputControl from 'components/inputs/CreateInputControl';
@@ -36,16 +37,6 @@ import { ATTRIBUTE_STATUS } from 'components/common/EntityDataTable/Constants';
 import { IfPermitted } from 'components/common';
 import type { SearchParams } from 'stores/PaginationTypes';
 import type { PaginatedResponse } from 'components/common/PaginatedEntityTable/useFetchEntities';
-
-type Input = {
-  id: string;
-  title: string;
-  type: string;
-  node?: string;
-  global: boolean;
-  creator_user_id?: string;
-  created_at?: string;
-};
 
 type Props = {
   node?: NodeInfo;
@@ -93,7 +84,7 @@ const InputsOverview = ({
   };
 
   const [visibleInputIds, setVisibleInputIds] = useState<Array<string>>([]);
-  const onDataLoaded = (data: PaginatedResponse<Input>) => {
+  const onDataLoaded = (data: PaginatedResponse<InputSummary>) => {
     const nextVisibleInputIds = data.list.map((entity) => entity.id);
 
     setVisibleInputIds((currentVisibleInputIds) => {
@@ -121,7 +112,7 @@ const InputsOverview = ({
         </IfPermitted>
       )}
       <InputMetricsProvider inputIds={visibleInputIds} fields={requestedFields}>
-        <PaginatedEntityTable<Input>
+        <PaginatedEntityTable<InputSummary>
           humanName="inputs"
           additionalAttributes={additionalAttributes}
           queryHelpComponent={<QueryHelper entityName={entityName} />}
