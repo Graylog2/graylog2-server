@@ -24,7 +24,7 @@
           {
             "rollup": {
               "ism_rollup": {
-                "target_index": "gl-datanode-metrics-daily",
+                "target_index": "gl-datanode-rollup-daily",
                 "description": "Rollup index",
                 "page_size": 200,
                 "dimensions": [

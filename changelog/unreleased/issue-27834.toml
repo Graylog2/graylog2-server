@@ -1,0 +1,8 @@
+type = "f"
+message = "Fixed Data Node metrics indices never being deleted because their rollup target index could not be created."
+
+details.user = """
+The index template of the `gl-datanode-metrics` data stream matched the name of the rollup target index `gl-datanode-metrics-daily`. OpenSearch therefore refused to create the rollup target, the rollup failed, and old backing indices were never deleted. The rollup target is now called `gl-datanode-rollup-daily`. Existing installations pick this up on the next Data Node restart, which rewrites the policy and also retries indices whose rollup failed before.
+"""
+
+issues = ["27834"]

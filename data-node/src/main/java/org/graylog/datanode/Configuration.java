@@ -349,9 +349,11 @@ public class Configuration implements CommonNodeConfiguration, NativeLibPathConf
     @Parameter(value = "metrics_daily_retention", validators = PositiveDurationValidator.class)
     private Duration metricsDailyRetention = Duration.days(365);
 
+    // Must not start with the name of the metrics stream. The index template of the stream matches that prefix and only
+    // allows data streams, so OpenSearch would refuse to create this index.
     @Documentation(visible = false)
     @Parameter(value = "metrics_daily_index")
-    private String metricsDailyIndex = "gl-datanode-metrics-daily";
+    private String metricsDailyIndex = "gl-datanode-rollup-daily";
 
     @Documentation(visible = false)
     @Parameter(value = "metrics_policy")
